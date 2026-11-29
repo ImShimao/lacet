@@ -136,7 +136,9 @@ public class VoicePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelega
                         "name": voice.name,
                         "language": voice.language,
                         "enhanced": voice.quality != .default,
-                        "quality": voice.quality == .premium ? "premium" : voice.quality == .enhanced ? "enhanced" : "default",
+                        // Par la valeur brute (3 premium, 2 améliorée) : `.premium` n'existe
+                        // qu'à partir d'iOS 16, et la compilation refusait le nom.
+                        "quality": voice.quality.rawValue >= 3 ? "premium" : voice.quality.rawValue == 2 ? "enhanced" : "default",
                         "novelty": novelty,
                     ]
                 }
