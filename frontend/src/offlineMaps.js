@@ -440,12 +440,15 @@ export async function download(route, mapStyle, onProgress, { auto = false, zone
     ...(auto && { auto: true }),
     ...(zone && { zone }),
   }
-  // Une carte reprise sous un autre fond laissait les tuiles de l'ancien sur
-  // l'appareil, sans qu'aucun parcours ne les compte : de la place prise pour
-  // rien, et invisible dans « Mon compte ».
-  if (previous) await dropUnused(previous.urls, journal)
   save({ offlineMaps: journal })
   forgetStored()
+  // Une carte reprise sous un autre fond laissait les tuiles de l'ancien sur
+  // l'appareil, sans qu'aucun parcours ne les compte : de la place prise pour
+  // rien, et invisible dans « Mon compte ». Le ménage vient **après**
+  // l'enregistrement, sur le journal relu : au départ d'une sortie, la carte du
+  // parcours et les carrés proposés se téléchargent en même temps, et un journal
+  // lu avant cette attente puis réécrit après effaçait le carré fini entre-temps.
+  if (previous) await dropUnused(previous.urls, load().offlineMaps || {})
 
   return { bytes, maxZoom }
 }
@@ -556,6 +559,24 @@ export async function removeZone(x, y, dropStreets) {
   if (freed.length) await dropStreets?.(freed).catch(() => {})
 }
 
+/**
+ * Les carrés qu'une boucle traverse et qui ne sont pas gardés, du départ à
+ * l'arrivée. Les points d'un parcours se suivent à quelques dizaines de mètres :
+ * aucun carré de 13 km n'est sauté entre deux.
+ */
+export function missingZones(geometry) {
+  const stored = new Set(storedZones().map((z) => z.key))
+  const keys = new Set()
+  for (const [lon, lat] of geometry || []) {
+    const key = zoneKey(...zoneAt(lon, lat))
+    if (!stored.has(key)) keys.add(key)
+  }
+  return [...keys]
+}
+
+/** Proposer les carrés manquants au départ d'une sortie ? Réglable dans « Stockage ». */
+export const offersZones = () => isAvailable() && load().zonePrompt !== false
+
 /** Toutes les tuiles de rues épinglées par des zones, pour tout rendre d'un coup. */
 export const zonesStreetTiles = () => storedZones().flatMap((z) => zoneStreetTiles(z.x, z.y))
 
@@ -649,9 +670,10 @@ async function removeKey(key) {
   if (!entry) return
 
   delete journal[key]
-  await dropUnused(entry.urls, journal)
+  // Enregistré avant le ménage, qui attend : voir la fin de `download`.
   save({ offlineMaps: journal })
   forgetStored()
+  await dropUnused(entry.urls, load().offlineMaps || {})
 }
 
 /** Efface ceux de ces fichiers dont plus aucun parcours du journal n'a besoin. */

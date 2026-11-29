@@ -107,6 +107,22 @@ describe('les zones', () => {
     expect(offline.zonesBytes()).toBeLessThan(sum)
   })
 
+  it('dit quels carrés une boucle traverse sans les avoir', async () => {
+    // Un aller-retour de Guebwiller vers l'est, sur deux carrés.
+    const [, , east] = offline.zoneBounds(X, Y)
+    const loop = [[7.21, 47.91], [east + 0.01, 47.91], [7.21, 47.91]]
+    expect(offline.missingZones(loop)).toEqual([offline.zoneKey(X, Y), offline.zoneKey(X + 1, Y)])
+    await offline.downloadZone(X, Y, STYLE, streets)
+    expect(offline.missingZones(loop)).toEqual([offline.zoneKey(X + 1, Y)])
+  })
+
+  it('se tait quand on a dit « Ne plus me le proposer »', async () => {
+    const { save } = await import('./storage')
+    expect(offline.offersZones()).toBe(true)
+    save({ zonePrompt: false })
+    expect(offline.offersZones()).toBe(false)
+  })
+
   it('garde le fond même quand les rues ne viennent pas', async () => {
     await offline.downloadZone(X, Y, STYLE, async () => { throw new Error('hors réseau') })
     expect(offline.storedZones()[0].streets).toBe(0)

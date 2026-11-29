@@ -45,6 +45,8 @@ import { routeName } from './stepText'
 
 // « Mon compte » ne s'ouvre pas au lancement : son code n'est chargé qu'à l'ouverture.
 const Account = lazy(() => import('./Account.jsx'))
+// Chargé seulement quand une boucle traverse des carrés pas encore gardés.
+const ZoneSheet = lazy(() => import('./ZoneSheet.jsx'))
 
 export default function App() {
   const stored = useMemo(() => load(), [])
@@ -353,6 +355,26 @@ export default function App() {
 
   // Le départ s'annonce au proche, si on l'a demandé : Messages s'ouvre avec
   // le message prêt, et le compte à rebours part au retour dans l'app.
+  // Les carrés à proposer avant de partir, et les boucles pour lesquelles on a
+  // déjà répondu « Partir sans » : redemander à chaque départ de la même boucle,
+  // c'est apprendre à fermer la fenêtre sans la lire.
+  const [zoneOffer, setZoneOffer] = useState(null)
+  const zonesDeclined = useRef(new Set())
+  const startRoute = () => {
+    const keys =
+      selected && navigator.onLine !== false && offline.offersZones() && !zonesDeclined.current.has(offline.keyOf(selected))
+        ? offline.missingZones(selected.geometry)
+        : []
+    if (keys.length) setZoneOffer({ keys, geometry: selected.geometry })
+    else beginRun('route')
+  }
+  const answerZoneOffer = (choice) => {
+    if (choice === 'skip') zonesDeclined.current.add(offline.keyOf(selected))
+    if (choice === 'never') save({ zonePrompt: false })
+    setZoneOffer(null)
+    beginRun('route')
+  }
+
   const beginRun = async (kind) => {
     // La carte du parcours se garde en fond pendant le compte à rebours : si le
     // réseau tombe en forêt, elle reste là — voir `keepForRun`.
@@ -599,6 +621,12 @@ export default function App() {
             if (match) setSelected(match)
           }}
         />
+
+        {zoneOffer && (
+          <Suspense fallback={null}>
+            <ZoneSheet mapStyle={mapStyle} offer={zoneOffer} onStart={answerZoneOffer} onClose={() => setZoneOffer(null)} />
+          </Suspense>
+        )}
 
         {/* Par-dessus la carte, et par-dessus tout le reste : pendant ces trois
             secondes, il n'y a rien d'autre à faire que partir. */}
@@ -995,7 +1023,7 @@ export default function App() {
                 haptic('tickHaptic')
                 library.toggleFavorite(selected)
               }}
-              onStart={() => beginRun('route')}
+              onStart={startRoute}
               onFreeRun={() => beginRun('free')}
               onOpenSaved={() => setTab('routes')}
               journey={journey}

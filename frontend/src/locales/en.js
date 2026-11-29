@@ -1175,4 +1175,13 @@ export default {
   "Annuler les carrés en attente": "Cancel the waiting squares",
   "Télécharger {n} carré · ≈ {size}": "Download {n} square · ≈ {size}",
   "Télécharger {n} carrés · ≈ {size}": "Download {n} squares · ≈ {size}",
+  "Garder la zone de la boucle ?": "Keep this loop's area?",
+  "Elle passe par {n} carré pas encore téléchargé. Gardé, la carte et le recalcul tiennent sans réseau.": "It crosses {n} square not downloaded yet. Kept, the map and rerouting work without signal.",
+  "Elle passe par {n} carrés pas encore téléchargés. Gardés, la carte et le recalcul tiennent sans réseau.": "It crosses {n} squares not downloaded yet. Kept, the map and rerouting work without signal.",
+  "Télécharger et partir · ≈ {size}": "Download and go · ≈ {size}",
+  "Partir": "Go",
+  "Partir sans télécharger": "Go without downloading",
+  "Ne plus me le proposer": "Don't suggest this again",
+  "Proposer la zone au départ": "Suggest the area when starting",
+  "Quand une boucle traverse des carrés pas encore téléchargés.": "When a loop crosses squares not downloaded yet.",
 }

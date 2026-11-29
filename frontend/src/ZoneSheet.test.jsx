@@ -1,15 +1,27 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * La file des zones à télécharger : elle vit hors de l'écran, pour qu'on puisse
  * le fermer sans rien perdre, et elle ne prend pas deux fois le même carré.
  */
 
-vi.mock('maplibre-gl', () => ({ default: {} }))
+// Pas de WebGL sous jsdom : une carte factice qui retient ce qu'elle cadre.
+const cadres = []
+vi.mock('maplibre-gl', () => {
+  class Map {
+    constructor(options) { cadres.push(options) }
+    setStyle() {}
+    on() {}
+    remove() {}
+    getSource() { return null }
+  }
+  return { default: { Map } }
+})
 vi.mock('./engine/client', () => ({ keepZoneOnDevice: vi.fn(), dropZoneOnDevice: vi.fn() }))
 
-const { cancelQueue, enqueueZones, gridFor, zoneQueue } = await import('./ZoneSheet.jsx')
+const { default: ZoneSheet, cancelQueue, enqueueZones, gridFor, zoneQueue } = await import('./ZoneSheet.jsx')
 const { zoneAt, zoneKey } = await import('./offlineMaps')
 
 /** Un téléchargement qu'on termine à la main. */
@@ -71,5 +83,38 @@ describe('la grille', () => {
     expect(keys).toContain(zoneKey(...zoneAt(7.39, 47.99)))
     expect(grid.features.filter((f) => f.properties.state === 'stored')).toHaveLength(1)
     expect(gridFor([[-5, 42], [8, 51]], new Map())).toBeNull()
+  })
+})
+
+describe('la proposition au départ', () => {
+  afterEach(cleanup)
+  const loop = [[7.2, 47.9], [7.3, 47.92], [7.2, 47.9]]
+  const offer = { keys: [zoneKey(...zoneAt(7.2, 47.9)), zoneKey(...zoneAt(7.3, 47.92))], geometry: loop }
+
+  it('cadre les carrés de la boucle, déjà choisis : il ne reste qu’à toucher', () => {
+    const onStart = vi.fn()
+    render(<ZoneSheet mapStyle={null} offer={offer} onStart={onStart} onClose={() => {}} />)
+    expect(screen.getByText('Garder la zone de la boucle ?')).toBeTruthy()
+    expect(screen.getByText(/2 carrés pas encore téléchargés/)).toBeTruthy()
+    // Les carrés entiers, boucle comprise.
+    const [[w, south], [e, n]] = cadres.at(-1).bounds
+    expect(w).toBeLessThanOrEqual(7.2)
+    expect(e).toBeGreaterThan(7.3)
+    expect(south).toBeLessThanOrEqual(47.9)
+    expect(n).toBeGreaterThan(47.92)
+    // Pas de mode Supprimer ici : on part courir, pas faire du rangement.
+    expect(screen.queryByText('Supprimer')).toBeNull()
+
+    fireEvent.click(screen.getByText(/Télécharger et partir/))
+    expect(onStart).toHaveBeenCalledWith('download')
+    cancelQueue()
+  })
+
+  it('laisse partir sans télécharger, ou ne plus le proposer', () => {
+    const onStart = vi.fn()
+    render(<ZoneSheet mapStyle={null} offer={offer} onStart={onStart} onClose={() => {}} />)
+    fireEvent.click(screen.getByText('Partir sans télécharger'))
+    fireEvent.click(screen.getByText('Ne plus me le proposer'))
+    expect(onStart.mock.calls).toEqual([['skip'], ['never']])
   })
 })

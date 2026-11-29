@@ -313,6 +313,14 @@ voir la carte.
   (250 Mo, le plus ancien part) passe à côté. Une tuile de rues chevauche souvent
   deux carrés : elle n'est comptée qu'une fois, et retirer un carré ne libère
   pas celles qu'un voisin encore gardé partage.
+- **Le départ propose les carrés manquants.** « Démarrer » sur une boucle qui
+  traverse des carrés pas encore gardés ouvre la même carte, cadrée sur ces
+  carrés, la boucle tracée dessus et les carrés déjà choisis : « Télécharger et
+  partir » les met en file et lance le compte à rebours, le téléchargement
+  continuant pendant la sortie. C'est au départ qu'on a encore du réseau, et
+  dehors qu'on le perd. Rien n'est proposé sans réseau ; « Partir sans
+  télécharger » ne redemande plus pour cette boucle jusqu'à la fermeture de
+  l'app, et « Ne plus me le proposer » se défait dans « Stockage ».
 - **La file vit hors de l'écran** : on peut le fermer pendant le téléchargement,
   il reprend où elle en est quand on le rouvre, et l'on peut y ajouter des
   carrés ou annuler ceux qui attendent.

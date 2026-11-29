@@ -9,6 +9,11 @@
  * gardé permet donc aussi de **calculer** des boucles hors ligne, pas seulement
  * de voir la carte.
  *
+ * **Il s'ouvre aussi tout seul au départ d'une sortie** (`offer`) quand la
+ * boucle traverse des carrés pas encore gardés : la boucle est tracée, ses
+ * carrés déjà choisis, et il ne reste qu'à toucher « Télécharger et partir ».
+ * C'est au départ qu'on a encore du réseau, et c'est dehors qu'on le perd.
+ *
  * **La file vit hors de l'écran.** Une dizaine de carrés prend quelques minutes :
  * fermer l'écran pour aller régler autre chose ne doit ni l'interrompre ni la
  * cacher. Rouvert, il montre où elle en est, et l'on peut y ajouter des carrés.
@@ -115,14 +120,31 @@ const viewOf = (map) => {
   return [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]]
 }
 
-export default function ZoneSheet({ mapStyle, onClose }) {
+/**
+ * Le rectangle des carrés proposés, pour les cadrer entiers. Pas celui de la
+ * boucle : une boucle de cinq kilomètres tient au milieu d'un carré de treize,
+ * qui remplissait alors tout l'écran sans qu'on en voie un seul bord.
+ */
+function boundsOf(keys) {
+  const all = keys.map((key) => zoneBounds(...parseKey(key)))
+  return [
+    [Math.min(...all.map((b) => b[0])), Math.min(...all.map((b) => b[1]))],
+    [Math.max(...all.map((b) => b[2])), Math.max(...all.map((b) => b[3]))],
+  ]
+}
+
+/**
+ * `offer` : `{ keys, geometry }`, les carrés manquants d'une boucle qu'on va
+ * courir ; `onStart(choix)` part alors, après `'download'`, `'skip'` ou `'never'`.
+ */
+export default function ZoneSheet({ mapStyle, onClose, offer = null, onStart = null }) {
   const panel = useModal(onClose)
   const host = useRef(null)
   const map = useRef(null)
   const queue = useSyncExternalStore(subscribe, zoneQueue)
   const [zones, setZones] = useState(() => storedZones())
   const [mode, setMode] = useState('add')
-  const [picked, setPicked] = useState(() => new Set())
+  const [picked, setPicked] = useState(() => new Set(offer?.keys ?? []))
   const [free, setFree] = useState(null)
   const [visible, setVisible] = useState(null)
 
@@ -154,8 +176,9 @@ export default function ZoneSheet({ mapStyle, onClose }) {
     const { center } = lastCamera()
     const instance = new maplibregl.Map({
       container: host.current,
-      center,
-      zoom: 9,
+      ...(offer
+        ? { bounds: boundsOf(offer.keys), fitBoundsOptions: { padding: 24 } }
+        : { center, zoom: 9 }),
       minZoom: 4,
       attributionControl: false,
       fadeDuration: 0,
@@ -206,6 +229,13 @@ export default function ZoneSheet({ mapStyle, onClose }) {
           'line-opacity': ['match', ['get', 'state'], 'none', 0.75, 0.9],
         },
       })
+      if (offer) {
+        instance.addSource('route', {
+          type: 'geojson',
+          data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: offer.geometry } },
+        })
+        instance.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 3 } })
+      }
       paint()
     })
     instance.on('moveend', paint)
@@ -256,6 +286,7 @@ export default function ZoneSheet({ mapStyle, onClose }) {
       return
     }
     enqueueZones(keys, offlineStyleFor(mapStyle))
+    onStart?.('download')
   }
 
   // Relu à chaque rendu : le journal change à chaque carré fini.
@@ -277,20 +308,28 @@ export default function ZoneSheet({ mapStyle, onClose }) {
       >
         <div className="mapsheet__head">
           <div>
-            <h2>{t('Télécharger une zone')}</h2>
-            <p className="muted small">{t('Fond de carte, rues et relief : de quoi trouver une boucle sans réseau.')}</p>
+            <h2>{offer ? t('Garder la zone de la boucle ?') : t('Télécharger une zone')}</h2>
+            <p className="muted small">
+              {offer
+                ? tn(
+                    'Elle passe par {n} carré pas encore téléchargé. Gardé, la carte et le recalcul tiennent sans réseau.',
+                    'Elle passe par {n} carrés pas encore téléchargés. Gardés, la carte et le recalcul tiennent sans réseau.',
+                    offer.keys.length,
+                  )
+                : t('Fond de carte, rues et relief : de quoi trouver une boucle sans réseau.')}
+            </p>
           </div>
           <button className="mapsheet__close" onClick={onClose} aria-label={t('Fermer')}>
             <Icon name="close" size={18} />
           </button>
         </div>
 
-        <div className="seg">
+        {!offer && <div className="seg">
           <button aria-pressed={mode === 'add'} onClick={() => switchMode('add')}>{t('Télécharger')}</button>
           {/* Pas de suppression pendant un téléchargement : le carré en cours
               s'inscrirait au journal juste après avoir été retiré. */}
           <button aria-pressed={mode === 'remove'} disabled={running || !zones.length} onClick={() => switchMode('remove')}>{t('Supprimer')}</button>
-        </div>
+        </div>}
 
         <div className="mapsheet__preview zonesheet__map" ref={host}>
           {visible === null ? (
@@ -312,7 +351,7 @@ export default function ZoneSheet({ mapStyle, onClose }) {
               <button className="btn btn--ghost" onClick={cancelQueue}>{t('Annuler les carrés en attente')}</button>
             )}
           </div>
-        ) : (
+        ) : offer ? null : (
           <p className="muted small">
             {mode === 'add' ? t('Touche les carrés à garder, d\'environ 13 km de côté.') : t('Touche les carrés verts à supprimer.')}
           </p>
@@ -326,6 +365,19 @@ export default function ZoneSheet({ mapStyle, onClose }) {
             )}
             {free !== null && <div>{t('Libre : {size}', { size: formatBytes(free) })}</div>}
           </div>
+          {offer ? (
+            <>
+              <button className="btn btn--primary" onClick={picked.size ? run : () => onStart('skip')}>
+                {picked.size
+                  ? t('Télécharger et partir · ≈ {size}', { size: formatBytes(picked.size * perZone) })
+                  : t('Partir')}
+              </button>
+              {picked.size > 0 && (
+                <button className="btn btn--ghost" onClick={() => onStart('skip')}>{t('Partir sans télécharger')}</button>
+              )}
+              <button className="zonesheet__never" onClick={() => onStart('never')}>{t('Ne plus me le proposer')}</button>
+            </>
+          ) : (
           <button className={`btn btn--primary${mode === 'remove' ? ' zonesheet__danger' : ''}`} disabled={!picked.size} onClick={run}>
             {mode === 'remove'
               ? t('Supprimer ({n})', { n: picked.size })
@@ -333,6 +385,7 @@ export default function ZoneSheet({ mapStyle, onClose }) {
                 ? tn('Télécharger {n} carré · ≈ {size}', 'Télécharger {n} carrés · ≈ {size}', picked.size, { size: formatBytes(picked.size * perZone) })
                 : t('Télécharger')}
           </button>
+          )}
         </div>
       </div>
     </div>,

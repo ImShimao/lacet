@@ -995,6 +995,7 @@ function OfflineStorage({ mapStyle }) {
   const [total, setTotal] = useState(() => offline.totalBytes())
   const [count, setCount] = useState(() => offline.storedCount())
   const [zones, setZones] = useState(() => offline.storedZones().length)
+  const [offerZones, setOfferZones] = useStored('zonePrompt')
   const [confirm, setConfirm] = useState(false)
   const [picking, setPicking] = useState(false)
 
@@ -1010,6 +1011,13 @@ function OfflineStorage({ mapStyle }) {
     <PrefsCard title={t('Cartes hors ligne')} foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
       <InfoRow icon="layers" label={t('Parcours avec carte')} value={String(count)} />
       <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => setPicking(true)} />
+      <ToggleRow
+        icon="download"
+        label={t('Proposer la zone au départ')}
+        sub={t('Quand une boucle traverse des carrés pas encore téléchargés.')}
+        on={offerZones}
+        onChange={setOfferZones}
+      />
       <InfoRow icon="download" label={t('Espace occupé')} value={offline.formatBytes(total)} />
       {picking && (
         <Suspense fallback={null}>
