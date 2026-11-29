@@ -93,8 +93,16 @@ describe('les avertissements de l’écran', () => {
   })
 
   it('disent l’heure de retour si l’on part maintenant', () => {
-    afficher()
-    expect(screen.getByText(/Retour vers \d/)).toBeInTheDocument()
+    // À midi : près de la tombée de la nuit, l'écran dit la nuit à la place, et
+    // ce test échouait chaque fin d'après-midi d'hiver.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-15T12:00:00'))
+    try {
+      afficher()
+      expect(screen.getByText(/Retour vers \d/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('disent la météo du départ et la tenue qui va avec', () => {
