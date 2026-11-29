@@ -21,7 +21,7 @@
 import { buildGraph } from './graph'
 import { haversineM, resample } from './geo'
 import { matchTrace } from './matcher'
-import { clearTiles, detailLevel, fetchArea, keepBlock, releaseBlock, tilesFor } from './overpass'
+import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor } from './overpass'
 import { ELEVATION_STEP_M, currentWind, fetchMany, reliefHint, shapeRelief } from './environment'
 import { journeyRequest, planJourney } from './journey'
 import { graphRequest, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute } from './service'
@@ -408,7 +408,7 @@ self.onmessage = async ({ data }) => {
   // mémoire ici (`tilestore.js`), et l'écrire ailleurs le ferait réécraser.
   if (type === 'keepZone') {
     try {
-      const result = await keepBlock(payload.bx, payload.by, { onProgress: (f) => progress('zone', f) })
+      const result = await keepTiles(payload.tiles, { onProgress: (f) => progress('zone', f) })
       self.postMessage({ id, type: 'result', result })
     } catch (error) {
       self.postMessage({ id, type: 'error', error: { name: error.name, message: error.message } })
@@ -417,7 +417,7 @@ self.onmessage = async ({ data }) => {
   }
 
   if (type === 'dropZone') {
-    await releaseBlock(payload.bx, payload.by).catch(() => {})
+    await releaseTiles(payload.tiles).catch(() => {})
     self.postMessage({ id, type: 'result', result: null })
     return
   }

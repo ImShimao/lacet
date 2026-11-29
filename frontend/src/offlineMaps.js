@@ -452,64 +452,112 @@ export async function download(route, mapStyle, onProgress, { auto = false, zone
 
 // --- une zone entière, façon montre de sport ---------------------------------
 
-// Une zone est un carré des archives de rues (`engine/archive.js`, 0,5° de côté,
-// une cinquantaine de kilomètres sur trente-cinq en Alsace) : le même découpage
-// pour le fond, les rues et le relief, si bien qu'un carré gardé l'est en
-// entier. Au zoom 14, il tient environ 1 100 tuiles de fond.
-export const ZONE_DEG = 0.5
-// Pas de marge : les carrés voisins se touchent, et en prendre un de plus en
-// déborderait sur eux.
-const ZONE_LIMITS = { maxTiles: 1500, margin: 0 }
-// Un carré de campagne pèse une trentaine de mégaoctets, un carré de grande
-// ville dix fois plus : au-delà de ce plafond, on s'arrête au zoom 13, quatre
-// fois plus léger et encore lisible.
-const ZONE_MAX_BYTES = 200 * 1024 * 1024
+// Une zone est une tuile Web Mercator au zoom 11 : un vrai carré, à l'écran comme
+// sur le terrain (treize kilomètres de côté en Alsace, quinze dans le Midi). La
+// première version prenait les blocs de 0,5° des archives de rues : des
+// rectangles de 37 × 55 km, trop gros pour ne garder que le coin où l'on va, et
+// 90 Mo chacun. Celui-ci tient pile 64 tuiles de fond au zoom 14, 16 au 13, 4 au
+// 12 et une au 11 ; seul le zoom 10, partagé avec trois voisins, déborde.
+export const ZONE_ZOOM = 11
+const ZONE_LIMITS = { maxTiles: 200, margin: 0 }
+// Un carré de campagne pèse trois à cinq mégaoctets de fond, un carré de
+// centre-ville une quarantaine : au-delà de ce plafond, on s'arrête au zoom 13.
+const ZONE_MAX_BYTES = 60 * 1024 * 1024
+// Le pas des tuiles de rues du moteur (`TILE_DEG`, `engine/overpass.js`), répété
+// ici pour ne pas charger le moteur dans le fil de l'écran ; un test vérifie
+// qu'ils restent égaux.
+export const STREET_DEG = 0.05
 
-export const zoneKey = (bx, by) => `zone:${bx}:${by}`
+export const zoneKey = (x, y) => `zone:${x}:${y}`
 
 /** Le carré qui contient ce point. */
-export const blockAt = (lon, lat) => [Math.floor(lon / ZONE_DEG), Math.floor(lat / ZONE_DEG)]
+export const zoneAt = (lon, lat) => [tileX(lon, ZONE_ZOOM), tileY(lat, ZONE_ZOOM)]
+
+const lonOf = (x, z) => (x / 2 ** z) * 360 - 180
+const latOf = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI
+
+/** `[ouest, sud, est, nord]` d'un carré. */
+export const zoneBounds = (x, y) => [lonOf(x, ZONE_ZOOM), latOf(y + 1, ZONE_ZOOM), lonOf(x + 1, ZONE_ZOOM), latOf(y, ZONE_ZOOM)]
 
 /** Le carré comme un parcours : `download` n'a besoin que d'une clé et d'une géométrie. */
-export function zoneRoute(bx, by) {
-  const [w, s] = [bx * ZONE_DEG, by * ZONE_DEG]
-  // Un soupçon en deçà du bord : `tileX` du bord est exact rendrait la colonne
-  // du carré voisin.
-  const [e, n] = [w + ZONE_DEG - 1e-9, s + ZONE_DEG - 1e-9]
-  return { key: zoneKey(bx, by), name: `${bx},${by}`, geometry: [[w, s], [e, s], [e, n], [w, n]] }
+export function zoneRoute(x, y) {
+  const [w, s, e, n] = zoneBounds(x, y)
+  // Un soupçon en deçà des bords : un bord exact tomberait dans la tuile
+  // voisine, et chaque carré prendrait une rangée de trop à chaque zoom.
+  const d = 1e-7
+  return { key: zoneKey(x, y), name: `${x},${y}`, geometry: [[w + d, s + d], [e - d, s + d], [e - d, n - d], [w + d, n - d]] }
 }
 
-/** Les zones gardées : `{ key, bx, by, bytes, at, maxZoom, streets }`. */
+/** Les tuiles de rues (`[ix, iy]`, 0,05°) qui touchent un carré. */
+export function zoneStreetTiles(x, y) {
+  const [w, s, e, n] = zoneBounds(x, y)
+  const cell = (v) => Math.floor(v / STREET_DEG)
+  const out = []
+  for (let ix = cell(w); ix <= cell(e - 1e-9); ix += 1) {
+    for (let iy = cell(s); iy <= cell(n - 1e-9); iy += 1) out.push([ix, iy])
+  }
+  return out
+}
+
+const sumOf = (sizes) => Object.values(sizes || {}).reduce((a, b) => a + b, 0)
+
+/** Les zones gardées : `{ key, x, y, bytes, at, maxZoom, streets }`. */
 export function storedZones() {
   return Object.entries(load().offlineMaps || {})
-    .filter(([, e]) => e.zone)
-    .map(([key, e]) => ({ key, ...e.zone, bytes: e.bytes + (e.zone.streetBytes || 0), at: e.at, maxZoom: e.maxZoom }))
+    .filter(([, e]) => Number.isInteger(e.zone?.x))
+    .map(([key, e]) => ({ key, ...e.zone, bytes: e.bytes + sumOf(e.zone.streetSizes), at: e.at, maxZoom: e.maxZoom }))
+}
+
+/**
+ * Ce que pèsent toutes les zones ensemble. Pas la somme de leurs poids : une
+ * tuile de rues (3,7 × 5,6 km) chevauche souvent deux carrés de 13 km, et la
+ * compter pour chacun annonçait 148 Mo pour deux carrés parisiens qui en
+ * occupaient 120.
+ */
+export function zonesBytes() {
+  const streets = {}
+  let maps = 0
+  for (const e of Object.values(load().offlineMaps || {})) {
+    if (!Number.isInteger(e.zone?.x)) continue
+    maps += e.bytes || 0
+    Object.assign(streets, e.zone.streetSizes)
+  }
+  return maps + sumOf(streets)
 }
 
 /**
  * Garde un carré : le fond (et son relief) ici, les rues dans le worker.
  *
- * `keepStreets(block, onFraction)` est le pont vers le moteur, passé par
+ * `keepStreets(tiles, onFraction)` est le pont vers le moteur, passé par
  * l'appelant pour que ce module reste sans worker (et testable). Les rues
  * d'abord : elles sont la raison d'être d'une zone (chercher une boucle sans
  * réseau), et le fond, plus long, vient ensuite.
  */
-export async function downloadZone(bx, by, mapStyle, keepStreets, onProgress) {
-  let streets = { kept: 0, shipped: 0, bytes: 0 }
+export async function downloadZone(x, y, mapStyle, keepStreets, onProgress) {
+  let streets = { kept: 0, shipped: 0, sizes: {} }
   try {
-    streets = await keepStreets({ bx, by }, (f) => onProgress?.(0.2 * f))
+    streets = await keepStreets(zoneStreetTiles(x, y), (f) => onProgress?.(0.3 * f))
   } catch {
     /* sans rues, le fond reste utile pour se repérer */
   }
-  const zone = { bx, by, streets: streets.kept + streets.shipped, streetBytes: streets.bytes }
-  return download(zoneRoute(bx, by), mapStyle, (f) => onProgress?.(0.2 + 0.8 * f), { zone })
+  const zone = { x, y, streets: streets.kept + streets.shipped, streetSizes: streets.sizes }
+  return download(zoneRoute(x, y), mapStyle, (f) => onProgress?.(0.3 + 0.7 * f), { zone })
 }
 
-/** Retire un carré : son fond ici, l'épinglage de ses rues dans le worker. */
-export async function removeZone(bx, by, dropStreets) {
-  await removeKey(zoneKey(bx, by))
-  await dropStreets?.({ bx, by }).catch(() => {})
+/**
+ * Retire un carré : son fond ici, et l'épingle de ses rues dans le worker —
+ * sauf celles qu'un carré voisin encore gardé partage : une tuile de rues
+ * (3,7 × 5,6 km) chevauche souvent deux carrés.
+ */
+export async function removeZone(x, y, dropStreets) {
+  await removeKey(zoneKey(x, y))
+  const still = new Set(storedZones().flatMap((z) => zoneStreetTiles(z.x, z.y).map((t) => t.join(':'))))
+  const freed = zoneStreetTiles(x, y).filter((t) => !still.has(t.join(':')))
+  if (freed.length) await dropStreets?.(freed).catch(() => {})
 }
+
+/** Toutes les tuiles de rues épinglées par des zones, pour tout rendre d'un coup. */
+export const zonesStreetTiles = () => storedZones().flatMap((z) => zoneStreetTiles(z.x, z.y))
 
 // --- gardée au départ d'une sortie ------------------------------------------
 

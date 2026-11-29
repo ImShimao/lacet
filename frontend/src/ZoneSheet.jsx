@@ -1,46 +1,107 @@
 /**
- * Télécharger une zone entière, comme sur une montre de sport : une grille sur
- * la carte, on touche les carrés voulus, et chacun garde son fond, ses rues et
- * son relief.
+ * Télécharger une zone entière, comme sur une montre de sport : une grille de
+ * carrés sur la carte, on touche ceux qu'on veut, et chacun garde son fond, ses
+ * rues et son relief.
  *
  * Les cartes hors ligne ne venaient jusqu'ici qu'avec un parcours. Pour un
  * voyage, c'est à l'envers : on sait où l'on va, pas encore quelle boucle on y
  * courra — et c'est là-bas, sans réseau, qu'il faudra la chercher. Un carré
  * gardé permet donc aussi de **calculer** des boucles hors ligne, pas seulement
  * de voir la carte.
+ *
+ * **La file vit hors de l'écran.** Une dizaine de carrés prend quelques minutes :
+ * fermer l'écran pour aller régler autre chose ne doit ni l'interrompre ni la
+ * cacher. Rouvert, il montre où elle en est, et l'on peut y ajouter des carrés.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import maplibregl from 'maplibre-gl'
 import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { lastCamera } from './camera'
 import { loadOptions, mapToken, offlineStyleFor, styleByKey } from './mapStyles'
-import { ZONE_DEG, blockAt, downloadZone, formatBytes, removeZone, storedZones } from './offlineMaps'
+import { downloadZone, formatBytes, removeZone, storedZones, zoneAt, zoneBounds, zoneKey, zonesBytes } from './offlineMaps'
 import { dropZoneOnDevice, keepZoneOnDevice } from './engine/client'
 import { t, tn } from './i18n'
 
 // Au-delà, la grille deviendrait une bouillie illisible (et lourde à dessiner) :
 // on demande de se rapprocher.
-const MAX_CELLS = 400
+const MAX_CELLS = 300
+// « Tout ce qui est visible » d'un coup, mais pas une région entière par mégarde.
+const MAX_PICK = 60
+// Ce qu'on annonce par carré tant qu'aucun n'a été mesuré ici : un carré de
+// campagne (fond et rues) pèse une dizaine de mégaoctets, un centre-ville
+// quatre fois plus.
+const GUESS_BYTES = 15 * 1024 * 1024
 
-const cellKey = (bx, by) => `${bx}:${by}`
-const parseKey = (key) => key.split(':').map(Number)
+const parseKey = (key) => key.split(':').slice(1).map(Number)
 
-/** Les carrés visibles, chacun avec son état pour la couleur. */
-export function gridFor(bounds, states) {
-  const [x0, y0] = blockAt(bounds.getWest(), bounds.getSouth())
-  const [x1, y1] = blockAt(bounds.getEast(), bounds.getNorth())
+// --- la file, partagée entre deux ouvertures de l'écran -----------------------
+
+let state = { queue: [], busy: null, done: 0, total: 0, error: null }
+const listeners = new Set()
+const emit = (patch) => {
+  state = { ...state, ...patch }
+  for (const listener of listeners) listener()
+}
+const subscribe = (listener) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+export const zoneQueue = () => state
+
+const keepStreets = (tiles, onFraction) => keepZoneOnDevice(tiles, (_, f) => onFraction(f))
+
+/** Ajoute des carrés à la file, et la lance si elle dormait. */
+export function enqueueZones(keys, mapStyle, download = downloadZone) {
+  const waiting = new Set([...state.queue.map((job) => job.key), state.busy?.key])
+  const fresh = keys.filter((key) => !waiting.has(key)).map((key) => ({ key, style: mapStyle }))
+  if (!fresh.length) return Promise.resolve()
+  const idle = !state.busy
+  emit({
+    queue: [...state.queue, ...fresh],
+    total: (idle ? 0 : state.total) + fresh.length,
+    done: idle ? 0 : state.done,
+    error: idle ? null : state.error,
+  })
+  return idle ? pump(download) : Promise.resolve()
+}
+
+/** Vide ce qui attend ; le carré en cours se termine. */
+export const cancelQueue = () => emit({ queue: [], total: state.done + (state.busy ? 1 : 0) })
+
+async function pump(download) {
+  while (state.queue.length) {
+    const [job, ...rest] = state.queue
+    emit({ queue: rest, busy: { key: job.key, fraction: 0 } })
+    try {
+      await download(...parseKey(job.key), job.style, keepStreets, (fraction) =>
+        emit({ busy: { key: job.key, fraction } }),
+      )
+    } catch (error) {
+      emit({ error: error.message })
+    }
+    emit({ done: state.done + 1 })
+  }
+  emit({ busy: null })
+}
+
+// --- la grille ------------------------------------------------------------------
+
+/** Les carrés visibles, chacun avec son état pour la couleur ; `null` s'il y en a trop. */
+export function gridFor([[west, south], [east, north]], states) {
+  const [x0, y0] = zoneAt(west, north)
+  const [x1, y1] = zoneAt(east, south)
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_CELLS) return null
   const features = []
-  for (let bx = x0; bx <= x1; bx += 1) {
-    for (let by = y0; by <= y1; by += 1) {
-      const [w, s] = [bx * ZONE_DEG, by * ZONE_DEG]
-      const [e, n] = [w + ZONE_DEG, s + ZONE_DEG]
+  for (let x = x0; x <= x1; x += 1) {
+    for (let y = y0; y <= y1; y += 1) {
+      const [w, s, e, n] = zoneBounds(x, y)
+      const key = zoneKey(x, y)
       features.push({
         type: 'Feature',
-        properties: { state: states.get(cellKey(bx, by)) ?? 'none' },
+        properties: { key, state: states.get(key) ?? 'none' },
         geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
       })
     }
@@ -48,86 +109,113 @@ export function gridFor(bounds, states) {
   return { type: 'FeatureCollection', features }
 }
 
+const EMPTY = { type: 'FeatureCollection', features: [] }
+const viewOf = (map) => {
+  const b = map.getBounds()
+  return [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]]
+}
+
 export default function ZoneSheet({ mapStyle, onClose }) {
   const panel = useModal(onClose)
   const host = useRef(null)
   const map = useRef(null)
+  const queue = useSyncExternalStore(subscribe, zoneQueue)
   const [zones, setZones] = useState(() => storedZones())
   const [mode, setMode] = useState('add')
   const [picked, setPicked] = useState(() => new Set())
-  const [busy, setBusy] = useState(null)
-  const [queue, setQueue] = useState([])
-  const [error, setError] = useState(null)
   const [free, setFree] = useState(null)
-  const [tooWide, setTooWide] = useState(false)
-  const stop = useRef(false)
+  const [visible, setVisible] = useState(null)
 
-  const stored = new Set(zones.map((z) => cellKey(z.bx, z.by)))
+  // Chaque carré fini rafraîchit la liste : il passe au vert sans attendre la fin de la file.
+  useEffect(() => {
+    setZones(storedZones())
+  }, [queue.done, queue.busy === null])
+
+  const stored = new Set(zones.map((z) => z.key))
   const states = new Map()
   for (const key of stored) states.set(key, 'stored')
+  for (const job of queue.queue) states.set(job.key, 'queued')
+  if (queue.busy) states.set(queue.busy.key, 'busy')
   for (const key of picked) states.set(key, mode === 'add' ? 'picked' : 'dropping')
-  for (const key of queue) states.set(key, 'queued')
-  if (busy) states.set(busy.key, 'busy')
-  // Relus par les écouteurs de la carte, posés une seule fois.
-  const live = useRef({})
-  live.current = { states, stored, mode, running: Boolean(busy) }
 
-  const refreshFree = () =>
+  // Relu par les écouteurs de la carte, posés une seule fois.
+  const live = useRef({})
+  live.current = { states, mode }
+
+  useEffect(() => {
     navigator.storage
       ?.estimate?.()
       .then(({ quota, usage }) => quota && setFree(Math.max(0, quota - (usage || 0))))
       .catch(() => {})
+  }, [zones.length])
 
   useEffect(() => {
-    refreshFree()
     const entry = styleByKey(mapStyle)
     const { center } = lastCamera()
-    const instance = new maplibregl.Map({ container: host.current, center, zoom: 8, minZoom: 4, attributionControl: false, fadeDuration: 0 })
+    const instance = new maplibregl.Map({
+      container: host.current,
+      center,
+      zoom: 9,
+      minZoom: 4,
+      attributionControl: false,
+      fadeDuration: 0,
+      // Une grille se lit à plat : pivotée ou inclinée, elle ne serait plus faite de carrés.
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      // Toucher deux carrés à la suite passait pour un double-tap : la carte
+      // zoomait, et le second toucher désélectionnait le premier carré.
+      doubleClickZoom: false,
+    })
+    instance.touchZoomRotate?.disableRotation?.()
     map.current = instance
     instance.setStyle(entry.style, loadOptions(entry))
 
     const paint = () => {
-      const grid = gridFor(instance.getBounds(), live.current.states)
-      setTooWide(!grid)
-      instance.getSource('grid')?.setData(grid ?? { type: 'FeatureCollection', features: [] })
+      const grid = gridFor(viewOf(instance), live.current.states)
+      setVisible(grid ? grid.features.map((f) => f.properties.key) : null)
+      instance.getSource('grid')?.setData(grid ?? EMPTY)
     }
     instance.on('style.load', () => {
-      const color = (state, fallback) => mapToken(state) || fallback
-      instance.addSource('grid', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      const color = (token, fallback) => mapToken(token) || fallback
       const byState = (none) => [
         'match',
         ['get', 'state'],
         'stored', color('--safe', '#2ed38a'),
-        'picked', color('--accent', '#2f6df2'),
-        'queued', color('--accent', '#2f6df2'),
-        'busy', color('--accent', '#2f6df2'),
         'dropping', color('--risk', '#e5484d'),
-        none,
+        'none', none,
+        color('--accent', '#2f6df2'),
       ]
+      instance.addSource('grid', { type: 'geojson', data: EMPTY })
       instance.addLayer({
         id: 'grid-fill',
         type: 'fill',
         source: 'grid',
         paint: {
           'fill-color': byState('#000'),
-          'fill-opacity': ['match', ['get', 'state'], 'none', 0, 'queued', 0.15, 0.32],
+          'fill-opacity': ['match', ['get', 'state'], 'none', 0, 'queued', 0.12, 0.3],
         },
       })
       instance.addLayer({
         id: 'grid-line',
         type: 'line',
         source: 'grid',
-        paint: { 'line-color': byState(color('--text-2', '#888')), 'line-width': ['match', ['get', 'state'], 'none', 0.8, 2], 'line-opacity': 0.8 },
+        paint: {
+          'line-color': byState(color('--text-2', '#888')),
+          'line-width': ['match', ['get', 'state'], 'none', 1, 1.5],
+          'line-opacity': ['match', ['get', 'state'], 'none', 0.75, 0.9],
+        },
       })
       paint()
     })
     instance.on('moveend', paint)
     instance.on('click', ({ lngLat }) => {
-      const { stored: have, mode: m, running } = live.current
-      if (running) return
-      const key = cellKey(...blockAt(lngLat.lng, lngLat.lat))
-      // On ne retélécharge pas un carré gardé, on ne supprime pas un carré absent.
-      if ((m === 'add') === have.has(key)) return
+      const key = zoneKey(...zoneAt(lngLat.lng, lngLat.lat))
+      const { states: now, mode: m } = live.current
+      // En ajout : un carré libre ou déjà choisi ; en suppression : un carré gardé ou déjà choisi.
+      // Un carré en attente ou en cours ne se choisit pas une seconde fois.
+      const allowed = m === 'add' ? ['none', 'picked'] : ['stored', 'dropping']
+      if (!allowed.includes(now.get(key) ?? 'none')) return
       setPicked((before) => {
         const next = new Set(before)
         if (next.has(key)) next.delete(key)
@@ -141,50 +229,41 @@ export default function ZoneSheet({ mapStyle, onClose }) {
   // Recolorie la grille à chaque changement d'état, sans refaire la carte.
   useEffect(() => {
     const instance = map.current
-    if (!instance?.getSource('grid')) return
-    const grid = gridFor(instance.getBounds(), states)
-    instance.getSource('grid').setData(grid ?? { type: 'FeatureCollection', features: [] })
+    const source = instance?.getSource('grid')
+    if (source) source.setData(gridFor(viewOf(instance), states) ?? EMPTY)
   })
 
   const switchMode = (next) => {
     setMode(next)
     setPicked(new Set())
-    setError(null)
+  }
+
+  /** Tous les carrés visibles qu'on peut prendre (ou retirer) dans ce mode. */
+  const pickVisible = () => {
+    const want = mode === 'add' ? 'none' : 'stored'
+    const keys = (visible ?? []).filter((key) => picked.has(key) || (states.get(key) ?? 'none') === want)
+    setPicked(new Set(keys.slice(0, MAX_PICK)))
   }
 
   async function run() {
     const keys = [...picked]
     setPicked(new Set())
-    setError(null)
-    stop.current = false
     if (mode === 'remove') {
       for (const key of keys) await removeZone(...parseKey(key), dropZoneOnDevice)
       const left = storedZones()
       setZones(left)
       if (!left.length) setMode('add')
-      refreshFree()
       return
     }
-    const style = offlineStyleFor(mapStyle)
-    const streets = (block, onFraction) => keepZoneOnDevice(block, (_, f) => onFraction(f))
-    setQueue(keys)
-    for (const [k, key] of keys.entries()) {
-      if (stop.current) break
-      setQueue(keys.slice(k + 1))
-      setBusy({ key, fraction: 0, index: k + 1, count: keys.length })
-      try {
-        await downloadZone(...parseKey(key), style, streets, (fraction) => setBusy((b) => b && { ...b, fraction }))
-      } catch (e) {
-        setError(e.message)
-      }
-      setZones(storedZones())
-    }
-    setQueue([])
-    setBusy(null)
-    refreshFree()
+    enqueueZones(keys, offlineStyleFor(mapStyle))
   }
 
-  const total = zones.reduce((sum, z) => sum + (z.bytes || 0), 0)
+  // Relu à chaque rendu : le journal change à chaque carré fini.
+  const total = zonesBytes()
+  // Ce qu'on a mesuré ici prédit mieux qu'une constante : les carrés voisins se ressemblent.
+  const perZone = zones.length ? total / zones.length : GUESS_BYTES
+  const running = Boolean(queue.busy)
+
   return createPortal(
     <div className="modal" onClick={onClose}>
       <div
@@ -207,39 +286,52 @@ export default function ZoneSheet({ mapStyle, onClose }) {
         </div>
 
         <div className="seg">
-          <button aria-pressed={mode === 'add'} disabled={Boolean(busy)} onClick={() => switchMode('add')}>{t('Télécharger')}</button>
-          <button aria-pressed={mode === 'remove'} disabled={Boolean(busy) || !zones.length} onClick={() => switchMode('remove')}>{t('Supprimer')}</button>
+          <button aria-pressed={mode === 'add'} onClick={() => switchMode('add')}>{t('Télécharger')}</button>
+          {/* Pas de suppression pendant un téléchargement : le carré en cours
+              s'inscrirait au journal juste après avoir été retiré. */}
+          <button aria-pressed={mode === 'remove'} disabled={running || !zones.length} onClick={() => switchMode('remove')}>{t('Supprimer')}</button>
         </div>
 
         <div className="mapsheet__preview zonesheet__map" ref={host}>
-          {tooWide && <div className="zonesheet__hint">{t('Rapproche-toi pour voir les carrés')}</div>}
+          {visible === null ? (
+            <div className="zonesheet__hint">{t('Rapproche-toi pour voir les carrés')}</div>
+          ) : (
+            <button className="zonesheet__all" onClick={pickVisible}>{t('Tout ce qui est visible')}</button>
+          )}
         </div>
 
-        {busy ? (
+        {running ? (
           <div className="zonesheet__progress" role="status">
             <div className="zonesheet__row">
-              <span>{t('Carré {i} sur {n}', { i: busy.index, n: busy.count })}</span>
-              <span>{Math.round(busy.fraction * 100)} %</span>
+              <span>{t('Carré {i} sur {n}', { i: Math.min(queue.total, queue.done + 1), n: queue.total })}</span>
+              <span>{Math.round(queue.busy.fraction * 100)} %</span>
             </div>
-            <div className="zonesheet__bar"><span style={{ width: `${busy.fraction * 100}%` }} /></div>
-            <button className="btn btn--ghost" onClick={() => (stop.current = true)}>{t('Arrêter après ce carré')}</button>
+            <div className="zonesheet__bar"><span style={{ width: `${queue.busy.fraction * 100}%` }} /></div>
+            <p className="muted small">{t('Tu peux fermer cet écran : le téléchargement continue.')}</p>
+            {queue.queue.length > 0 && (
+              <button className="btn btn--ghost" onClick={cancelQueue}>{t('Annuler les carrés en attente')}</button>
+            )}
           </div>
         ) : (
           <p className="muted small">
-            {mode === 'add'
-              ? t('Touche les carrés à garder. Compte une trentaine de Mo par carré à la campagne, jusqu\'à deux cents en ville.')
-              : t('Touche les carrés verts à supprimer.')}
+            {mode === 'add' ? t('Touche les carrés à garder, d\'environ 13 km de côté.') : t('Touche les carrés verts à supprimer.')}
           </p>
         )}
-        {error && <p className="small zonesheet__error">{error}</p>}
+        {queue.error && <p className="small zonesheet__error">{queue.error}</p>}
 
         <div className="zonesheet__foot">
           <div className="small muted">
-            {zones.length > 0 && <div>{tn('{n} carré gardé · {size}', '{n} carrés gardés · {size}', zones.length, { size: formatBytes(total) })}</div>}
+            {zones.length > 0 && (
+              <div>{tn('{n} carré gardé · {size}', '{n} carrés gardés · {size}', zones.length, { size: formatBytes(total) })}</div>
+            )}
             {free !== null && <div>{t('Libre : {size}', { size: formatBytes(free) })}</div>}
           </div>
-          <button className={`btn btn--primary${mode === 'remove' ? ' zonesheet__danger' : ''}`} disabled={!picked.size || Boolean(busy)} onClick={run}>
-            {mode === 'add' ? t('Télécharger ({n})', { n: picked.size }) : t('Supprimer ({n})', { n: picked.size })}
+          <button className={`btn btn--primary${mode === 'remove' ? ' zonesheet__danger' : ''}`} disabled={!picked.size} onClick={run}>
+            {mode === 'remove'
+              ? t('Supprimer ({n})', { n: picked.size })
+              : picked.size
+                ? tn('Télécharger {n} carré · ≈ {size}', 'Télécharger {n} carrés · ≈ {size}', picked.size, { size: formatBytes(picked.size * perZone) })
+                : t('Télécharger')}
           </button>
         </div>
       </div>

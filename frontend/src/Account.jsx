@@ -1035,7 +1035,8 @@ function OfflineStorage({ mapStyle }) {
                 // Les rues des zones sont épinglées dans le worker : sans ça, elles
                 // resteraient sur l'appareil, gardées pour une zone qui n'existe plus.
                 const { dropZoneOnDevice } = await import('./engine/client')
-                await Promise.all(offline.storedZones().map((z) => dropZoneOnDevice(z).catch(() => {})))
+                const tiles = offline.zonesStreetTiles()
+                if (tiles.length) await dropZoneOnDevice(tiles).catch(() => {})
                 await offline.clear()
                 setTotal(0)
                 setCount(0)

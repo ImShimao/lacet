@@ -87,8 +87,8 @@ export const reverseOnDevice = (id) => request('reverse', { id })
 /** Oublie les données OpenStreetMap gardées et les graphes en mémoire. */
 export const clearEngineData = () => request('clear', null)
 
-/** Garde, épinglées, les rues d'un carré `{bx, by}`. `onProgress(étape, fraction)`. */
-export const keepZoneOnDevice = (block, onProgress) => request('keepZone', block, onProgress)
+/** Garde, épinglées, ces tuiles de rues `[ix, iy]`. `onProgress(étape, fraction)`. */
+export const keepZoneOnDevice = (tiles, onProgress) => request('keepZone', { tiles }, onProgress)
 
-/** Rend les rues d'un carré au ménage ordinaire. */
-export const dropZoneOnDevice = (block) => request('dropZone', block)
+/** Rend ces tuiles de rues au ménage ordinaire. */
+export const dropZoneOnDevice = (tiles) => request('dropZone', { tiles })

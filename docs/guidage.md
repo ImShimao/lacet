@@ -295,19 +295,32 @@ noire.
 
 **Une zone entière se télécharge aussi, comme sur une montre de sport.** Pour
 un voyage, on sait où l'on va, pas encore quelle boucle on y courra. « Mon
-compte › Stockage › Zones téléchargées » ouvre une carte quadrillée en carrés
-de 0,5° (une cinquantaine de kilomètres sur trente-cinq en Alsace) : on touche
-les carrés voulus, « Télécharger », et chacun garde **son fond (zoom 10 à 14),
-ses rues et son relief**. Les rues sont la raison d'être d'une zone : elles
+compte › Stockage › Zones téléchargées » ouvre une carte quadrillée : on touche
+les carrés voulus (ou « Tout ce qui est visible »), le bouton annonce leur
+nombre et leur poids estimé, et chacun garde **son fond (zoom 10 à 14), ses
+rues et son relief**. Les rues sont la raison d'être d'une zone : elles
 permettent de **chercher une boucle sur place sans réseau**, pas seulement de
-voir la carte. Le carré est celui des archives de rues (`engine/archive.js`),
-si bien qu'un carré gardé l'est en entier ; ce que la carte livrée couvre déjà
-(l'Alsace) n'est pas redemandé. Les rues d'une zone sont **épinglées** : le
-ménage du cache de rues (250 Mo, le plus ancien part) passe à côté jusqu'à ce
-qu'on supprime la zone (mode « Supprimer », même écran). Mesuré le 29 novembre
-2026 sur le carré de Melun : 52 Mo de fond et 37 Mo de rues, en une trentaine
-de secondes. Un carré de grande ville dépasse le plafond de 200 Mo du fond et
-s'arrête alors au zoom 13.
+voir la carte.
+
+- **Un carré est une tuile Web Mercator du zoom 11** : un vrai carré, à l'écran
+  comme sur le terrain, de 13 km de côté en Alsace. La première version
+  prenait les blocs de 0,5° des archives de rues — des rectangles de 37 × 55 km,
+  90 Mo chacun, trop gros pour ne garder que le coin où l'on va. Ce carré-là
+  tient pile 64 tuiles de fond au zoom 14 et ses quatre tuiles de relief.
+- **Les rues** sont les tuiles de 0,05° du moteur qui touchent le carré
+  (une quinzaine à une vingtaine). Ce que la carte livrée couvre déjà (l'Alsace)
+  n'est pas redemandé. Elles sont **épinglées** : le ménage du cache de rues
+  (250 Mo, le plus ancien part) passe à côté. Une tuile de rues chevauche souvent
+  deux carrés : elle n'est comptée qu'une fois, et retirer un carré ne libère
+  pas celles qu'un voisin encore gardé partage.
+- **La file vit hors de l'écran** : on peut le fermer pendant le téléchargement,
+  il reprend où elle en est quand on le rouvre, et l'on peut y ajouter des
+  carrés ou annuler ceux qui attendent.
+
+Mesuré le 29 novembre 2026 : le carré de Guebwiller pèse 3 Mo (fond et relief,
+les rues sont livrées) et se prend en trois secondes ; un carré du centre de
+Paris pèse une soixantaine de mégaoctets, dont l'essentiel en rues. Au-delà de
+60 Mo de fond, un carré s'arrête au zoom 13.
 
 **Le relief part avec la carte.** Sans réseau, l'IGN ne répond plus, et une
 boucle cherchée dehors n'avait plus de D+. Garder la carte d'un parcours garde

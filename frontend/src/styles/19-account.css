@@ -451,19 +451,36 @@
   display: block;
   height: 100%;
   background: var(--accent);
-  transition: width 0.3s;
+  /* Court et linéaire : les mises à jour arrivent par dizaines, et une animation
+     plus longue repartait à chacune, la barre traînant loin derrière le chiffre. */
+  transition: width 0.12s linear;
 }
 .zonesheet__error {
   color: var(--risk);
 }
+/* Le bouton sur toute la largeur : il annonce le nombre de carrés et leur poids,
+   qui ne tiendraient pas à côté de l'espace libre. */
 .zonesheet__foot {
+  display: grid;
+  gap: 10px;
+}
+.zonesheet__foot .small {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.zonesheet__foot .btn {
-  flex: none;
+.zonesheet__all {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 .zonesheet__danger {
   background: var(--risk);
