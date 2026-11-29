@@ -35,4 +35,8 @@ struct LacetRunAttributes: ActivityAttributes {
 
     /// Le nom du parcours.
     var name: String
+    /// L'accent choisi dans « Apparence » (`blue`, `violet`, `rose`, `green`).
+    /// Facultatif : une activité lancée par une version d'avant se décode encore,
+    /// et retombe sur le bleu.
+    var accent: String?
 }

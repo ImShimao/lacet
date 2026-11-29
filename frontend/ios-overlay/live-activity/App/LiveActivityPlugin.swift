@@ -112,7 +112,7 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             do {
                 _ = try Activity.request(
-                    attributes: LacetRunAttributes(name: name),
+                    attributes: LacetRunAttributes(name: name, accent: call.getString("accent")),
                     content: ActivityContent(state: state, staleDate: nil),
                     pushType: nil
                 )

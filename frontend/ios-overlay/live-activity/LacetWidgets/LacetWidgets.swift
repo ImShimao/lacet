@@ -129,6 +129,19 @@ struct LoopMark: Shape {
 // vignette le gardait seule. Elle ne lit pas l'accent choisi : sans « app
 // group », elle n'a pas accès aux réglages de l'app.
 private let accent = Color(red: 0.184, green: 0.427, blue: 0.949)
+
+/// L'accent choisi dans l'app, pour l'activité en direct : l'app le lui passe au
+/// départ (`LacetRunAttributes.accent`), ce que la vignette ne peut pas recevoir.
+/// Les teintes du thème sombre de `styles/01-base.css` : faites pour se
+/// détacher à 4:1 du fond noir, celui de l'écran verrouillé.
+private func tint(_ key: String?) -> Color {
+    switch key {
+    case "violet": return Color(red: 0.518, green: 0.278, blue: 0.941) // #8447f0
+    case "rose": return Color(red: 0.859, green: 0.165, blue: 0.447) // #db2a72
+    case "green": return Color(red: 0.090, green: 0.529, blue: 0.271) // #178745
+    default: return accent
+    }
+}
 private let backdrop = Color(red: 0.043, green: 0.051, blue: 0.063)
 private let caution = Color(red: 1.0, green: 0.416, blue: 0.271)
 
@@ -156,18 +169,18 @@ private func shown(_ value: String, fallback: String = "—") -> String {
 struct LacetRunActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LacetRunAttributes.self) { context in
-            LockScreenView(state: context.state, name: context.attributes.name)
+            LockScreenView(state: context.state, name: context.attributes.name, accent: tint(context.attributes.accent))
                 .activityBackgroundTint(backdrop)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
-                        TurnIcon(state: context.state)
+                        TurnIcon(state: context.state, accent: tint(context.attributes.accent))
                             .font(.system(size: 24, weight: .bold))
                         Text("LACET")
                             .font(.system(size: 11, weight: .black))
-                            .foregroundColor(accent)
+                            .foregroundColor(tint(context.attributes.accent))
                     }
                     .padding(.leading, 4)
                 }
@@ -188,19 +201,19 @@ struct LacetRunActivity: Widget {
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.85))
                             .lineLimit(2)
-                        Bar(progress: context.state.progress)
+                        Bar(progress: context.state.progress, accent: tint(context.attributes.accent))
                     }
                 }
             } compactLeading: {
-                TurnIcon(state: context.state)
+                TurnIcon(state: context.state, accent: tint(context.attributes.accent))
             } compactTrailing: {
                 Text(context.state.offRoute ? "!" : shown(context.state.distance, fallback: "Lacet"))
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundColor(.white)
             } minimal: {
-                TurnIcon(state: context.state)
+                TurnIcon(state: context.state, accent: tint(context.attributes.accent))
             }
-            .keylineTint(accent)
+            .keylineTint(tint(context.attributes.accent))
         }
     }
 }
@@ -213,6 +226,7 @@ struct LacetRunActivity: Widget {
 struct LockScreenView: View {
     let state: LacetRunAttributes.ContentState
     let name: String
+    let accent: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -227,7 +241,7 @@ struct LockScreenView: View {
                 Spacer(minLength: 0)
             }
             HStack(alignment: .center, spacing: 12) {
-                TurnIcon(state: state)
+                TurnIcon(state: state, accent: accent)
                     .font(.system(size: 30, weight: .bold))
                     .frame(width: 42)
                 VStack(alignment: .leading, spacing: 2) {
@@ -241,7 +255,7 @@ struct LockScreenView: View {
                 }
                 Spacer(minLength: 0)
             }
-            Bar(progress: state.progress)
+            Bar(progress: state.progress, accent: accent)
             HStack {
                 Text("Reste \(shown(state.remaining))")
                 Spacer()
@@ -261,6 +275,7 @@ struct LockScreenView: View {
 /// L'avancée, dessinée à la main : deux capsules, rien qui puisse échouer.
 struct Bar: View {
     let progress: Double
+    let accent: Color
 
     var body: some View {
         GeometryReader { geo in
@@ -289,6 +304,7 @@ func arrivalText(_ date: Date) -> String {
 
 struct TurnIcon: View {
     let state: LacetRunAttributes.ContentState
+    let accent: Color
 
     var body: some View {
         Image(systemName: state.offRoute ? "exclamationmark.triangle.fill" : symbol(for: state.turn))

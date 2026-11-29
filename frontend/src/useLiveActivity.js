@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { lockScreenState, shouldRefresh } from './lockScreen'
+import { getAppearance } from './appearance'
 import { isNative } from './platform'
 import { nextInstruction } from './routeTracker'
 
@@ -35,7 +36,8 @@ export default function useLiveActivity(route) {
         travelled: 0,
         elapsedS: 0,
       })
-      const { started } = await n.startLiveActivity(first)
+      // L'accent d'« Apparence » : l'écran verrouillé prend la couleur de l'app.
+      const { started } = await n.startLiveActivity({ ...first, accent: getAppearance().accent })
       if (cancelled) {
         if (started) n.endLiveActivity()
         return
