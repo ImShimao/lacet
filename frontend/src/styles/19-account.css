@@ -415,3 +415,57 @@
   border: 3px solid #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
 }
+
+/* Télécharger une zone : la grille prend la place, la barre du bas dit ce que
+   coûte la sélection et ce qu'il reste sur le téléphone. */
+.zonesheet__map {
+  height: min(52vh, 440px);
+}
+.zonesheet__hint {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
+.zonesheet__progress {
+  display: grid;
+  gap: 8px;
+}
+.zonesheet__row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.zonesheet__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.zonesheet__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.zonesheet__error {
+  color: var(--risk);
+}
+.zonesheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zonesheet__foot .btn {
+  flex: none;
+}
+.zonesheet__danger {
+  background: var(--risk);
+  color: #fff;
+}

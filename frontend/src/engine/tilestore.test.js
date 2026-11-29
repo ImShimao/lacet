@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { clearTiles, readTile, resetUsage, setBudget, tileUsage, touchTiles, writeTile } from './tilestore'
+import { clearTiles, readTile, resetUsage, setBudget, tileUsage, touchTiles, unpinTiles, writeTile } from './tilestore'
 
 /**
  * Les rues gardées sur l'appareil.
@@ -108,6 +108,26 @@ describe('les rues gardées', () => {
     const relu = await tileUsage()
     expect(relu.bytes).toBe(4242)
     expect(relu.count).toBe(1)
+  })
+
+  it('garde une zone téléchargée exprès, jusqu’à ce qu’on la rende au ménage', async () => {
+    // La plus ancienne, épinglée : c'est elle qui partirait sans l'épingle.
+    await writeTile('0:1:1', 1000, tile(120, 1), 1000, true)
+    const seule = (await tileUsage()).bytes
+    setBudget(Math.round(seule * 2.5))
+    await writeTile('0:2:2', 2000, tile(120, 2))
+    await writeTile('0:3:3', 3000, tile(120, 3))
+    expect(await readTile('0:1:1')).not.toBeNull()
+    expect(await readTile('0:2:2')).toBeNull()
+
+    // Un rafraîchissement ordinaire ne lui retire pas l'épingle.
+    await writeTile('0:1:1', 3500, tile(120, 1))
+    await writeTile('0:4:4', 4000, tile(120, 4))
+    expect(await readTile('0:1:1')).not.toBeNull()
+
+    await unpinTiles((key) => key === '0:1:1')
+    await writeTile('0:5:5', 5000, tile(120, 5))
+    expect(await readTile('0:1:1')).toBeNull()
   })
 
   it('relit encore les caches rangés par les versions d’avant', async () => {

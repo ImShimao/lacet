@@ -8,8 +8,8 @@
 // grossit jusqu'à ce que le système décide, un jour, de le vider **en entier** :
 // on revient d'un voyage, on rouvre l'app chez soi, et tout est à retélécharger.
 //
-// D'où ces deux règles, qui tiennent lieu de gestion — il n'y a rien à épingler,
-// rien à choisir :
+// D'où ces deux règles, qui tiennent lieu de gestion — rien à choisir, sauf les
+// zones qu'on télécharge exprès (voir la fin) :
 //
 // **Le même format que les tuiles livrées** (`region.js`) : un texte, trois fois
 // plus léger, relu en 44 ms au lieu de 100 sur une tuile de 4 Mo, et dont on
@@ -20,6 +20,10 @@
 // deux ou trois endroits de vacances. Au-delà, ce sont les tuiles dont on ne
 // s'est pas servi depuis le plus longtemps qui partent — celles d'un séjour
 // d'il y a six mois avant celles d'hier.
+//
+// **Une zone téléchargée exprès ne part pas.** Celui qui prépare un voyage dans
+// « Télécharger une zone » s'attend à la trouver là-bas, sans réseau : ses tuiles
+// sont épinglées, et le ménage passe à côté jusqu'à ce qu'on la supprime.
 
 import { fromRegionTile, toRegionTile } from './region'
 import { store } from './store'
@@ -99,16 +103,34 @@ export async function readTile(key) {
  * elle passait pour la plus vieille du cache, et c'est elle — la ville qu'on
  * venait d'ouvrir — que le ménage jetait en premier.
  */
-export async function writeTile(key, at, extract, used = at) {
+export async function writeTile(key, at, extract, used = at, pin = false) {
   const data = JSON.stringify(toRegionTile(extract))
   await tiles.set(key, { at, data })
   await enqueue(async () => {
     const book = await journal()
     const previous = book.tiles[key]
     book.total += data.length - (previous?.bytes ?? 0)
-    book.tiles[key] = { bytes: data.length, used }
+    // Une tuile épinglée le reste quand Overpass ou les archives la rafraîchissent.
+    const pinned = pin || previous?.pinned
+    book.tiles[key] = { bytes: data.length, used, ...(pinned && { pinned: true }) }
     await evict(book, await allowance())
     await tiles.set(USAGE_KEY, book)
+  })
+  return data.length
+}
+
+/** Rend au ménage ordinaire les tuiles dont la clé satisfait `match`. */
+export async function unpinTiles(match) {
+  await enqueue(async () => {
+    const book = await journal()
+    let changed = false
+    for (const [key, entry] of Object.entries(book.tiles)) {
+      if (entry.pinned && match(key)) {
+        delete entry.pinned
+        changed = true
+      }
+    }
+    if (changed) await tiles.set(USAGE_KEY, book)
   })
 }
 
@@ -133,7 +155,11 @@ async function evict(book, limit) {
   // Du plus ancien usage au plus récent, jusqu'à repasser sous neuf dixièmes du
   // budget : se contenter de revenir pile dessous ferait recommencer le ménage
   // à chaque tuile écrite.
-  const ordered = Object.entries(book.tiles).sort((a, b) => a[1].used - b[1].used)
+  // Les épinglées ne partent pas, même si elles dépassent à elles seules le budget :
+  // c'est alors tout le reste qui s'en va, ce que l'utilisateur a choisi.
+  const ordered = Object.entries(book.tiles)
+    .filter(([, entry]) => !entry.pinned)
+    .sort((a, b) => a[1].used - b[1].used)
   for (const [key, entry] of ordered) {
     if (book.total <= limit * 0.9) break
     await tiles.delete(key)

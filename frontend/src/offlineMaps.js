@@ -180,13 +180,13 @@ const baseZoom = (top) => Math.min(MIN_ZOOM, top)
 
 /** La marge n'a de sens qu'au niveau le plus fin : les niveaux plus larges
  *  couvrent déjà quatre fois plus de terrain à chaque cran. */
-const marginAt = (z, top) => (z === top ? MARGIN : 0)
+const marginAt = (z, top, margin) => (z === top ? margin : 0)
 
 /** Combien de tuiles coûterait une pile s'arrêtant à `top`, sans rien construire. */
-function countPlan(bounds, top) {
+function countPlan(bounds, top, margin) {
   let total = 0
   for (let z = baseZoom(top); z <= top; z += 1) {
-    total += countAt(rangeAt(bounds, z, marginAt(z, top)))
+    total += countAt(rangeAt(bounds, z, marginAt(z, top, margin)))
   }
   return total
 }
@@ -212,21 +212,21 @@ function countPlan(bounds, top) {
  * le monde entier tient en une tuile, descendre jusqu'à zéro fait du plafond
  * une garantie plutôt qu'une intention.
  */
-function tilePlan(geometry, layers = 1) {
+function tilePlan(geometry, layers = 1, { maxTiles = MAX_TILES, margin = MARGIN } = {}) {
   if (!geometry?.length) return { levels: [], maxZoom: null }
   const bounds = boundsOf(geometry)
 
   // Le plafond porte sur le téléchargement entier, pas sur une couche : le fond
   // satellite en superpose deux (l'imagerie et les libellés), et compter
   // séparément reviendrait à doubler la note en silence.
-  const budget = MAX_TILES / Math.max(1, layers)
+  const budget = maxTiles / Math.max(1, layers)
 
   let top = TILE_ZOOM
-  while (top > 0 && countPlan(bounds, top) > budget) top -= 1
+  while (top > 0 && countPlan(bounds, top, margin) > budget) top -= 1
 
   const levels = []
   for (let z = baseZoom(top); z <= top; z += 1) {
-    const r = rangeAt(bounds, z, marginAt(z, top))
+    const r = rangeAt(bounds, z, marginAt(z, top, margin))
     const tiles = []
     for (let x = r.x0; x <= r.x1; x += 1) {
       for (let y = r.y0; y <= r.y1; y += 1) tiles.push({ x, y })
@@ -353,14 +353,16 @@ async function describeStyle(source) {
  * (`keepForRun`) : elle cédera sa place aux suivantes, pas une carte gardée à
  * la main.
  */
-export async function download(route, mapStyle, onProgress, { auto = false } = {}) {
+export async function download(route, mapStyle, onProgress, { auto = false, zone = null } = {}) {
   if (!isAvailable()) throw new Error(t('Le stockage de l\'appareil ne répond pas : impossible de garder la carte.'))
 
   const { templates, shared } = await describeStyle(mapStyle.style)
   if (!templates.length) throw new Error(t('Ce fond de carte ne peut pas être gardé hors ligne.'))
 
-  const { levels } = tilePlan(route.geometry, templates.length)
-  const relief = reliefTiles(route.geometry)
+  const limits = zone ? ZONE_LIMITS : { maxTiles: MAX_TILES, margin: MARGIN }
+  const maxBytes = zone ? ZONE_MAX_BYTES : MAX_BYTES
+  const { levels } = tilePlan(route.geometry, templates.length, limits)
+  const relief = reliefTiles(route.geometry, limits.margin)
 
   // En série plutôt qu'en rafale : ce sont des serveurs publics et gratuits, et
   // cinquante requêtes simultanées depuis chaque utilisateur seraient un abus.
@@ -394,7 +396,7 @@ export async function download(route, mapStyle, onProgress, { auto = false } = {
 
   for (const level of levels) {
     const wanted = [...new Set(templates.flatMap((t) => urlsAt(level, t)))]
-    if (maxZoom !== null && bytes + wanted.length * perTile > MAX_BYTES) break
+    if (maxZoom !== null && bytes + wanted.length * perTile > maxBytes) break
 
     const got = await take(wanted)
     urls.push(...wanted)
@@ -436,6 +438,7 @@ export async function download(route, mapStyle, onProgress, { auto = false } = {
     styleKey: mapStyle.key,
     styleLabel: mapStyle.label,
     ...(auto && { auto: true }),
+    ...(zone && { zone }),
   }
   // Une carte reprise sous un autre fond laissait les tuiles de l'ancien sur
   // l'appareil, sans qu'aucun parcours ne les compte : de la place prise pour
@@ -445,6 +448,67 @@ export async function download(route, mapStyle, onProgress, { auto = false } = {
   forgetStored()
 
   return { bytes, maxZoom }
+}
+
+// --- une zone entière, façon montre de sport ---------------------------------
+
+// Une zone est un carré des archives de rues (`engine/archive.js`, 0,5° de côté,
+// une cinquantaine de kilomètres sur trente-cinq en Alsace) : le même découpage
+// pour le fond, les rues et le relief, si bien qu'un carré gardé l'est en
+// entier. Au zoom 14, il tient environ 1 100 tuiles de fond.
+export const ZONE_DEG = 0.5
+// Pas de marge : les carrés voisins se touchent, et en prendre un de plus en
+// déborderait sur eux.
+const ZONE_LIMITS = { maxTiles: 1500, margin: 0 }
+// Un carré de campagne pèse une trentaine de mégaoctets, un carré de grande
+// ville dix fois plus : au-delà de ce plafond, on s'arrête au zoom 13, quatre
+// fois plus léger et encore lisible.
+const ZONE_MAX_BYTES = 200 * 1024 * 1024
+
+export const zoneKey = (bx, by) => `zone:${bx}:${by}`
+
+/** Le carré qui contient ce point. */
+export const blockAt = (lon, lat) => [Math.floor(lon / ZONE_DEG), Math.floor(lat / ZONE_DEG)]
+
+/** Le carré comme un parcours : `download` n'a besoin que d'une clé et d'une géométrie. */
+export function zoneRoute(bx, by) {
+  const [w, s] = [bx * ZONE_DEG, by * ZONE_DEG]
+  // Un soupçon en deçà du bord : `tileX` du bord est exact rendrait la colonne
+  // du carré voisin.
+  const [e, n] = [w + ZONE_DEG - 1e-9, s + ZONE_DEG - 1e-9]
+  return { key: zoneKey(bx, by), name: `${bx},${by}`, geometry: [[w, s], [e, s], [e, n], [w, n]] }
+}
+
+/** Les zones gardées : `{ key, bx, by, bytes, at, maxZoom, streets }`. */
+export function storedZones() {
+  return Object.entries(load().offlineMaps || {})
+    .filter(([, e]) => e.zone)
+    .map(([key, e]) => ({ key, ...e.zone, bytes: e.bytes + (e.zone.streetBytes || 0), at: e.at, maxZoom: e.maxZoom }))
+}
+
+/**
+ * Garde un carré : le fond (et son relief) ici, les rues dans le worker.
+ *
+ * `keepStreets(block, onFraction)` est le pont vers le moteur, passé par
+ * l'appelant pour que ce module reste sans worker (et testable). Les rues
+ * d'abord : elles sont la raison d'être d'une zone (chercher une boucle sans
+ * réseau), et le fond, plus long, vient ensuite.
+ */
+export async function downloadZone(bx, by, mapStyle, keepStreets, onProgress) {
+  let streets = { kept: 0, shipped: 0, bytes: 0 }
+  try {
+    streets = await keepStreets({ bx, by }, (f) => onProgress?.(0.2 * f))
+  } catch {
+    /* sans rues, le fond reste utile pour se repérer */
+  }
+  const zone = { bx, by, streets: streets.kept + streets.shipped, streetBytes: streets.bytes }
+  return download(zoneRoute(bx, by), mapStyle, (f) => onProgress?.(0.2 + 0.8 * f), { zone })
+}
+
+/** Retire un carré : son fond ici, l'épinglage de ses rues dans le worker. */
+export async function removeZone(bx, by, dropStreets) {
+  await removeKey(zoneKey(bx, by))
+  await dropStreets?.({ bx, by }).catch(() => {})
 }
 
 // --- gardée au départ d'une sortie ------------------------------------------
@@ -492,9 +556,9 @@ export async function keepForRun(route, mapStyle, now = Date.now()) {
 }
 
 /** Les tuiles d'altitude (Terrain Tiles, zoom 12) autour d'un parcours. */
-export function reliefTiles(geometry) {
+export function reliefTiles(geometry, margin = RELIEF_MARGIN) {
   if (!geometry?.length) return []
-  const r = rangeAt(boundsOf(geometry), TERRAIN_ZOOM, RELIEF_MARGIN)
+  const r = rangeAt(boundsOf(geometry), TERRAIN_ZOOM, margin)
   if (countAt(r) > MAX_RELIEF_TILES) return []
   const urls = []
   for (let x = r.x0; x <= r.x1; x += 1) {
@@ -516,8 +580,8 @@ export const storedStyleLabel = (route) => entryFor(route)?.styleLabel ?? null
 
 export { TILE_ZOOM, MIN_ZOOM, MAX_TILES, MAX_BYTES }
 
-/** Combien de parcours ont leur carte. */
-export const storedCount = () => Object.keys(load().offlineMaps || {}).length
+/** Combien de parcours ont leur carte — les zones se comptent à part. */
+export const storedCount = () => Object.values(load().offlineMaps || {}).filter((e) => !e.zone).length
 
 export function totalBytes() {
   return Object.values(load().offlineMaps || {}).reduce((sum, e) => sum + (e.bytes || 0), 0)

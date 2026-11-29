@@ -48,6 +48,7 @@ import { t, locale, dec, lang, useLang, setLang, LANGUAGES } from './i18n'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
+const ZoneSheet = lazy(() => import('./ZoneSheet.jsx'))
 export { SECTIONS, sectionTitle } from './accountSections.js'
 
 export default function Account({ page = null, onPage = () => {}, ...props }) {
@@ -310,7 +311,7 @@ function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiP
       return (
         <>
           <StoredData />
-          <OfflineStorage />
+          <OfflineStorage mapStyle={mapStyle} />
           <KeptStreets />
         </>
       )
@@ -769,7 +770,7 @@ function KeptStreets() {
   }, [])
 
   return (
-    <PrefsCard title={t('Rues gardées')} foot={t('Gardées toutes seules dès qu\'on cherche une boucle, pour trois mois : rien à préparer avant un voyage.')}>
+    <PrefsCard title={t('Rues gardées')} foot={t('Gardées toutes seules dès qu\'on cherche une boucle, pour trois mois. Celles d\'une zone téléchargée restent jusqu\'à ce qu\'on la supprime.')}>
       <InfoRow icon="routes" label={t('Espace occupé')} value={usage ? offline.formatBytes(usage.bytes) : '—'} />
       <InfoRow icon="gauge" label={t('Plafond')} value={usage ? offline.formatBytes(usage.budget) : '—'} />
     </PrefsCard>
@@ -990,10 +991,12 @@ function MyZones({ zones, onZones, mapStyle }) {
  * compter en mégaoctets, et un stockage qui grossit sans qu'on puisse le voir
  * finit par être vidé par iOS — au pire moment, sans prévenir.
  */
-function OfflineStorage() {
+function OfflineStorage({ mapStyle }) {
   const [total, setTotal] = useState(() => offline.totalBytes())
   const [count, setCount] = useState(() => offline.storedCount())
+  const [zones, setZones] = useState(() => offline.storedZones().length)
   const [confirm, setConfirm] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   if (!offline.isAvailable()) {
     return (
@@ -1006,8 +1009,21 @@ function OfflineStorage() {
   return (
     <PrefsCard title={t('Cartes hors ligne')} foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
       <InfoRow icon="layers" label={t('Parcours avec carte')} value={String(count)} />
+      <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => setPicking(true)} />
       <InfoRow icon="download" label={t('Espace occupé')} value={offline.formatBytes(total)} />
-      {count > 0 &&
+      {picking && (
+        <Suspense fallback={null}>
+          <ZoneSheet
+            mapStyle={mapStyle}
+            onClose={() => {
+              setPicking(false)
+              setZones(offline.storedZones().length)
+              setTotal(offline.totalBytes())
+            }}
+          />
+        </Suspense>
+      )}
+      {count + zones > 0 &&
         (confirm ? (
           <>
             <ActionRow icon="close" label={t('Annuler')} onClick={() => setConfirm(false)} />
@@ -1016,9 +1032,14 @@ function OfflineStorage() {
               danger
               label={t('Vider les cartes')}
               onClick={async () => {
+                // Les rues des zones sont épinglées dans le worker : sans ça, elles
+                // resteraient sur l'appareil, gardées pour une zone qui n'existe plus.
+                const { dropZoneOnDevice } = await import('./engine/client')
+                await Promise.all(offline.storedZones().map((z) => dropZoneOnDevice(z).catch(() => {})))
                 await offline.clear()
                 setTotal(0)
                 setCount(0)
+                setZones(0)
                 setConfirm(false)
               }}
             />

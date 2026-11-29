@@ -24,10 +24,10 @@
 import { clipToDisk, emptyExtract, fromOverpass, mergeExtracts } from './extract'
 import { bboxAround } from './geo'
 import { pyFixed } from './py'
-import { fetchArchived, resetArchives } from './archive'
+import { BLOCK_DEG, fetchArchived, resetArchives } from './archive'
 import { regionTile } from './region'
 import { store } from './store'
-import { clearTiles as forgetTiles, readTile, touchTiles, writeTile } from './tilestore'
+import { clearTiles as forgetTiles, readTile, touchTiles, unpinTiles, writeTile } from './tilestore'
 
 export const TILE_DEG = 0.05
 const TTL_MS = 14 * 86_400_000
@@ -1154,6 +1154,47 @@ async function readText(response, onBytes) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Oublie les tuiles gardées — appelé par l'effacement des données. */
+// --- une zone téléchargée exprès ---------------------------------------------
+
+/** Les tuiles d'un carré des archives (0,5°), `[ix, iy]`. */
+export function blockTiles(bx, by) {
+  const per = Math.round(BLOCK_DEG / TILE_DEG)
+  const out = []
+  for (let ix = bx * per; ix < (bx + 1) * per; ix += 1) {
+    for (let iy = by * per; iy < (by + 1) * per; iy += 1) out.push([ix, iy])
+  }
+  return out
+}
+
+/**
+ * Garde sur l'appareil, épinglées, les rues d'un carré des archives : de quoi
+ * chercher des boucles là-bas sans réseau.
+ *
+ * Ce que la carte livrée couvre déjà (l'Alsace) n'est pas redemandé : elle est
+ * dans l'app, et ne part jamais. Rend `{ kept, shipped, bytes }` — `kept` à zéro
+ * hors de la carte livrée veut dire que les archives ne couvrent pas ce carré
+ * (l'étranger, pour l'instant).
+ */
+export async function keepBlock(bx, by, { onProgress = () => {}, fetchImpl = fetch, regionFetch = fetch } = {}) {
+  const all = blockTiles(bx, by)
+  const shipped = await Promise.all(all.map(([ix, iy]) => regionTile(ix, iy, regionFetch).catch(() => null)))
+  const rest = all.filter((_, k) => !shipped[k])
+  const archived = await fetchArchived(rest, { fetchImpl, onTile: (n) => onProgress(n / rest.length) })
+  let bytes = 0
+  for (const tile of rest) {
+    const copy = archived.get(`${tile[0]}:${tile[1]}`)
+    if (copy) bytes += await writeTile(tileKey(copy.level, tile), copy.at, copy.extract, Date.now(), true)
+  }
+  onProgress(1)
+  return { kept: archived.size, shipped: all.length - rest.length, bytes }
+}
+
+/** Rend les rues d'un carré au ménage ordinaire : elles partiront à leur tour. */
+export function releaseBlock(bx, by) {
+  const inBlock = new Set(blockTiles(bx, by).map(([ix, iy]) => `${ix}:${iy}`))
+  return unpinTiles((key) => inBlock.has(key.slice(key.indexOf(':') + 1)))
+}
+
 export const clearTiles = () => {
   refreshing.clear()
   abandoned.clear()
