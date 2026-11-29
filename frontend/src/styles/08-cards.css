@@ -470,11 +470,26 @@
 }
 
 /* « Comparer » : deux colonnes, la meilleure valeur de chaque ligne en avant. */
+/* Jusqu'à vingt propositions : les pastilles débordaient et élargissaient la
+   fiche entière, tableau rogné à droite. Elles défilent maintenant sur une
+   ligne, à l'intérieur de la fiche, qui garde la largeur de l'écran. */
+.compare {
+  grid-template-columns: minmax(0, 1fr);
+}
 .compare__pick {
   display: flex;
   gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -14px;
+  padding-inline: 14px;
+  scroll-padding-inline: 14px;
+}
+.compare__pick::-webkit-scrollbar {
+  display: none;
 }
 .compare__pick button {
+  flex: none;
   min-width: 36px;
   height: 32px;
   border-radius: 16px;
