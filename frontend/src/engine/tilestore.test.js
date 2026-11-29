@@ -114,7 +114,8 @@ describe('les rues gardées', () => {
     // La plus ancienne, épinglée : c'est elle qui partirait sans l'épingle.
     await writeTile('0:1:1', 1000, tile(120, 1), 1000, true)
     const seule = (await tileUsage()).bytes
-    setBudget(Math.round(seule * 2.5))
+    // Le budget ne compte que les tuiles jetables : une et demie ici.
+    setBudget(Math.round(seule * 1.5))
     await writeTile('0:2:2', 2000, tile(120, 2))
     await writeTile('0:3:3', 3000, tile(120, 3))
     expect(await readTile('0:1:1')).not.toBeNull()
@@ -128,6 +129,24 @@ describe('les rues gardées', () => {
     await unpinTiles((key) => key === '0:1:1')
     await writeTile('0:5:5', 5000, tile(120, 5))
     expect(await readTile('0:1:1')).toBeNull()
+  })
+
+  it('ne vide pas tout le cache quand les zones dépassent à elles seules le budget', async () => {
+    // Quatre carrés de Paris faisaient plus que les 250 Mo : chaque tuile écrite
+    // ensuite partait aussitôt, et chaque recherche retéléchargeait tout.
+    await writeTile('0:1:1', 1000, tile(120, 1), 1000, true)
+    const seule = (await tileUsage()).bytes
+    await writeTile('0:2:2', 1000, tile(120, 2), 1000, true)
+    await writeTile('0:3:3', 1000, tile(120, 3), 1000, true)
+    setBudget(Math.round(seule * 1.5))
+
+    await writeTile('0:4:4', 2000, tile(120, 4))
+    expect(await readTile('0:4:4')).not.toBeNull()
+    await writeTile('0:5:5', 3000, tile(120, 5))
+    // Le plus ancien des jetables part, le plus récent reste, les épinglées aussi.
+    expect(await readTile('0:4:4')).toBeNull()
+    expect(await readTile('0:5:5')).not.toBeNull()
+    for (const key of ['0:1:1', '0:2:2', '0:3:3']) expect(await readTile(key)).not.toBeNull()
   })
 
   it('relit encore les caches rangés par les versions d’avant', async () => {

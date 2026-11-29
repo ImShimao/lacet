@@ -144,7 +144,11 @@ export default function ZoneSheet({ mapStyle, onClose, offer = null, onStart = n
   const queue = useSyncExternalStore(subscribe, zoneQueue)
   const [zones, setZones] = useState(() => storedZones())
   const [mode, setMode] = useState('add')
-  const [picked, setPicked] = useState(() => new Set(offer?.keys ?? []))
+  // Un carré déjà en file (un départ annulé puis relancé) n'est pas choisi une seconde fois.
+  const [picked, setPicked] = useState(() => {
+    const waiting = new Set([...zoneQueue().queue.map((job) => job.key), zoneQueue().busy?.key])
+    return new Set((offer?.keys ?? []).filter((key) => !waiting.has(key)))
+  })
   const [free, setFree] = useState(null)
   const [visible, setVisible] = useState(null)
 

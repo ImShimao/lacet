@@ -772,7 +772,8 @@ function KeptStreets() {
   return (
     <PrefsCard title={t('Rues gardées')} foot={t('Gardées toutes seules dès qu\'on cherche une boucle, pour trois mois. Celles d\'une zone téléchargée restent jusqu\'à ce qu\'on la supprime.')}>
       <InfoRow icon="routes" label={t('Espace occupé')} value={usage ? offline.formatBytes(usage.bytes) : '—'} />
-      <InfoRow icon="gauge" label={t('Plafond')} value={usage ? offline.formatBytes(usage.budget) : '—'} />
+      {usage?.pinned > 0 && <InfoRow icon="zone" label={t('Dont zones téléchargées')} value={offline.formatBytes(usage.pinned)} />}
+      <InfoRow icon="gauge" label={t('Plafond, hors zones')} value={usage ? offline.formatBytes(usage.budget) : '—'} />
     </PrefsCard>
   )
 }
@@ -1042,6 +1043,9 @@ function OfflineStorage({ mapStyle }) {
               onClick={async () => {
                 // Les rues des zones sont épinglées dans le worker : sans ça, elles
                 // resteraient sur l'appareil, gardées pour une zone qui n'existe plus.
+                // Les carrés en attente partiraient sinon juste après, dans un stockage vidé.
+                const { cancelQueue } = await import('./ZoneSheet.jsx')
+                cancelQueue()
                 const { dropZoneOnDevice } = await import('./engine/client')
                 const tiles = offline.zonesStreetTiles()
                 if (tiles.length) await dropZoneOnDevice(tiles).catch(() => {})

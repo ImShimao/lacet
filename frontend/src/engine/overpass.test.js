@@ -8,6 +8,8 @@ import {
   clearTiles,
   fetchArea,
   hedgedRound,
+  keepTiles,
+  releaseTiles,
   mirrorOrder,
   resetAbandoned,
   resetMirrorHealth,
@@ -420,6 +422,45 @@ describe('le téléchargement d’une zone', () => {
     })
     expect(second.ways.length).toBe(premier.ways.length)
   }, 20_000)
+
+  it('cherche dans une zone téléchargée sans réseau, des mois plus tard, cache plein', async () => {
+    // Ce que promet « Télécharger une zone » : partir en voyage, et y chercher une
+    // boucle sans réseau. Les tuiles sont épinglées depuis l'archive…
+    setArchiveSources(['https://exemple.test/packs'])
+    const cdn = fakeArchive()
+    const zone = { ...ARCHIVE_POINT, radiusM: 1500, targetM: 3000, peripheralWaitMs: 50 }
+    const tiles = tilesFor(zone.lat, zone.lon, zone.radiusM)
+    const gardé = await keepTiles(tiles, { fetchImpl: cdn.fetchImpl, regionFetch: async () => { throw new TypeError('hors région') } })
+    expect(gardé.kept).toBe(tiles.length)
+    expect(Object.keys(gardé.sizes)).toHaveLength(tiles.length)
+
+    // …le cache se remplit ailleurs bien au-delà de son budget…
+    const { setBudget, writeTile } = await import('./tilestore')
+    setBudget(1)
+    await writeTile('0:1:1', Date.now(), { ways: [], landuse: [], crossings: [] })
+
+    // …et cent jours plus tard, sans archive ni Overpass, tout vient de l'appareil.
+    setArchiveSources([])
+    const mort = fakeNetwork(() => 'error')
+    const loin = Date.now() + 100 * 86_400_000
+    const extrait = await fetchArea({
+      ...zone,
+      now: () => loin,
+      fetchImpl: mort.fetchImpl,
+      archiveFetch: async () => {
+        throw new TypeError('Pas de réseau')
+      },
+      schedule: () => {},
+    })
+    expect(extrait.ways.length).toBeGreaterThan(0)
+
+    // Rendues au ménage, elles partent avec le reste.
+    await releaseTiles(tiles)
+    await writeTile('0:2:2', Date.now(), { ways: [], landuse: [], crossings: [] })
+    const { tileUsage } = await import('./tilestore')
+    expect((await tileUsage()).count).toBeLessThan(tiles.length)
+    setBudget(250_000_000)
+  }, 30_000)
 
   it('ne parle de téléchargement que si les rues manquent sur l’appareil', async () => {
     // L'écran disait « Téléchargement des rues » même chez soi, en Alsace, où

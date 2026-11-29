@@ -1184,4 +1184,6 @@ export default {
   "Ne plus me le proposer": "Don't suggest this again",
   "Proposer la zone au départ": "Suggest the area when starting",
   "Quand une boucle traverse des carrés pas encore téléchargés.": "When a loop crosses squares not downloaded yet.",
+  "Dont zones téléchargées": "Of which downloaded areas",
+  "Plafond, hors zones": "Limit, areas aside",
 }

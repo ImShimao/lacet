@@ -312,7 +312,13 @@ voir la carte.
   n'est pas redemandé. Elles sont **épinglées** : le ménage du cache de rues
   (250 Mo, le plus ancien part) passe à côté. Une tuile de rues chevauche souvent
   deux carrés : elle n'est comptée qu'une fois, et retirer un carré ne libère
-  pas celles qu'un voisin encore gardé partage.
+  pas celles qu'un voisin encore gardé partage. Le plafond du cache ne compte pas les
+  tuiles épinglées : comptées, quatre carrés de Paris le dépassaient à eux
+  seuls, et chaque tuile écrite ensuite repartait aussitôt. « Rues gardées »
+  affiche donc leur part à côté du plafond.
+- **Le fond d'abord, les rues ensuite** : dans l'autre ordre, un fond qui
+  échouait laissait des rues épinglées pour un carré jamais inscrit, que rien ne
+  pouvait plus libérer.
 - **Le départ propose les carrés manquants.** « Démarrer » sur une boucle qui
   traverse des carrés pas encore gardés ouvre la même carte, cadrée sur ces
   carrés, la boucle tracée dessus et les carrés déjà choisis : « Télécharger et

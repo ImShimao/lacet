@@ -151,20 +151,26 @@ export async function touchTiles(keys, at = Date.now()) {
 }
 
 async function evict(book, limit) {
-  if (book.total <= limit) return
+  // Le budget ne compte que ce que le ménage peut jeter. Les tuiles épinglées
+  // (les zones téléchargées exprès) sont un choix de l'utilisateur : comptées
+  // dedans, quatre carrés de Paris dépassaient à eux seuls les 250 Mo, et chaque
+  // tuile écrite ensuite était effacée aussitôt — la recherche suivante
+  // retéléchargeait tout, à chaque fois.
+  let loose = book.total
+  for (const entry of Object.values(book.tiles)) if (entry.pinned) loose -= entry.bytes
+  if (loose <= limit) return
   // Du plus ancien usage au plus récent, jusqu'à repasser sous neuf dixièmes du
   // budget : se contenter de revenir pile dessous ferait recommencer le ménage
   // à chaque tuile écrite.
-  // Les épinglées ne partent pas, même si elles dépassent à elles seules le budget :
-  // c'est alors tout le reste qui s'en va, ce que l'utilisateur a choisi.
   const ordered = Object.entries(book.tiles)
     .filter(([, entry]) => !entry.pinned)
     .sort((a, b) => a[1].used - b[1].used)
   for (const [key, entry] of ordered) {
-    if (book.total <= limit * 0.9) break
+    if (loose <= limit * 0.9) break
     await tiles.delete(key)
     delete book.tiles[key]
     book.total -= entry.bytes
+    loose -= entry.bytes
   }
 }
 
@@ -179,7 +185,11 @@ async function evict(book, limit) {
  */
 export async function tileUsage() {
   const book = (await tiles.get(USAGE_KEY)) ?? { total: 0, tiles: {} }
-  return { bytes: Math.max(0, book.total), count: Object.keys(book.tiles).length, budget: await allowance() }
+  let pinned = 0
+  for (const entry of Object.values(book.tiles)) if (entry.pinned) pinned += entry.bytes
+  // `pinned` à part : les zones téléchargées ne comptent pas dans le plafond, et
+  // sans le dire, un total au-dessus du plafond avait l'air d'un bug.
+  return { bytes: Math.max(0, book.total), pinned, count: Object.keys(book.tiles).length, budget: await allowance() }
 }
 
 /** Oublie tout ce qui est gardé. */

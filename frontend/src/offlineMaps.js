@@ -532,19 +532,30 @@ export function zonesBytes() {
  * Garde un carré : le fond (et son relief) ici, les rues dans le worker.
  *
  * `keepStreets(tiles, onFraction)` est le pont vers le moteur, passé par
- * l'appelant pour que ce module reste sans worker (et testable). Les rues
- * d'abord : elles sont la raison d'être d'une zone (chercher une boucle sans
- * réseau), et le fond, plus long, vient ensuite.
+ * l'appelant pour que ce module reste sans worker (et testable).
+ *
+ * **Le fond d'abord, les rues ensuite.** Dans l'autre ordre, un fond qui
+ * échouait (le réseau tombé entre les deux) laissait des rues épinglées pour un
+ * carré jamais inscrit au journal : rien ne pouvait plus les libérer, et elles
+ * restaient sur le téléphone pour toujours. Le carré est donc inscrit avec son
+ * fond, et ses rues s'y ajoutent une fois gardées.
  */
 export async function downloadZone(x, y, mapStyle, keepStreets, onProgress) {
-  let streets = { kept: 0, shipped: 0, sizes: {} }
+  const zone = { x, y, streets: 0, streetSizes: {} }
+  const result = await download(zoneRoute(x, y), mapStyle, (f) => onProgress?.(0.7 * f), { zone })
   try {
-    streets = await keepStreets(zoneStreetTiles(x, y), (f) => onProgress?.(0.3 * f))
+    const streets = await keepStreets(zoneStreetTiles(x, y), (f) => onProgress?.(0.7 + 0.3 * f))
+    const journal = load().offlineMaps || {}
+    const entry = journal[zoneKey(x, y)]
+    if (entry) {
+      entry.zone = { ...entry.zone, streets: streets.kept + streets.shipped, streetSizes: streets.sizes }
+      save({ offlineMaps: journal })
+    }
   } catch {
     /* sans rues, le fond reste utile pour se repérer */
   }
-  const zone = { x, y, streets: streets.kept + streets.shipped, streetSizes: streets.sizes }
-  return download(zoneRoute(x, y), mapStyle, (f) => onProgress?.(0.3 + 0.7 * f), { zone })
+  onProgress?.(1)
+  return result
 }
 
 /**

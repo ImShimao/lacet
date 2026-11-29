@@ -123,6 +123,16 @@ describe('les zones', () => {
     expect(offline.offersZones()).toBe(false)
   })
 
+  it('n’épingle aucune rue pour un carré dont le fond n’est pas arrivé', async () => {
+    // Dans l'autre ordre, les rues restaient épinglées pour un carré absent du
+    // journal : plus rien ne pouvait les libérer.
+    fetch.mockImplementation(async () => { throw new TypeError('Pas de réseau') })
+    const keepStreets = vi.fn(streets)
+    await expect(offline.downloadZone(X, Y, STYLE, keepStreets)).rejects.toThrow()
+    expect(keepStreets).not.toHaveBeenCalled()
+    expect(offline.storedZones()).toEqual([])
+  })
+
   it('garde le fond même quand les rues ne viennent pas', async () => {
     await offline.downloadZone(X, Y, STYLE, async () => { throw new Error('hors réseau') })
     expect(offline.storedZones()[0].streets).toBe(0)
