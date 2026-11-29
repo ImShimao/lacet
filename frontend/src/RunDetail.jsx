@@ -91,7 +91,8 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
         <div>
           <b>{entry.actual_ascent_m != null ? `${entry.actual_ascent_m} m` : '—'}</b>
           <span>
-            <Icon name="trendUp" size={12} />{t('Dénivelé +')}</span>
+            {/* Espace insécable : le « + » tombait seul à la ligne sur un iPhone. */}
+            <Icon name="trendUp" size={12} />{t('Dénivelé +').replace(' +', ' +')}</span>
         </div>
       </div>
 
@@ -129,19 +130,22 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
       )}
 
       {sharing && <ShareSheet entry={entry} onClose={() => setSharing(false)} />}
+      {/* L'action principale sur sa propre ligne : à quatre sur une seule, la
+          rangée dépassait de 100 px sur un iPhone, et toute la fiche glissait
+          de côté sous le doigt. */}
+      {!entry.free && entry.geometry?.length > 1 && (
+        <button className="btn btn--primary" onClick={() => onReplay(entry)}>
+          <Icon name="refresh" size={16} />{t('Refaire ce parcours')}</button>
+      )}
       <div className="row">
-        <button className="btn btn--fit" onClick={() => setSharing(true)} aria-label={t('Partager la sortie en image')}>
+        <button className="btn" onClick={() => setSharing(true)} aria-label={t('Partager la sortie en image')}>
           <Icon name="share" size={16} />{t('Partager')}</button>
         {entry.track?.length > 1 && (
-          <button className="btn btn--fit" onClick={() => downloadRun(entry)} aria-label={t('Exporter la trace en GPX')}>
+          <button className="btn" onClick={() => downloadRun(entry)} aria-label={t('Exporter la trace en GPX')}>
             <Icon name="fileExport" size={16} />{t('Exporter')}</button>
         )}
-        <button className="btn btn--fit" onClick={() => shareRunReport(entry)} aria-label={t('Envoyer le rapport de la sortie')}>
+        <button className="btn" onClick={() => shareRunReport(entry)} aria-label={t('Envoyer le rapport de la sortie')}>
           <Icon name="chart" size={16} />{t('Rapport')}</button>
-        {!entry.free && entry.geometry?.length > 1 && (
-          <button className="btn btn--primary" onClick={() => onReplay(entry)}>
-            <Icon name="refresh" size={16} />{t('Refaire ce parcours')}</button>
-        )}
       </div>
 
       {/* Une sortie de test, un départ déclenché dans la poche : sans ça, le

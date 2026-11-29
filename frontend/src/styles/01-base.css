@@ -363,6 +363,9 @@ input:focus-visible {
 .side__body {
   flex: 1 1 auto;
   overflow-y: auto;
+  /* Jamais de côté : une rangée trop large faisait glisser toute la fiche d'une
+     sortie sous le doigt, titre et chiffres rognés à gauche. */
+  overflow-x: hidden;
   overscroll-behavior: contain;
   min-height: 0;
   /* Dégradé en pied de zone : une ligne coupée net se lit comme une fin de
