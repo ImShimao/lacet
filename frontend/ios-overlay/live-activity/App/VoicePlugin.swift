@@ -107,7 +107,9 @@ public class VoicePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelega
     }
 
     /// Les voix installées sur l'iPhone dans la langue de l'app (`lang`, « fr » par
-    /// défaut), les meilleures d'abord.
+    /// défaut), les meilleures d'abord, avec leur qualité (`default`, `enhanced`,
+    /// `premium`) et `novelty` pour les voix fantaisie : le tri des voix qui
+    /// sonnent comme des robots se fait côté JavaScript (`naturalVoices`).
     ///
     /// Lue sur le fil principal, et relue tant qu'elle revient vide : appelée
     /// depuis le fil de Capacitor, au premier appel de l'app, iOS rendait une
@@ -125,11 +127,17 @@ public class VoicePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelega
                 .filter { $0.language.hasPrefix(prefix) }
                 .sorted { $0.quality.rawValue > $1.quality.rawValue }
                 .map { voice -> [String: Any] in
-                    [
+                    var novelty = false
+                    if #available(iOS 17.0, *) {
+                        novelty = voice.voiceTraits.contains(.isNoveltyVoice)
+                    }
+                    return [
                         "id": voice.identifier,
                         "name": voice.name,
                         "language": voice.language,
                         "enhanced": voice.quality != .default,
+                        "quality": voice.quality == .premium ? "premium" : voice.quality == .enhanced ? "enhanced" : "default",
+                        "novelty": novelty,
                     ]
                 }
             call.resolve(["voices": list])

@@ -13,12 +13,40 @@ const speakNative = vi.fn()
 const stopSpeechNative = vi.fn()
 vi.mock('./native', () => ({ speakNative, stopSpeechNative }))
 
-const { LEAD, RATE, VOLUME, VOICE_DEFAULTS, preview, setEnabled, speak, voiceSettings } = await import('./voice')
+const { LEAD, RATE, VOLUME, VOICE_DEFAULTS, naturalVoices, preview, setEnabled, speak, voiceSettings } = await import('./voice')
 const { save } = await import('./storage')
 const { setLang } = await import('./i18n')
 
 // Le module natif est importé à la demande : laisser passer la promesse.
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('les voix proposées', () => {
+  it('écarte les robots et met les meilleures d’abord', () => {
+    const voix = [
+      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', quality: 'default' },
+      { id: 'com.apple.eloquence.fr-FR.Eddy', name: 'Eddy', quality: 'enhanced' },
+      { id: 'com.apple.speech.synthesis.voice.Bahh', name: 'Bahh', quality: 'default' },
+      { id: 'x.fantaisie', name: 'Fantaisie', quality: 'enhanced', novelty: true },
+      { id: 'com.apple.voice.enhanced.fr-FR.Thomas', name: 'Thomas', quality: 'enhanced' },
+      { id: 'com.apple.voice.premium.fr-FR.Amelie', name: 'Amélie', quality: 'premium' },
+      { id: 'com.apple.voice.enhanced.fr-FR.Audrey', name: 'Audrey', quality: 'enhanced' },
+    ]
+    expect(naturalVoices(voix).map((v) => v.id)).toEqual([
+      'com.apple.voice.premium.fr-FR.Amelie',
+      'com.apple.voice.enhanced.fr-FR.Audrey',
+      'com.apple.voice.enhanced.fr-FR.Thomas',
+    ])
+  })
+
+  it('lit encore la liste d’une version d’avant, sans qualité', () => {
+    const voix = [
+      { id: 'com.apple.eloquence.fr-FR.Flo', name: 'Flo', enhanced: true },
+      { id: 'com.apple.voice.enhanced.fr-FR.Thomas', name: 'Thomas', enhanced: true },
+      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', enhanced: false },
+    ]
+    expect(naturalVoices(voix).map((v) => v.id)).toEqual(['com.apple.voice.enhanced.fr-FR.Thomas'])
+  })
+})
 
 describe('la voix', () => {
   beforeEach(async () => {

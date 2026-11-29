@@ -43,7 +43,7 @@ describe('l’app en anglais', () => {
   it('bascule la page Apparence du français à l’anglais, et la langue est gardée', () => {
     render(account('appearance'))
     expect(screen.getByText('Affichage')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Langue/ })).toHaveTextContent('Français')
+    expect(screen.getByRole('button', { name: /^Langue/ })).toHaveTextContent('Auto')
 
     fireEvent.click(screen.getByRole('button', { name: /^Langue/ }))
     fireEvent.click(screen.getByRole('option', { name: 'English' }))
@@ -60,6 +60,12 @@ describe('l’app en anglais', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Language/ }))
     fireEvent.click(screen.getByRole('option', { name: 'Français' }))
     expect(screen.getByText('Affichage')).toBeInTheDocument()
+
+    // « Auto » rend la main à l'iPhone (français sous jsdom, voir `test-setup.js`).
+    fireEvent.click(screen.getByRole('button', { name: /^Langue/ }))
+    fireEvent.click(screen.getByRole('option', { name: 'Auto' }))
+    expect(screen.getByRole('button', { name: /^Langue/ })).toHaveTextContent('Auto')
+    expect(load().language).toBeNull()
   })
 
   it('montre le sommaire de Mon compte en anglais', () => {

@@ -239,6 +239,8 @@ export default {
   "Au lancement": "On launch",
   "Le dernier utilisé": "Last used",
   "{name} (améliorée)": "{name} (enhanced)",
+  "{name} (premium)": "{name} (premium)",
+  "Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix": "Add a natural voice in Settings › Accessibility › Spoken Content › Voices",
   "Voix": "Voice",
   "Voix utilisée": "Voice used",
   "Débit": "Speed",

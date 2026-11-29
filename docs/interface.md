@@ -233,8 +233,10 @@ défilement nulle part : sur l'iPhone, le contenu qui suit le doigt suffit.
 **Mon compte › Apparence** règle la couleur d'accent (bleu, violet, framboise,
 vert — chacune avec sa teinte pour le thème clair et pour le sombre, le blanc
 dessus à 4,5:1), le thème — sombre, clair, ou « Auto », qui
-suit l'iPhone en direct — et la taille du texte (normale ou grande, +15 % ;
-les très grands chiffres de course ne bougent pas). Le choix se pose en
+suit l'iPhone en direct —, la langue — français, anglais, ou « Auto », par
+défaut, qui suit celle de l'iPhone (`languageChoice` dans `i18n.js`) — et la
+taille du texte (normale ou grande, +15 % ; les très grands chiffres de course
+ne bougent pas). Le choix se pose en
 attributs sur `<html>` avant le premier rendu (`appearance.js`, appelé par
 `main.jsx`), sans passer par les couleurs d'origine ; la barre d'état d'iOS
 suit le thème. Il est gardé dans le magasin de l'app : « Tout effacer » le

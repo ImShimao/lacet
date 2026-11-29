@@ -80,7 +80,12 @@ jusqu'au bout de la sortie.
 qu'ils disent — temps du kilomètre, allure moyenne, temps couru ; et l'annonce
 d'un virage plus tôt (×1,5) ou plus tard (×0,6). Seul le confort se règle : le
 « maintenant », les alertes de traversée et d'écart se disent toujours.
-« Guidage et voix » règle aussi la voix de l'iPhone utilisée (la liste est relue
+« Guidage et voix » règle aussi la voix de l'iPhone utilisée — seules les voix
+« améliorées » et « premium » sont proposées à côté de celle du système
+(`naturalVoices` dans `voice.js`) : les voix fantaisie, celles d'Eloquence (Eddy,
+Flo, Grandma, Jacques…) et les compactes sonnent comme des robots ; sans voix
+naturelle téléchargée, la ligne dit où l'ajouter (Réglages › Accessibilité ›
+Contenu énoncé › Voix) — (la liste est relue
 quand iOS la rend vide au premier appel), son débit, son **volume** (faible,
 moyen, fort : `utterance.volume`), ce que devient la **musique** pendant une
 phrase — baissée (`duckOthers`) ou en pause (session sans mélange, rendue avec

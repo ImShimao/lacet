@@ -8,8 +8,9 @@
  * dictionnaire ; `fr` est l'identité. Une variable s'écrit `{nom}` :
  * `t('{n} tours', { n: 3 })`.
  *
- * Par défaut, la langue d'iOS (français si elle commence par `fr`, sinon
- * anglais). Le choix est gardé dans le magasin de l'app, avec les autres
+ * Par défaut (« Auto »), la langue d'iOS — français si elle commence par `fr`,
+ * sinon anglais —, comme le thème suit le sombre ou le clair de l'iPhone. Le
+ * choix d'une langue précise est gardé dans le magasin de l'app, avec les autres
  * préférences, et change à chaud : `useLang()` fait re-rendre un composant,
  * `onLang()` prévient le reste (la voix, la carte).
  */
@@ -22,6 +23,9 @@ export const LANGUAGES = [
   { key: 'fr', label: 'Français' },
   { key: 'en', label: 'English' },
 ]
+
+/** Ce que propose le réglage : « Auto » suit l'iPhone, comme pour le thème. */
+export const LANGUAGE_CHOICES = [{ key: 'auto', label: 'Auto', title: "Comme l'iPhone" }, ...LANGUAGES]
 
 export const DICTIONARIES = { fr: {}, en }
 
@@ -55,11 +59,27 @@ export function startLang() {
   apply(resolve())
 }
 
-/** Change la langue et la garde. */
+/** Le choix du réglage : `auto` tant qu'aucune langue n'est imposée. */
+export const languageChoice = () => known(load().language) ?? 'auto'
+
+/** Change la langue et la garde ; `auto` rend la main à l'iPhone. */
 export function setLang(key) {
+  if (key === 'auto') {
+    save({ language: null })
+    apply(systemLang())
+    return
+  }
   if (!known(key)) return
   save({ language: key })
   apply(key)
+}
+
+// iOS relance d'ordinaire l'app quand on change sa langue ; si la page
+// survit, « Auto » suit quand même.
+if (typeof window !== 'undefined') {
+  window.addEventListener('languagechange', () => {
+    if (!known(load().language)) apply(systemLang())
+  })
 }
 
 /** Être prévenu d'un changement. Rend de quoi se désabonner. */

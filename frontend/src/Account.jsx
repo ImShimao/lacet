@@ -33,7 +33,7 @@ import { BLOCK_RADIUS_M } from './engine/blocked'
 import { isNative, saveTextFile } from './platform'
 import * as offline from './offlineMaps'
 import { KINDS, NEAR_M } from './pois'
-import { preview, voiceSettings } from './voice'
+import { naturalVoices, preview, voiceSettings } from './voice'
 import { workoutPlan, workoutSettings } from './workout'
 import WorkoutSetting from './Workout.jsx'
 import { Avatar, ProfileSettings, useIdentity } from './Profile.jsx'
@@ -44,7 +44,7 @@ import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearanc
 
 import { SECTIONS, SETTINGS_GROUPS } from './accountSections.js'
 
-import { t, locale, dec, lang, useLang, setLang, LANGUAGES } from './i18n'
+import { t, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
@@ -438,15 +438,26 @@ function appearanceLabels() {
  */
 function AppearanceSettings({ mapStyle, onStyles }) {
   const look = useAppearance()
-  const language = useLang()
   // Lue au rendu partout ailleurs : changer d'onglet suffit à tout réafficher.
   const [unit, setUnit] = useState(units)
+  // Gardé ici : passer à « Auto » quand l'iPhone parle déjà la même langue ne
+  // change pas la langue, et la ligne ne se redessinerait pas.
+  const [choice, setChoice] = useState(languageChoice)
   return (
     <PrefsCard
       title={t('Affichage')}
       foot={t('Le vert, le jaune et le rouge de la sécurité ne suivent pas l\'accent : ce sont des avis, pas une décoration.')}
     >
-      <PickRow icon="language" label={t('Langue')} value={language} options={LANGUAGES} onChange={setLang} />
+      <PickRow
+        icon="language"
+        label={t('Langue')}
+        value={choice}
+        options={LANGUAGE_CHOICES}
+        onChange={(key) => {
+          setLang(key)
+          setChoice(key)
+        }}
+      />
       <PickRow
         icon="appearance"
         label={t('Thème')}
@@ -1200,10 +1211,17 @@ function VoiceSetting() {
     }
   }, [language])
 
+  const natural = naturalVoices(voices)
   const voiceOptions = [
     { key: null, label: t('Voix du système') },
-    ...voices.map((v) => ({ key: v.id, label: v.enhanced ? t('{name} (améliorée)', { name: v.name }) : v.name })),
+    ...natural.map((v) => ({ key: v.id, label: v.quality === 'premium' ? t('{name} (premium)', { name: v.name }) : t('{name} (améliorée)', { name: v.name }) })),
   ]
+
+  // Une voix robotique gardée d'avant ce tri n'est plus proposée : on rend la
+  // main à celle du système, plutôt que de la garder sans la montrer.
+  useEffect(() => {
+    if (prefs.voiceId && voices.some((v) => v.id === prefs.voiceId) && !natural.some((v) => v.id === prefs.voiceId)) change({ voiceId: null })
+  }, [voices])
 
   return (
     <>
@@ -1212,7 +1230,8 @@ function VoiceSetting() {
           icon="volume"
           label={t('Voix utilisée')}
           value={prefs.voiceId ?? null}
-          shown={voices.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
+          sub={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}
+          shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
           options={voiceOptions}
           onChange={(voiceId) => change({ voiceId })}
         />

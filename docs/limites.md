@@ -85,7 +85,7 @@ Cloudflare demande une carte pour l'activer ; le vent n'en a pas besoin),
 l'altitude hors de France, le jeton Mapbox en secret GitHub.
 Rien de cela ne coûte d'argent au départ.
 
-- **Choix de la langue** : français ou anglais.
+- **Choix de la langue** : français, anglais, ou celle de l'iPhone (« Auto »).
 
 ### Bêta, mise de côté pour plus tard
 

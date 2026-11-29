@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * s'afficherait telle quelle à l'écran.
  */
 
-const { DICTIONARIES, dec, lang, locale, onLang, setLang, startLang, systemLang, t, tn, tx } = await import('./i18n')
+const { DICTIONARIES, dec, lang, languageChoice, locale, onLang, setLang, startLang, systemLang, t, tn, tx } = await import('./i18n')
 const { load, wipe } = await import('./storage')
 const { stepText, routeName, engineText } = await import('./stepText')
 const { distanceWords } = await import('./guidance')
@@ -50,6 +50,22 @@ describe('la langue', () => {
     expect(load().language).toBe('fr')
     startLang()
     expect(lang()).toBe('fr')
+  })
+
+  it('« Auto » rend la main à l’iPhone, et le suit s’il change', () => {
+    navigatorIs('en-US')
+    setLang('fr')
+    expect(languageChoice()).toBe('fr')
+    setLang('auto')
+    expect(languageChoice()).toBe('auto')
+    expect(lang()).toBe('en')
+    navigatorIs('fr-FR')
+    window.dispatchEvent(new Event('languagechange'))
+    expect(lang()).toBe('fr')
+    // Une langue imposée ne bouge pas, elle.
+    setLang('en')
+    window.dispatchEvent(new Event('languagechange'))
+    expect(lang()).toBe('en')
   })
 
   it('prévient les abonnés, et ignore une langue inconnue', () => {

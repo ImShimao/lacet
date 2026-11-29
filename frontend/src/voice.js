@@ -49,6 +49,28 @@ export const VOICE_DEFAULTS = {
   timeEvery: 0,
 }
 
+/**
+ * Les voix de l'iPhone qui valent d'être proposées, les meilleures d'abord.
+ *
+ * iOS en installe des dizaines, et presque toutes sonnent comme des robots :
+ * les voix « fantaisie » (Bahh, Bells…), celles d'Eloquence (Eddy, Flo, Grandma,
+ * Grandpa, Jacques, Reed, Rocko, Sandy, Shelley) et les versions compactes, que
+ * le téléphone garde pour quand rien de mieux n'est téléchargé. Seules restent
+ * les voix « améliorées » et « premium », qu'on télécharge dans Réglages ›
+ * Accessibilité › Contenu énoncé › Voix. La voix du système reste toujours
+ * proposée à part : c'est la meilleure tant qu'on n'en a pas téléchargé.
+ *
+ * `quality` et `novelty` viennent de `VoicePlugin.swift` ; une version d'avant
+ * ne donnait qu'`enhanced`, et l'identifiant trahit encore les robots.
+ */
+export function naturalVoices(list = []) {
+  const rank = { premium: 2, enhanced: 1 }
+  return list
+    .filter((v) => !v.novelty && !/eloquence|speech\.synthesis\.voice/i.test(v.id))
+    .filter((v) => (v.quality ? v.quality !== 'default' : v.enhanced))
+    .sort((a, b) => (rank[b.quality] ?? 1) - (rank[a.quality] ?? 1) || a.name.localeCompare(b.name))
+}
+
 /** Le débit de la voix, en multiple du débit d'origine. */
 export const RATE = { slow: 0.85, normal: 1, fast: 1.15 }
 
