@@ -427,18 +427,24 @@ export async function download(route, mapStyle, onProgress, { auto = false, zone
 
   const journal = load().offlineMaps || {}
   const previous = journal[keyOf(route)]
+  // Une reprise coupée en route (le réseau tombé au zoom 12) ne remplace pas une
+  // carte plus fine prise auparavant au même fond : ses tuiles sont toujours sur
+  // l'appareil. On garde les deux listes, l'ancien zoom, et l'ancienne date —
+  // pour que la reprise soit retentée à la prochaine occasion.
+  const worse = Boolean(previous) && previous.styleKey === mapStyle.key && (previous.maxZoom ?? -1) > maxZoom
   journal[keyOf(route)] = {
-    urls,
-    bytes,
-    maxZoom,
-    at: new Date().toISOString(),
+    urls: worse ? [...new Set([...previous.urls, ...urls])] : urls,
+    bytes: worse ? Math.max(bytes, previous.bytes || 0) : bytes,
+    maxZoom: worse ? previous.maxZoom : maxZoom,
+    at: worse ? previous.at : new Date().toISOString(),
     // On garde le fond avec lequel la carte a été prise. Les tuiles de « Sombre »
     // ne servent pas à « Satellite » : sans cette trace, changer de fond
     // donnerait un écran vide alors que l'app affiche « hors ligne ✓ ».
     styleKey: mapStyle.key,
     styleLabel: mapStyle.label,
     ...(auto && { auto: true }),
-    ...(zone && { zone }),
+    // Les rues d'un carré repris restent comptées tant que les nouvelles ne sont pas là.
+    ...(zone && { zone: { ...previous?.zone, ...zone } }),
   }
   save({ offlineMaps: journal })
   forgetStored()
@@ -448,7 +454,7 @@ export async function download(route, mapStyle, onProgress, { auto = false, zone
   // l'enregistrement, sur le journal relu : au départ d'une sortie, la carte du
   // parcours et les carrés proposés se téléchargent en même temps, et un journal
   // lu avant cette attente puis réécrit après effaçait le carré fini entre-temps.
-  if (previous) await dropUnused(previous.urls, load().offlineMaps || {})
+  if (previous && !worse) await dropUnused(previous.urls, load().offlineMaps || {})
 
   return { bytes, maxZoom }
 }
@@ -508,7 +514,7 @@ const sumOf = (sizes) => Object.values(sizes || {}).reduce((a, b) => a + b, 0)
 export function storedZones() {
   return Object.entries(load().offlineMaps || {})
     .filter(([, e]) => Number.isInteger(e.zone?.x))
-    .map(([key, e]) => ({ key, ...e.zone, bytes: e.bytes + sumOf(e.zone.streetSizes), at: e.at, maxZoom: e.maxZoom }))
+    .map(([key, e]) => ({ key, streets: 0, ...e.zone, bytes: e.bytes + sumOf(e.zone.streetSizes), at: e.at, maxZoom: e.maxZoom }))
 }
 
 /**
@@ -541,7 +547,7 @@ export function zonesBytes() {
  * fond, et ses rues s'y ajoutent une fois gardées.
  */
 export async function downloadZone(x, y, mapStyle, keepStreets, onProgress) {
-  const zone = { x, y, streets: 0, streetSizes: {} }
+  const zone = { x, y }
   const result = await download(zoneRoute(x, y), mapStyle, (f) => onProgress?.(0.7 * f), { zone })
   try {
     const streets = await keepStreets(zoneStreetTiles(x, y), (f) => onProgress?.(0.7 + 0.3 * f))
@@ -581,6 +587,26 @@ export function missingZones(geometry) {
   for (const [lon, lat] of geometry || []) {
     const key = zoneKey(...zoneAt(lon, lat))
     if (!stored.has(key)) keys.add(key)
+  }
+  return [...keys]
+}
+
+/**
+ * Les carrés gardés qu'une boucle traverse et qui méritent d'être repris : pris
+ * il y a plus de deux mois, ou sous un autre fond que celui qui servira.
+ *
+ * Repris au départ d'une sortie, comme la carte du parcours (`keepForRun`), et
+ * pas à chaque ouverture de l'app : celui qui sort une ou deux fois par semaine
+ * autour de chez lui garde ainsi ses carrés frais sans y penser, et les carrés
+ * d'un voyage fini ne coûtent plus un octet de forfait.
+ */
+export function staleZones(geometry, mapStyle, now = Date.now()) {
+  const journal = load().offlineMaps || {}
+  const keys = new Set()
+  for (const [lon, lat] of geometry || []) {
+    const key = zoneKey(...zoneAt(lon, lat))
+    const entry = journal[key]
+    if (entry?.zone && (entry.styleKey !== mapStyle.key || now - Date.parse(entry.at) >= STALE_MS)) keys.add(key)
   }
   return [...keys]
 }

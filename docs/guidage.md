@@ -327,6 +327,15 @@ voir la carte.
   dehors qu'on le perd. Rien n'est proposé sans réseau ; « Partir sans
   télécharger » ne redemande plus pour cette boucle jusqu'à la fermeture de
   l'app, et « Ne plus me le proposer » se défait dans « Stockage ».
+- **Les carrés se reprennent tout seuls, au départ d'une sortie** : ceux que
+  la boucle traverse, s'ils ont plus de deux mois ou ont été pris sous un autre
+  fond, repartent en fond dans la file. Pas à chaque ouverture de l'app : qui
+  sort une ou deux fois par semaine autour de chez soi garde ses carrés frais
+  sans y penser, et ceux d'un voyage fini ne coûtent plus rien. Une reprise
+  coupée par le réseau ne remplace pas la carte plus fine déjà gardée, et les
+  rues d'un carré restent comptées tant que les nouvelles ne sont pas arrivées.
+  Les rues, elles, se rafraîchissent aussi à chaque recherche dans le coin
+  (archives refaites chaque mois, reprises passé trente jours).
 - **La file vit hors de l'écran** : on peut le fermer pendant le téléchargement,
   il reprend où elle en est quand on le rouvre, et l'on peut y ajouter des
   carrés ou annuler ceux qui attendent.

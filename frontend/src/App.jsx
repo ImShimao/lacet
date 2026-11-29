@@ -378,7 +378,14 @@ export default function App() {
   const beginRun = async (kind) => {
     // La carte du parcours se garde en fond pendant le compte à rebours : si le
     // réseau tombe en forêt, elle reste là — voir `keepForRun`.
-    if (kind === 'route' && selected) offline.keepForRun(selected, offlineStyleFor(mapStyle)).catch(() => {})
+    if (kind === 'route' && selected) {
+      const style = offlineStyleFor(mapStyle)
+      offline.keepForRun(selected, style).catch(() => {})
+      // Les carrés téléchargés que la boucle traverse, repris en fond s'ils ont
+      // plus de deux mois : voir `staleZones`.
+      const stale = navigator.onLine !== false ? offline.staleZones(selected.geometry, style) : []
+      if (stale.length) import('./ZoneSheet.jsx').then((m) => m.enqueueZones(stale, style)).catch(() => {})
+    }
     if (announcing()) {
       await announceDeparture({
         route: kind === 'route' ? selected : null,

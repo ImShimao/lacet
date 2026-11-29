@@ -133,6 +133,35 @@ describe('les zones', () => {
     expect(offline.storedZones()).toEqual([])
   })
 
+  it('reprend au départ les carrés traversés de plus de deux mois, ou d’un autre fond', async () => {
+    const loop = [[7.21, 47.91], [7.22, 47.92]]
+    await offline.downloadZone(X, Y, STYLE, streets)
+    expect(offline.staleZones(loop, STYLE)).toEqual([])
+    const later = Date.now() + 61 * 86_400_000
+    expect(offline.staleZones(loop, STYLE, later)).toEqual([offline.zoneKey(X, Y)])
+    expect(offline.staleZones(loop, { ...STYLE, key: 'autre' })).toEqual([offline.zoneKey(X, Y)])
+    // Un carré que la boucle ne traverse pas n'est pas repris : pas de forfait pour un voyage fini.
+    expect(offline.staleZones([[2.35, 48.85]], STYLE, later)).toEqual([])
+  })
+
+  it('ne remplace pas une carte fine par une reprise coupée en route', async () => {
+    await offline.downloadZone(X, Y, STYLE, streets)
+    const avant = offline.storedZones()[0]
+    // Le réseau ne laisse passer que le zoom 10, et plus de rues.
+    fetch.mockImplementation(async (url) => {
+      if (/example\/1[1-4]\//.test(url)) throw new TypeError('Pas de réseau')
+      return new Response(new Uint8Array(100), { status: 200 })
+    })
+    await offline.downloadZone(X, Y, STYLE, async () => { throw new Error('hors réseau') })
+    const après = offline.storedZones()[0]
+    expect(après.maxZoom).toBe(14)
+    expect(après.at).toBe(avant.at)
+    expect(après.streets).toBe(avant.streets)
+    expect(après.bytes).toBeGreaterThanOrEqual(avant.bytes)
+    const z14 = fetch.mock.calls.map(([u]) => u).find((u) => u.includes('/14/'))
+    expect(offline.offlineRequest(z14, 'Tile')).toBeDefined()
+  })
+
   it('garde le fond même quand les rues ne viennent pas', async () => {
     await offline.downloadZone(X, Y, STYLE, async () => { throw new Error('hors réseau') })
     expect(offline.storedZones()[0].streets).toBe(0)
