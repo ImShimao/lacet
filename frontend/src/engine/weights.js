@@ -59,7 +59,22 @@ const AVOIDS = {
   unlit: (s) => s.lit === false,
 }
 
-export const AVOID_KEYS = Object.keys(AVOIDS)
+// Les feux ne se lisent pas sur une arête mais sur un nœud posé sur la chaussée
+// (`graph.crossings`). On n'y attend que si on la traverse : le coût va donc aux
+// arêtes qui arrivent au feu sans être la chaussée, la voie la plus rapide du
+// nœud, et la moitié à chacune, puisqu'une traversée en emprunte deux. Longer
+// l'avenue ne coûte rien.
+//
+// Un coût fixe, pas un facteur : à Lyon, le passage piéton qui mène au feu fait
+// 4 m. Multiplié par 25, il coûtait 100 m, et la boucle traversait encore
+// 3,3 feux, contre 12,3 sans l'évitement. Le facteur chassait surtout des
+// avenues, dont les tronçons font 31 m. Mesuré sur 64 boucles de 3 et 5 km à
+// Lyon centre : 1,1 feu traversé par boucle à 150 m, 0,4 à 300 m, 0,16 à 600 m
+// (55 boucles sur 64 sans aucun), sans écart de distance ni perte de note.
+const LIGHTS_KEY = 'lights'
+const LIGHT_COST_M = 600
+
+export const AVOID_KEYS = [...Object.keys(AVOIDS), LIGHTS_KEY]
 
 // === sans voitures ===========================================================
 //
@@ -86,6 +101,17 @@ const NIGHT_MIN_FACTOR = 0.7 * 0.9
 // en Python. Jamais sous 1 : l'heuristique d'A* reste admissible.
 const CLIMB_WEIGHT = 25
 
+/** Vrai si le nœud est une traversée à feux — voir `classifyCrossing` dans `graph.js`. */
+const isSignalled = (graph, node) => graph.crossings?.get(node)?.kind === 'traffic_signals'
+
+/** Vrai si l'arête arrive au nœud sans être la chaussée : la plus rapide des voies qui s'y rencontrent. */
+function crossesAt(graph, node, e) {
+  const speed = (x) => graph.edgeSafety[x].speedKmh ?? 0
+  let road = 0
+  for (let k = graph.adjOffset[node]; k < graph.adjOffset[node + 1]; k += 1) road = Math.max(road, speed(graph.adjEdges[k]))
+  return speed(e) < road
+}
+
 export class Profile {
   constructor({
     lam,
@@ -110,6 +136,7 @@ export class Profile {
     this.side = side
     this.factors = (sport === 'bike' ? SURFACE_FACTOR_BIKE : SURFACE_FACTOR)[surface]
     this.avoid = avoid.filter((key) => key in AVOIDS).map((key) => AVOIDS[key])
+    this.lights = avoid.includes(LIGHTS_KEY)
     this.blocked = blocked
     // Le relief de la zone, seulement quand on demande du plat.
     this.terrain = terrain
@@ -135,6 +162,11 @@ export class Profile {
     }
     if (this.carfree && s.carFree && surface <= CAR_FREE_SURFACE_MAX) w *= CAR_FREE_FACTOR
     for (const test of this.avoid) if (test(s)) w *= AVOID_FACTOR
+    if (this.lights) {
+      for (const node of [graph.edgeA[e], graph.edgeB[e]]) {
+        if (isSignalled(graph, node) && crossesAt(graph, node, e)) w += LIGHT_COST_M / 2
+      }
+    }
     if (this.blocked?.has(e)) w *= BLOCKED_FACTOR
     // Un portail fermé connu d'OpenStreetMap pèse comme un signalement : c'est
     // un mur, sauf s'il n'y a vraiment pas d'autre chemin.

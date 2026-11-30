@@ -146,6 +146,9 @@ export const DURATIONS = { run: [30, 45, 60, 90], bike: [60, 90, 120, 180] }
  */
 export const AVOIDABLE = [
   { key: 'steps', label: 'Escaliers', hint: 'Les volées de marches', sport: 'run' },
+  // Un feu n'arrête pas un coureur qui passe au vert, mais il casse la foulée et
+  // coupe le rythme : c'est l'évitement le plus demandé à vélo comme à pied.
+  { key: 'lights', label: 'Feux tricolores', hint: 'Les traversées à feux, évitées quand un détour existe' },
   { key: 'unlit', label: 'Rues non éclairées', hint: 'Seulement celles données comme telles' },
   // Pas une rue mais un souvenir : les sorties passées depuis ce départ, à
   // peu près de cette longueur, passent après les boucles neuves (`ranFrom`).

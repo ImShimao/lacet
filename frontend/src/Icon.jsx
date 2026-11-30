@@ -272,6 +272,16 @@ const PATHS = {
       <path d="M8 20v-4M13 16v-4M18 12V8" />
     </>
   ),
+  // Un feu tricolore de face : le boîtier et ses trois lampes, sur son mât.
+  lights: (
+    <>
+      <rect x="8.5" y="2.5" width="7" height="13" rx="2" />
+      <circle cx="12" cy="6" r="1.3" />
+      <circle cx="12" cy="9" r="1.3" />
+      <circle cx="12" cy="12" r="1.3" />
+      <path d="M12 15.5v5.5M8 21h8" />
+    </>
+  ),
   // Le cône de chantier. Ses deux bandes et son socle large sont ce qui le
   // distingue du triangle de danger, à côté duquel il est affiché : sans elles,
   // les deux se ressemblaient trop pour qu'on les distingue en courant.

@@ -616,7 +616,7 @@ function SearchSettings({ params, onProfile }) {
         {AVOIDABLE.filter((a) => !a.sport || a.sport === sport).map((a) => (
           <ToggleRow
             key={a.key}
-            icon={{ steps: 'stairs', unlit: 'moon', known: 'history' }[a.key]}
+            icon={{ steps: 'stairs', lights: 'lights', unlit: 'moon', known: 'history' }[a.key]}
             label={a.label}
             on={avoid.includes(a.key)}
             onChange={(on) => onProfile({ avoid: on ? [...avoid, a.key] : avoid.filter((k) => k !== a.key) })}

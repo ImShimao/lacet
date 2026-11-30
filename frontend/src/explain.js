@@ -260,6 +260,11 @@ const AVOID = {
       text: "Les volées de marches d'OpenStreetMap (`highway=steps`). Cent mètres de dénivelé pris dans un escalier, ce n'est pas la même sortie qu'une côte régulière — et à vélo, ils sont interdits de toute façon.",
     },
     {
+      icon: 'lights',
+      label: 'Feux tricolores',
+      text: "Les traversées marquées `crossing=traffic_signals` d'OpenStreetMap. Un feu ne rend pas la sortie dangereuse — il coupe le rythme. Le moteur contourne quand un détour existe, sans jamais s'interdire le passage.",
+    },
+    {
       icon: 'moon',
       label: 'Rues non éclairées',
       text: "Les voies explicitement données comme non éclairées (`lit=no`). Celles qui ne disent rien ne sont pas pénalisées : la moitié des rues d'un village n'ont simplement pas l'information, et les écarter viderait la carte.",

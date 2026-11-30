@@ -107,8 +107,11 @@ près ; à vélo, 25, 50, 75 et 100 km, sans resserrer la tolérance. En durée,
 demi-heure, les trois quarts d'heure, l'heure et l'heure et demie à pied ; une,
 une et demie, deux et trois heures à vélo.
 
-**Éviter** : les escaliers, les rues non éclairées, et les boucles déjà courues
-depuis ce départ, qui passent alors après les neuves. Chaque nouvelle recherche
+**Éviter** : les escaliers, les feux tricolores, les rues non éclairées, et les
+boucles déjà courues depuis ce départ, qui passent alors après les neuves. Un feu
+ne coûte qu'à qui traverse la chaussée, l'équivalent de 600 m de détour ; le
+longer ne coûte rien. À Lyon centre, une boucle de 3 ou 5 km traverse 0,16 feu
+au lieu de 12, sans s'écarter de la distance demandée. Chaque nouvelle recherche
 varie d'elle-même, et ne remet pas en tête ce qu'elle vient de montrer d'ici
 (voir [generation.md](generation.md#le-choix-des-propositions)).
 

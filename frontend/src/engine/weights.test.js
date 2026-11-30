@@ -84,3 +84,51 @@ describe('les voies sans voitures', () => {
     expect(on.minFactor).toBeCloseTo(off.minFactor * 0.6)
   })
 })
+
+/**
+ * « Éviter › Feux tricolores ».
+ *
+ * Le feu est un nœud posé sur la chaussée. On n'y attend que si on la traverse :
+ * un multiplicateur sur les arêtes du nœud chassait surtout les boucles des
+ * avenues, et ne coûtait presque rien sur le passage piéton de 4 m qui y mène.
+ */
+describe('les feux', () => {
+  // Une rue est-ouest de cent mètres, coupée en son milieu par un passage piéton
+  // nord-sud de dix mètres.
+  const point = (x, y) => [LON + x * DX, LAT + y / 111_320]
+  function crossroads(kind) {
+    const way = (id, tags, nodes, pts) => ({ id, tags, nodes, flat: Float64Array.from(pts.flatMap(([x, y]) => point(x, y))) })
+    const ways = [
+      way(1, { highway: 'residential', maxspeed: '30' }, [1, 2, 3], [[0, 0], [50, 0], [100, 0]]),
+      way(2, { highway: 'footway', footway: 'crossing' }, [4, 2, 5], [[50, -5], [50, 0], [50, 5]]),
+    ]
+    const [lon, lat] = point(50, 0)
+    const crossings = [{ id: 2, lon, lat, tags: { highway: 'crossing', crossing: kind } }]
+    const graph = buildGraph({ ...emptyExtract(), ways, crossings }, { sport: 'run' })
+    const edgesOf = (id) => [...graph.edgeWayId].flatMap((w, e) => (w === id ? [e] : []))
+    return { graph, road: edgesOf(1), crossing: edgesOf(2) }
+  }
+  const weights = (graph, avoid) => buildProfile('mixed', 'safe', false, 'run', { avoid }).precompute(graph)
+
+  it('coûtent à qui traverse, la moitié du coût par arête du passage', () => {
+    const { graph, crossing } = crossroads('traffic_signals')
+    const sans = weights(graph, [])
+    const avec = weights(graph, ['lights'])
+    expect(crossing).toHaveLength(2)
+    for (const e of crossing) expect(avec[e] - sans[e]).toBeCloseTo(300, 6)
+  })
+
+  it('ne coûtent rien à qui longe la chaussée', () => {
+    const { graph, road } = crossroads('traffic_signals')
+    const sans = weights(graph, [])
+    const avec = weights(graph, ['lights'])
+    for (const e of road) expect(avec[e]).toBeCloseTo(sans[e])
+  })
+
+  it('laissent en paix un passage sans feux', () => {
+    const { graph, crossing } = crossroads('zebra')
+    const sans = weights(graph, [])
+    const avec = weights(graph, ['lights'])
+    for (const e of crossing) expect(avec[e]).toBeCloseTo(sans[e])
+  })
+})
