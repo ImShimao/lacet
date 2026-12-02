@@ -79,6 +79,11 @@ describe('slim', () => {
     expect(s.elevation_profile).toHaveLength(1)
   })
 
+  it('garde l’arrivée d’un trajet, sans laquelle un favori redevient une boucle', () => {
+    const destination = { lat: 47.91, lon: 7.21 }
+    expect(slim({ ...routeComplete, destination, roundtrip: true })).toMatchObject({ destination, roundtrip: true })
+  })
+
   it('garde de quoi présenter la boucle', () => {
     const s = slim(routeComplete)
     expect(s).toMatchObject({ direction: 'nord', shape: 4, grade: 'A' })

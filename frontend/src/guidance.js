@@ -116,7 +116,9 @@ export function announcement(step, remaining, { stage = 'act', following = null,
   const calm = now && !joined ? quietStretch(following) : null
   // La ligne droite qui suit se dit dans la phrase de la manœuvre ; l'arrivée,
   // elle, garde sa phrase à elle.
-  const after = joined ? thenClause(following) : calm && !calm.finish ? t(', puis continue pendant {distance}', { distance: calm.distance }) : ''
+  // « Continue tout droit, puis continue pendant… » dirait deux fois la même chose.
+  const onward = step.turn === 'straight' ? t(' pendant {distance}', { distance: calm?.distance }) : t(', puis continue pendant {distance}', { distance: calm?.distance })
+  const after = joined ? thenClause(following) : calm && !calm.finish ? onward : ''
   const tail = calm?.finish ? t(' Arrivée dans {distance}.', { distance: calm.distance }) : ''
 
   if (step.turn === 'start') return `${trimDot(stepText(step.text))}${after}.${tail}`

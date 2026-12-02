@@ -7,7 +7,7 @@ import { ReportButton, RunControls, RunStats } from './RunPanel.jsx'
 import { NextStops } from './Stops.jsx'
 import useLiveActivity from './useLiveActivity'
 import { duration, haversine, pace } from './format'
-import { bearing, buildTrack, headingAt, locate, nextInstruction, pointAt, runsBack, wrongWay } from './routeTracker'
+import { bearing, buildTrack, headingAt, locate, nextInstruction, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState } from './lockScreen'
 import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
@@ -873,8 +873,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // pentes de la Croix-Rousse, sans une consigne (`LiveRun.voice.test.jsx`).
     const previous = (before ?? anchor)?.fix ?? (fromStart.current ? { along: 0 } : null)
     const ahead = before ? speed * since(before.at) : 0
-    const found = locate(track, point, previous, { reach, ahead, course })
+    let found = locate(track, point, previous, { reach, ahead, course })
     if (!found) return
+    // Avant de le dire perdu : n'est-il pas déjà sur la suite ? Au troisième
+    // relevé seulement, comme l'alerte — un reflet ne saute pas un bout du tracé.
+    if (found.offRoute && strayCount.current >= OFF_ROUTE_FIXES - 1) {
+      found = skippedAhead(track, point, lastOnAlong.current, course) ?? found
+    }
     // Noté même à la fontaine d'en face, pendant une pause : sans lui, le
     // relevé d'avant la pause aurait compté, à la reprise, cinq minutes de
     // course pour l'avancée attendue.
@@ -1147,7 +1152,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // On arrive au bout du tracé, ou à sa porte : partie à trente mètres du
     // repère, la sortie se termine aussi là d'où elle est partie.
     const verdict = arrival.current.push({
-      toFinish: Math.min(haversine(point, fin), door.current ? haversine(point, door.current) : Infinity),
+      // Ou au point choisi, pour un trajet : le tracé finit au carrefour le plus
+      // proche, parfois de l'autre côté du stade.
+      toFinish: Math.min(
+        haversine(point, fin),
+        door.current ? haversine(point, door.current) : Infinity,
+        guided.destination && !guided.roundtrip && !guided.home ? haversine(point, [guided.destination.lon, guided.destination.lat]) : Infinity,
+      ),
       remaining: Math.max(0, (guided.distance_m || 0) - found.along),
       covered: covered.current,
       // Rentré plus tôt, on n'a pas couru la moitié prévue : l'arrivée compte quand même.

@@ -163,7 +163,10 @@ n'apparaît qu'en pause, pour qu'un doigt qui glisse n'arrête pas la sortie.
 
 ## Hors parcours : un nouveau chemin
 
-Trois relevés GPS de suite à plus de 45 m du tracé : l'app le dit. Et quand
+Trois relevés GPS de suite à plus de 45 m du tracé : l'app le dit. Sauf si l'on
+court déjà sur la suite, dans le bon sens, moins de 500 m plus loin : on a
+seulement coupé un petit bout, et le guidage reprend là, sans un mot
+(`skippedAhead` dans `routeTracker.js`). Et quand
 on est parti du mauvais côté — sur la fin de la boucle, à rebours —, elle dit
 « Tu pars à contresens du parcours. Fais demi-tour. » plutôt qu'un simple
 écart, qui ne disait pas de quel côté repartir (`wrongWay` dans

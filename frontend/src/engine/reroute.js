@@ -311,7 +311,7 @@ function connection(graph, source, edges, best, { position, heading, geometry, l
       step(
         Math.round(connectM * 10) / 10,
         turn,
-        turn === 'straight' ? 'Tu retrouves le parcours. Continue tout droit.' : `${text} : tu retrouves le parcours.`,
+        turn === 'straight' ? 'Tu retrouves le parcours. Continue tout droit' : `${text} : tu retrouves le parcours.`,
         geometry[best.index],
         null,
       ),

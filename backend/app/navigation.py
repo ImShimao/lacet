@@ -324,8 +324,9 @@ def _raw_steps(graph: Graph, start: int, cand: Candidate, sport: str = "run") ->
             if fork:
                 turn = fork
 
+            # Rebrousser chemin, lui, est un choix partout, même au bout d'une impasse.
             if (
-                choix
+                (choix or eidx == came)
                 and (magnitude >= TURN_DEG or (magnitude >= SLIGHT_DEG and road_changed))
             ) or named_change or fork:
                 if edge.name:

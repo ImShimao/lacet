@@ -1317,6 +1317,9 @@ function lapDistances(graph, cand) {
 
 const directionOf = (bearing) => CARDINALS[Math.trunc(pyfloordiv(pymod(bearing + 22.5, 360), 45))]
 
+// Une trace importée se referme rarement au mètre près : en deçà, c'est une boucle.
+const ELSEWHERE_M = 100
+
 /**
  * Le modèle d'un parcours importé **reconnu sur le réseau**.
  *
@@ -1334,7 +1337,15 @@ export function matchedRoute(graph, start, matched, { req, name, elev = null, ni
   // seulement ici qu'on a la géométrie définitive. Sans ce calcul, le dénivelé
   // s'affichait bien et la courbe restait vide.
   const relief = elev && !elev[1] ? [elev[0], profilePoints(cand, elev[0], elev[3]), elev[2], elev[3]] : elev
-  const route = toModel(cand, 0, req, relief, 0, buildInstructions(graph, start, cand, req.sport), name, graph)
+  const steps = buildInstructions(graph, start, cand, req.sport)
+  // Les consignes sont celles d'une boucle : un trajet, lui, ne finit pas à son
+  // départ, et l'arrivée ne doit être ni dite ni placée là.
+  const end = graph.node(cand.nodes[cand.nodes.length - 1])
+  const fin = steps[steps.length - 1]
+  if (fin && haversineM(graph.node(start), end) > ELSEWHERE_M) {
+    steps[steps.length - 1] = { ...fin, text: 'Tu es arrivé à destination.', lon: end[0], lat: end[1] }
+  }
+  const route = toModel(cand, 0, req, relief, 0, steps, name, graph)
   return { ...route, imported: true, matched: true }
 }
 

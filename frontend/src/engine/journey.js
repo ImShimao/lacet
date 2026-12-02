@@ -34,6 +34,7 @@ import { INF, dijkstra, nodeSequence, reconstruct } from './dijkstra'
 import { blockedEdges, insideRing, withZones } from './blocked'
 import { ELEVATION_STEP_M, fetchMany, isNight, shapeRelief } from './environment'
 import { bearingDeg, haversineM, resample } from './geo'
+import { trimSpurs } from './loops'
 import { PlanningError, graphRequest, matchedRoute, normalizeRequest } from './service'
 import { BLOCKED_FACTOR, buildProfile } from './weights'
 
@@ -218,7 +219,11 @@ function stretchedPaths(graph, source, target, weights, wanted, mask) {
       const first = reconstruct(there, via)
       const second = returnEdges(graph, via, target, weights, first)
       if (!first?.length || !second) break
-      const edges = [...first, ...second]
+      // Le point de passage est à nous, pas au coureur : y aller au bout d'une rue
+      // pour en revenir par la même, c'est un détour que personne ne fait. Rogné
+      // avant de mesurer, pour que l'ellipse rattrape la longueur perdue.
+      const edges = trimSpurs(graph, source, [...first, ...second], weights)
+      if (!edges.length) break
       const length = pathLength(graph, edges)
       const error = Math.abs(length - wanted) / wanted
       if (!best || error < best.error) best = { edges, error, via }

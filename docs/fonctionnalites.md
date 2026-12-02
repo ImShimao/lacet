@@ -20,7 +20,8 @@ si l'on s'écarte, et « Trajet retour » refait le chemin de B vers A. En
 que l'aller — la sortie jusqu'au lac et retour, sans courir deux fois la même.
 Et **plus long** tient une distance ou une durée : le bureau est à 3 km, mais
 on veut en courir 10, ou 45 minutes — Lacet propose des chemins vers B qui font
-ce compte, chacun par un côté différent (« Par le nord-ouest »).
+ce compte, chacun par un côté différent (« Par le nord-ouest »), sans aller-retour au bout
+d'une rue pour faire le compte.
 
 **Il aide à choisir.** « Comparer les propositions », sous les cartes, met la proposition
 affichée face à une autre : note, distance, durée, dénivelé, part à l'abri du

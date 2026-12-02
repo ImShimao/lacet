@@ -142,6 +142,15 @@ describe('deux virages rapprochés', () => {
   })
 })
 
+describe('tout droit, puis une longue ligne droite', () => {
+  it('ne dit pas deux fois de continuer', () => {
+    const liste = [step(100, 'straight', 'Tu retrouves le parcours. Continue tout droit'), step(450, 'left', 'Tourne à gauche')]
+    expect(announcement(liste[0], 5, { stage: 'act', following: followingStep(liste, 0), speed: PIED })).toBe(
+      'Maintenant, tu retrouves le parcours. Continue tout droit pendant 350 mètres.',
+    )
+  })
+})
+
 describe('l’arrivée et les tours', () => {
   const fin = step(4000, 'finish', 'Tu es revenu au point de départ. Boucle terminée.')
   const tour = step(2000, 'lap', 'Fin du premier tour. Dernier tour. Repars vers le nord.')

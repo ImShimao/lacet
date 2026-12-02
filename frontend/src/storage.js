@@ -389,6 +389,10 @@ export function slim(route) {
     // Un parcours venu d'un fichier ne sera jamais noté : le rouvrir doit le
     // dire, sinon l'absence de note passerait pour un calcul qui a échoué.
     imported: route.imported || undefined,
+    // Un trajet ne finit pas à son départ : sans son arrivée, un favori relancé
+    // redevenait une boucle pour le recalcul et l'écran de fin.
+    destination: route.destination,
+    roundtrip: route.roundtrip,
     savedAt: new Date().toISOString(),
   }
 }

@@ -73,6 +73,32 @@ describe('le trajet de A à B', () => {
     expect(new Set(routes.map((r) => r.id)).size).toBe(routes.length)
   })
 
+  it('allongé, il ne va pas au bout d’une rue pour en revenir aussitôt', async () => {
+    // Le 2 décembre, un trajet vers un stade descendait 150 m de rue jusqu'à son
+    // point de passage et remontait par la même : le coureur a tourné du bon
+    // côté tout de suite, et l'app l'a déclaré perdu.
+    for (const distance_km of [2, 2.5, 3, 4, 5]) {
+      const { routes } = await planJourney({ ...A, to: B, sport: 'run', stretch: true, distance_km }, deps)
+      for (const { geometry: g, distance_m, name } of routes) {
+        const backs = g.filter((c, i) => i > 0 && i < g.length - 1 && g[i - 1].join() === g[i + 1].join())
+        expect(backs, `${name}, ${distance_km} km`).toEqual([])
+        expect(Math.abs(distance_m / 1000 - distance_km) / distance_km).toBeLessThan(0.17)
+      }
+    }
+  })
+
+  it('finit à l’arrivée choisie, pas « au point de départ »', async () => {
+    for (const mode of [{}, { stretch: true, distance_km: 4 }]) {
+      for (const r of (await planJourney({ ...A, to: B, sport: 'run', ...mode }, deps)).routes) {
+        const fin = r.instructions.at(-1)
+        expect(fin).toMatchObject({ turn: 'finish', text: 'Tu es arrivé à destination.' })
+        expect(haversineM([fin.lon, fin.lat], r.geometry.at(-1))).toBeLessThan(1)
+      }
+    }
+    const back = (await planJourney({ ...A, to: B, sport: 'run', roundtrip: true }, deps)).routes[0]
+    expect(back.instructions.at(-1).text).toMatch(/revenu au point de départ/)
+  })
+
   it('allongé, il refuse une longueur plus courte que le vol d’oiseau', () => {
     expect(() => journeyRequest({ ...A, to: B, stretch: true, distance_km: 0.5 })).toThrow(/demande plus long/)
   })

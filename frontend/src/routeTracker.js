@@ -287,6 +287,31 @@ export function wrongWay(track, from, to, farthest) {
   return turnBetween(bearing(from, to), route) > WRONG_WAY_DEG
 }
 
+// Ce qu'on peut sauter du tracé sans qu'il y ait lieu d'y revenir. Au-delà, c'est
+// un vrai raccourci, et le recalcul va chercher les mètres perdus (`reroute.js`).
+const SKIP_M = 500
+// Aussi près et dans ce sens, on court sur le tracé, pas dans la rue d'à côté.
+const SKIP_OFFSET_M = 20
+const SKIP_DEG = 40
+
+/**
+ * Déjà sur la suite du tracé, un petit bout sauté — ou `null`.
+ *
+ * Un aller-retour au bout d'une rue, le tour d'un pâté de maisons : qui coupe au
+ * plus court court aussitôt sur le bon chemin, dans le bon sens, mais plus loin
+ * que ce que `locate` accepte d'un relevé à l'autre. Le 2 décembre, l'app l'a
+ * déclaré perdu, puis lui a dit « fais demi-tour » pour aller chercher ces 300 m.
+ * `along` : l'avancée où l'on a quitté le tracé ; `course` : le cap du GPS.
+ */
+export function skippedAhead(track, position, along, course) {
+  if (course == null) return null
+  const half = SKIP_M / 2
+  const hit = locate(track, position, { along: along + half }, { reach: half, course })
+  if (!hit || hit.offset > SKIP_OFFSET_M || hit.along <= along) return null
+  const route = headingAt(track, hit.along)
+  return route != null && turnBetween(course, route) <= SKIP_DEG ? hit : null
+}
+
 /** Le cap `course` remonte-t-il le tracé, à l'avancée `along` ? */
 export function runsBack(track, along, course) {
   const route = headingAt(track, along)

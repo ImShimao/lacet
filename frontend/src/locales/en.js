@@ -859,6 +859,7 @@ export default {
   "{v1} et {v2}": "{v1} and {v2}",
   "Elles se valent : choisis au paysage.": "They are equal: choose by scenery.",
   " Attention, traversée sans passage protégé.": " Careful, crossing without a protected crossing.",
+  " pendant {distance}": " for {distance}",
   ", puis continue pendant {distance}": ", then keep going for {distance}",
   " Arrivée dans {distance}.": " Finish in {distance}.",
   "Arrivée dans {v1}.": "Finish in {v1}.",

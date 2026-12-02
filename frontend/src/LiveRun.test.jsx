@@ -322,6 +322,52 @@ describe('la sortie guidée', () => {
     expect(dit.some((d) => d.startsWith('Maintenant, tourne à gauche sur Rue Haute'))).toBe(true)
   })
 
+  describe('un bout du tracé sauté', () => {
+    // Le tracé va 200 m à l'est, descend 150 m au sud, remonte, et continue
+    // 600 m au nord : l'aller-retour de la sortie du 2 décembre. Au carrefour, le
+    // coureur part tout de suite au nord, sur le bon chemin, 300 m plus loin.
+    const [lon, lat] = [7.2, 47.9]
+    const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+    const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
+    const trace = { ...boucle, distance_m: 1100, geometry: [xy(0, 0), xy(200, 0), xy(200, -150), xy(200, 0), xy(200, 600)] }
+
+    async function courir(points) {
+      const voice = await import('./voice')
+      const { detourOnDevice } = await import('./engine/client')
+      voice.speak.mockClear()
+      detourOnDevice.mockReset()
+      detourOnDevice.mockResolvedValue(null)
+      vi.useFakeTimers()
+      try {
+        render(<LiveRun route={trace} request={{ lat, lon }} sport="run" stage={null} onPosition={() => {}} onStop={vi.fn()} />)
+        for (const [x, y, heading] of points) {
+          await act(async () => {
+            await vi.advanceTimersByTimeAsync(1000)
+            const [longitude, latitude] = xy(x, y)
+            fixes({ coords: { longitude, latitude, accuracy: 5, altitude: null, speed: 3, heading }, timestamp: Date.now() })
+          })
+        }
+        return { dit: voice.speak.mock.calls.map(([d]) => d), recalculs: detourOnDevice.mock.calls.length }
+      } finally {
+        vi.useRealTimers()
+        detourOnDevice.mockReset()
+      }
+    }
+    const versLEst = Array.from({ length: 67 }, (_, i) => [i * 3, 0, 90])
+
+    it('se reprend en silence quand on court déjà sur la suite', async () => {
+      const { dit, recalculs } = await courir([...versLEst, ...Array.from({ length: 80 }, (_, i) => [200, i * 3, 0])])
+      expect(dit.filter((d) => /écarté|contresens|demi-tour/.test(d))).toEqual([])
+      expect(recalculs).toBe(0)
+    })
+
+    it('se signale toujours quand on s’en va ailleurs', async () => {
+      const { dit, recalculs } = await courir([...versLEst, ...Array.from({ length: 80 }, (_, i) => [200 + i * 3, 0, 90])])
+      expect(dit.some((d) => d.startsWith("Tu t'es écarté"))).toBe(true)
+      expect(recalculs).toBeGreaterThan(0)
+    })
+  })
+
   it('dit « demi-tour » à qui part du mauvais côté', async () => {
     // On sort de chez soi vers le nord, alors que la boucle part vers l'est et
     // revient par le nord : on court sa fin à rebours. L'app ne disait que

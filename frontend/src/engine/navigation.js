@@ -215,7 +215,8 @@ function rawSteps(graph, start, cand, quiet = null, sport = 'run') {
           : null
       if (fork) turn = fork
 
-      if ((choix && (magnitude >= TURN_DEG || (magnitude >= SLIGHT_DEG && roadChanged))) || namedChange || fork) {
+      // Rebrousser chemin, lui, est un choix partout, même au bout d'une impasse.
+      if (((choix || e === came) && (magnitude >= TURN_DEG || (magnitude >= SLIGHT_DEG && roadChanged))) || namedChange || fork) {
         if (name) announced.set(name, travelled)
         const [lon, lat] = coords[0]
         const rlon = pyRound(lon, 6)

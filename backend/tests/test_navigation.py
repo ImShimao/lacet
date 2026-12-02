@@ -131,6 +131,13 @@ class TestFourches:
         assert _fourche()("A", "J", "C") == ["Continue tout droit dans la ruelle du Puits"]
 
 
+class TestDemiTour:
+    def test_rebrousser_chemin_au_bout_d_une_impasse_se_dit(self):
+        # Le bout de la ruelle n'est pas un carrefour : rien n'y était annoncé,
+        # et l'on ne savait pas qu'il fallait revenir.
+        assert "Fais demi-tour dans la ruelle du Puits" in _fourche()("A", "J", "C", "J", "B")
+
+
 class TestSobriete:
     """Le cœur du sujet : ne dire que ce qui se décide."""
 

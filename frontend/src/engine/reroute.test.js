@@ -126,6 +126,14 @@ describe('le recalcul en course', () => {
     expect(detour.coords.some((p) => near(p, portail))).toBe(false)
   })
 
+  it('dit la jonction sans point final : la suite de la phrase s’y accroche', () => {
+    // Entendu le 2 décembre : « Continue tout droit., puis continue pendant… ».
+    const detour = planRejoin(graph, weights, {
+      position: at(2.5, 0), heading: 90, geometry: loop, fromAlong: 250, travelledM: 250, plannedM: 2400,
+    })
+    expect(detour.steps.at(-1).text).toBe('Tu retrouves le parcours. Continue tout droit')
+  })
+
   it('recoud un parcours complet, consignes décalées au nouveau départ', () => {
     const route = {
       name: 'Tour du damier',
