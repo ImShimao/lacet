@@ -312,6 +312,27 @@ describe("l'écran Aller à", () => {
     formulaire({ destination: { lat: 47.91, lon: 7.21, label: 'Parc' } })
     expect(screen.getByRole('button', { name: /Trouver mon trajet/ })).toBeInTheDocument()
   })
+
+  it('replié, rend la carte : une barre, qui cherche et se rouvre', () => {
+    const onUnfold = vi.fn()
+    const onSearch = vi.fn()
+    formulaire({ destination: { lat: 47.91, lon: 7.21, label: 'Parc' }, folded: true, onUnfold, onSearch })
+    expect(screen.queryByRole('radio', { name: 'Plus long' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Parc/ }))
+    expect(onUnfold).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Trouver' }))
+    expect(onSearch).toHaveBeenCalled()
+  })
+
+  it('montre sur la carte le bout du trajet dont on touche le nom', () => {
+    const onShowPoint = vi.fn()
+    const parc = { lat: 47.91, lon: 7.21, label: 'Parc' }
+    formulaire({ destination: parc, onShowPoint })
+    fireEvent.click(screen.getByRole('button', { name: /Parc/ }))
+    expect(onShowPoint).toHaveBeenLastCalledWith(parc)
+    fireEvent.click(screen.getByRole('button', { name: /Guebwiller/ }))
+    expect(onShowPoint).toHaveBeenLastCalledWith({ lat: 47.9, lon: 7.2 })
+  })
 })
 
 describe('le relief en miniature', () => {

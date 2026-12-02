@@ -79,6 +79,7 @@ export default function MapView({
   onPlace,
   onPickRoute,
   onUserMove,
+  onUncover,
   flyover = false,
   onFlyoverEnd,
   via = null,
@@ -103,7 +104,7 @@ export default function MapView({
 
   const handlers = useRef({})
   handlers.current = {
-    onPlace, onPickRoute, onUserMove, onFlyoverEnd, onVia, placing, placingVia, compassRef, navigate,
+    onPlace, onPickRoute, onUserMove, onUncover, onFlyoverEnd, onVia, placing, placingVia, compassRef, navigate,
     drawingZone: Boolean(zoneDraft), onZoneCenter, zones, zoneDraft, placingDest, onDestination,
   }
 
@@ -172,6 +173,10 @@ export default function MapView({
     }
     instance.on('dragstart', release)
     instance.on('rotatestart', release)
+    // La main sur la carte, quel que soit le geste : on veut la voir.
+    instance.on('movestart', (event) => {
+      if (event.originalEvent) handlers.current.onUncover?.()
+    })
     instance.on('zoomend', (event) => {
       if (event.originalEvent && nav.current.navigate) navZoom.current = instance.getZoom()
     })
@@ -274,6 +279,7 @@ export default function MapView({
       const hit = instance.queryRenderedFeatures(event.point, { layers: ['ghost-hit'] })
       const id = hit[0]?.properties?.id
       if (id) handlers.current.onPickRoute?.(id)
+      else handlers.current.onUncover?.()
     })
 
     // MapLibre ne surveille que le redimensionnement de la *fenêtre*, jamais
@@ -343,7 +349,7 @@ export default function MapView({
       // Au centre de ce qu'on voit, pas de l'écran : le départ se posait sinon
       // derrière les cartes de parcours qui flottent en bas.
       offset: visibleCentre(m),
-      duration: 900,
+      duration: FLY_MS,
       essential: true,
     })
   }, [focus])
@@ -364,6 +370,7 @@ export default function MapView({
         draggable: true,
         anchor: 'bottom',
       })
+      startMarker.current.on('dragstart', () => handlers.current.onUncover?.(true))
       startMarker.current.on('dragend', () => {
         const { lat, lng } = startMarker.current.getLngLat()
         handlers.current.onPlace?.({ lat, lon: lng })
@@ -390,7 +397,9 @@ export default function MapView({
       el.setAttribute('role', 'img')
       el.setAttribute('aria-label', t('Point de passage — fais-le glisser pour le déplacer'))
       el.innerHTML = FLAG_SVG
-      viaMarker.current = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom' })
+      // La pointe du fanion est en bas à gauche : ancré par le milieu, il
+      // montrait un endroit décalé de 15 px, des dizaines de mètres vu de loin.
+      viaMarker.current = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left' })
       viaMarker.current.on('dragend', () => {
         const { lat, lng } = viaMarker.current.getLngLat()
         handlers.current.onVia?.({ lat, lon: lng })
@@ -419,14 +428,19 @@ export default function MapView({
       el.setAttribute('role', 'img')
       el.setAttribute('aria-label', t('Arrivée — fais-la glisser pour la déplacer'))
       el.innerHTML = FINISH_SVG
-      destMarker.current = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom' })
+      destMarker.current = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left' })
+      destMarker.current.on('dragstart', () => handlers.current.onUncover?.(true))
       destMarker.current.on('dragend', () => {
         const { lat, lng } = destMarker.current.getLngLat()
         handlers.current.onDestination?.({ lat, lon: lng })
       })
       destMarker.current.setLngLat([destination.lon, destination.lat]).addTo(m)
+      land(m, destMarker.current)
     } else {
+      // Glissé, il est déjà là où on l'a lâché : seule une autre adresse le fait tomber.
+      const { lat, lng } = destMarker.current.getLngLat()
       destMarker.current.setLngLat([destination.lon, destination.lat])
+      if (lat !== destination.lat || lng !== destination.lon) land(m, destMarker.current)
     }
   }, [destination, revision])
 
@@ -981,6 +995,27 @@ export default function MapView({
 }
 
 /**
+ * Le repère tombe à sa place, et si la carte vole vers lui, une fois qu'elle y
+ * est presque. `translate` et non `transform` : celui-ci est à MapLibre, qui y
+ * écrit la position du repère à chaque image.
+ */
+function land(m, marker) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  marker.getElement().animate?.(
+    [
+      { translate: '0 -44px', opacity: 0 },
+      { translate: '0 0', opacity: 1, offset: 0.6 },
+      { translate: '0 -7px', offset: 0.8 },
+      { translate: '0 0' },
+    ],
+    { duration: 460, delay: m.isMoving() ? FLY_MS * 0.8 : 0, easing: 'ease-out', fill: 'backwards' },
+  )
+}
+
+// Le vol de la carte vers un lieu choisi.
+const FLY_MS = 1100
+
+/**
  * Le cadrage de la carte en course.
  *
  * Le cap passe en haut de l'écran. Le coureur est décalé vers le bas de la
@@ -1053,7 +1088,9 @@ function dockPadding(m) {
       left: r.right - map.left,
       right: map.right - r.left,
     }[side]
-    pad[side] = Math.max(pad[side], Math.round(reach) + 16)
+    // En haut, un repère de 30 px se dresse au-dessus de son point : sans cette
+    // place, le départ passait sous la pastille d'activité.
+    pad[side] = Math.max(pad[side], Math.round(reach) + (side === 'top' ? 40 : 16))
   }
 
   // Bornées : feuille dépliée, ce qui recouvre dépasse ce qui reste de carte,

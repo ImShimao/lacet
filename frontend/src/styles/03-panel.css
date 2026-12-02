@@ -35,6 +35,57 @@
   font-size: calc(12px * var(--text-scale));
   color: var(--text-3);
 }
+/* Le nom se touche pour voir le point sur la carte. */
+.origin__text {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: left;
+}
+/* Laisse la place du bouton ⇅, posé par-dessus la ligne du départ. */
+.itinerary .origin:not(.origin--dest) .origin__text {
+  margin-right: 40px;
+}
+/* L'accueil replié : une barre, et toute la carte au-dessus. */
+.panel--folded {
+  flex-direction: row;
+  align-items: center;
+}
+.folded__open {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+}
+.folded__open > .icon {
+  flex: none;
+  color: var(--text-3);
+}
+.folded__open > span {
+  min-width: 0;
+}
+.folded__open b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.folded__open em {
+  font-style: normal;
+  font-size: calc(12px * var(--text-scale));
+  color: var(--text-3);
+}
+.panel--folded .btn {
+  flex: none;
+  width: auto;
+}
 /* L'arrivée d'un trajet : le texte prend la place, le bouton se range à droite. */
 .origin--dest > div {
   flex: 1;

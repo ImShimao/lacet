@@ -50,7 +50,7 @@ await page.locator('.launch').waitFor({ state: 'hidden', timeout: 15_000 })
 await page.getByPlaceholder(/Chercher un lieu/).click()
 await page.getByPlaceholder(/Chercher un lieu/).fill('Guebwiller')
 await page.getByText('Guebwiller', { exact: true }).first().click()
-await page.getByRole('button', { name: 'Trouver ma boucle' }).click()
+await page.getByRole('button', { name: 'Trouver', exact: true }).click()
 await page.getByRole('button', { name: /Démarrer/ }).first().waitFor({ timeout: 120_000 })
 await shot('1-boucles')
 

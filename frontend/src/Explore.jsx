@@ -158,26 +158,37 @@ function QuickLength({ params, onQuickParams }) {
   )
 }
 
+/** Le nom d'un bout du parcours : touché, il le montre sur la carte. */
+function PointText({ onShow, children }) {
+  return onShow ? (
+    <button className="origin__text" onClick={onShow}>
+      {children}
+    </button>
+  ) : (
+    <div>{children}</div>
+  )
+}
+
 /**
  * L'arrivée d'un trajet : cherchée en haut de l'écran, posée d'un toucher sur
  * la carte, ou glissée. Tant qu'elle manque, la carte dit quoi faire.
  */
-function Destination({ destination, placing, onPlace, onClear }) {
+function Destination({ destination, placing, onPlace, onClear, onShow }) {
   return (
     <div className="origin origin--dest">
       <span className="origin__pin">
         <Icon name="flag" size={18} />
       </span>
-      <div>
+      <PointText onShow={destination && onShow ? () => onShow(destination) : null}>
         <b>{destination ? destination.label || t('Point d\'arrivée') : t('Où vas-tu ?')}</b>
         <em>
           {destination
-            ? t('arrivée — glisse-la sur la carte')
+            ? t('arrivée — touche pour la voir')
             : placing
               ? t('touche la carte là où tu veux arriver')
               : t('cherche une adresse en haut, ou pose-la sur la carte')}
         </em>
-      </div>
+      </PointText>
       {destination ? (
         <button className="origin__act" onClick={onClear} aria-label={t('Effacer l\'arrivée')}>
           <Icon name="close" size={15} />
@@ -260,6 +271,9 @@ export default function Explore({
   tripKind = 'oneway',
   onTripKind = null,
   onSwapEnds = null,
+  folded = false,
+  onUnfold = null,
+  onShowPoint = null,
 }) {
   const [exporting, setExporting] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -320,9 +334,35 @@ export default function Explore({
   // filtres et la course libre attendent qu'elle soit posée.
   const bare = journey && !destination
 
+  if (!result && folded) {
+    return (
+      <div className="panel panel--folded">
+        <button className="folded__open" onClick={onUnfold} aria-expanded={false}>
+          <Icon name="chevronUp" size={18} />
+          <span>
+            <b>
+              {journey
+                ? destination
+                  ? destination.label || t('Point d\'arrivée')
+                  : t('Où vas-tu ?')
+                : startLabel || (start ? t('Point choisi') : t('Localisation…'))}
+            </b>
+            <em>{t('touche pour rouvrir les réglages')}</em>
+          </span>
+        </button>
+        {!bare && (
+          <button className="btn btn--primary" onClick={onSearch} disabled={!start}>
+            <Icon name="search" size={17} />
+            {t('Trouver')}
+          </button>
+        )}
+      </div>
+    )
+  }
+
   if (!result) {
     return (
-      <div className="panel">
+      <div className="panel panel--home">
         {/* Revenir à sa porte, ou aller quelque part : la première question, en
             tête. Le trajet garde tout le reste — note, voix, relief. */}
         {onGoal && (
@@ -342,7 +382,7 @@ export default function Explore({
             <span className="origin__pin">
               <Icon name="pin" size={18} />
             </span>
-            <div>
+            <PointText onShow={start && onShowPoint ? () => onShowPoint(start) : null}>
               <b>{startLabel || (start ? t('Point choisi') : t('Localisation…'))}</b>
               <em>
                 {geo.accuracy && geo.status === 'ready'
@@ -351,10 +391,10 @@ export default function Explore({
                     ? t('départ du trajet')
                     : t('départ de la boucle')}
               </em>
-            </div>
+            </PointText>
           </div>
           {journey && (
-            <Destination destination={destination} placing={placingDest} onPlace={onPlaceDestination} onClear={onClearDestination} />
+            <Destination destination={destination} placing={placingDest} onPlace={onPlaceDestination} onClear={onClearDestination} onShow={onShowPoint} />
           )}
           {journey && destination && start && onSwapEnds && (
             <button className="itinerary__swap" onClick={onSwapEnds} aria-label={t('Inverser départ et arrivée')} title={t('Inverser départ et arrivée')}>

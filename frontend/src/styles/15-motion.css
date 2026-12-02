@@ -128,6 +128,27 @@
   animation: none;
 }
 
+/* L'accueil se replie en barre et se rouvre : l'un glisse vers le bas, l'autre
+   en remonte. */
+.panel--folded {
+  animation: fold 0.26s var(--ease);
+}
+.panel--home {
+  animation: unfold 0.32s var(--ease);
+}
+@keyframes fold {
+  from {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+}
+@keyframes unfold {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+
 /* Changer d'onglet se voit : la page monte d'un cran au lieu de remplacer
    l'autre d'un coup, qu'on prenait pour un écran qui clignote. Dans « Mon
    compte », une page arrive de la droite et le sommaire revient de la gauche. */
@@ -214,6 +235,8 @@
   .runbar,
   .rcard,
   .notice,
+  .panel--folded,
+  .panel--home,
   .panel .strip,
   .panel .stats,
   .panel .block,

@@ -12,7 +12,8 @@ Chaque boucle est mesurée, notée, et **rejetée** si elle ne passe pas le
 contrôle : l'app dit aussi ce qu'elle a écarté, et pourquoi.
 
 **Il va aussi de A à B.** « Aller à… » : on cherche une adresse ou on pose
-l'arrivée sur la carte — le bouton ⇅ inverse départ et arrivée —, et Lacet propose jusqu'à trois chemins — le plus sûr,
+l'arrivée sur la carte — le bouton ⇅ inverse départ et arrivée ; une
+adresse choisie amène la carte dessus, toucher la carte replie le panneau en une barre, toucher un nom montre le point de près —, et Lacet propose jusqu'à trois chemins — le plus sûr,
 l'équilibré, le plus direct —, chacun noté A, B ou C, pour voir ce que coûte en
 sécurité le kilomètre gagné. Même guidage à la voix, même relief, même recalcul
 si l'on s'écarte, et « Trajet retour » refait le chemin de B vers A. En

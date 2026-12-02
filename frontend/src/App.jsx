@@ -77,6 +77,10 @@ export default function App() {
   // l'écran et seules les cartes de parcours flottent dessus ; dépliée, le
   // détail du parcours choisi prend la place.
   const [sheet, setSheet] = useState('peek')
+  // L'accueil replié en une barre : ouvert, il couvrait les deux tiers de la
+  // carte, et l'on ne voyait ni où tombait l'arrivée ni où la glisser
+  // (2026-12-03). Une main sur la carte le replie, un toucher le rouvre.
+  const [folded, setFolded] = useState(false)
   const shellRef = useRef(null)
   useSheetCover(shellRef)
 
@@ -261,6 +265,9 @@ export default function App() {
   // on le demande, comme pour le départ, pour le favori et la carte du panneau.
   const pickDestination = async (point, label) => {
     setPlacingDest(false)
+    // Le panneau s'efface pour qu'on voie où elle tombe ; cherchée, la carte y va.
+    setFolded(true)
+    if (label !== undefined) here.look(point)
     haptic('tickHaptic')
     found.forget()
     const placed = { lat: point.lat, lon: point.lon, label: label ?? null }
@@ -293,6 +300,16 @@ export default function App() {
     else found.forget()
   }
   const returnTrip = () => swapEnds()
+  // Le départ ou l'arrivée du panneau, vu de près sur la carte.
+  const showPoint = (point) => {
+    setFolded(true)
+    here.look(point)
+  }
+  // Un lieu choisi dans la recherche devient le départ, sous les yeux aussi.
+  const startFrom = (p) => {
+    setFolded(true)
+    applyStart(placeOf(p), p.label, true)
+  }
 
   // Le point posé, la recherche repart aussitôt : c'est la question qu'on vient
   // de poser. Retiré, elle repart sans lui — si des boucles étaient affichées.
@@ -604,8 +621,14 @@ export default function App() {
           northAt={northAt}
           compassRef={compassRef}
           placing={placing}
-          onPlace={(p) => applyStart(p)}
+          onPlace={(p) => {
+            setFolded(true)
+            applyStart(p)
+          }}
           onUserMove={() => here.release()}
+          // Devant des propositions, seul un repère attrapé replie : il les
+          // efface, et l'accueil reviendrait couvrir le point qu'on déplace.
+          onUncover={running || tab !== 'explore' ? null : (pin) => (pin || !result) && setFolded(true)}
           flyover={flying}
           onFlyoverEnd={() => setFlying(false)}
           via={running ? null : via}
@@ -666,7 +689,7 @@ export default function App() {
               // En trajet, la recherche d'en haut cherche l'arrivée : le départ
               // est presque toujours là où l'on est, l'arrivée jamais.
               label={journey ? t('Chercher une arrivée') : undefined}
-              onPick={(p) => (journey ? pickDestination(p, p.label) : applyStart(placeOf(p), p.label, true))}
+              onPick={(p) => (journey ? pickDestination(p, p.label) : startFrom(p))}
               // Chaque lieu trouvé peut aussi devenir l'autre bout : en boucle,
               // l'arrivée (on passe alors en trajet) ; en trajet, le départ.
               other={
@@ -676,7 +699,7 @@ export default function App() {
               }
               onPickOther={(p) => {
                 if (journey) {
-                  applyStart(placeOf(p), p.label, true)
+                  startFrom(p)
                   return
                 }
                 chooseGoal('journey')
@@ -944,6 +967,7 @@ export default function App() {
                   // Les bulles montrent le générateur : des propositions
                   // affichées le cachaient, et la visite ne venait pas.
                   setDetail(false)
+                  setFolded(false)
                   found.forget()
                   setAccountPage(null)
                   setTab('explore')
@@ -1033,6 +1057,9 @@ export default function App() {
               onStart={startRoute}
               onFreeRun={() => beginRun('free')}
               onOpenSaved={() => setTab('routes')}
+              folded={folded}
+              onUnfold={() => setFolded(false)}
+              onShowPoint={showPoint}
               journey={journey}
               onGoal={chooseGoal}
               destination={destination}
@@ -1053,6 +1080,7 @@ export default function App() {
               onSwapEnds={() => swapEnds({ run: false })}
               onBack={() => {
                 setDetail(false)
+                setFolded(false)
                 found.forget()
               }}
               freshImport={freshImport !== null && freshImport === selected?.id}
@@ -1094,7 +1122,10 @@ export default function App() {
                 shellRef.current?.querySelector('.side__body')?.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
               }
               setTab(key)
-              if (key === 'explore') setSheet('peek')
+              if (key === 'explore') {
+                setSheet('peek')
+                setFolded(false)
+              }
             }}
           />
         )}

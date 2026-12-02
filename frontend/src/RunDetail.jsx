@@ -91,8 +91,8 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
         <div>
           <b>{entry.actual_ascent_m != null ? `${entry.actual_ascent_m} m` : '—'}</b>
           <span>
-            {/* Espace insécable : le « + » tombait seul à la ligne sur un iPhone. */}
-            <Icon name="trendUp" size={12} />{t('Dénivelé +').replace(' +', ' +')}</span>
+            {/* « Dénivelé + » dépassait de la case, coupé au bord de l'écran. */}
+            <Icon name="trendUp" size={12} />{t('D+')}</span>
         </div>
       </div>
 
