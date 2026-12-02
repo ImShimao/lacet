@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { searchPlaces } from './api'
 import { recentPlaces, rememberPlace } from './storage'
@@ -6,6 +6,11 @@ import { km } from './format'
 import { unitLabel } from './units'
 
 import { t } from './i18n'
+// L'air entre la liste et le clavier, et la hauteur de deux lignes, gardée même
+// sur un écran minuscule.
+const KEYBOARD_GAP = 12
+const MIN_LIST = 120
+
 /**
  * Recherche d'un point de départ, n'importe où dans le monde : une adresse,
  * une ville, ou un lieu par son nom — « macdo guebwiller », « one fitness ».
@@ -125,7 +130,9 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
       event.preventDefault()
       setOpen(true)
       const step = event.key === 'ArrowDown' ? 1 : -1
-      setActive((i) => (i + step + shown.length) % shown.length)
+      const next = (active + step + shown.length) % shown.length
+      setActive(next)
+      document.getElementById(`search-result-${next}`)?.scrollIntoView?.({ block: 'nearest' })
       return
     }
     if (event.key === 'Enter') {
@@ -145,6 +152,26 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
     ? recents.map((place) => ({ ...place, short: place.label, label: place.sub, kind: null }))
     : results
   const visible = open && (shown.length > 0 || empty)
+
+  // Le clavier de l'iPhone recouvre la page sans la réduire : seul
+  // `visualViewport` dit ce qui reste visible. La liste s'arrête là et défile —
+  // ses dernières lignes passaient sous les touches, hors d'atteinte.
+  const list = useRef(null)
+  useLayoutEffect(() => {
+    const view = window.visualViewport
+    if (!visible || !view) return undefined
+    const fit = () => {
+      const room = view.offsetTop + view.height - list.current.getBoundingClientRect().top - KEYBOARD_GAP
+      list.current.style.maxHeight = `${Math.max(MIN_LIST, room)}px`
+    }
+    fit()
+    view.addEventListener('resize', fit)
+    view.addEventListener('scroll', fit)
+    return () => {
+      view.removeEventListener('resize', fit)
+      view.removeEventListener('scroll', fit)
+    }
+  }, [visible])
 
   return (
     <div className="search">
@@ -194,7 +221,7 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
         )
       )}
       {visible && (
-        <div className="search__results" id="search-results" role="listbox">
+        <div ref={list} className="search__results" id="search-results" role="listbox">
           {memories && shown.length > 0 && <p className="search__title">{t('Départs récents')}</p>}
           {empty && (
             <p className="search__empty">

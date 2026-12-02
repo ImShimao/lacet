@@ -639,7 +639,7 @@ export function rankPlaces(places, near, query = null) {
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(place)
   }
-  const kept = []
+  let kept = []
   for (const members of groups.values()) {
     // Les frontières en dernier : c'est le lieu précis qui reste.
     members.sort((a, b) => (a.area ? 1 : 0) - (b.area ? 1 : 0) || (near ? a.distance_m - b.distance_m : 0))
@@ -650,6 +650,15 @@ export function rankPlaces(places, near, query = null) {
     }
   }
   if (query) {
+    // Le nom d'une ville, en entier : c'est elle qu'on cherche. Un lieu sans genre
+    // connu qui porte aussi ce nom — une association, une enseigne — n'ajoute que
+    // des lignes « Guebwiller » impossibles à départager. Plus près que la ville
+    // et loin d'elle, en revanche, c'est autre chose : la boutique Orange du coin.
+    const towns = kept.filter((p) => p.group?.endsWith('|lieu') && fold(p.short) === fold(query.trim()))
+    kept = kept.filter(
+      (p) =>
+        p.kind || p.group?.endsWith('|lieu') || !towns.some((town) => metres(town, p) < SAME_AREA_M || p.distance_m > town.distance_m),
+    )
     for (const place of kept) {
       place.score =
         place.match *

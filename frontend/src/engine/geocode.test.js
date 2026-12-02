@@ -322,6 +322,34 @@ describe('le classement par ressemblance', () => {
   })
 })
 
+describe('le nom d’une ville, tapé en entier', () => {
+  const ville = (nom, at) => fromPhoton(feature(nom, at, { osm_key: 'place', osm_value: 'town' }))
+  const inconnu = (nom, at) => fromPhoton(feature(nom, at, { osm_key: 'office', osm_value: 'company' }))
+
+  it('tait les lieux sans genre qui ne font que porter son nom', () => {
+    // La liste du 3 décembre : sous la ville, « Guebwiller », « Nom Guebwiller »,
+    // « Noël à Guebwiller », et un « Guebwiller » à 481 km.
+    const ranked = rankPlaces(
+      [
+        inconnu('Guebwiller', [7.22, 47.902]),
+        inconnu('Noël à Guebwiller', [7.208, 47.908]),
+        inconnu('Guebwiller', [1.1, 49.38]),
+        ville('Guebwiller', [7.2113, 47.9095]),
+        fromPhoton(feature('Gare de Guebwiller', [7.215, 47.906], { osm_key: 'railway', osm_value: 'station' })),
+      ],
+      { lat: 47.9, lon: 7.22 },
+      'guebwiller',
+    )
+    expect(ranked.map((p) => p.short)).toEqual(['Guebwiller', 'Gare de Guebwiller'])
+    expect(ranked[0].kind).toBe('Ville')
+  })
+
+  it('garde la boutique du coin qui s’appelle comme une ville lointaine', () => {
+    const ranked = rankPlaces([ville('Orange', [4.81, 44.14]), inconnu('Orange', [7.34, 47.748])], { lat: 47.9, lon: 7.22 }, 'orange')
+    expect(ranked).toHaveLength(2)
+  })
+})
+
 describe('quand rien ne répond', () => {
   it('laisse passer la panne, au lieu de la faire passer pour un lieu introuvable', async () => {
     // Le champ doit pouvoir dire « la recherche n'a pas répondu » plutôt que

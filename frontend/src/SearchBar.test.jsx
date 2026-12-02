@@ -91,6 +91,25 @@ describe('la recherche d’un départ', () => {
     expect(screen.queryByText(/n’a pas répondu/)).not.toBeInTheDocument()
   })
 
+  it('s’arrête au-dessus du clavier de l’iPhone', async () => {
+    // Le clavier ne réduit que `visualViewport` : 852 px d'écran, 490 visibles.
+    const view = Object.assign(new EventTarget(), { height: 852, offsetTop: 0 })
+    vi.stubGlobal('visualViewport', view)
+    try {
+      cherche.mockResolvedValue([lieu('Guebwiller')])
+      render(<SearchBar onPick={() => {}} />)
+      taper('guebwiller')
+      const liste = await screen.findByRole('listbox')
+      expect(liste.style.maxHeight).toBe('840px')
+      view.height = 490
+      view.dispatchEvent(new Event('resize'))
+      expect(liste.style.maxHeight).toBe('478px')
+    } finally {
+      cleanup()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('propose les derniers départs quand le champ est vide', async () => {
     cherche.mockResolvedValue([lieu('Colmar', { lat: 48.08, lon: 7.36 })])
     const onPick = vi.fn()
