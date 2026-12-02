@@ -7,7 +7,7 @@ import { ReportButton, RunControls, RunStats } from './RunPanel.jsx'
 import { NextStops } from './Stops.jsx'
 import useLiveActivity from './useLiveActivity'
 import { duration, haversine, pace } from './format'
-import { bearing, buildTrack, headingAt, locate, nextInstruction, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
+import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState } from './lockScreen'
 import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
@@ -321,6 +321,10 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const autoReroute = useRef(load().autoReroute !== false)
   const autoFinish = useRef(load().autoFinish !== false)
   const arrivedShown = useRef(false)
+  // L'arrivée est derrière — atteinte (`'arrived'`) ou dépassée (`'passed'`) — et
+  // la sortie continue : on n'est plus « écarté » de rien — voir `pastEnd`.
+  const [over, setOver] = useState(resuming?.over ?? null)
+  const overRef = useRef(over)
   // Les réglages de la voix, lus au départ : changés en courant, ils valent à la sortie suivante.
   const voicePrefs = useRef(voice.voiceSettings())
   // La trace réellement suivie, et le dénivelé qu'elle a coûté (voir `trail.js`).
@@ -577,6 +581,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       diag: diag.current,
       pausedS: pausedSeconds(now),
       rerouted: wasRerouted(),
+      over: overRef.current,
       coach: coach.current?.snapshot() ?? null,
       ...measuredAscent(),
     })
@@ -700,7 +705,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           route: guideRef.current.route,
           step: upcoming,
           along,
-          offRoute: strayCount.current >= OFF_ROUTE_FIXES,
+          offRoute: !overRef.current && strayCount.current >= OFF_ROUTE_FIXES,
           paused: Boolean(pausedKind.current),
           travelled: covered.current,
           elapsedS: movingSeconds(),
@@ -903,7 +908,18 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // Rien : ni alerte de sortie du tracé, ni arrivée, ni demi-tour.
     } else if (found.offRoute) {
       strayCount.current += 1
-      if (strayCount.current === OFF_ROUTE_FIXES) {
+      if (
+        !overRef.current &&
+        strayCount.current >= OFF_ROUTE_FIXES &&
+        (guided.home || covered.current >= plannedM / 2) &&
+        pastFinish(track, point, found, lastOnAlong.current, lastOnPoint.current)
+      ) {
+        pastEnd('passed')
+        haptic('warnHaptic')
+        const metres = Math.round(haversine(point, track.points.at(-1)) / 10) * 10
+        talk(t('Tu as dépassé l\'arrivée : elle est à {metres} mètres. Touche « Terminer » pour finir.', { metres }))
+      }
+      if (!overRef.current && strayCount.current === OFF_ROUTE_FIXES) {
         setOffRoute(true)
         // Un nouvel écart : qu'il n'y ait pas de chemin se dit de nouveau. Le
         // retour sur le tracé et le recalcul remettent tous deux `strayCount` à
@@ -932,13 +948,19 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           )
         }
       }
-      if (strayCount.current >= OFF_ROUTE_FIXES && canDetour && autoReroute.current && dueAt.current && Date.now() >= dueAt.current) {
+      if (!overRef.current && strayCount.current >= OFF_ROUTE_FIXES && canDetour && autoReroute.current && dueAt.current && Date.now() >= dueAt.current) {
         detour(point)
       }
     } else {
       lastOnAlong.current = found.along
       lastOnPoint.current = point
-      if (strayCount.current >= OFF_ROUTE_FIXES) talk(t('Te revoilà sur le parcours.'))
+      // Reparti pour un tour : le guidage reprend, et l'arrivée se guette à nouveau.
+      if (overRef.current && found.along > END_M && track.total - found.along > END_M) {
+        pastEnd(null)
+        arrival.current = arrivalWatcher()
+        arrivedShown.current = false
+      }
+      if (!overRef.current && strayCount.current >= OFF_ROUTE_FIXES) talk(t('Te revoilà sur le parcours.'))
       strayCount.current = 0
       dueAt.current = null
       setOffRoute(false)
@@ -947,8 +969,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
     if (!quiet) {
       watchArrival(point, found)
-      watchTurnBack(found, course)
-      if (!found.offRoute) {
+      if (!overRef.current) watchTurnBack(found, course)
+      if (!found.offRoute && !overRef.current) {
         announceStop(found.along)
         announceMilestone(found.along)
       }
@@ -977,6 +999,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // Revenu sur ses pas, la prochaine consigne est derrière soi : la dire
     // n'aurait aucun sens — voir `watchTurnBack`.
     if (!upcoming || quiet || turnedBack.current) return
+    // L'arrivée derrière soi, la consigne d'y aller n'a plus de sens.
+    if (overRef.current && track.total - found.along <= END_M) return
 
     const { index, step, remaining } = upcoming
     if (upcoming.imminent && !acted.current.has(index)) {
@@ -1000,6 +1024,23 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // faisait perdre le nom de la rue, ou la direction.
       talk(announcement(step, remaining, { stage: 'preview', following, speed }), { priority: false })
     }
+  }
+
+  /**
+   * L'arrivée est derrière, et la sortie continue : jusqu'à sa vraie porte, ou
+   * pour le plaisir. L'app disait « Tu t'es écarté du parcours », puis calculait
+   * un chemin pour y revenir. Elle propose de terminer, et se tait. `null` :
+   * reparti sur le parcours, le guidage reprend.
+   */
+  function pastEnd(kind) {
+    overRef.current = kind
+    setOver(kind)
+    setBackHome(Boolean(kind))
+    dueAt.current = null
+    setRerouteDue(null)
+    setOffRoute(false)
+    turnedBack.current = null
+    setTurnBack(null)
   }
 
   /**
@@ -1176,8 +1217,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // L'arrêt automatique coupé : on le dit, et la sortie continue tant
       // qu'on ne touche pas « Terminer » — pour un tour de plus, ou marcher.
       arrivedShown.current = true
-      homeShown.current = true
-      setBackHome(true)
+      pastEnd('arrived')
       haptic('warnHaptic')
       talk(t('{v1} Touche « Terminer » pour finir.', { v1: arrivalSpeech(at.covered, at.elapsed, sport === 'bike') }))
       return
@@ -1230,8 +1270,10 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     if (at && turnedBack.current) setTurnBack({ ...turnedBack.current, reported: true })
     haptic('pulseHaptic')
     const said = t(REPORT_KINDS.find((k) => k.key === kind)?.spoken ?? 'Signalement enregistré.')
-    talk(canDetour ? t('{said} Je cherche un autre chemin.', { said }) : t('{said} J\'en tiendrai compte.', { said }))
-    if (canDetour) detour(here.current ?? point, { forced: true })
+    // L'arrivée derrière soi, il n'y a plus de chemin à chercher.
+    const around = canDetour && !overRef.current
+    talk(around ? t('{said} Je cherche un autre chemin.', { said }) : t('{said} J\'en tiendrai compte.', { said }))
+    if (around) detour(here.current ?? point, { forced: true })
   }
 
   /**
@@ -1279,7 +1321,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // Revenu sur le tracé pendant le calcul : rien à changer. Sauf quand
       // c'est nous qui avons demandé le détour — là, le tracé n'est pas en
       // cause, c'est la rue devant qui est barrée.
-      if (!forced && strayCount.current < OFF_ROUTE_FIXES) {
+      if (!forced && (overRef.current || strayCount.current < OFF_ROUTE_FIXES)) {
         outcome = 'moot'
         return
       }
@@ -1352,8 +1394,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // de sens.
     arrival.current = arrivalWatcher()
     farthest.current = 0
-    turnedBack.current = null
-    setTurnBack(null)
+    pastEnd(null)
+    arrivedShown.current = false
     fix.current = null
     lastFix.current = null
     lastOn.current = null
@@ -1465,6 +1507,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             step={current}
             offRoute={offRoute}
             turnBack={turnBack}
+            over={over && guide.track.total - along <= END_M ? over : null}
             onBlocked={turnBack ? () => report('closed', turnBack.point) : null}
             rerouting={rerouting}
             rerouteIn={canDetour ? rerouteIn : null}
@@ -1515,7 +1558,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         <div className="live__paused" role="status">
           <Icon name="flag" size={17} />
           <div>
-            <b>{route?.destination && !route.roundtrip ? t('Arrivé à destination') : t('De retour au départ')}</b>
+            <b>{over === 'passed' ? t('Arrivée dépassée') : route?.destination && !route.roundtrip ? t('Arrivé à destination') : t('De retour au départ')}</b>
             <span>{t('Termine ici, ou continue : la sortie suit.')}</span>
           </div>
           <button className="live__home" onClick={() => finish(arrivedShown.current ? { arrived: true } : null)}>{t('Terminer')}</button>

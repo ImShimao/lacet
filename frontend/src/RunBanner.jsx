@@ -8,7 +8,7 @@ import { stepText } from './stepText'
  * courant. Le virage en pictogramme, sa distance en très grand, la rue en
  * toutes lettres.
  */
-export default function RunBanner({ step, offRoute, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance, waiting }) {
+export default function RunBanner({ step, offRoute, over = null, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance, waiting }) {
   if (rerouting) {
     return (
       <div className="runbar runbar--stray" role="status">
@@ -16,6 +16,19 @@ export default function RunBanner({ step, offRoute, turnBack, onBlocked, rerouti
         <div className="runbar__text">
           <b>{rerouting === 'home' ? t('Retour au départ…') : t('Nouvel itinéraire…')}</b>
           <em>{rerouting === 'home' ? t('Recherche du plus court chemin sûr jusqu’à la porte') : t('Recherche d\'un chemin pour finir la boucle')}</em>
+        </div>
+      </div>
+    )
+  }
+  if (over) {
+    return (
+      <div className="runbar" role="status">
+        <span className="runbar__turn">
+          <Icon name="flag" size={30} strokeWidth={2.2} />
+        </span>
+        <div className="runbar__text">
+          <b>{over === 'passed' ? t('Arrivée dépassée') : t('Tu es arrivé')}</b>
+          <em>{t('La sortie continue, sans guidage.')}</em>
         </div>
       </div>
     )

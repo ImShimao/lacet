@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, runsBack, wrongWay } from './routeTracker'
+import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, pastFinish, runsBack, wrongWay } from './routeTracker'
 
 /**
  * Le suivi de parcours.
@@ -204,6 +204,22 @@ describe('nextInstruction', () => {
 
   it('rend null sur une liste vide', () => {
     expect(nextInstruction([], 0, new Set())).toBeNull()
+  })
+})
+
+describe('pastFinish', () => {
+  const track = buildTrack(ligne(11))
+  const au = (metres) => [2.35, LAT + (metres / CENT_METRES) * PAS]
+  const passe = (metres, along) => pastFinish(track, au(metres), locate(track, au(metres)), along, au(along))
+
+  it("reconnaît l'arrivée laissée derrière soi", () => {
+    expect(passe(1080, 990)).toBe(true)
+  })
+
+  it('ne dit rien avant la fin, ni loin après, ni à qui n’y était pas', () => {
+    expect(passe(990, 980)).toBe(false)
+    expect(passe(1300, 990)).toBe(false)
+    expect(passe(1080, 0)).toBe(false)
   })
 })
 

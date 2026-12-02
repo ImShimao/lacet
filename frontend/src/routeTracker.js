@@ -312,6 +312,33 @@ export function skippedAhead(track, position, along, course) {
   return route != null && turnBetween(course, route) <= SKIP_DEG ? hit : null
 }
 
+// Le dernier bout du tracé, où l'on peut avoir fini sans être passé pile sur
+// l'arrivée ; et jusqu'où, au-delà, on peut dire « tu l'as dépassée ».
+export const END_M = 250
+const PAST_M = 150
+// Les derniers mètres, qu'on peut laisser de côté : le 2 décembre, l'arrivée
+// était au bout d'une rue de 35 m, et l'on a continué tout droit devant elle.
+const LAST_M = 60
+
+/**
+ * L'arrivée est derrière : `fix`, hors du tracé, se projette sur ses derniers
+ * mètres, et l'on s'en éloigne depuis `last`, le dernier point sur le tracé.
+ * `along`, l'avancée d'alors, écarte le départ d'une boucle : parti du mauvais
+ * côté, on se projette aussi sur la fin, mais l'avancée est à zéro.
+ */
+export function pastFinish(track, position, fix, along, last) {
+  const end = track.points[track.points.length - 1]
+  const away = haversine(position, end)
+  return (
+    fix.offRoute &&
+    track.total - fix.along <= LAST_M &&
+    track.total - along <= END_M &&
+    away <= PAST_M &&
+    Boolean(last) &&
+    away > haversine(last, end)
+  )
+}
+
 /** Le cap `course` remonte-t-il le tracé, à l'avancée `along` ? */
 export function runsBack(track, along, course) {
   const route = headingAt(track, along)

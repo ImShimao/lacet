@@ -177,6 +177,13 @@ retour au calme —, « Pas fini ? Reprendre la sortie » repart sans rien perdr
 la sortie quitte l'historique et reprend ses chiffres, le temps passé devant le
 bilan en moins.
 
+**L'arrivée derrière soi, la voix ne ramène plus en arrière.** Arrivée mal
+placée, vraie porte plus loin : continuer faisait dire « Tu t'es écarté du
+parcours », puis recalculer. Passé à côté sans s'y arrêter, l'app le dit une
+fois — « Tu as dépassé l'arrivée : elle est à 80 mètres. » — et propose
+« Terminer ». Elle se tait de même après « Arrivée » quand la sortie continue.
+Reparti sur le parcours pour un tour, le guidage reprend.
+
 En **course libre**, il n'y a pas de tracé : repassé à moins de 40 m de son
 départ, un kilomètre au moins plus tard, l'app le dit et propose « Terminer ».
 Elle ne termine pas d'elle-même — rien ne dit qu'on rentre plutôt qu'on passe

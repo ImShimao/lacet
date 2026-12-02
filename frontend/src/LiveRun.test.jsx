@@ -368,6 +368,83 @@ describe('la sortie guidée', () => {
     })
   })
 
+  describe("l'arrivée derrière soi", () => {
+    // Un trajet de 600 m vers l'est dont l'arrivée a été mal placée : la vraie
+    // porte est 200 m plus loin, et l'on continue.
+    const [lon, lat] = [7.2, 47.9]
+    const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+    const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
+    const trajet = { ...boucle, distance_m: 600, geometry: [xy(0, 0), xy(300, 0), xy(600, 0)] }
+    const droit = (de, a, y = 0) => Array.from({ length: Math.round((a - de) / 3) + 1 }, (_, i) => [de + i * 3, y])
+
+    async function courir(points, props = {}) {
+      const voice = await import('./voice')
+      const { detourOnDevice } = await import('./engine/client')
+      voice.speak.mockClear()
+      detourOnDevice.mockReset()
+      detourOnDevice.mockResolvedValue(null)
+      const onStop = vi.fn()
+      vi.useFakeTimers()
+      try {
+        render(<LiveRun route={trajet} request={{ lat, lon }} sport="run" stage={null} onPosition={() => {}} onStop={onStop} {...props} />)
+        for (const [x, y] of points) {
+          await act(async () => {
+            await vi.advanceTimersByTimeAsync(1000)
+            const [longitude, latitude] = xy(x, y)
+            fixes({ coords: { longitude, latitude, accuracy: 5, altitude: null, speed: 3, heading: 90 }, timestamp: Date.now() })
+          })
+        }
+        return { dit: voice.speak.mock.calls.map(([d]) => d), recalculs: detourOnDevice.mock.calls.length, onStop }
+      } finally {
+        vi.useRealTimers()
+        detourOnDevice.mockReset()
+      }
+    }
+    const alertes = (dit) => dit.filter((d) => /écarté|contresens|demi-tour|Te revoilà|chemin/i.test(d))
+
+    it("dit une fois qu'on l'a dépassée, sans chercher de chemin pour y revenir", async () => {
+      // Dans la rue d'à côté, à trente mètres : trop loin pour « arrivé ».
+      const { dit, recalculs, onStop } = await courir([...droit(0, 500), ...droit(503, 900, 30)])
+      expect(dit.filter((d) => d.startsWith("Tu as dépassé l'arrivée"))).toHaveLength(1)
+      expect(alertes(dit)).toEqual([])
+      expect(recalculs).toBe(0)
+      expect(onStop).not.toHaveBeenCalled()
+      expect(screen.getAllByText('Arrivée dépassée').length).toBeGreaterThan(0)
+    })
+
+    it("la dit dépassée aussi quand elle est au bout d'une rue qu'on n'a pas prise", async () => {
+      // Le 2 décembre : les 35 derniers mètres tournent à gauche, la sortie
+      // continue tout droit, douze mètres à côté du tracé.
+      const route = { ...trajet, distance_m: 635, geometry: [xy(0, 0), xy(300, 0), xy(600, 0), xy(600, 35)] }
+      const { dit, recalculs } = await courir(droit(0, 900, -12), { route })
+      expect(dit.filter((d) => d.startsWith("Tu as dépassé l'arrivée"))).toHaveLength(1)
+      expect(alertes(dit)).toEqual([])
+      expect(recalculs).toBe(0)
+    })
+
+    it("se tait après « Arrivée » quand l'arrêt automatique est coupé", async () => {
+      ;(await import('./storage')).save({ autoFinish: false })
+      const { dit, recalculs } = await courir(droit(0, 900))
+      expect(dit.filter((d) => /^Arrivée/.test(d))).toHaveLength(1)
+      expect(dit.some((d) => d.startsWith('Tu as dépassé'))).toBe(false)
+      expect(alertes(dit)).toEqual([])
+      expect(recalculs).toBe(0)
+    })
+
+    it('se tait aussi quand on continue une sortie déjà terminée', async () => {
+      const { dit, recalculs } = await courir(droit(660, 900), { resuming: { over: 'arrived', covered: 600, elapsed: 200 } })
+      expect(alertes(dit)).toEqual([])
+      expect(recalculs).toBe(0)
+    })
+
+    it("signale toujours l'écart de qui quitte le tracé avant la fin", async () => {
+      const { dit, recalculs } = await courir([...droit(0, 420), ...droit(0, 240).map(([m]) => [420, m])])
+      expect(dit.some((d) => d.startsWith("Tu t'es écarté"))).toBe(true)
+      expect(dit.some((d) => d.startsWith('Tu as dépassé'))).toBe(false)
+      expect(recalculs).toBeGreaterThan(0)
+    })
+  })
+
   it('dit « demi-tour » à qui part du mauvais côté', async () => {
     // On sort de chez soi vers le nord, alors que la boucle part vers l'est et
     // revient par le nord : on court sa fin à rebours. L'app ne disait que

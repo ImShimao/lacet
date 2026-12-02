@@ -154,6 +154,8 @@ export default function useRunSession({ toEntry, remember }) {
         trailAlt: entry.track_alt ?? null,
         pausedS: entry.paused_s ?? 0,
         rerouted: Boolean(entry.rerouted),
+        // Reparti d'une arrivée : au-delà, on n'est pas « écarté du parcours ».
+        over: entry.arrived ? 'arrived' : null,
         splits: entry.splits ?? [],
         spoken: entry.spoken ?? [],
         diag: entry.diag ?? undefined,
