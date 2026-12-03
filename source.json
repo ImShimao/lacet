@@ -1,0 +1,64 @@
+{
+  "name": "Lacet",
+  "identifier": "fr.lacet.source",
+  "subtitle": "Les compilations de Lacet",
+  "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=cc8fe3ed",
+  "tintColor": "2563EB",
+  "apps": [
+    {
+      "name": "Lacet",
+      "bundleIdentifier": "fr.lacet.app",
+      "developerName": "Shimao",
+      "subtitle": "Des boucles de course depuis ta porte",
+      "localizedDescription": "Des boucles de course et de vélo depuis ta porte, qui évitent les routes rapides sans trottoir. Jusqu'à vingt propositions notées A, B ou C, guidage vocal tour par tour, écran de verrouillage, recalcul si tu t'en écartes, et tout qui se calcule sur le téléphone — sans compte ni serveur.",
+      "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=cc8fe3ed",
+      "tintColor": "2563EB",
+      "screenshotURLs": [],
+      "permissions": [
+        {
+          "type": "background-audio",
+          "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+        },
+        {
+          "type": "location",
+          "usageDescription": "Pendant une sortie, Lacet continue de suivre ta position écran verrouillé, pour la distance et le guidage vocal."
+        },
+        {
+          "type": "motion",
+          "usageDescription": "Lacet mesure le dénivelé de tes sorties avec le baromètre du téléphone, bien plus précis que l'altitude du GPS."
+        }
+      ],
+      "version": "1.1.35",
+      "buildVersion": "150",
+      "versionDate": "2026-12-03T00:08:50.202652+00:00",
+      "versionDescription": "• L'arrivée dépassée, la voix le dit une fois et propose de terminer, au lieu d'annoncer un écart et de recalculer\n• Toucher la carte replie le panneau, une adresse choisie y amène la carte, et le drapeau d'arrivée montre le bon endroit\n• Un trajet ne fait plus d'aller-retour au bout d'une rue, annonce ses demi-tours, et couper le tracé ne passe plus pour s'être perdu",
+      "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.35/Lacet.ipa",
+      "size": 60867279,
+      "versions": [
+        {
+          "version": "1.1.35",
+          "buildVersion": "150",
+          "date": "2026-12-03T00:08:50.202652+00:00",
+          "localizedDescription": "• L'arrivée dépassée, la voix le dit une fois et propose de terminer, au lieu d'annoncer un écart et de recalculer\n• Toucher la carte replie le panneau, une adresse choisie y amène la carte, et le drapeau d'arrivée montre le bon endroit\n• Un trajet ne fait plus d'aller-retour au bout d'une rue, annonce ses demi-tours, et couper le tracé ne passe plus pour s'être perdu",
+          "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.35/Lacet.ipa",
+          "size": 60867279,
+          "permissions": [
+            {
+              "type": "background-audio",
+              "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+            },
+            {
+              "type": "location",
+              "usageDescription": "Pendant une sortie, Lacet continue de suivre ta position écran verrouillé, pour la distance et le guidage vocal."
+            },
+            {
+              "type": "motion",
+              "usageDescription": "Lacet mesure le dénivelé de tes sorties avec le baromètre du téléphone, bien plus précis que l'altitude du GPS."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "news": []
+}
