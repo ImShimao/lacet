@@ -430,7 +430,9 @@ self.onmessage = async ({ data }) => {
       const lon = (box[0] + box[2]) / 2
       const lat = (box[1] + box[3]) / 2
       const covered = graphs.some((g) => haversineM([g.lon, g.lat], [lon, lat]) <= g.radiusM)
-      if (load && !covered) {
+      // Jamais pendant un autre chargement : celui d'une recherche de boucle
+      // passerait derrière les rues d'un quartier qu'on ne fait que survoler.
+      if (load && !covered && !loads.length) {
         await loadGraph({ lat, lon, radiusM: CYCLE_RADIUS_M, targetM: CYCLE_RADIUS_M * 2, sport: 'bike', allowTrail: true }, () => {})
       }
       self.postMessage({ id, type: 'result', result: cycleFeatures(graphs.map((g) => g.graph), box) })

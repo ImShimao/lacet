@@ -333,8 +333,11 @@ export default function SearchBar({
                   </span>
                   {place.distance_m != null && <small>{distanceText(place.distance_m)}</small>}
                 </span>
-                {(place.kind || place.label) && (
-                  <em>{[place.kind, place.label].filter(Boolean).join(' · ')}</em>
+                {/* Une adresse placée d'après le registre des entreprises : le
+                    bon quartier, pas forcément le bon bâtiment — on le dit,
+                    pour qu'on ajuste le repère au besoin. */}
+                {(place.kind || place.label || place.rough) && (
+                  <em>{[place.kind, place.label, place.rough && t('position approchée')].filter(Boolean).join(' · ')}</em>
                 )}
               </span>
             </button>

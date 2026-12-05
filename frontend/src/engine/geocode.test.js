@@ -741,6 +741,7 @@ describe('le registre des entreprises', () => {
     const [place] = fromSirene(companies, '1 Qua des Entrepreneurs, 68840 Pulversheim')
     expect(place.short).toBe('Quartier des Entrepreneurs Route de Guebwiller Aire de la Thur')
     expect(place.label).toBe('68840 Pulversheim')
+    expect(place.rough).toBe(true)
     // Le point de l'adresse tapée — celui que Google montre (R7VM+53) —, pas la
     // moyenne des sociétés voisines, à 50 m de là.
     expect(place.lat).toBeCloseTo(47.8427, 4)

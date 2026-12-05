@@ -663,6 +663,9 @@ export function fromSirene(companies, query) {
       lat: mean(core.map((p) => p.lat)),
       lon: mean(core.map((p) => p.lon)),
       street: null,
+      // Géocodé par l'État à partir d'adresses saisies par les sociétés : le
+      // bon quartier, pas toujours le bon bâtiment (voir `SearchBar`).
+      rough: true,
     },
   ]
 }

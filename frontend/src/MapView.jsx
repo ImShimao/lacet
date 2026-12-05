@@ -344,8 +344,15 @@ export default function MapView({
     // compte, la carte ayant pu bouger pendant le calcul.
     let asked = 0
     let lastBox = ''
+    let pause = null
     const relink = () => {
       refreshCycleLinks(m)
+      // Les rues du moteur attendent que la carte reste une seconde immobile :
+      // chaque glissement chargeait et construisait un quartier de 2,5 km.
+      clearTimeout(pause)
+      pause = setTimeout(engineCycles, 1000)
+    }
+    const engineCycles = () => {
       const zoom = m.getZoom()
       const b = m.getBounds()
       const box = zoom >= 13 ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null
@@ -360,9 +367,13 @@ export default function MapView({
     }
     relink()
     m.on('idle', relink)
+    const hold = () => clearTimeout(pause)
+    m.on('movestart', hold)
     return () => {
       asked += 1
+      clearTimeout(pause)
       m.off('idle', relink)
+      m.off('movestart', hold)
     }
   }, [cycleways, revision])
 

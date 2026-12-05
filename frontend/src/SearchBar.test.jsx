@@ -73,6 +73,13 @@ describe('la recherche d’un départ', () => {
     expect(screen.getByRole('option', { name: /Pulversheim/ })).toBeInTheDocument()
   })
 
+  it('signale une position approchée', async () => {
+    cherche.mockResolvedValue([lieu('Quartier des Entrepreneurs', { rough: true })])
+    render(<SearchBar onPick={() => {}} />)
+    taper('quartier des entrepreneurs')
+    expect(await screen.findByText(/position approchée/)).toBeInTheDocument()
+  })
+
   it('dit qu’elle n’a rien trouvé, sans faire croire à une panne', async () => {
     cherche.mockResolvedValue([])
     render(<SearchBar onPick={() => {}} />)
