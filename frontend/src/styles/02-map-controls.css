@@ -288,6 +288,9 @@
 
 /* Ce que la liste annonce quand elle ne répond pas à une frappe. */
 .search__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   margin: 0;
   padding: 9px 14px 5px;
   font-size: calc(12px * var(--text-scale));
@@ -299,6 +302,14 @@
 
 /* Une liste qui ne s'ouvre que pour dire qu'elle est vide : même cadre, mais
    du texte, pas une ligne cliquable. */
+/* « Tout effacer », comme dans l'historique de Plans. */
+.search__title button {
+  font: inherit;
+  font-size: calc(12px * var(--text-scale));
+  color: var(--accent-text);
+  text-transform: none;
+  letter-spacing: 0;
+}
 .search__empty {
   margin: 0;
   padding: 12px 14px;
@@ -315,12 +326,67 @@
   border-bottom: none;
 }
 .search__row {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 11px;
   flex: 1;
   min-width: 0;
   text-align: left;
   padding: 10px 14px;
   font-size: calc(13px * var(--text-scale));
+}
+/* Le genre du lieu, d'un coup d'œil, comme les pastilles de Plans. */
+.search__kind {
+  flex: none;
+  color: var(--text-3);
+}
+.search__text {
+  flex: 1;
+  min-width: 0;
+}
+/* Ce qui répond à la frappe, en gras ; le reste du nom s'efface un peu. */
+.search__name b {
+  font-weight: 700;
+  color: var(--text);
+}
+/* Oublier un départ récent : petit, à droite, hors du geste principal. */
+.search__forget {
+  flex: none;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+/* Les genres de lieux autour de soi, en une ligne qui défile. */
+.search__chips {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line-soft);
+}
+.search__chips::-webkit-scrollbar {
+  display: none;
+}
+.search__chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.search__chip svg {
+  color: var(--accent-text);
+}
+.search__chip:active {
+  background: var(--line);
 }
 /* L'autre bout du trajet : une colonne étroite, icône et mot, séparée par un
    filet comme le bouton « Itinéraire » d'une fiche de lieu. */

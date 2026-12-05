@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportAll, importAll, load, mirrorTo, recentPlaces, rememberPlace, rememberShown, restoreFrom, save, shownFrom, slim, wipe } from './storage'
+import { exportAll, forgetPlace, importAll, load, mirrorTo, recentPlaces, rememberPlace, rememberShown, restoreFrom, save, shownFrom, slim, wipe } from './storage'
 
 /**
  * La persistance locale.
@@ -118,9 +118,18 @@ describe('les départs récents', () => {
     expect(recentPlaces().map((p) => p.label)).toEqual(['Guebwiller centre', 'Colmar'])
   })
 
-  it('n’en garde que cinq : au-delà, la liste demanderait à être lue', () => {
-    for (let i = 0; i < 8; i += 1) rememberPlace({ label: `Lieu ${i}`, lat: 45 + i, lon: 3, sub: '' })
-    expect(recentPlaces().map((p) => p.label)).toEqual(['Lieu 7', 'Lieu 6', 'Lieu 5', 'Lieu 4', 'Lieu 3'])
+  it('en garde huit, les plus récents', () => {
+    for (let i = 0; i < 10; i += 1) rememberPlace({ label: `Lieu ${i}`, lat: 45 + i, lon: 3, sub: '' })
+    expect(recentPlaces().map((p) => p.label)).toEqual(['Lieu 9', 'Lieu 8', 'Lieu 7', 'Lieu 6', 'Lieu 5', 'Lieu 4', 'Lieu 3', 'Lieu 2'])
+  })
+
+  it('en oublie un, ou tous', () => {
+    rememberPlace({ label: 'Colmar', lat: 48.08, lon: 7.36 })
+    rememberPlace({ label: 'Mulhouse', lat: 47.75, lon: 7.34 })
+    forgetPlace({ lat: 48.08, lon: 7.36 })
+    expect(recentPlaces().map((p) => p.label)).toEqual(['Mulhouse'])
+    forgetPlace()
+    expect(recentPlaces()).toEqual([])
   })
 
   it('ignore ce qui n’a ni nom ni position', () => {

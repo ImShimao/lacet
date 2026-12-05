@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   asCoordinates,
+  categoryOf,
+  fromSirene,
+  titleCase,
   expandNicknames,
+  fromBan,
   fromMapbox,
+  locality,
   fromPhoton,
   rankPlaces,
   resetProviders,
@@ -443,6 +448,8 @@ describe('le second tour', () => {
     const asked = []
     const fetchImpl = async (url) => {
       const q = new URL(url).searchParams.get('q')
+      // La Base Adresse part à chaque tour ; c'est Photon qu'on compte ici.
+      if (!String(url).includes('photon')) return { ok: true, json: async () => ({ features: [] }) }
       asked.push(q)
       return { ok: true, json: async () => ({ features: byQuery[q] ?? [] }) }
     }
@@ -464,7 +471,8 @@ describe('le second tour', () => {
       'rue de rivol paris': [feature('Rue de Rivoli', [2.34, 48.856], { city: 'Paris', postcode: '75004' })],
     })
     const results = await search('rue de rivolli paris', { near: GUEBWILLER, fetchImpl })
-    expect(asked).toEqual(['rue de rivolli paris', 'rue de rivolli paris', 'rue de rivol paris'])
+    // Plus le dernier mot seul, au cas où ce serait une commune commencée.
+    expect(asked).toEqual(['rue de rivolli paris', 'rue de rivolli paris', 'rue de rivol paris', 'paris'])
     expect(results[0].short).toBe('Rue de Rivoli')
   })
 
@@ -476,7 +484,7 @@ describe('le second tour', () => {
       'tour eif': [feature('Tour Eiffel', [7.21, 47.92], { city: 'Buhl' })],
     })
     const results = await search('tour eifel', { near: GUEBWILLER, fetchImpl })
-    expect(asked).toHaveLength(3)
+    expect(asked).toHaveLength(4)
     expect(results[0].short).toBe('Tour Eiffel')
   })
 })
@@ -506,5 +514,237 @@ describe('le nom d’un point posé à la main', () => {
   it('ne rend rien quand le service ne répond pas', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 503, json: async () => ({}) }))
     expect(await reverse(47.9097, 7.2106)).toBeNull()
+  })
+})
+
+/**
+ * Les adresses françaises : la Base Adresse Nationale connaît les numéros
+ * qu'OpenStreetMap n'a pas, et une adresse que personne ne connaît rend au
+ * moins sa commune, signalée comme approchée.
+ */
+const banFeature = (name, [lon, lat], props = {}) => ({
+  type: 'Feature',
+  geometry: { type: 'Point', coordinates: [lon, lat] },
+  properties: { name, type: 'housenumber', score: 0.9, postcode: '68500', city: 'Guebwiller', street: 'Rue de la République', ...props },
+})
+
+describe('la Base Adresse Nationale', () => {
+  it('lit une adresse, une rue et une commune', () => {
+    const adresse = fromBan(banFeature('12 Rue de la République', [7.2148, 47.9065]))
+    expect(adresse).toMatchObject({ short: '12 Rue de la République', label: '68500 Guebwiller', kind: 'Adresse', street: 'Rue de la République' })
+    const commune = fromBan(
+      banFeature('Pulversheim', [7.3, 47.837], { type: 'municipality', postcode: '68840', context: '68, Haut-Rhin, Grand Est', street: undefined }),
+    )
+    expect(commune).toMatchObject({ label: '68840, Haut-Rhin, Grand Est', kind: 'Ville' })
+  })
+
+  it('écarte ce qu’elle devine trop large', () => {
+    expect(fromBan(banFeature('Les Acacias', [7.3, 47.83], { type: 'street', score: 0.5 }))).toBeNull()
+    // Un résultat d'une autre source, passé par erreur : rien.
+    expect(fromBan(feature("McDonald's", [7.223, 47.9017]))).toBeNull()
+  })
+
+  it('trouve le numéro que Photon ne connaît pas', async () => {
+    const fetchImpl = async (url) => ({
+      ok: true,
+      json: async () => ({
+        features: String(url).includes('geopf') ? [banFeature('12 Rue de la République', [7.2148, 47.9065])] : [],
+      }),
+    })
+    const results = await search('12 rue de la republique guebwiller', { near: GUEBWILLER, fetchImpl })
+    expect(results[0].short).toBe('12 Rue de la République')
+    expect(results[0].approx).toBeUndefined()
+  })
+
+  it('ne garde pas les échos lointains d’une même adresse', () => {
+    const places = [
+      fromBan(banFeature('12 Rue de la République', [7.2148, 47.9065])),
+      fromBan(banFeature('12 Rue de la République', [1.444, 43.6], { city: 'Toulouse', postcode: '31300' })),
+    ]
+    expect(rankPlaces(places, GUEBWILLER, '12 rue de la rep')).toHaveLength(1)
+  })
+})
+
+describe('une adresse introuvable', () => {
+  it('sait où est sa commune', () => {
+    expect(locality('1 Qua des Entrepreneurs, 68840 Pulversheim')).toBe('68840 Pulversheim')
+    expect(locality('3 rue inconnue 68840 Pulversheim')).toBe('68840 Pulversheim')
+    expect(locality('68840 Pulversheim')).toBeNull()
+    expect(locality('burger king')).toBeNull()
+  })
+
+  it('rend la commune, ville d’abord, marquée comme approchée', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      const q = new URL(url).searchParams.get('q')
+      asked.push(q)
+      const found =
+        q === '68840 Pulversheim' && String(url).includes('photon')
+          ? [
+              feature('Rue des Mineurs', [7.305, 47.837], { osm_key: 'highway', osm_value: 'residential', city: 'Pulversheim', postcode: '68840' }),
+              feature('Pulversheim', [7.3, 47.837], { osm_key: 'place', osm_value: 'village' }),
+            ]
+          : []
+      return { ok: true, json: async () => ({ features: found }) }
+    }
+    const results = await search('1 Qua des Entrepreneurs, 68840 Pulversheim', { near: GUEBWILLER, fetchImpl })
+    expect(results[0].short).toBe('Pulversheim')
+    expect(results.every((p) => p.approx)).toBe(true)
+  })
+})
+
+describe('les corrections du 5 décembre', () => {
+  it('met le sommet devant le territoire qui porte son nom', () => {
+    const places = [
+      fromPhoton(feature('Pays Rhin-Vignoble-Grand Ballon', [7.25, 47.95], { osm_key: 'boundary', osm_value: 'administrative' })),
+      fromPhoton(feature('Grand Ballon', [7.098, 47.901], { osm_key: 'natural', osm_value: 'peak' })),
+    ]
+    expect(rankPlaces(places, GUEBWILLER, 'grand ballon')[0].kind).toBe('Sommet')
+  })
+
+  it('ne montre qu’une fois la gare connue sous deux noms', () => {
+    const gare = (nom) =>
+      fromPhoton(feature(nom, [7.347, 48.073], { osm_key: 'railway', osm_value: 'station', street: 'Place de la Gare', city: 'Colmar' }))
+    expect(rankPlaces([gare('Gare de Colmar'), gare('Colmar')], GUEBWILLER, 'gare de colmar')).toHaveLength(1)
+  })
+
+  it('garde l’adresse lointaine quand on a tapé sa ville', () => {
+    const places = [
+      fromBan(banFeature('12 Rue de la République', [7.2148, 47.9065])),
+      fromBan(banFeature('12 Rue de la République', [1.444, 43.6], { city: 'Toulouse', postcode: '31300' })),
+    ]
+    const ranked = rankPlaces(places, GUEBWILLER, '12 rue de la republique toulouse')
+    expect(ranked[0].label).toBe('31300 Toulouse')
+  })
+
+  it('dit la panne quand Photon se tait, même si la Base Adresse ne trouve rien', async () => {
+    const fetchImpl = async (url) =>
+      String(url).includes('geopf') ? { ok: true, json: async () => ({ features: [] }) } : { ok: false, status: 503, json: async () => ({}) }
+    await expect(search('one fitness', { near: GUEBWILLER, fetchImpl, timeoutMs: 200 })).rejects.toThrow()
+  })
+})
+
+describe('deux lieux distincts à la même adresse', () => {
+  it('garde deux restaurants de la même rue', () => {
+    const resto = (nom, lon) =>
+      fromPhoton(feature(nom, [lon, 48.0794], { osm_key: 'amenity', osm_value: 'restaurant', street: 'Grand Rue', city: 'Colmar' }))
+    expect(rankPlaces([resto('Le Cerf', 7.358), resto('Chez Hansi', 7.3585)], GUEBWILLER, 'restaurant colmar')).toHaveLength(2)
+  })
+})
+
+describe('les lieux d’un genre autour de soi', () => {
+  // « parc » tapé seul veut dire « un parc près d'ici », comme dans Plans :
+  // la recherche par nom rendait le parc dont le nom collait le mieux au mot.
+  it('reconnaît un genre tapé seul, en français comme en anglais', () => {
+    expect(categoryOf('Parcs').key).toBe('parks')
+    expect(categoryOf('  point   de VUE ').key).toBe('views')
+    expect(categoryOf('Drinking water').key).toBe('water')
+    expect(categoryOf('parc de la tête d’or')).toBeNull()
+  })
+
+  it('rend les plus proches d’abord, sans passer par la recherche par nom', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(String(url))
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            feature('Parc lointain', [7.3, 47.95], { osm_key: 'leisure', osm_value: 'park' }),
+            feature('Parc de la Neuenbourg', [7.2144, 47.9044], { osm_key: 'leisure', osm_value: 'park' }),
+          ],
+        }),
+      }
+    }
+    const found = await search('parcs', { near: GUEBWILLER, fetchImpl })
+    expect(found.map((p) => p.short)).toEqual(['Parc de la Neuenbourg', 'Parc lointain'])
+    expect(found[0].kind).toBe('Parc')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toContain('/reverse?')
+    expect(asked[0]).toContain('osm_tag=leisure%3Apark')
+  })
+
+  it('cherche le mot comme un nom quand rien n’est autour', async () => {
+    const fetchImpl = async (url) =>
+      String(url).includes('/reverse')
+        ? { ok: true, json: async () => ({ features: [] }) }
+        : String(url).includes('photon')
+          ? { ok: true, json: async () => ({ features: [feature('Gare', [7.2, 47.9], { osm_key: 'railway', osm_value: 'station' })] }) }
+          : { ok: true, json: async () => ({ features: [] }) }
+    const found = await search('gare', { near: GUEBWILLER, fetchImpl })
+    expect(found[0].short).toBe('Gare')
+  })
+})
+
+describe('un mot commencé en dernier', () => {
+  it('complète la commune : « ecole gueb » trouve les écoles de Guebwiller', async () => {
+    const ecole = (nom, city, at) => feature(nom, at, { osm_key: 'amenity', osm_value: 'school', city })
+    const rue = (city, at) => feature('Rue de l’École', at, { osm_key: 'highway', osm_value: 'residential', city })
+    const fetchImpl = async (url) => {
+      const q = new URL(String(url)).searchParams.get('q')
+      if (!String(url).includes('photon')) return { ok: true, json: async () => ({ features: [] }) }
+      const features =
+        q === 'gueb'
+          ? [feature('Guebwiller', [7.21, 47.91], { osm_key: 'place', osm_value: 'town' })]
+          : q === 'ecole Guebwiller'
+            ? [ecole('École Rebzunft', 'Guebwiller', [7.215, 47.908])]
+            : [rue('Buhl', [7.18, 47.93]), rue('Jungholtz', [7.19, 47.88])]
+      return { ok: true, json: async () => ({ features }) }
+    }
+    const found = await search('ecole gueb', { near: GUEBWILLER, fetchImpl })
+    expect(found[0].short).toBe('École Rebzunft')
+  })
+})
+
+describe('le registre des entreprises', () => {
+  // « 1 Qua des Entrepreneurs, 68840 Pulversheim » : une zone d'activité que ni
+  // OpenStreetMap ni la Base Adresse ne connaissent, mais où des sociétés ont
+  // leur siège. Le registre la géocode, à quelques centaines de mètres près.
+  const site = (adresse, latitude, longitude) => ({
+    adresse,
+    code_postal: '68840',
+    libelle_commune: 'PULVERSHEIM',
+    latitude: String(latitude),
+    longitude: String(longitude),
+  })
+  const QUARTIER = 'QUARTIER DES ENTREPRENEURS RTE DE GUEBWILLER AIRE DE LA THUR 68840 PULVERSHEIM'
+  const companies = [
+    { siege: site('8 RUE DU VIEIL ARMAND 68840 PULVERSHEIM', 47.836, 7.2978), matching_etablissements: [site(QUARTIER, 47.8428, 7.2839)] },
+    { siege: site(QUARTIER, 47.8389, 7.2938), matching_etablissements: [] },
+    { siege: site(QUARTIER, 47.8443, 7.2812), matching_etablissements: [] },
+    // Une saisie fautive du registre, qui colle à la faute tapée.
+    { siege: site('AIRE DE LA THUR QUA DES ENTREPRENEURS 68840 PULVERSHEIM', 47.8427, 7.2824), matching_etablissements: [] },
+  ]
+
+  it('rend la zone, sous son nom le plus courant, au milieu de ses sociétés', () => {
+    const [place] = fromSirene(companies, '1 Qua des Entrepreneurs, 68840 Pulversheim')
+    expect(place.short).toBe('Quartier des Entrepreneurs Route de Guebwiller Aire de la Thur')
+    expect(place.label).toBe('68840 Pulversheim')
+    expect(place.lat).toBeCloseTo(47.8428, 3)
+    expect(place.lon).toBeCloseTo(7.2839, 3)
+  })
+
+  it('ne rend rien quand aucune adresse ne ressemble', () => {
+    expect(fromSirene(companies, 'rue de rivoli paris')).toEqual([])
+  })
+
+  it('remet en clair les adresses du registre', () => {
+    expect(titleCase("60 RUE D'HAUTEVILLE")).toBe("60 Rue d'Hauteville")
+    expect(titleCase('ZA DU PARC, RTE DE SOULTZ')).toBe('ZA du Parc Route de Soultz')
+  })
+
+  it('le consulte au second tour, avec les mots qui portent le sens et le code postal', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(String(url))
+      if (String(url).includes('recherche-entreprises')) return { ok: true, json: async () => ({ results: companies }) }
+      return { ok: true, json: async () => ({ features: [] }) }
+    }
+    const found = await search('1 Qua des Entrepreneurs, 68840 Pulversheim', { near: GUEBWILLER, fetchImpl })
+    expect(found[0].short).toMatch(/^Quartier des Entrepreneurs/)
+    expect(found[0].approx).toBeUndefined()
+    const call = new URL(asked.find((u) => u.includes('recherche-entreprises')))
+    expect(call.searchParams.get('q')).toBe('entrepreneurs pulversheim')
+    expect(call.searchParams.get('code_postal')).toBe('68840')
   })
 })

@@ -65,6 +65,14 @@ describe('la recherche d’un départ', () => {
     expect(document.activeElement).not.toBe(screen.getByRole('combobox'))
   })
 
+  it('dit quand elle n’a trouvé que la commune d’une adresse', async () => {
+    cherche.mockResolvedValue([lieu('Pulversheim', { approx: true })])
+    render(<SearchBar onPick={() => {}} />)
+    taper('1 Qua des Entrepreneurs, 68840 Pulversheim')
+    expect(await screen.findByText(/Adresse introuvable telle quelle/)).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Pulversheim/ })).toBeInTheDocument()
+  })
+
   it('dit qu’elle n’a rien trouvé, sans faire croire à une panne', async () => {
     cherche.mockResolvedValue([])
     render(<SearchBar onPick={() => {}} />)
@@ -166,5 +174,71 @@ describe('l’autre bout du trajet', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Arriver à Guebwiller' }))
     expect(onPickOther).toHaveBeenCalledWith(expect.objectContaining({ lat: 47.9, lon: 7.2, label: 'Guebwiller' }))
     expect(onPick).not.toHaveBeenCalled()
+  })
+})
+
+describe('comme dans Plans', () => {
+  const recent = (label, lat, lon) => ({ label, sub: 'Ville', lat, lon, at: 1 })
+  const garder = (...places) => localStorage.setItem('lacet.v1', JSON.stringify({ recentPlaces: places }))
+
+  it('retrouve un départ récent en tapant, avant le réseau et sans lui', async () => {
+    garder(recent('Colmar', 48.08, 7.36), recent('Mulhouse', 47.75, 7.34))
+    cherche.mockRejectedValue(new Error('hors ligne'))
+    render(<SearchBar onPick={() => {}} />)
+    taper('col')
+    expect(await screen.findByRole('option', { name: /Colmar/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Mulhouse/ })).not.toBeInTheDocument()
+  })
+
+  it('ne montre pas deux fois un lieu déjà dans l’historique', async () => {
+    garder(recent('Colmar', 48.08, 7.36))
+    cherche.mockResolvedValue([lieu('Colmar', { lat: 48.0801, lon: 7.3601 })])
+    render(<SearchBar onPick={() => {}} />)
+    taper('colmar')
+    await waitFor(() => expect(cherche).toHaveBeenCalled())
+    await patienter()
+    expect(screen.getAllByRole('option', { name: /Colmar/ })).toHaveLength(1)
+  })
+
+  it('oublie un départ récent, ou tous', async () => {
+    garder(recent('Colmar', 48.08, 7.36), recent('Mulhouse', 47.75, 7.34))
+    render(<SearchBar onPick={() => {}} />)
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Oublier Colmar' }))
+    expect(screen.queryByRole('option', { name: /Colmar/ })).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('lacet.v1')).recentPlaces).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Tout effacer' }))
+    expect(screen.queryByRole('option', { name: /Mulhouse/ })).not.toBeInTheDocument()
+  })
+
+  it('propose les départs nommés et « Ma position »', async () => {
+    const onPick = vi.fn()
+    const onHere = vi.fn()
+    render(<SearchBar onPick={onPick} onHere={onHere} places={[{ id: 'p1', name: 'Le club', lat: 47.9, lon: 7.2 }]} />)
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: /Le club/ }))
+    expect(onPick).toHaveBeenCalledWith({ lat: 47.9, lon: 7.2, label: 'Le club' })
+    // Un départ nommé n'est pas recopié dans l'historique.
+    expect(JSON.parse(localStorage.getItem('lacet.v1') ?? '{}').recentPlaces ?? []).toHaveLength(0)
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: /Ma position/ }))
+    expect(onHere).toHaveBeenCalled()
+  })
+
+  it('cherche un genre de lieu d’un toucher, autour de soi', async () => {
+    cherche.mockResolvedValue([lieu('Parc de la Neuenbourg', { kind: 'Parc' })])
+    render(<SearchBar onPick={() => {}} near={{ lat: 47.9, lon: 7.2 }} />)
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Parcs' }))
+    expect(screen.getByRole('combobox')).toHaveValue('Parcs')
+    expect(await screen.findByRole('option', { name: /Neuenbourg/ })).toBeInTheDocument()
+    expect(cherche).toHaveBeenCalledWith('Parcs', expect.anything(), { lat: 47.9, lon: 7.2 })
+  })
+
+  it('met en gras ce qui répond à la frappe, accents ignorés', async () => {
+    const { highlight } = await import('./SearchBar.jsx')
+    expect(highlight('École du Centre', 'ecole cent')).toEqual([['École', true], [' du ', false], ['Cent', true], ['re', false]])
+    // Au début d'un mot seulement.
+    expect(highlight('Colmar', 'ma')).toEqual([['Colmar', false]])
   })
 })

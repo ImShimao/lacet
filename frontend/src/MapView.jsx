@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import Icon from './Icon.jsx'
-import { loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
+import { CYCLE_LAYERS, addCycleLayer, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
 import { rememberCamera } from './camera'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
@@ -60,6 +60,7 @@ const POI_SVG = svg('<path d="M12 3.5c3.2 4 5.5 7.1 5.5 10a5.5 5.5 0 0 1-11 0c0-
 
 export default function MapView({
   styleKey,
+  cycleways = false,
   start,
   route,
   ghost,
@@ -156,6 +157,8 @@ export default function MapView({
     // pas sur `isStyleLoaded()`, qui reste faux tant qu'une tuile est en vol.
     const setup = () => {
       if (!instance.getStyle() || instance.getSource('route')) return
+      // Avant les couches de l'app : les pistes passent sous le tracé.
+      addCycleLayer(instance, cyclesRef.current)
       addLayers(instance)
       setRevision((n) => n + 1)
     }
@@ -325,6 +328,15 @@ export default function MapView({
     const next = styleByKey(styleKey)
     m.setStyle(next.style, loadOptions(next))
   }, [styleKey])
+
+  // --- pistes cyclables -------------------------------------------------------
+  // Lue par `setup` à chaque changement de fond, qui efface toutes les couches.
+  const cyclesRef = useRef(cycleways)
+  cyclesRef.current = cycleways
+  useEffect(() => {
+    const m = map.current
+    for (const id of CYCLE_LAYERS) if (m?.getLayer(id)) m.setLayoutProperty(id, 'visibility', cycleways ? 'visible' : 'none')
+  }, [cycleways, revision])
 
   // --- couleurs du tracé selon le fond et l'apparence -------------------------
   useEffect(() => {

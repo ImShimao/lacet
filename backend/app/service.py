@@ -117,8 +117,12 @@ OUT_OF_BAND_STEP = 0.8
 # « Mixte » veut un mélange : une boucle entièrement goudronnée n'en est pas
 # un. En ville, où aucune n'a de chemin, toutes paient le même retrait, et la
 # note décide comme avant.
+#
+# « Route » ne tolère presque rien : 2 %, de quoi sortir d'une allée gravillonnée
+# devant chez soi. À 10 %, une boucle avec un kilomètre de chemin sur dix
+# passait pour « Route » sans le moindre retrait.
 SURFACE_BAND = {
-    SurfacePref.road: (0.0, 0.10),
+    SurfacePref.road: (0.0, 0.02),
     SurfacePref.mixed: (0.15, 0.85),
     SurfacePref.trail: (0.50, 1.0),
 }
@@ -490,6 +494,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         scored.append((final_score(cand, target_m, req, gain, wind), cand, i))
 
     scored.sort(key=lambda t: -t[0])
+    scored, rough = road_only(scored, req)
     chosen = select_varied(scored, req.limit)
 
     # Les consignes de navigation ne sont calculées que pour les itinéraires
@@ -537,8 +542,38 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         )
     elif not routes:
         meta["message"] = _form_message(req, target_m, _no_result_message(req, rejected, off_target))
+    elif rough:
+        meta["message"] = ROUGH_ROAD_MESSAGE
 
     return LoopResponse(routes=routes, rejected=rejected[:6], meta=meta)
+
+
+# « Route » est souvent une contrainte de matériel, pas un goût : des pneus de
+# 25 mm ne passent pas sur le gravier des vignes, une poussette non plus. Le
+# classement seul ne suffisait pas — mesuré à Guebwiller, vélo, mode Sûr, 30 km :
+# la meilleure boucle avait 1 % de chemin, les quatre autres de 12 à 35 %, et
+# toutes étaient proposées ; à pied, 10 km, jusqu'à 45 %. Une boucle au-delà de
+# ce seuil quitte donc la liste dès qu'une autre le tient ; sans aucune, on
+# montre les moins rugueuses, et on le dit.
+ROAD_MAX_UNPAVED = 0.05
+ROUGH_ROAD_MESSAGE = (
+    "Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie "
+    "par des chemins. Une autre distance, ou le mode Standard, en trouve souvent sur route."
+)
+
+
+def road_only(
+    scored: list[tuple[float, Candidate, int]], req: LoopRequest
+) -> tuple[list[tuple[float, Candidate, int]], bool]:
+    """Sur « Route », seulement les boucles goudronnées — si possible.
+
+    Rend la liste filtrée, et vrai quand aucune ne l'était (la liste reste alors
+    entière : mieux vaut des chemins annoncés que rien).
+    """
+    if req.surface is not SurfacePref.road or not scored:
+        return scored, False
+    ridable = [t for t in scored if (unpaved_share(t[1]) or 0.0) <= ROAD_MAX_UNPAVED]
+    return (ridable, False) if ridable else (scored, True)
 
 
 def _collect(

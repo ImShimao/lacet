@@ -11,9 +11,10 @@ const KEY = 'lacet.v1'
 
 const DEFAULTS = { favorites: [], history: [], params: null, recentPlaces: [], reports: [] }
 
-// Assez pour retrouver chez soi, le travail, le coin du dimanche et deux
-// endroits de vacances. Au-delà, la liste demanderait à être lue.
-const RECENT_MAX = 5
+// Huit, comme l'historique de Plans : la frappe filtre la liste (voir
+// `SearchBar.jsx`), elle n'a donc plus à tenir d'un coup d'œil. À cinq, le
+// coin des vacances de l'an dernier était déjà oublié.
+const RECENT_MAX = 8
 // Deux départs à moins de ça sont le même endroit : on ne garde pas deux fois
 // la même place de village parce qu'on a cliqué à trois mètres près.
 const SAME_START_M = 200
@@ -45,6 +46,12 @@ export function rememberPlace(place) {
 
 /** Les départs déjà choisis, du plus récent au plus ancien. */
 export const recentPlaces = () => load().recentPlaces || []
+
+/** Oublie un départ récent — ou tous, sans argument. */
+export function forgetPlace(place = null) {
+  const kept = place ? recentPlaces().filter((p) => p.lat !== place.lat || p.lon !== place.lon) : []
+  save({ recentPlaces: kept })
+}
 
 // Les boucles montrées, gardées par départ pour ne pas les remettre en tête à
 // la recherche suivante — un autre jour, l'app rouverte (`familiar`,

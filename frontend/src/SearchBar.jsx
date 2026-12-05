@@ -1,15 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { searchPlaces } from './api'
-import { recentPlaces, rememberPlace } from './storage'
+import { forgetPlace, recentPlaces, rememberPlace } from './storage'
 import { km } from './format'
 import { unitLabel } from './units'
+import { CATEGORIES, fold } from './engine/geocode'
+import { haversineM } from './engine/geo'
 
 import { t } from './i18n'
 // L'air entre la liste et le clavier, et la hauteur de deux lignes, gardée même
 // sur un écran minuscule.
 const KEYBOARD_GAP = 12
 const MIN_LIST = 120
+// Les lieux de l'appareil qui répondent à la frappe passent devant ceux du
+// réseau, mais n'en prennent pas toute la place.
+const LOCAL_MAX = 3
+// Un lieu trouvé à moins de ça d'un lieu déjà proposé de l'appareil est le même.
+const SAME_M = 120
 
 /**
  * Recherche d'un point de départ, n'importe où dans le monde : une adresse,
@@ -28,7 +35,15 @@ const MIN_LIST = 120
  * résultat le faisait disparaître, puisque quitter le champ fermait la liste
  * avant qu'on ait pu l'atteindre.
  */
-export default function SearchBar({ onPick, onPickOther = null, other = null, near = null, label = t('Chercher un lieu de départ') }) {
+export default function SearchBar({
+  onPick,
+  onPickOther = null,
+  other = null,
+  near = null,
+  places = [],
+  onHere = null,
+  label = t('Chercher un lieu de départ'),
+}) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [open, setOpen] = useState(false)
@@ -101,11 +116,18 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
   // `pick` : le geste principal (le départ, ou l'arrivée en trajet) ; le bouton
   // de droite d'une ligne passe `onPickOther`, l'autre bout du trajet.
   const choose = (place, pick = onPick) => {
-    // La rue de l'adresse suit le lieu : c'est sur elle que la boucle partira.
-    const street = place.street ? { street: place.street } : {}
-    pick({ lat: place.lat, lon: place.lon, label: place.short, ...street })
-    rememberPlace({ label: place.short, sub: place.kind || place.label || '', lat: place.lat, lon: place.lon, ...street })
-    setRecents(recentPlaces())
+    if (place.source === 'here') {
+      onHere()
+    } else {
+      // La rue de l'adresse suit le lieu : c'est sur elle que la boucle partira.
+      const street = place.street ? { street: place.street } : {}
+      pick({ lat: place.lat, lon: place.lon, label: place.short, ...street })
+      // Un départ nommé a déjà sa place ; le garder aussi en récent le montrerait deux fois.
+      if (place.source !== 'saved') {
+        rememberPlace({ label: place.short, sub: place.kind || place.label || '', lat: place.lat, lon: place.lon, ...street })
+        setRecents(recentPlaces())
+      }
+    }
     setQuery('')
     setResults([])
     setAnswered(null)
@@ -148,10 +170,30 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
   // C'est le cas le plus fréquent — on revient courir aux mêmes endroits — et
   // le seul qui marche sans réseau.
   const memories = query.trim().length < 3
-  const shown = memories
-    ? recents.map((place) => ({ ...place, short: place.label, label: place.sub, kind: null }))
-    : results
-  const visible = open && (shown.length > 0 || empty)
+  // Ce que l'appareil connaît déjà : les départs nommés, puis les récents.
+  // Champ vide, tout ; en tapant, ce qui répond à la frappe — comme l'historique
+  // de Plans, qui revient avant que le réseau ait répondu, et même sans lui.
+  const saved = places.map((p) => ({ short: p.name, label: t('Départ nommé'), lat: p.lat, lon: p.lon, street: p.street, source: 'saved' }))
+  const recent = recents.map((p) => ({ ...p, short: p.label, label: p.sub, kind: null, source: 'recent' }))
+  const local = memories
+    ? [...saved, ...recent]
+    : [...saved, ...recent].filter((p) => matches(`${p.short} ${p.label}`, query)).slice(0, LOCAL_MAX)
+  const found = memories ? [] : results.filter((r) => !local.some((p) => haversineM([p.lon, p.lat], [r.lon, r.lat]) < SAME_M))
+  const here = memories && onHere ? [{ short: t('Ma position'), label: t('Partir d’ici'), source: 'here' }] : []
+  const shown = [...here, ...local, ...found]
+  const chips = memories && near ? CATEGORIES : []
+  const visible = open && (shown.length > 0 || empty || chips.length > 0)
+
+  const forget = (place) => {
+    forgetPlace(place)
+    setRecents(recentPlaces())
+  }
+  // Un genre de lieu, d'un toucher : la recherche le traite comme si on l'avait
+  // tapé (voir `categoryOf`), le champ garde le clavier pour préciser.
+  const browse = (category) => {
+    setQuery(t(category.label))
+    field.current?.focus()
+  }
 
   // Le clavier de l'iPhone recouvre la page sans la réduire : seul
   // `visualViewport` dit ce qui reste visible. La liste s'arrête là et défile —
@@ -222,7 +264,27 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
       )}
       {visible && (
         <div ref={list} className="search__results" id="search-results" role="listbox">
-          {memories && shown.length > 0 && <p className="search__title">{t('Départs récents')}</p>}
+          {chips.length > 0 && (
+            <div className="search__chips" role="group" aria-label={t('Autour de toi')}>
+              {chips.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  className="search__chip"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => browse(c)}
+                >
+                  <Icon name={c.icon} size={14} />
+                  <span>{t(c.label)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {/* La rue n'existe dans aucune base : on montre sa commune, sans la
+              faire passer pour l'adresse tapée. */}
+          {!memories && found[0]?.approx && (
+            <p className="search__empty">{t('Adresse introuvable telle quelle. Voici sa commune : choisis-la, puis ajuste le départ sur la carte.')}</p>
+          )}
           {empty && (
             <p className="search__empty">
               {failed
@@ -234,11 +296,25 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
             </p>
           )}
           {shown.map((place, i) => (
-            <div className="search__item" key={`${place.lat},${place.lon},${i}`}>
+            <Fragment key={`${place.source},${place.lat},${place.lon},${i}`}>
+            {memories && place.source === 'recent' && shown[i - 1]?.source !== 'recent' && (
+              <div className="search__title">
+                <span>{t('Départs récents')}</span>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => forget(null)}>
+                  {t('Tout effacer')}
+                </button>
+              </div>
+            )}
+            <div className="search__item">
             <button
               id={`search-result-${i}`}
               role="option"
               aria-selected={i === active}
+              // Le nom d'un seul tenant pour VoiceOver : le gras le coupait en
+              // morceaux (« Col », « mar »).
+              aria-label={[place.short, place.kind, place.label, place.distance_m != null && distanceText(place.distance_m)]
+                .filter(Boolean)
+                .join(', ')}
               className={`search__row ${i === active ? 'search__row--on' : ''}`}
               // Empêche le champ de perdre le focus : sans ça, `blur` fermait la
               // liste avant que le clic ne l'atteigne, et il fallait un délai
@@ -247,18 +323,36 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(place)}
             >
-              <span className="search__name">
-                <span>{place.short}</span>
-                {place.distance_m != null && <small>{distanceText(place.distance_m)}</small>}
+              <Icon name={iconOf(place)} size={16} className="search__kind" />
+              <span className="search__text">
+                <span className="search__name">
+                  <span>
+                    {memories
+                      ? place.short
+                      : highlight(place.short, query).map(([part, on], k) => (on ? <b key={k}>{part}</b> : part))}
+                  </span>
+                  {place.distance_m != null && <small>{distanceText(place.distance_m)}</small>}
+                </span>
+                {(place.kind || place.label) && (
+                  <em>{[place.kind, place.label].filter(Boolean).join(' · ')}</em>
+                )}
               </span>
-              {(place.kind || place.label) && (
-                <em>{[place.kind, place.label].filter(Boolean).join(' · ')}</em>
-              )}
             </button>
+            {memories && place.source === 'recent' && (
+              <button
+                type="button"
+                className="search__forget"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => forget(place)}
+                aria-label={t('Oublier {name}', { name: place.short })}
+              >
+                <Icon name="close" size={13} />
+              </button>
+            )}
             {/* L'autre bout, d'un toucher : comme « Itinéraire » dans Plans.
                 Sans lui, faire d'un lieu cherché l'arrivée demandait de passer
                 en « Aller à… » d'abord, puis de chercher à nouveau. */}
-            {onPickOther && other && (
+            {onPickOther && other && place.source !== 'here' && !memories && (
               <button
                 type="button"
                 className="search__other"
@@ -271,6 +365,7 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
               </button>
             )}
             </div>
+            </Fragment>
           ))}
         </div>
       )}
@@ -282,4 +377,61 @@ export default function SearchBar({ onPick, onPickOther = null, other = null, ne
 function distanceText(metres) {
   if (metres < 950) return `${Math.max(50, Math.round(metres / 50) * 50)} m`
   return `${km(metres, metres < 20_000 ? 1 : 0)} ${unitLabel()}`
+}
+
+// L'icône d'une ligne : d'où vient le lieu, sinon son genre.
+const KIND_ICONS = {
+  Parc: 'forest', Jardin: 'forest', Forêt: 'forest', Bois: 'forest', 'Réserve naturelle': 'forest',
+  Sommet: 'mountain', 'Point de vue': 'compass',
+  Stade: 'run', Piste: 'run', 'Centre sportif': 'run', 'Salle de sport': 'run', 'Terrain de sport': 'run',
+  Lac: 'water', Piscine: 'water', 'Point d’eau': 'water', Fontaine: 'water',
+  Rue: 'road', Adresse: 'road', Gare: 'navigation', Point: 'locate',
+}
+function iconOf(place) {
+  if (place.source === 'here') return 'locate'
+  if (place.source === 'saved') return 'heart'
+  if (place.source === 'recent') return 'history'
+  return KIND_ICONS[place.kind] ?? 'pin'
+}
+
+const queryWords = (query) => fold(query).split(/[^a-z0-9]+/).filter((w) => w.length >= 2)
+
+/** Chaque mot tapé commence un mot du texte : « gueb col » trouve « Guebwiller, Colmar ». */
+export function matches(text, query) {
+  const asked = queryWords(query)
+  if (!asked.length) return false
+  const said = fold(text).split(/[^a-z0-9]+/)
+  return asked.every((w) => said.some((s) => s.startsWith(w)))
+}
+
+/**
+ * Le nom découpé en morceaux `[texte, tapé]`, pour mettre en gras ce qui
+ * répond à la frappe, comme Google Maps : on voit pourquoi un lieu est là.
+ * Accents et majuscules ignorés — « ecole » marque « École ».
+ */
+export function highlight(text, query) {
+  const asked = queryWords(query)
+  const chars = [...text]
+  // Chaque caractère plié séparément, pour retrouver le caractère d'origine.
+  const owner = []
+  let flat = ''
+  chars.forEach((c, i) => {
+    const f = fold(c)
+    flat += f
+    for (let k = 0; k < f.length; k += 1) owner.push(i)
+  })
+  const on = chars.map(() => false)
+  for (const w of asked) {
+    for (let at = flat.indexOf(w); at !== -1; at = flat.indexOf(w, at + 1)) {
+      // Au début d'un mot seulement : « or » ne marque pas le milieu de « Colmar ».
+      if (at > 0 && /[a-z0-9]/.test(flat[at - 1])) continue
+      for (let k = at; k < at + w.length; k += 1) on[owner[k]] = true
+    }
+  }
+  const parts = []
+  chars.forEach((c, i) => {
+    if (parts.length && parts[parts.length - 1][1] === on[i]) parts[parts.length - 1][0] += c
+    else parts.push([c, on[i]])
+  })
+  return parts
 }

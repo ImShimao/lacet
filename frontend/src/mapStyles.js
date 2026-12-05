@@ -46,6 +46,92 @@ const TOPO = {
 }
 
 /**
+ * Les pistes cyclables, par-dessus n'importe quel fond : les tuiles d'OpenFreeMap
+ * portent pour chaque voie son genre (`subclass` cycleway), l'accès vélo
+ * (`bicycle`) et le revêtement — de quoi les dessiner même sur une photo aérienne.
+ *
+ * Deux traits. **Réservé aux vélos** (piste, voie verte) : plein et franc.
+ * **Vélos admis sur un chemin goudronné** : plus fin, plus pâle. Sans ce second
+ * trait, un itinéraire cyclable s'arrêtait net là où il emprunte un chemin
+ * partagé, et la piste semblait coupée (capture du 5 décembre, Guebwiller).
+ *
+ * shortcut: les bandes peintes sur la chaussée (cycleway=lane) ne sont pas dans
+ * ces tuiles ; seules les voies à part le sont. Il faudrait une autre source
+ * (CyclOSM) pour les montrer, si l'on en obtient l'usage.
+ */
+export const CYCLE_SOURCE = 'cycle-ofm'
+export const CYCLE_LAYER = 'cycleways'
+export const CYCLE_CASING = 'cycleways-casing'
+// Les deux couches du calque, que `MapView` montre et cache ensemble.
+export const CYCLE_LAYERS = [CYCLE_CASING, CYCLE_LAYER]
+
+const PLANET = 'https://tiles.openfreemap.org/planet'
+
+const RESERVED = ['any', ['==', ['get', 'subclass'], 'cycleway'], ['==', ['get', 'bicycle'], 'designated']]
+const ALLOWED = [
+  'all',
+  ['==', ['get', 'bicycle'], 'yes'],
+  ['match', ['get', 'class'], ['path', 'track'], true, false],
+  ['==', ['get', 'surface'], 'paved'],
+]
+// La largeur selon le zoom ; un chemin où les vélos sont admis, aux six dixièmes.
+// MapLibre veut le zoom tout en haut de l'expression : le genre se décide à
+// chaque palier.
+const byZoom = (stops) =>
+  ['interpolate', ['linear'], ['zoom'], ...stops.flatMap(([zoom, w]) => [zoom, ['case', RESERVED, w, w * 0.6]])]
+
+export function addCycleLayer(m, visible) {
+  if (m.getLayer(CYCLE_LAYER)) return
+  // Les fonds d'OpenFreeMap lisent déjà ces tuiles : on reprend leur source, sans
+  // les télécharger deux fois. C'est aussi la même adresse que celle des cartes
+  // gardées hors ligne : les pistes s'y dessinent sans réseau.
+  const shared = m.getSource('openmaptiles')?.url === PLANET
+  const source = shared ? 'openmaptiles' : CYCLE_SOURCE
+  if (!shared && !m.getSource(CYCLE_SOURCE)) {
+    m.addSource(CYCLE_SOURCE, {
+      type: 'vector',
+      url: PLANET,
+      // Sur un fond d'une autre origine (Mapbox, Nature), la source se cite.
+      attribution: '© OpenFreeMap © OpenMapTiles © contributeurs OpenStreetMap',
+    })
+  }
+  const reserved = ['case', RESERVED, 1, 0.6]
+  const common = {
+    type: 'line',
+    source,
+    'source-layer': 'transportation',
+    minzoom: 11,
+    filter: ['any', RESERVED, ALLOWED],
+    layout: { 'line-cap': 'round', 'line-join': 'round', visibility: visible ? 'visible' : 'none' },
+  }
+  // Sous les noms de rues du fond, et sous tout ce que l'app ajoute ensuite : la
+  // piste ne doit ni barrer un libellé, ni passer sur le tracé.
+  const labels = m.getStyle()?.layers?.find((layer) => layer.type === 'symbol')?.id
+  // Un liseré clair : le bleu se détache sur une route, un toit ou une photo.
+  m.addLayer({
+    ...common,
+    id: CYCLE_CASING,
+    paint: {
+      'line-color': '#ffffff',
+      'line-opacity': ['*', 0.85, reserved],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.6, 14, 4.6, 17, 7.5],
+    },
+  }, labels)
+  m.addLayer({
+    ...common,
+    id: CYCLE_LAYER,
+    paint: {
+      // Un trait plein : les pointillés d'avant se lisaient comme une piste
+      // coupée, d'autant que leur motif repart à chaque bord de tuile. Le bleu
+      // des cartes vélo (CyclOSM) : le vert est celui de la note « sûre ».
+      'line-color': '#2f6fd6',
+      'line-opacity': ['case', RESERVED, 0.95, 0.65],
+      'line-width': byZoom([[11, 1.4], [14, 2.6], [17, 4.5]]),
+    },
+  }, labels)
+}
+
+/**
  * Les fonds Mapbox, en tuiles image.
  *
  * Pas leur feuille de style vectorielle : elle désigne ses données par des

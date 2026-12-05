@@ -43,7 +43,7 @@ const CLIMB_BAND_MIN_PER_KM = 2
 const OUT_OF_BAND_PENALTY = 2
 const OUT_OF_BAND_STEP = 0.8
 // La part du tracé hors bitume que chaque terrain accepte — `SURFACE_BAND`.
-const SURFACE_BAND = { road: [0, 0.1], mixed: [0.15, 0.85], trail: [0.5, 1] }
+const SURFACE_BAND = { road: [0, 0.02], mixed: [0.15, 0.85], trail: [0.5, 1] }
 const SURFACE_STEP = 0.15
 const UNPAVED = new Set(['gravel', 'trail'])
 const DUPLICATE_THRESHOLD = 0.55
@@ -655,12 +655,14 @@ export async function planLoops(input, deps) {
   lap('elevation')
 
   const wind = await windTask
-  const scored = shortlist.map((cand, i) => {
+  let scored = shortlist.map((cand, i) => {
     const elev = profiles.get(i)
     const gain = elev ? ascentDescent(elev[0], elev[2])[0] : null
     return [finalScore(cand, targetM, req, gain, wind), cand, i]
   })
   sortByKey(scored, (t) => -t[0])
+  const { kept, rough } = roadOnly(scored, req)
+  scored = kept
   // Le hasard de la graine, et le recul des boucles déjà vues : ils pèsent sur
   // le choix, pas sur la note rendue.
   const adjust = new Map()
@@ -725,6 +727,8 @@ export async function planLoops(input, deps) {
     meta.message = via
       ? `Aucune boucle de ${pyFixed(req.distance_km, 1).replace('.', ',')} km ne passe par ce point en tenant les seuils. Essaie une autre distance, ou déplace le point de passage.`
       : formMessage(req, targetM, noResultMessage(req, rejected, offTarget))
+  } else if (rough) {
+    meta.message = ROUGH_ROAD_MESSAGE
   }
   if (missedHeading !== null) {
     meta.heading_missed = directionOf(missedHeading)
@@ -1125,6 +1129,18 @@ function unpavedShare(cand) {
   const total = pySum(cand.segments.map((seg) => seg.lengthM))
   if (total <= 0) return null
   return pySum(cand.segments.filter((seg) => UNPAVED.has(seg.surface)).map((seg) => seg.lengthM)) / total
+}
+
+// « Route » : au-delà, une boucle quitte la liste si une autre tient le seuil —
+// voir `road_only` dans `service.py`.
+const ROAD_MAX_UNPAVED = 0.05
+const ROUGH_ROAD_MESSAGE =
+  'Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie par des chemins. Une autre distance, ou le mode Standard, en trouve souvent sur route.'
+
+export function roadOnly(scored, req) {
+  if (req.surface !== 'road' || !scored.length) return { kept: scored, rough: false }
+  const ridable = scored.filter(([, cand]) => (unpavedShare(cand) ?? 0) <= ROAD_MAX_UNPAVED)
+  return ridable.length ? { kept: ridable, rough: false } : { kept: scored, rough: true }
 }
 
 function bandPenalty(value, [low, high], step) {

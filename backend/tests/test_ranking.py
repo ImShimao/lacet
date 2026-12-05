@@ -503,3 +503,20 @@ class TestNoms:
         noms = name_routes([a, b])
         assert all("Rue Seule" in n for n in noms)
         assert noms[0] != noms[1]
+
+
+def test_route_ne_garde_que_le_goudron_si_possible():
+    """« Route » : une boucle de gravier quitte la liste dès qu'une autre
+    est goudronnée ; sans aucune, toutes restent, et le message le dit."""
+    from app.models import Sport
+    from app.service import road_only
+
+    route = (1.0, surfaced(9_900.0, 100.0), 0)
+    chemin = (2.0, surfaced(7_000.0, 3_000.0), 1)
+    velo = request(surface=SurfacePref.road, sport=Sport.bike)
+    assert road_only([chemin, route], velo) == ([route], False)
+    assert road_only([chemin], velo) == ([chemin], True)
+    # À pied aussi : « Route » veut dire route.
+    assert road_only([chemin, route], request(surface=SurfacePref.road)) == ([route], False)
+    # « Mixte » ne trie rien.
+    assert road_only([chemin, route], request(sport=Sport.bike)) == ([chemin, route], False)

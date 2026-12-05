@@ -58,6 +58,7 @@ export default function App() {
   useLang() // Un changement de langue redessine toute l'app, sans la recharger.
   const [chosenMap, setMapStyle] = useState(stored.mapStyle || null)
   const mapStyle = chosenMap || (look.resolved === 'light' ? LIGHT_STYLE : DEFAULT_STYLE)
+  const [cycleways, setCycleways] = useState(Boolean(stored.cycleways))
   // Les points d'eau à montrer le long des boucles — voir `pois.js`.
   const [poiPrefs, setPoiPrefs] = useState(stored.pois || { water: false })
 
@@ -605,6 +606,7 @@ export default function App() {
         <h1 className="visually-hidden">{t('Lacet — boucles de course et de vélo')}</h1>
         <MapView
           styleKey={mapStyle}
+          cycleways={cycleways}
           start={start}
           route={mapRoute}
           ghost={!running ? result?.routes : null}
@@ -689,6 +691,10 @@ export default function App() {
               // En trajet, la recherche d'en haut cherche l'arrivée : le départ
               // est presque toujours là où l'on est, l'arrivée jamais.
               label={journey ? t('Chercher une arrivée') : undefined}
+              places={places}
+              // « Ma position » n'a de sens que pour un départ : l'arrivée d'un
+              // trajet n'est jamais là où l'on est.
+              onHere={journey ? null : here.startFromHere}
               onPick={(p) => (journey ? pickDestination(p, p.label) : startFrom(p))}
               // Chaque lieu trouvé peut aussi devenir l'autre bout : en boucle,
               // l'arrivée (on passe alors en trajet) ; en trajet, le départ.
@@ -726,6 +732,7 @@ export default function App() {
           <MapTools
             geo={geo}
             onLocate={here.centerOnMe}
+            onStyles={() => setStylesOpen(true)}
             placing={placing}
             onPlacing={(on) => {
               setPlacingVia(false)
@@ -1140,9 +1147,11 @@ export default function App() {
       {stylesOpen && (
         <MapStyleSheet
           value={mapStyle}
-          onSave={(key) => {
+          cycleways={cycleways}
+          onSave={(key, cycles) => {
             setMapStyle(key)
-            save({ mapStyle: key })
+            setCycleways(cycles)
+            save({ mapStyle: key, cycleways: cycles })
             setStylesOpen(false)
           }}
           onClose={() => setStylesOpen(false)}

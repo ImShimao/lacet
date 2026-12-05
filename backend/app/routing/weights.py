@@ -29,16 +29,26 @@ LAMBDA = {
 }
 
 # facteur[préférence][surface constatée]
+#
+# « Route » veut dire route : on la choisit pour des chaussures de route, une
+# poussette, un vélo à pneus fins. À 1,55 pour un chemin, la boucle coupait
+# par 300 m de gravier plutôt que de faire 500 m de plus sur le goudron. À 10,
+# il faut dix fois la longueur du chemin en détour pour qu'il passe : il ne
+# reste que là où rien d'autre ne mène — un départ au bout d'un chemin. Mesuré
+# à Guebwiller, 10 km : à 4, trois boucles sur cinq passaient encore par 25 à
+# 45 % de chemins ; à 10 (avec `road_only`), trois boucles, de 1 à 4 %.
 SURFACE_FACTOR: dict[str, dict[str, float]] = {
-    "road": {"paved": 1.0, "gravel": 1.55, "trail": 2.30, "unknown": 1.20},
+    "road": {"paved": 1.0, "gravel": 10.0, "trail": 25.0, "unknown": 1.20},
     "mixed": {"paved": 1.0, "gravel": 0.95, "trail": 1.15, "unknown": 1.00},
     "trail": {"paved": 1.60, "gravel": 0.85, "trail": 0.70, "unknown": 1.10},
 }
 
 # À vélo les mêmes libellés ne recouvrent pas les mêmes réalités : « trail »
 # devient du VTT, et un sentier étroit reste pénible même quand on le cherche.
+# « Route » y vaut la même chose qu'à pied : un vélo de route ne passe pas sur
+# un sentier, et crève sur le gravier.
 SURFACE_FACTOR_BIKE: dict[str, dict[str, float]] = {
-    "road": {"paved": 1.0, "gravel": 2.20, "trail": 3.50, "unknown": 1.30},
+    "road": {"paved": 1.0, "gravel": 10.0, "trail": 25.0, "unknown": 1.30},
     "mixed": {"paved": 1.0, "gravel": 1.00, "trail": 1.60, "unknown": 1.05},
     "trail": {"paved": 1.50, "gravel": 0.80, "trail": 0.85, "unknown": 1.10},
 }

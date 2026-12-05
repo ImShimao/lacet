@@ -66,7 +66,12 @@ doigt, le point correspondant s'allume sur la carte.
 
 **Fonds de carte** — six styles sans clé d'API : Nuit (le sombre d'OpenFreeMap
 aux couleurs de l'app), Fjord, Rues, Clair, Plan et Nature, plus Satellite et
-trois fonds Mapbox avec un jeton. Le choix est mémorisé, et les couleurs du tracé s'adaptent au
+trois fonds Mapbox avec un jeton. Le bouton « calques » de la colonne de droite
+ouvre ce choix, avec le calque **Pistes cyclables** : les voies réservées aux
+vélos en trait bleu plein, et les chemins goudronnés où les vélos sont admis en
+bleu plus fin et plus pâle (sans eux, un itinéraire semblait coupé là où il
+emprunte un chemin partagé), sur n'importe quel fond, tirées des tuiles
+d'OpenFreeMap (les bandes peintes sur la chaussée n'y sont pas). Le choix est mémorisé, et les couleurs du tracé s'adaptent au
 fond, pas au thème : sur un fond clair, le tracé est cerné de sombre, et le
 jaune s'y lit encore. Tant qu'on n'a pas choisi de fond, le thème clair part
 du fond Clair et le sombre de Nuit.
@@ -74,6 +79,16 @@ du fond Clair et le sombre de Nuit.
 **Le point de départ** se pose de trois façons : le bouton de position, la
 recherche d'adresse, ou directement sur la carte — le repère se fait glisser, et
 le mode placement permet de le poser d'une touche.
+
+**La recherche** se lit comme celle de Plans. Champ vide : « Ma position », des
+pastilles pour les lieux autour de soi (parcs, stades, points d'eau, sommets,
+points de vue, parkings, gares, du plus proche au plus loin dans un rayon de
+10 km), les départs nommés, puis les huit derniers départs, qu'une croix oublie un
+par un et « Tout effacer » d'un coup. En tapant, les départs connus qui répondent
+passent devant, même sans réseau. Le texte tapé ressort en gras, chaque ligne a
+l'icône de son genre, et un mot commencé en dernier se complète en commune
+proche (« ecole gueb » trouve les écoles de Guebwiller). Taper « parc » ou
+« gare » seul revient à toucher la pastille. (`SearchBar.jsx`, `engine/geocode.js`)
 
 **La boucle part de la rue, devant ce point** — pas du carrefour d'à côté, ni de
 la maison elle-même. Le point d'une adresse est posé sur le toit : on coupe la

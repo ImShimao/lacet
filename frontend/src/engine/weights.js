@@ -18,12 +18,12 @@ const table = (paved, gravel, trail, unknown) =>
   new Map([['paved', paved], ['gravel', gravel], ['trail', trail], ['unknown', unknown]])
 
 const SURFACE_FACTOR = {
-  road: table(1, 1.55, 2.3, 1.2),
+  road: table(1, 10, 25, 1.2),
   mixed: table(1, 0.95, 1.15, 1),
   trail: table(1.6, 0.85, 0.7, 1.1),
 }
 const SURFACE_FACTOR_BIKE = {
-  road: table(1, 2.2, 3.5, 1.3),
+  road: table(1, 10, 25, 1.3),
   mixed: table(1, 1, 1.6, 1.05),
   trail: table(1.5, 0.8, 0.85, 1.1),
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frenchLabels, tintNight } from './mapStyles'
+import { addCycleLayer, frenchLabels, tintNight } from './mapStyles'
 
 // La clarté se lit dans la troisième composante de `hsla(h, s%, l%, a)`.
 const lightness = (hsla) => Number(/,\s*([\d.]+)%,\s*[\d.]+\)$/.exec(hsla)[1])
@@ -122,3 +122,58 @@ describe('frenchLabels', () => {
   })
 })
 
+
+describe('le calque des pistes cyclables', () => {
+  // Une carte réduite à ce que le calque touche.
+  const fakeMap = () => {
+    const sources = {}
+    const layers = []
+    return {
+      layers,
+      getSource: (id) => sources[id],
+      addSource: (id, s) => (sources[id] = s),
+      getLayer: (id) => layers.find((l) => l.id === id),
+      getStyle: () => ({ layers: [{ id: 'noms', type: 'symbol' }] }),
+      addLayer: (l, before) => layers.push({ ...l, before }),
+    }
+  }
+
+  it('s’ajoute une seule fois, caché tant qu’on ne l’a pas demandé', () => {
+    const m = fakeMap()
+    addCycleLayer(m, false)
+    addCycleLayer(m, true)
+    // Le liseré, puis le trait — une seule fois chacun.
+    expect(m.layers.map((l) => l.id)).toEqual(['cycleways-casing', 'cycleways'])
+    for (const layer of m.layers) {
+      expect(layer.layout.visibility).toBe('none')
+      expect(layer['source-layer']).toBe('transportation')
+      // Sous les noms de rues du fond.
+      expect(layer.before).toBe('noms')
+    }
+    // Un trait plein : les pointillés passaient pour une piste coupée.
+    expect(m.layers[1].paint['line-dasharray']).toBeUndefined()
+  })
+})
+
+describe('le calque vélo, devant MapLibre', () => {
+  // Le faux plan ci-dessus ne lit pas les expressions : une largeur mal bâtie
+  // (le zoom ailleurs qu'en tête) passait les tests et cassait la carte.
+  it('ne contient que des couches que MapLibre accepte', async () => {
+    const { validateStyleMin } = await import('@maplibre/maplibre-gl-style-spec')
+    const layers = []
+    const m = {
+      getLayer: (id) => layers.find((l) => l.id === id),
+      getSource: () => undefined,
+      addSource: () => {},
+      getStyle: () => ({ layers: [] }),
+      addLayer: (l) => layers.push(l),
+    }
+    addCycleLayer(m, true)
+    const style = {
+      version: 8,
+      sources: { 'cycle-ofm': { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+      layers,
+    }
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([])
+  })
+})

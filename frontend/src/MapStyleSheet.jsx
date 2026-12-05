@@ -4,6 +4,7 @@ import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { lastCamera } from './camera'
 import { MAP_STYLES, loadOptions, styleByKey } from './mapStyles'
+import { ToggleRow } from './Prefs.jsx'
 
 import { t } from './i18n'
 // Les vignettes déjà rendues, pour la session : rouvrir la feuille au même
@@ -79,8 +80,9 @@ function useThumbnails(center, zoom) {
  * Des onglets en une ligne coupaient le cinquième fond au bord de l'écran :
  * on ne savait pas qu'il y en avait d'autres.
  */
-export default function MapStyleSheet({ value, onSave, onClose }) {
+export default function MapStyleSheet({ value, cycleways = false, onSave, onClose }) {
   const [choice, setChoice] = useState(value)
+  const [cycles, setCycles] = useState(cycleways)
   const panel = useModal(onClose)
   const preview = useRef(null)
   const map = useRef(null)
@@ -152,6 +154,8 @@ export default function MapStyleSheet({ value, onSave, onClose }) {
               key={s.key}
               role="radio"
               aria-checked={choice === s.key}
+              // Le nom, pour VoiceOver : la vignette seule ne le donnait pas.
+              aria-label={t(s.label)}
               className="mapsheet__tile"
               onClick={() => setChoice(s.key)}
               data-autofocus={choice === s.key || undefined}
@@ -165,7 +169,16 @@ export default function MapStyleSheet({ value, onSave, onClose }) {
           ))}
         </div>
 
-        <button className="btn btn--primary mapsheet__save" onClick={() => onSave(choice)}>{t('Enregistrer')}</button>
+        <h3 className="mapsheet__section">{t('Calques')}</h3>
+        <ToggleRow
+          icon="bike"
+          label={t('Pistes cyclables')}
+          sub={t('Pistes en bleu franc, chemins goudronnés ouverts aux vélos en bleu pâle, sur tous les fonds.')}
+          on={cycles}
+          onChange={setCycles}
+        />
+
+        <button className="btn btn--primary mapsheet__save" onClick={() => onSave(choice, cycles)}>{t('Enregistrer')}</button>
 
         {/* La petite carte qui rend les vignettes, hors de vue. */}
         <div className="mapsheet__offscreen" ref={host} aria-hidden="true" />

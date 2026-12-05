@@ -18,6 +18,13 @@
 // listes sont fondues : à nom égal, le lieu n'apparaît qu'une fois, et c'est le
 // plus proche qui passe devant. Sans token, rien ne change.
 //
+// **La Base Adresse Nationale, pour les adresses françaises**, interrogée en
+// même temps (géocodeur de l'IGN, sans clé). C'est la base officielle des
+// numéros : OpenStreetMap ignore beaucoup de numéros de maison, surtout hors
+// des villes, et elle les tient à jour commune par commune. Elle ne
+// sait rien des commerces ni de l'étranger, et devine large : sous 0,6 de son
+// propre score, ce qu'elle répond n'est qu'une rue au nom voisin.
+//
 // **Nominatim en secours**, si Photon ne répond pas — et pour l'inverse (d'un
 // point au nom de sa rue), où il reste le meilleur. Sa charte demande une
 // requête par seconde au plus : la cadence est tenue ici.
@@ -50,6 +57,12 @@
 //   préfixe, donc une faute en fin de mot se pardonne, mais pas au milieu :
 //   « rivolli » ne trouve pas la rue de Rivoli, « rivol » oui.
 //
+// **Et une adresse introuvable rend sa commune.** « 1 Qua des Entrepreneurs,
+// 68840 Pulversheim » : aucune base ne connaît cette rue, et la recherche ne
+// rendait rien du tout. Ce qui suit la dernière virgule (ou le code postal) est
+// alors cherché seul, et ses résultats portent `approx` : le champ dit qu'il
+// n'a pas trouvé la rue, plutôt que de faire passer la mairie pour l'adresse.
+//
 // Les listes sont fondues, puis **classées par ressemblance avec ce qui a été
 // tapé**, la distance n'intervenant qu'entre résultats comparables. C'est ce
 // classement qui rend la seconde chance inoffensive : ses résultats, plus
@@ -58,9 +71,32 @@
 // recherche dans le cas courant, trois seulement quand ça coince.
 
 const PHOTON_URL = 'https://photon.komoot.io/api/'
+// Les lieux d'un genre autour d'un point, du plus proche au plus loin — ce que
+// la recherche par nom ne sait pas faire : « parc » y rendait les parcs dont
+// le nom ressemble le plus au mot, pas celui du coin.
+const PHOTON_NEARBY_URL = 'https://photon.komoot.io/reverse'
+// Dix kilomètres : on y va en courant, à vélo, ou en voiture pour un départ.
+const NEARBY_KM = 10
 const MAPBOX_URL = 'https://api.mapbox.com/search/searchbox/v1/forward'
 // `import.meta.env` n'existe pas partout (tests hors Vite) : on se garde.
 const MAPBOX_TOKEN = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MAPBOX_TOKEN) || ''
+// L'ancienne adresse, api-adresse.data.gouv.fr, est reprise ici par l'IGN.
+const BAN_URL = 'https://data.geopf.fr/geocodage/search'
+// Mesuré le 5 décembre : « VV221, 68840 Pulversheim » rend Pulversheim à 0,65
+// puis des rues prises au hasard dans la commune à 0,5 ; « gare de mulhouse »,
+// l'allée de la Gare à 0,59. Une vraie adresse, même tapée à moitié, dépasse 0,8.
+const BAN_MIN_SCORE = 0.6
+// Le registre des entreprises (SIRENE), géocodé par l'État : il connaît les
+// adresses de zones d'activité que ni OpenStreetMap ni la Base Adresse n'ont,
+// parce que des sociétés y ont leur siège — « Quartier des Entrepreneurs, Aire
+// de la Thur, Pulversheim » n'existe nulle part ailleurs. Ouvert, sans clé,
+// sept requêtes par seconde : on ne l'appelle qu'au second tour.
+const SIRENE_URL = 'https://recherche-entreprises.api.gouv.fr/search'
+// En dessous, l'adresse d'une société ne ressemble pas assez à ce qu'on a tapé.
+const SIRENE_MIN_MATCH = 0.7
+// Les sociétés d'une même zone sont géocodées à quelques centaines de mètres
+// les unes des autres : au-delà, ce n'est plus le même lieu.
+const SIRENE_SPREAD_M = 1500
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
 const REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
 const CACHE_MAX = 500
@@ -72,6 +108,9 @@ const SAME_PLACE_M = 150
 // fois, la ville et son canton à 1,9 km ; Cernay, son canton à 14 km. À moins
 // de ça d'un lieu du même nom, elle n'est qu'une autre façon de le nommer.
 const SAME_AREA_M = 20_000
+// Un lieu du même nom que le plus proche, mais plus loin que lui de ça, n'est
+// pas celui qu'on cherche pour partir courir : il quitte la liste.
+const ECHO_M = 50_000
 
 // Quatre secondes : c'est déjà très long quand on tape un nom de rue, et c'est
 // plus que ce que Photon met dans 99 % des cas (mesuré entre 120 et 900 ms).
@@ -113,7 +152,7 @@ export function expandNicknames(query) {
 }
 
 /** Minuscules, sans accents, apostrophes droites. */
-const fold = (text) =>
+export const fold = (text) =>
   text
     .toLowerCase()
     .normalize('NFD')
@@ -161,6 +200,13 @@ function coverage(mots, parmi) {
 }
 
 const words = (text) => fold(text).split(/[^a-z0-9]+/).filter(Boolean)
+
+/** Tous les mots de l'un des deux noms se retrouvent dans l'autre. */
+function nested(a, b) {
+  const [x, y] = [words(a), words(b)]
+  const within = (small, big) => small.length > 0 && small.every((w) => big.includes(w))
+  return within(x, y) || within(y, x)
+}
 
 /** Deux mots : 1 s'ils sont le même, 0 s'ils n'ont rien à voir. */
 function closeness(asked, found) {
@@ -302,6 +348,17 @@ export async function search(
   if (text.length < 2) return []
   const point = asCoordinates(text)
   if (point) return [point]
+  // « parc », « gare » : ceux d'à côté, comme dans Plans, et non ceux dont le
+  // nom colle le mieux au mot. Sans réponse, on cherche le mot comme un nom.
+  const category = near && categoryOf(text)
+  if (category) {
+    try {
+      const around = await nearby(category, { near, signal, fetchImpl, timeoutMs })
+      if (around.length) return around
+    } catch (error) {
+      if (error.name === 'AbortError' && signal?.aborted) throw error
+    }
+  }
   // La position entre dans la clé, arrondie au kilomètre : la même recherche
   // faite ailleurs ne rend pas les mêmes « plus proches ».
   const key = `${fold(text)}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`
@@ -330,8 +387,8 @@ export async function search(
           return list
         })
 
-  // Les deux sources partent ensemble : l'attente est celle de la plus lente,
-  // pas leur somme. Celle qui échoue ne fait pas échouer la recherche.
+  // Les sources partent ensemble : l'attente est celle de la plus lente, pas
+  // leur somme. Celle qui échoue ne fait pas échouer la recherche.
   const found = await Promise.all([
     ask(asked, near),
     token
@@ -343,20 +400,29 @@ export async function search(
           signal,
         )
       : Promise.resolve(null),
+    attempt(() => withDeadline(timeoutMs, signal, (inner) => ban(asked, { limit, near, signal: inner, fetchImpl })), signal),
   ])
   if (signal?.aborted) throw new DOMException('annulé', 'AbortError')
 
   const lists = [...found]
+  // Photon est l'annuaire des lieux ; la Base Adresse ne connaît que des rues.
+  // Elle seule à répondre « rien », ce n'est pas « aucun lieu de ce nom ».
+  let photonAnswered = found[0] !== null
   let results = merge(lists, near, asked, limit)
   if (!good(results, asked)) {
     const retry = shorten(asked)
     const second = await Promise.all([
       near ? ask(asked, null) : Promise.resolve(null),
       retry ? ask(retry, near) : Promise.resolve(null),
+      completeTown(asked, (texte) => ask(texte, near)),
+      attempt(() => withDeadline(timeoutMs, signal, (inner) => sirene(asked, { signal: inner, fetchImpl })), signal),
     ])
     if (signal?.aborted) throw new DOMException('annulé', 'AbortError')
-    lists.push(...second)
-    results = merge(lists, near, asked, limit)
+    const [, , completed, registered] = second
+    lists.push(...second.slice(0, 2), completed?.list ?? null, registered)
+    photonAnswered ||= second.some((list) => list !== null)
+    // La commune complétée est ce qu'on voulait dire : on classe sur elle.
+    results = merge(lists, near, completed?.query ?? asked, limit)
   }
   if (!results.length) {
     // Personne n'a répondu, ou personne n'a rien trouvé : Nominatim, sur les
@@ -368,14 +434,192 @@ export async function search(
       // Si personne n'a répondu, ce n'est pas « aucun lieu de ce nom » : c'est
       // une panne, et le champ doit pouvoir le dire plutôt que d'envoyer
       // chercher ailleurs un nom qui existe peut-être.
-      if (lists.every((list) => list === null)) throw error
-      return []
+      if (!photonAnswered && lists.every((list) => !list?.length)) throw error
+      results = []
     }
+  }
+  const area = !results.length && locality(text)
+  if (area) {
+    const wider = await search(area, { limit, near, signal, fetchImpl, token, timeoutMs })
+    // La commune d'abord : c'est elle qu'on a reconnue, ses rues ne sont que
+    // des voisines de l'adresse cherchée.
+    const town = (place) => (TOWN_KINDS.has(place.kind) ? 0 : 1)
+    results = [...wider].sort((a, b) => town(a) - town(b)).map((place) => ({ ...place, approx: true }))
   }
 
   cache.set(key, results)
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value)
   return results
+}
+
+/**
+ * « ecole gueb » → « ecole Guebwiller », comme la saisie de Plans.
+ *
+ * Photon complète un mot commencé, mais pas quand il suit d'autres mots :
+ * « ecole gueb » rendait les rues de l'École des villages voisins, et aucune
+ * école de Guebwiller. Le dernier mot, cherché seul, désigne souvent une
+ * commune proche ; on refait alors la recherche avec son nom entier.
+ * Rend `{ query, list }`, ou `null`.
+ */
+async function completeTown(text, ask) {
+  const parts = text.trim().split(/\s+/)
+  const last = fold(parts[parts.length - 1]).replace(/[^a-z0-9-]/g, '')
+  if (parts.length < 2 || last.length < 3) return null
+  const towns = await ask(last)
+  const town = towns?.find(
+    (p) => TOWN_KINDS.has(p.kind) && fold(p.short).startsWith(last) && fold(p.short) !== last,
+  )
+  if (!town) return null
+  const query = [...parts.slice(0, -1), town.short].join(' ')
+  const list = await ask(query)
+  return list ? { query, list } : null
+}
+
+/**
+ * Une adresse cherchée dans le registre des entreprises : `[lieu]`, ou `[]`.
+ *
+ * Le registre cherche par mots entiers : « 1 qua des entrepreneurs 68840
+ * pulversheim » n'y donne rien, « entrepreneurs pulversheim » dans le 68840
+ * trouve la zone. On garde donc les mots qui portent le sens, le code postal
+ * devient un filtre, puis on relit chaque adresse trouvée contre ce qui a été
+ * tapé. Le point rendu est la médiane des sociétés de la meilleure adresse :
+ * chacune est géocodée à sa porte, la médiane tombe au milieu de la zone.
+ */
+async function sirene(text, { signal, fetchImpl = fetch }) {
+  const postcode = text.match(/\b\d{5}\b/)?.[0]
+  const meaning = words(text).filter((w) => w.length >= 4 && !/^\d+$/.test(w))
+  if (!meaning.length) return []
+  const params = new URLSearchParams({ q: meaning.join(' '), per_page: '25' })
+  if (postcode) params.set('code_postal', postcode)
+  const response = await fetchImpl(`${SIRENE_URL}?${params}`, { signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const data = await response.json()
+  return fromSirene(data.results ?? [], text)
+}
+
+/** Les adresses des établissements trouvés, ramenées à un lieu. Exportée pour les tests. */
+export function fromSirene(companies, query) {
+  const found = []
+  for (const company of companies) {
+    for (const site of [company.siege, ...(company.matching_etablissements ?? [])]) {
+      const lat = Number(site?.latitude)
+      const lon = Number(site?.longitude)
+      if (!site?.adresse || !Number.isFinite(lat) || !Number.isFinite(lon) || !site.code_postal) continue
+      const town = titleCase(site.libelle_commune ?? '')
+      const where = `${site.code_postal} ${town}`.trim()
+      // L'adresse sans sa commune : « QUARTIER DES ENTREPRENEURS RTE DE GUEBWILLER ».
+      const cut = site.adresse.toUpperCase().lastIndexOf(site.code_postal)
+      const short = titleCase(cut > 0 ? site.adresse.slice(0, cut) : site.adresse)
+      if (!short) continue
+      const place = { short, label: where, lat, lon }
+      const match = similarity(query, place)
+      if (match >= SIRENE_MIN_MATCH) found.push({ ...place, match })
+    }
+  }
+  if (!found.length) return []
+  found.sort((a, b) => b.match - a.match)
+  const best = found[0]
+  const zone = found.filter((p) => p.label === best.label && metres(p, best) <= SIRENE_SPREAD_M)
+  // Le nom affiché : l'écriture la plus courante parmi les adresses qui collent
+  // presque autant. La meilleure est parfois une saisie fautive du registre
+  // (« AIRE DE LA THUR QUA DES ENTREPRENEURS »), qui ressemble justement à la
+  // faute qu'on vient de taper.
+  const close = zone.filter((p) => p.match >= best.match - 0.1)
+  const count = (name) => close.filter((p) => p.short === name).length
+  const name = close.map((p) => p.short).sort((a, b) => count(b) - count(a) || a.length - b.length)[0]
+  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+  return [
+    {
+      short: name,
+      label: best.label,
+      kind: 'Adresse',
+      lat: median(zone.map((p) => p.lat)),
+      lon: median(zone.map((p) => p.lon)),
+      street: null,
+    },
+  ]
+}
+
+// Les abréviations du registre, et les petits mots qu'on laisse en minuscules.
+const ABBREVIATIONS = {
+  rte: 'route', av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', che: 'chemin', chem: 'chemin',
+  imp: 'impasse', pl: 'place', all: 'allée', quart: 'quartier', fg: 'faubourg', sq: 'square', crs: 'cours',
+}
+const SMALL = new Set(['de', 'des', 'du', 'la', 'le', 'les', 'et', 'aux', 'au', 'sur', 'en'])
+const KEEP_UPPER = new Set(['za', 'zi', 'zac', 'zae', 'zone'])
+
+/** « QUARTIER DES ENTREPRENEURS RTE DE GUEBWILLER » → « Quartier des Entrepreneurs Route de Guebwiller ». */
+export function titleCase(text) {
+  return text
+    .replace(/,/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((raw, i) => {
+      const lower = raw.toLowerCase()
+      const word = ABBREVIATIONS[lower] ?? lower
+      if (KEEP_UPPER.has(word) && word !== 'zone') return word.toUpperCase()
+      if (i > 0 && SMALL.has(word)) return word
+      // « D'HAUTEVILLE » → « d'Hauteville », « SAINT-LOUIS » → « Saint-Louis ».
+      return word.replace(/(^|[-'’])([a-zà-ÿ])/g, (m, sep, c) => sep + c.toUpperCase()).replace(/^D'/, i > 0 ? "d'" : "D'")
+    })
+    .join(' ')
+}
+
+/**
+ * La commune d'une adresse, pour s'y replier : ce qui suit la dernière virgule,
+ * sinon le code postal et ce qui le suit. `null` s'il n'y a rien de plus
+ * large que ce qui a été tapé.
+ */
+export function locality(text) {
+  const comma = text.lastIndexOf(',')
+  const tail = comma >= 0 ? text.slice(comma + 1) : (text.match(/\b\d{5}\b.*$/)?.[0] ?? '')
+  const area = tail.trim()
+  return area.length >= 2 && area !== text.trim() ? area : null
+}
+
+/**
+ * Les genres de lieux qu'on cherche autour de soi pour partir courir ou
+ * rouler. `words` : ce qu'on tape pour les demander, sans accents — l'anglais
+ * compris, puisque la pastille tape son nom traduit dans le champ.
+ */
+export const CATEGORIES = [
+  { key: 'parks', label: 'Parcs', icon: 'forest', tags: ['leisure:park', 'leisure:garden'], words: ['parc', 'parcs', 'jardin', 'jardins', 'park', 'parks'] },
+  { key: 'sports', label: 'Stades', icon: 'run', tags: ['leisure:stadium', 'leisure:track', 'leisure:sports_centre'], words: ['stade', 'stades', 'piste', 'pistes', "piste d'athletisme", 'stadium', 'stadiums'] },
+  { key: 'water', label: 'Points d’eau', icon: 'water', tags: ['amenity:drinking_water', 'amenity:fountain'], words: ["point d'eau", "points d'eau", 'fontaine', 'fontaines', 'eau potable', 'drinking water'] },
+  { key: 'peaks', label: 'Sommets', icon: 'mountain', tags: ['natural:peak'], words: ['sommet', 'sommets', 'peak', 'peaks'] },
+  { key: 'views', label: 'Points de vue', icon: 'compass', tags: ['tourism:viewpoint'], words: ['point de vue', 'points de vue', 'belvedere', 'viewpoint', 'viewpoints'] },
+  { key: 'parking', label: 'Parkings', icon: 'pin', tags: ['amenity:parking'], words: ['parking', 'parkings', 'car park'] },
+  { key: 'stations', label: 'Gares', icon: 'navigation', tags: ['railway:station'], words: ['gare', 'gares', 'station', 'stations'] },
+]
+
+/** Le genre demandé par ce qu'on a tapé, s'il n'y a que lui : « parcs », pas « parc de la tête d'or ». */
+export function categoryOf(text) {
+  const asked = fold(text).trim().replace(/\s+/g, ' ')
+  return CATEGORIES.find((c) => c.words.includes(asked) || fold(c.label) === asked) ?? null
+}
+
+/** Les lieux d'un genre autour de `near`, du plus proche au plus loin. */
+export async function nearby(category, { near, limit = 10, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS }) {
+  const params = new URLSearchParams({
+    lat: near.lat.toFixed(5),
+    lon: near.lon.toFixed(5),
+    radius: String(NEARBY_KM),
+    limit: String(limit * 2),
+    lang: 'fr',
+  })
+  for (const tag of category.tags) params.append('osm_tag', tag)
+  const data = await withDeadline(timeoutMs, signal, async (inner) => {
+    const response = await fetchImpl(`${PHOTON_NEARBY_URL}?${params}`, { signal: inner })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return response.json()
+  })
+  const places = (data.features ?? []).map(fromPhoton).filter(Boolean)
+  // `rankPlaces` pour fondre les doublons (un parking en deux morceaux), puis
+  // la distance seule : ici, aucun nom n'a été tapé.
+  return rankPlaces(places, near)
+    .sort((a, b) => a.distance_m - b.distance_m)
+    .slice(0, limit)
 }
 
 const merge = (lists, near, query, limit) =>
@@ -488,6 +732,46 @@ export function fromMapbox(feature) {
     lon,
     street: p.context?.street?.name || null,
     group: `${fold(short)}|${place ? 'lieu' : 'poi'}`,
+  }
+}
+
+async function ban(text, { limit, near, signal, fetchImpl }) {
+  // L'IGN refuse une question de moins de trois lettres.
+  if (text.length < 3) return []
+  const params = new URLSearchParams({ q: text.slice(0, 200), limit: String(limit) })
+  if (near) {
+    params.set('lat', near.lat.toFixed(5))
+    params.set('lon', near.lon.toFixed(5))
+  }
+  const response = await fetchImpl(`${BAN_URL}?${params}`, { signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const data = await response.json()
+  return (data.features ?? []).map(fromBan).filter(Boolean)
+}
+
+const BAN_KINDS = { housenumber: 'Adresse', street: 'Rue', locality: 'Lieu-dit', municipality: 'Ville' }
+
+/** Un résultat de la Base Adresse Nationale, au format de l'app — ou `null`. */
+export function fromBan(feature) {
+  const p = feature?.properties ?? {}
+  const [lon, lat] = feature?.geometry?.coordinates ?? []
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null
+  if (!BAN_KINDS[p.type] || !p.name || !(p.score >= BAN_MIN_SCORE)) return null
+  const town = p.type === 'municipality'
+  // « 68, Haut-Rhin, Grand Est » : le numéro du département n'apprend rien.
+  const region = (p.context ?? '').split(', ').slice(1).join(', ')
+  const label = town ? [p.postcode, region].filter(Boolean).join(', ') : [p.postcode, p.city].filter(Boolean).join(' ')
+  return {
+    short: p.name,
+    label,
+    kind: BAN_KINDS[p.type],
+    lat,
+    lon,
+    street: p.street || (p.type === 'street' ? p.name : null),
+    group: `${fold(p.name)}|${town ? 'lieu' : 'poi'}`,
+    // Le centre d'une commune n'est pas un point qu'on vise : la ville vue par
+    // Photon, si elle est là, passe devant.
+    area: town,
   }
 }
 
@@ -645,8 +929,27 @@ export function rankPlaces(places, near, query = null) {
     members.sort((a, b) => (a.area ? 1 : 0) - (b.area ? 1 : 0) || (near ? a.distance_m - b.distance_m : 0))
     for (const place of members) {
       const reach = place.area ? SAME_AREA_M : SAME_PLACE_M
-      const twin = kept.some((other) => fold(other.short) === fold(place.short) && metres(other, place) < reach)
-      if (!twin) kept.push(place)
+      const twin = kept.some(
+        (other) =>
+          metres(other, place) < reach &&
+          (fold(other.short) === fold(place.short) ||
+            // Le même lieu sous deux noms : « Gare de Colmar » et « Colmar »,
+            // gare toutes deux, à la même adresse. L'un des noms doit contenir
+            // l'autre : deux restaurants de la même rue ont la même adresse
+            // affichée (sans numéro) et le même genre, et restent deux.
+            (place.kind &&
+              other.kind === place.kind &&
+              other.label &&
+              other.label === place.label &&
+              nested(other.short, place.short))),
+      )
+      // Le même nom, bien plus loin qu'un autre déjà retenu : un écho. « 12 rue
+      // de la rep » rendait le 12 de Guebwiller, puis ceux de Drancy, Nîmes,
+      // Toulouse et Brest. Deux Burger King à 13 et 20 km, eux, restent.
+      // Sauf s'il ressemble mieux à ce qui a été tapé : « 12 rue de la république
+      // toulouse », tapé depuis l'Alsace, veut bien celui de Toulouse.
+      const echo = near && place.distance_m - members[0].distance_m > ECHO_M && place.match <= members[0].match
+      if (!twin && !echo) kept.push(place)
     }
   }
   if (query) {
@@ -663,11 +966,18 @@ export function rankPlaces(places, near, query = null) {
       place.score =
         place.match *
         (place.distance_m == null ? 1 : nearness(place.distance_m)) *
-        (place.group?.endsWith('|lieu') ? PLACE_BONUS : 1)
+        // Une commune, pas un territoire : « Pays Rhin-Vignoble-Grand Ballon »
+        // passait devant le sommet du Grand Ballon.
+        (TOWN_KINDS.has(place.kind) ? PLACE_BONUS : 1)
     }
     // À égalité parfaite — deux fois le même lieu, vu par deux sources —,
     // l'ordre d'arrivée tranche : il est stable d'une frappe à l'autre.
     kept.sort((a, b) => b.score - a.score || a.index - b.index)
+    // À l'autre bout du monde, seul ce qui ressemble mieux que le meilleur lieu
+    // proche reste : « 68500 » listait aussi l'Ukraine, la Finlande et le
+    // Mexique sous Guebwiller.
+    const local = near && kept.find((p) => p.distance_m <= FAR_M)
+    if (local) kept = kept.filter((p) => p.distance_m <= FAR_M || p.score > local.score)
   }
   return kept.map(({ group, area, index, match, score, ...place }) => place)
 }
@@ -712,6 +1022,8 @@ const KINDS = {
   castle: 'Château',
   museum: 'Musée',
   parking: 'Parking',
+  drinking_water: 'Point d’eau',
+  fountain: 'Fontaine',
   hotel: 'Hôtel',
   city: 'Ville',
   town: 'Ville',
@@ -721,6 +1033,8 @@ const KINDS = {
   neighbourhood: 'Quartier',
   house: 'Adresse',
 }
+
+const TOWN_KINDS = new Set(['Ville', 'Village', 'Hameau', 'Quartier', 'Lieu-dit'])
 
 function kindOf(p) {
   if (p.type === 'street' || p.osm_key === 'highway') return 'Rue'

@@ -32,6 +32,8 @@ const SPAN_MIN = 0.55
 const SPAN_MAX = 1.3
 const SWEEP_MARGIN_DEG = 30
 const RADIUS_TOLERANCE = 0.35
+// Terrain « Route » : voir `ROAD_QUALITY_CAP` dans `loops.py`.
+const ROAD_QUALITY_CAP = 3
 const CORE_RADIUS_BUCKET_M = 50
 // La direction demandée dans les filtres : une boucle part « vers le nord »
 // quand son centre de gravité tombe à moins de 45° du nord. Un huitième de tour
@@ -117,7 +119,7 @@ export class Candidate {
 }
 
 class VertexIndex {
-  constructor(graph, start, outbound, bandM, minDistM, maxDistM) {
+  constructor(graph, start, outbound, bandM, minDistM, maxDistM, qualityCap = null) {
     this.bandM = bandM
     const startCoord = graph.node(start)
     const cells = new Map()
@@ -136,8 +138,12 @@ class VertexIndex {
       if (current === undefined || quality < current[3]) cells.set(key, [node, d, b, quality])
     }
 
-    this.cells = cells
     this.bestQuality = bestQuality < INF ? bestQuality : 1
+    if (qualityCap !== null) {
+      const ceiling = this.bestQuality * qualityCap
+      for (const [key, cell] of cells) if (cell[3] > ceiling) cells.delete(key)
+    }
+    this.cells = cells
   }
 
   get empty() {
@@ -310,6 +316,7 @@ function generateOnce(
     Math.max(25, closest * BAND_RATIO),
     closest * (1 - RADIUS_TOLERANCE),
     farthest * (1 + RADIUS_TOLERANCE),
+    profile.surface === 'road' ? ROAD_QUALITY_CAP : null,
   )
   if (index.empty) {
     return fallbackOutAndBack(graph, start, outbound, weights, profile, targetM, scale, maxCandidates)

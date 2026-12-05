@@ -702,12 +702,24 @@ sentiers :
 
 | Terrain | Part hors bitume acceptée |
 |---|---|
-| Route | 0 à 10 % |
+| Route | 0 à 2 % |
 | Mixte | 15 à 85 % |
 | Sentier (VTT à vélo) | 50 % et au-delà |
 
 Même règle que pour le dénivelé : 2 de retrait hors fourchette, plus 0,8 par
-tranche de 15 points d'écart. En ville, où aucune boucle n'a de chemin, toutes
+tranche de 15 points d'écart.
+
+**« Route » veut dire route** (décembre 2026), à pied comme à vélo : un vélo de
+route ne passe pas sur le gravier, une poussette non plus. Un chemin y coûte
+10 fois sa longueur, un sentier 25. Deux règles de plus : un point de passage
+qui coûte plus de trois fois le meilleur au mètre n'est pas retenu
+(`ROAD_QUALITY_CAP`, `loops.py`) — c'est celui qu'on n'atteint que par un
+chemin —, et une boucle à plus de 5 % hors bitume quitte la liste dès qu'une
+autre tient ce seuil (`road_only`, `service.py`) ; sans aucune, elles restent,
+et un message le dit. Mesuré à Guebwiller : à vélo, 20 km, de 14 à 36 % de
+chemin par boucle avant, 0 et 1 % après ; à pied, 10 km, jusqu'à 45 % avant,
+de 1 à 4 % après, en Standard comme en Sûr. Le prix : deux ou trois
+propositions au lieu de cinq, parfois une seule. En ville, où aucune boucle n'a de chemin, toutes
 paient le même retrait « Mixte », et la note décide comme avant : quelques
 allées de parc ne font pas passer une B devant une A.
 

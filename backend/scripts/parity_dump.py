@@ -106,6 +106,10 @@ CASES = [
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "limit": 20}},
     {"name": "lyon-velo", "extract": "lyon-centre",
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "sport": "bike", "safety": "standard"}},
+    # Vélo de route : le plafond des points de passage et le tri des boucles roulables.
+    {"name": "lyon-velo-route", "extract": "lyon-centre",
+     "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "sport": "bike", "safety": "standard",
+             "surface": "road"}},
 ]
 
 

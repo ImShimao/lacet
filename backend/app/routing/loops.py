@@ -158,6 +158,13 @@ SWEEP_MARGIN_DEG = 30.0
 # réseau lâche ; trop lâche, la boucle sort de la fourchette demandée.
 RADIUS_TOLERANCE = 0.35
 
+# Terrain « Route » : un point de passage qui coûte plus de trois fois le meilleur
+# au mètre n'est pas retenu. Un chemin y coûte dix fois sa longueur : ce plafond
+# écarte les points qu'on n'atteint que par le gravier des vignes. Mesuré à
+# Guebwiller, vélo, 20 km : sans lui, de 14 à 36 % de chemin par boucle en mode
+# Standard ; avec, 0 et 1 % — deux boucles au lieu de cinq.
+ROAD_QUALITY_CAP = 3.0
+
 
 def node_sectors(graph: Graph, start: int) -> list[int]:
     """Tranche de direction de chaque nœud, vue depuis le départ.
@@ -283,6 +290,7 @@ class VertexIndex:
         band_m: float,
         min_dist_m: float,
         max_dist_m: float,
+        quality_cap: float | None = None,
     ) -> None:
         self.band_m = band_m
         start_coord = graph.nodes[start]
@@ -305,8 +313,13 @@ class VertexIndex:
             if current is None or quality < current[3]:
                 cells[key] = (node, d, b, quality)
 
-        self.cells = cells
         self.best_quality = best_quality if best_quality < INF else 1.0
+        if quality_cap is not None:
+            # Un point qu'on n'atteint qu'en payant cher au mètre est au bout d'un
+            # chemin : « Route » n'y va pas — voir `ROAD_QUALITY_CAP`.
+            ceiling = self.best_quality * quality_cap
+            cells = {key: cell for key, cell in cells.items() if cell[3] <= ceiling}
+        self.cells = cells
 
     def __bool__(self) -> bool:
         return bool(self.cells)
@@ -500,6 +513,7 @@ def _generate_once(
         band_m=max(25.0, closest * BAND_RATIO),
         min_dist_m=closest * (1.0 - RADIUS_TOLERANCE),
         max_dist_m=farthest * (1.0 + RADIUS_TOLERANCE),
+        quality_cap=ROAD_QUALITY_CAP if profile.surface == "road" else None,
     )
     if not index:
         log.warning("aucun point de passage dans la fenêtre visée")

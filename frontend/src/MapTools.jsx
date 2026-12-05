@@ -32,6 +32,7 @@ export function MapTools({
   drawingZone = false,
   onZone = null,
   onFreeRun = null,
+  onStyles = null,
 }) {
   const [menu, setMenu] = useState(false)
 
@@ -61,6 +62,13 @@ export function MapTools({
       >
         <Icon name={geo.following ? 'navigation' : 'locate'} />
       </button>
+      {/* Le fond et les calques à portée de pouce : ils n'étaient que dans
+          Mon compte › Apparence, trois écrans plus loin. */}
+      {onStyles && (
+        <button className="tool" onClick={onStyles} aria-label={t('Fond de carte et calques')}>
+          <Icon name="layers" />
+        </button>
+      )}
       <div className="toolmenu">
         <button
           className={`tool tool--start ${placing || menu || drawingZone ? 'tool--on' : ''}`}
