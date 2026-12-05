@@ -1,0 +1,64 @@
+{
+  "name": "Lacet",
+  "identifier": "fr.lacet.source",
+  "subtitle": "Les compilations de Lacet",
+  "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=cc8fe3ed",
+  "tintColor": "2563EB",
+  "apps": [
+    {
+      "name": "Lacet",
+      "bundleIdentifier": "fr.lacet.app",
+      "developerName": "Shimao",
+      "subtitle": "Des boucles de course depuis ta porte",
+      "localizedDescription": "Des boucles de course et de vélo depuis ta porte, qui évitent les routes rapides sans trottoir. Jusqu'à vingt propositions notées A, B ou C, guidage vocal tour par tour, écran de verrouillage, recalcul si tu t'en écartes, et tout qui se calcule sur le téléphone — sans compte ni serveur.",
+      "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=cc8fe3ed",
+      "tintColor": "2563EB",
+      "screenshotURLs": [],
+      "permissions": [
+        {
+          "type": "background-audio",
+          "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+        },
+        {
+          "type": "location",
+          "usageDescription": "Pendant une sortie, Lacet continue de suivre ta position écran verrouillé, pour la distance et le guidage vocal."
+        },
+        {
+          "type": "motion",
+          "usageDescription": "Lacet mesure le dénivelé de tes sorties avec le baromètre du téléphone, bien plus précis que l'altitude du GPS."
+        }
+      ],
+      "version": "1.1.38",
+      "buildVersion": "153",
+      "versionDate": "2026-12-05T18:30:36.048198+00:00",
+      "versionDescription": "• Une adresse placée d'après le registre des entreprises est dite « position approchée », et le calque des pistes ne charge plus de quartier pendant qu'on fait glisser la carte ou qu'une boucle se calcule\n• Une adresse de zone d'activité tombe au bâtiment que Google montre, le bon numéro passe devant un autre, et les trottoirs ouverts aux vélos ne se dessinent plus en pistes\n• Les bandes cyclables peintes s'affichent, les pistes ne coupent plus aux carrefours, et une adresse se place au bâtiment près grâce à Plans ou à un plus code",
+      "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.38/Lacet.ipa",
+      "size": 60881627,
+      "versions": [
+        {
+          "version": "1.1.38",
+          "buildVersion": "153",
+          "date": "2026-12-05T18:30:36.048198+00:00",
+          "localizedDescription": "• Une adresse placée d'après le registre des entreprises est dite « position approchée », et le calque des pistes ne charge plus de quartier pendant qu'on fait glisser la carte ou qu'une boucle se calcule\n• Une adresse de zone d'activité tombe au bâtiment que Google montre, le bon numéro passe devant un autre, et les trottoirs ouverts aux vélos ne se dessinent plus en pistes\n• Les bandes cyclables peintes s'affichent, les pistes ne coupent plus aux carrefours, et une adresse se place au bâtiment près grâce à Plans ou à un plus code",
+          "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.38/Lacet.ipa",
+          "size": 60881627,
+          "permissions": [
+            {
+              "type": "background-audio",
+              "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+            },
+            {
+              "type": "location",
+              "usageDescription": "Pendant une sortie, Lacet continue de suivre ta position écran verrouillé, pour la distance et le guidage vocal."
+            },
+            {
+              "type": "motion",
+              "usageDescription": "Lacet mesure le dénivelé de tes sorties avec le baromètre du téléphone, bien plus précis que l'altitude du GPS."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "news": []
+}
