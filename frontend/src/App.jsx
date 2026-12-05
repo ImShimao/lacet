@@ -942,7 +942,13 @@ export default function App() {
               stops={stops.stops}
               onPosition={(point, heading) => run.track(point, heading)}
               onReroute={(next) => run.reroute(next)}
-              onStop={(stats) => run.finish(stats, { route: selected, sport: params.sport })}
+              onStop={(stats) => {
+                // La feuille revient repliée : restée sur « Détails », elle
+                // servait de marge au cadrage, et la boucle se retrouvait
+                // minuscule en haut de la carte une fois la feuille baissée.
+                setSheet('peek')
+                run.finish(stats, { route: selected, sport: params.sport })
+              }}
             />
           ) : tab === 'routes' ? (
             <Library

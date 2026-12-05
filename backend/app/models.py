@@ -87,6 +87,10 @@ class LoopRequest(BaseModel):
     # voir `service.elevation_goal`. Cinq mille mètres, c'est une grosse journée
     # de cols à vélo.
     climb_m: float | None = Field(default=None, ge=0.0, le=5000.0)
+    # À vélo, la pente au-delà de laquelle une rue coûte bien plus cher, en
+    # fraction (0,06 pour 6 %) — voir `routing.weights.STEEP_FACTOR`. `None` :
+    # libre. Sans effet à pied.
+    max_grade: float | None = Field(default=None, gt=0.0, le=0.3)
     safety: SafetyMode = SafetyMode.safe
     time_of_day: TimeOfDay = TimeOfDay.auto
 

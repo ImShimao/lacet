@@ -12,9 +12,43 @@
 .tour__hole {
   position: absolute;
   border-radius: 16px;
-  box-shadow: 0 0 0 200vmax var(--scrim);
-  outline: 2px solid var(--accent);
+  /* Un filet fin et clair, puis un halo d'accent qui se fond dans le voile :
+     le trait plein de 2 px faisait un cadre de sélection d'éditeur. */
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--accent-text) 85%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 24px 6px color-mix(in srgb, var(--accent) 30%, transparent),
+    0 0 0 200vmax var(--scrim);
   animation: tour-in 0.25s ease both;
+  /* D'un élément au suivant, l'éclairage glisse au lieu de sauter. */
+  transition:
+    left 0.45s var(--ease),
+    top 0.45s var(--ease),
+    width 0.45s var(--ease),
+    height 0.45s var(--ease),
+    border-radius 0.45s var(--ease);
+}
+/* L'onde : un anneau d'accent qui s'élargit et s'efface, une fois, après le
+   glissement. */
+.tour__ping {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  animation: tour-ping 0.9s var(--ease) 0.35s;
+  pointer-events: none;
+}
+/* Par l'ombre et non par `scale` : agrandie, la barre de recherche (310 px)
+   gagnait 25 px de large, et la petite icône presque rien. */
+@keyframes tour-ping {
+  from {
+    opacity: 0.8;
+    box-shadow: 0 0 0 0 var(--accent-text);
+  }
+  to {
+    opacity: 0;
+    box-shadow: 0 0 0 12px var(--accent-text);
+  }
 }
 .tour__bubble {
   position: absolute;
@@ -45,8 +79,18 @@
   border-left: none;
   border-top: none;
 }
+.tour__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tour__head .tour__skip {
+  margin: -10px -8px 0 auto;
+}
 .tour__bubble h2 {
-  margin: 0 0 4px;
+  flex: 1;
+  margin: 0;
   font-size: calc(16px * var(--text-scale));
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -63,17 +107,37 @@
   gap: 8px;
   margin-top: 12px;
 }
-.tour__count {
+/* Les points de progression, comme sous les pages d'accueil : l'étape en
+   cours s'allonge en trait d'accent. */
+.tour__dots {
   flex: 1;
-  font-size: calc(12.5px * var(--text-scale));
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  gap: 5px;
 }
-.tour__skip {
+.tour__dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  transition:
+    width 0.25s var(--ease),
+    background-color 0.25s ease;
+}
+.tour__dots i.on {
+  width: 16px;
+  background: var(--accent);
+}
+.tour__skip,
+.tour__back {
   min-height: 40px;
   padding: 0 10px;
   color: var(--text-2);
   font-weight: 600;
+}
+.tour__skip {
+  min-height: 36px;
+  font-size: calc(13.5px * var(--text-scale));
+  color: var(--text-3);
 }
 .tour__next {
   flex: none;
@@ -90,5 +154,12 @@
   .tour__hole,
   .tour__bubble {
     animation: none;
+    transition: none;
+  }
+  .tour__ping {
+    display: none;
+  }
+  .tour__dots i {
+    transition: none;
   }
 }

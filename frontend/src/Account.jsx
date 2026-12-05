@@ -37,6 +37,7 @@ import { naturalVoices, preview, voiceSettings } from './voice'
 import { workoutPlan, workoutSettings } from './workout'
 import WorkoutSetting from './Workout.jsx'
 import { Avatar, ProfileSettings, useIdentity } from './Profile.jsx'
+import { LIVE_TILES } from './RunPanel.jsx'
 import { styleByKey } from './mapStyles'
 import { setUnits, unitLabel, units } from './units'
 import { parsePresets, presets, setPresets } from './presets'
@@ -552,6 +553,15 @@ const FORM_OPTIONS = [
   { key: 'laps', label: 'Des tours' },
 ]
 
+// La pente maximale, à vélo — `max_grade` dans le moteur, en pour cent ici :
+// au-delà, une rue coûte bien plus cher (`STEEP_FACTOR`). 0 : libre.
+const GRADE_OPTIONS = [
+  { key: 0, label: 'Libre' },
+  { key: 8, label: '8 %' },
+  { key: 6, label: '6 %' },
+  { key: 4, label: '4 %' },
+]
+
 const LAP_OPTIONS = Array.from({ length: MAX_LAPS - 1 }, (_, i) => ({ key: i + 2, label: `${i + 2} tours` }))
 
 /**
@@ -610,6 +620,15 @@ function SearchSettings({ params, onProfile }) {
           options={SIDES}
           onChange={(side) => onProfile({ side })}
         />
+        {sport === 'bike' && (
+          <PickRow
+            icon="trendUp"
+            label={t('Pente maximale')}
+            value={params.max_grade ?? 0}
+            options={GRADE_OPTIONS}
+            onChange={(max_grade) => onProfile({ max_grade })}
+          />
+        )}
       </PrefsCard>
 
       <PrefsCard title={t('Éviter')}>
@@ -1097,7 +1116,22 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
   const [finish, setFinish] = useStored('autoFinish')
   const [pause, setPause] = useStored('autoPause')
   const [screen, setScreen] = useStored('keepScreenOn')
+  const [tiles, setTiles] = useState(() => load().liveTiles ?? { mid: 'auto', right: 'auto' })
+  const pickTile = (slot) => (key) => {
+    const next = { ...tiles, [slot]: key }
+    setTiles(next)
+    save({ liveTiles: next })
+  }
+  const tileOptions = LIVE_TILES.map((o) => ({ key: o.key, label: t(o.label) }))
   return (
+    <>
+    <PrefsCard
+      title={t('Chiffres en course')}
+      foot={t("À droite de la distance. « Auto » montre l'allure ou la vitesse, puis ce qu'il reste.")}
+    >
+      <PickRow icon="gauge" label={t('Case du milieu')} value={tiles.mid ?? 'auto'} options={tileOptions} onChange={pickTile('mid')} />
+      <PickRow icon="flag" label={t('Case de droite')} value={tiles.right ?? 'auto'} options={tileOptions} onChange={pickTile('right')} />
+    </PrefsCard>
     <PrefsCard
       title={t('Pendant la sortie')}
       foot={t('Éteints, « Recalculer » et « Terminer » restent à portée de main.')}
@@ -1136,6 +1170,7 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
         />
       ))}
     </PrefsCard>
+    </>
   )
 }
 

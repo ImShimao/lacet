@@ -11,6 +11,9 @@ Quand on demande du plat et que le relief de la zone est connu (voir
 `elevation.Terrain`), chaque arête coûte en plus ce qu'elle monte et descend :
 
     poids × (1 + CLIMB_WEIGHT · dénivelé de l'arête / longueur)
+
+À vélo, une pente maximale (`Profile.max_grade`) multiplie en plus par
+`STEEP_FACTOR` toute arête plus raide que le seuil.
 """
 
 from __future__ import annotations
@@ -80,6 +83,22 @@ NIGHT_MIN_FACTOR = 0.70 * 0.90
 # lent. Le facteur ne descend jamais sous 1 : l'heuristique d'A* reste admissible.
 CLIMB_WEIGHT = 25.0
 
+# La pente maximale, à vélo : une arête plus raide que le seuil choisi coûte
+# `STEEP_FACTOR` fois plus. Un facteur plutôt qu'une interdiction, comme un
+# évitement : la côte qui seule mène au départ reste praticable, et l'on
+# n'affiche pas « aucun itinéraire ». La pente est celle du relief de la zone
+# (`elevation.Terrain`), dont la maille de 220 m lisse les rampes courtes.
+#
+# Mesuré à vélo, 10 km, relief « vallonné », à Soultz, Buhl et Guebwiller :
+# part du tracé au-dessus du seuil (altitude fine, fenêtres de 100 m), seuils
+# 8 / 6 / 4 %. Sans pente maximale, 18 / 26 / 36 % ; à 4, 16 / 20 / 41 % ; à
+# 10, 15 / 22 / 32 % ; à 25, 16 / 22 / 30 %, et à Soultz, en plaine, 9 / 12 /
+# 11 % contre 12 / 17 / 25 %. Au-delà (100, 400, à Guebwiller), rien de plus :
+# la génération vise les points de passage d'abord, et dans la vallée de Buhl
+# tout monte. Le réglage écarte les rues raides là où il existe un autre
+# passage ; il ne fait pas d'une vallée une plaine.
+STEEP_FACTOR = 25.0
+
 # La préférence « nature » : une arête qui longe un parc, un bois ou l'eau
 # (`Edge.green`, de 0 à 1) coûte jusqu'à `GREEN_BONUS` de moins, et une voie de
 # sentier balisé `MARKED_BONUS` de moins encore. Un bonus, jamais une
@@ -97,8 +116,13 @@ class Profile:
     surface: str
     night: bool
     sport: str = "run"
-    # Le relief de la zone, seulement quand on demande du plat.
+    # Le relief de la zone, quand il est connu. Il ne pèse que si l'on demande
+    # du plat (`flat`) ou qu'une pente maximale est fixée (`max_grade`).
     terrain: Terrain | None = None
+    flat: bool = False
+    # Pente au-delà de laquelle une arête coûte `STEEP_FACTOR` fois plus, en
+    # fraction (0,06 pour 6 %). `None` : libre.
+    max_grade: float | None = None
     nature: bool = True
     # Le côté où l'on court — voir `loops.keep_side`. Il ne pèse pas sur les
     # poids : il ne retouche qu'après coup le tour des ronds-points.
@@ -120,8 +144,12 @@ class Profile:
             w *= STEPS_FACTOR
         if self.night:
             w *= night_factor(s)
-        if self.terrain is not None:
-            w *= 1.0 + CLIMB_WEIGHT * self.terrain.climb(edge.coords) / max(edge.length_m, 1.0)
+        if self.terrain is not None and (self.flat or self.max_grade is not None):
+            rise = self.terrain.climb(edge.coords)
+            if self.flat:
+                w *= 1.0 + CLIMB_WEIGHT * rise / max(edge.length_m, 1.0)
+            if self.max_grade is not None and rise > self.max_grade * edge.length_m:
+                w *= STEEP_FACTOR
         if self.nature and s.risk < EXPOSED_RISK:
             w *= 1.0 - GREEN_BONUS * edge.green - (MARKED_BONUS if edge.marked else 0.0)
         return w
@@ -159,6 +187,8 @@ def build_profile(
     terrain: Terrain | None = None,
     nature: bool = True,
     side: Side = Side.left,
+    flat: bool = False,
+    max_grade: float | None = None,
 ) -> Profile:
     return Profile(
         lam=LAMBDA[safety],
@@ -166,6 +196,8 @@ def build_profile(
         night=night,
         sport=sport.value,
         terrain=terrain,
+        flat=flat,
+        max_grade=max_grade,
         nature=nature,
         side=side.value,
     )

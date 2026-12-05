@@ -169,6 +169,9 @@ export function normalizeRequest(input) {
     surface: input.surface ?? 'mixed',
     elevation: input.elevation ?? 'rolling',
     climb_m: input.climb_m ?? null,
+    // La pente maximale à vélo, en fraction — partagée avec Python
+    // (`LoopRequest.max_grade`), donc vue par la parité.
+    max_grade: input.max_grade ?? null,
     safety: input.safety ?? 'safe',
     time_of_day: input.time_of_day ?? 'auto',
     pace_sec_per_km: input.pace_sec_per_km ?? 390,
@@ -266,6 +269,7 @@ export function normalizeRequest(input) {
     if (!values.includes(req[key])) throw new PlanningError(`Paramètre ${key} invalide.`)
   }
   if (req.climb_m !== null) req.climb_m = bounded(req.climb_m, 'climb_m', { min: 0, max: 5000 })
+  if (req.max_grade !== null) req.max_grade = bounded(req.max_grade, 'max_grade', { gt: 0, max: 0.3 })
   if (req.distance_km !== null) req.distance_km = bounded(req.distance_km, 'distance_km', { gt: 0.3, max: 250 })
   if (req.duration_min !== null) {
     req.duration_min = bounded(req.duration_min, 'duration_min', { min: 5, max: 900, integer: true })
@@ -539,7 +543,10 @@ export async function planLoops(input, deps) {
     carfree: req.carfree,
     nature: req.nature,
     side: req.side,
-    terrain: wantsFlat(req) ? terrain : null,
+    terrain,
+    flat: wantsFlat(req),
+    // La pente maximale ne vaut qu'à vélo : à pied, une côte se marche.
+    maxGrade: req.sport === 'bike' ? req.max_grade : null,
   })
 
   const windTask = windOf(req.lat, req.lon)

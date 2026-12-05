@@ -99,6 +99,11 @@ CASES = [
     {"name": "beaune-d-plus-vise", "extract": "beaune",
      "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "elevation": "flat",
              "climb_m": 760.0, "with_elevation": True, "limit": 8}},
+    # À vélo, la pente maximale : sur le faux relief, une partie des rues passe
+    # le seuil et coûte `STEEP_FACTOR` fois plus.
+    {"name": "beaune-velo-pente", "extract": "beaune",
+     "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "sport": "bike",
+             "max_grade": 0.06, "with_elevation": True}},
     {"name": "lyon-douze", "extract": "lyon-centre",
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "limit": 12}, "wind": True},
     # Au-delà de douze propositions, plus de polygones (`wide_settings`).

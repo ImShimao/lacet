@@ -227,10 +227,14 @@ qui vient de se passer — « 5 itinéraires proposés, le premier : Boucle nord
 
 À la première ouverture, trois pages disent ce que fait l'app (`Welcome.jsx`),
 puis une **visite guidée** pose des bulles sur l'écran d'Explorer
-(`Tour.jsx`) : le départ, la longueur, les filtres, la personnalisation du
-parcours, la course libre, « Trouver ma boucle » et les onglets. Chaque bulle
-éclaire son élément, le reste s'assombrit ; un élément absent est sauté. Une
-seule fois, et « Passer » l'arrête ; **Mon compte › Données › Revoir la visite**
+(`Tour.jsx`), dans l'ordre où l'œil lit l'écran : le départ, les filtres, les
+outils de la carte (une seule bulle pour les quatre : position, fond et calques,
+personnalisation, course libre), Boucle ou trajet, la longueur et « Trouver ma
+boucle ». La barre d'onglets, qui porte ses mots, n'a pas de bulle. L'éclairage
+glisse d'un élément au suivant ; des points disent où l'on en est, « Retour »
+revient d'un cran, « Passer » (en haut de la bulle) ou Échap arrête. Mesurée dans
+le cadre de l'app, la bulle tombe juste aussi sur grand écran. Un élément absent
+est sauté. Une seule fois ; **Mon compte › Données › Revoir la visite**
 la rejoue (les propositions affichées sont refermées, pour montrer le générateur).
 
 ## Réglages
@@ -247,6 +251,16 @@ lignes à menu, interrupteurs, lignes d'information et lignes d'action, en
 rouge quand elles effacent — et les réglages à peu de choix s'ouvrent en menu
 posé sur la ligne. Aucune barre de
 défilement nulle part : sur l'iPhone, le contenu qui suit le doigt suffit.
+
+**Mon compte › Pendant la sortie › Chiffres en course** choisit les deux cases
+à droite de la distance, comme sur une montre de sport : allure du moment,
+allure moyenne, vitesse moyenne, restant ou heure (`liveTile`, `RunPanel.jsx`).
+« Auto » garde l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il
+reste. En course libre, une case « Restant » montre l'allure ou la vitesse.
+
+Les réglages d'accessibilité d'iOS sont suivis : **Réduire la transparence**
+rend pleines les surfaces posées sur la carte (plus de flou), **Augmenter le
+contraste** renforce les filets et le texte secondaire (`01-base.css`).
 
 **Mon compte › Apparence** règle la couleur d'accent (bleu, violet, framboise,
 vert — chacune avec sa teinte pour le thème clair et pour le sombre, le blanc

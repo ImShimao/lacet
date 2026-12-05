@@ -55,6 +55,9 @@ export function toRequest(p, start) {
   if (p.side === 'right' || p.side === 'any') body.side = p.side
   // Un D+ visé remplace Plat, Vallonné, Côtes dans le moteur.
   if (p.climb_m != null) body.climb_m = p.climb_m
+  // La pente maximale, en pour cent dans les réglages, en fraction pour le
+  // moteur ; « Libre » (0) ne se dit pas, et à pied elle ne vaut rien.
+  if (p.sport === 'bike' && p.max_grade > 0) body.max_grade = p.max_grade / 100
   // « Auto » ne se dit pas : sans cap, la recherche est celle d'avant.
   const direction = directionOf(p.direction)
   if (direction) body.heading = direction.deg

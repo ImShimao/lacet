@@ -477,3 +477,35 @@ input:focus-visible {
 .sportpill__gear {
   color: var(--text-3);
 }
+
+/* « Réduire la transparence » (Réglages › Accessibilité) : les surfaces
+   posées sur la carte deviennent pleines. Le flou laissait passer les rues
+   derrière le texte, et c'est justement ce que ce réglage veut éviter. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme] {
+    --glass: var(--surface);
+  }
+  *,
+  ::before,
+  ::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* « Augmenter le contraste » : des filets qui se voient et un texte
+   secondaire aussi net que le texte courant, comme les couleurs système
+   d'iOS dans ce mode. */
+@media (prefers-contrast: more) {
+  :root {
+    --line: #59626d;
+    --line-soft: #3a414a;
+    --text-3: var(--text-2);
+  }
+  :root[data-theme='light'] {
+    --line: #8a95a1;
+    --line-soft: #b8c0c8;
+    --text-3: var(--text-2);
+  }
+}

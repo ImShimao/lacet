@@ -37,6 +37,7 @@ from .models import (
     RouteCandidate,
     SafetyMode,
     SafetyReport,
+    Sport,
     Segment,
     SurfacePref,
     SurfaceReport,
@@ -375,7 +376,10 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
 
     profile = build_profile(
         req.surface, req.safety, night, req.sport,
-        terrain=terrain if wants_flat(req) else None,
+        terrain=terrain,
+        flat=wants_flat(req),
+        # La pente maximale ne vaut qu'à vélo : à pied, une côte se marche.
+        max_grade=req.max_grade if req.sport is Sport.bike else None,
         nature=req.nature,
         side=req.side,
     )

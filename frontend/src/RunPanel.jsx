@@ -14,12 +14,15 @@ import { t } from './i18n'
 /**
  * Temps restant, pause, chrono, distance, allure, tour.
  *
+ * `tiles` : `{ mid, right }`, les deux cases choisies dans « Pendant la
+ * sortie » (`LIVE_TILES`) ; absentes ou `'auto'`, ce que l'app montrait déjà.
+ *
  * `left` : les secondes qu'il reste, ou `null` quand on ne peut pas le dire.
  * `remaining` : les mètres qu'il reste, ou `null` en course libre.
  * `onHome` : « Rentrer au départ », proposé en pause — c'est là qu'on décide
  * d'abandonner, pas en courant ; `homeNote` dit pourquoi rien n'a changé.
  */
-export function RunStats({ bike, state, moving, left, remaining, paused, laps, lap, onHome, homeBusy, homeNote }) {
+export function RunStats({ bike, state, moving, left, remaining, paused, laps, lap, onHome, homeBusy, homeNote, tiles = null }) {
   return (
     <>
       {/* « Combien il reste » se lit en kilomètres dans les chiffres ; en
@@ -66,20 +69,18 @@ export function RunStats({ bike, state, moving, left, remaining, paused, laps, l
           </b>
           <span>{t('Distance')}</span>
         </div>
-        <div>
-          <b>
-            {bike ? speed(state.distance, state.elapsed) : pace(moving)}
-            <small>{bike ? speedLabel() : paceLabel()}</small>
-          </b>
-          <span>{bike ? t('Vitesse') : t('Allure')}</span>
-        </div>
-        <div>
-          <b>
-            {remaining === null ? (bike ? pace(moving) : speed(state.distance, state.elapsed)) : km(remaining, 1)}
-            <small>{remaining === null ? (bike ? paceLabel() : speedLabel()) : unitLabel()}</small>
-          </b>
-          <span>{remaining === null ? (bike ? t('Allure') : t('Vitesse')) : t('Restant')}</span>
-        </div>
+        {[tiles?.mid, tiles?.right].map((key, i) => {
+          const tile = liveTile(key, i, { bike, state, moving, remaining })
+          return (
+            <div key={i}>
+              <b>
+                {tile.value}
+                {tile.unit && <small>{tile.unit}</small>}
+              </b>
+              <span>{tile.label}</span>
+            </div>
+          )
+        })}
       </div>
 
       {/* Sur un parcours à tours, la question qu'on se pose en courant n'est pas
@@ -91,6 +92,40 @@ export function RunStats({ bike, state, moving, left, remaining, paused, laps, l
       )}
     </>
   )
+}
+
+/**
+ * Les cases à droite de la distance, au choix comme sur une montre de sport :
+ * qui court au cardio veut l'allure moyenne, qui roule l'heure qu'il est.
+ */
+export const LIVE_TILES = [
+  { key: 'auto', label: 'Auto' },
+  { key: 'pace', label: 'Allure du moment' },
+  { key: 'avgPace', label: 'Allure moyenne' },
+  { key: 'speed', label: 'Vitesse moyenne' },
+  { key: 'remaining', label: 'Restant' },
+  { key: 'time', label: 'Heure' },
+]
+
+/** Ce que montre une case : `key` parmi `LIVE_TILES`, `slot` 0 (milieu) ou 1 (droite). */
+export function liveTile(key, slot, { bike, state, moving, remaining }) {
+  // « Auto » garde l'ancien écran : la vitesse ou l'allure au milieu, le restant
+  // à droite — la vitesse ou l'allure en course libre, qui n'a pas de restant.
+  if (!key || key === 'auto') key = slot === 0 ? (bike ? 'speed' : 'pace') : remaining === null ? (bike ? 'pace' : 'speed') : 'remaining'
+  if (key === 'remaining' && remaining === null) key = bike ? 'speed' : 'pace'
+  const avg = state.distance >= 50 ? state.elapsed / (state.distance / 1000) : NaN
+  switch (key) {
+    case 'pace':
+      return { value: pace(moving), unit: paceLabel(), label: t('Allure') }
+    case 'avgPace':
+      return { value: pace(avg), unit: paceLabel(), label: t('Allure moy.') }
+    case 'speed':
+      return { value: speed(state.distance, state.elapsed), unit: speedLabel(), label: t('Vitesse') }
+    case 'remaining':
+      return { value: km(remaining, 1), unit: unitLabel(), label: t('Restant') }
+    default:
+      return { value: clockTime(Date.now()), unit: '', label: t('Heure') }
+  }
 }
 
 /**

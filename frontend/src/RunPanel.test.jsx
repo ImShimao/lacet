@@ -43,6 +43,18 @@ describe('les chiffres de course', () => {
     expect(screen.queryByText('Restant')).not.toBeInTheDocument()
   })
 
+  it('montrent les cases choisies, et retombent sur l’allure quand il n’y a pas de restant', () => {
+    const { container } = stats({ tiles: { mid: 'avgPace', right: 'time' } })
+    expect(screen.getByText('Allure moy.')).toBeInTheDocument()
+    expect(screen.getByText('Heure')).toBeInTheDocument()
+    // 900 s pour 2,5 km : 6:00 au kilomètre.
+    expect(container.querySelectorAll('.stats--live b')[1].textContent).toBe('6:00/km')
+    cleanup()
+    stats({ remaining: null, tiles: { mid: 'speed', right: 'remaining' } })
+    expect(screen.queryByText('Restant')).not.toBeInTheDocument()
+    expect(screen.getByText('Allure')).toBeInTheDocument()
+  })
+
   it('disent la pause, et le tour en cours sur un parcours à tours', () => {
     stats({ paused: 'auto', laps: 3, lap: 2 })
     expect(screen.getByText('Pause automatique')).toBeInTheDocument()

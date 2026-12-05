@@ -100,6 +100,9 @@ const NIGHT_MIN_FACTOR = 0.7 * 0.9
 // En plat, une pente de 4 % coûte deux fois sa longueur — voir `CLIMB_WEIGHT`
 // en Python. Jamais sous 1 : l'heuristique d'A* reste admissible.
 const CLIMB_WEIGHT = 25
+// La pente maximale, à vélo : une arête plus raide que le seuil coûte 25 fois
+// plus — voir `STEEP_FACTOR` en Python, et la mesure qui le fixe.
+const STEEP_FACTOR = 25
 
 /** Vrai si le nœud est une traversée à feux — voir `classifyCrossing` dans `graph.js`. */
 const isSignalled = (graph, node) => graph.crossings?.get(node)?.kind === 'traffic_signals'
@@ -122,6 +125,8 @@ export class Profile {
     blocked = null,
     carfree = false,
     terrain = null,
+    flat = false,
+    maxGrade = null,
     nature = true,
     side = 'left',
   }) {
@@ -138,8 +143,12 @@ export class Profile {
     this.avoid = avoid.filter((key) => key in AVOIDS).map((key) => AVOIDS[key])
     this.lights = avoid.includes(LIGHTS_KEY)
     this.blocked = blocked
-    // Le relief de la zone, seulement quand on demande du plat.
+    // Le relief de la zone, quand il est connu. Il ne pèse que si l'on demande
+    // du plat (`flat`) ou qu'une pente maximale est fixée (`maxGrade`, en
+    // fraction : 0,06 pour 6 %).
     this.terrain = terrain
+    this.flat = flat
+    this.maxGrade = maxGrade
   }
 
   weight(graph, e) {
@@ -154,8 +163,10 @@ export class Profile {
       w *= STEPS_FACTOR
     }
     if (this.night) w *= nightFactor(s)
-    if (this.terrain !== null) {
-      w *= 1 + (CLIMB_WEIGHT * this.terrain.climb(graph.coordsFrom(e, graph.edgeA[e]))) / Math.max(graph.edgeLen[e], 1)
+    if (this.terrain !== null && (this.flat || this.maxGrade !== null)) {
+      const rise = this.terrain.climb(graph.coordsFrom(e, graph.edgeA[e]))
+      if (this.flat) w *= 1 + (CLIMB_WEIGHT * rise) / Math.max(graph.edgeLen[e], 1)
+      if (this.maxGrade !== null && rise > this.maxGrade * graph.edgeLen[e]) w *= STEEP_FACTOR
     }
     if (this.nature && s.risk < EXPOSED_RISK) {
       w *= 1 - GREEN_BONUS * graph.edgeGreen[e] - (graph.edgeMarked[e] ? MARKED_BONUS : 0)
@@ -197,7 +208,16 @@ export function buildProfile(
   safety,
   night,
   sport = 'run',
-  { avoid = [], blocked = null, carfree = false, terrain = null, nature = true, side = 'left' } = {},
+  {
+    avoid = [],
+    blocked = null,
+    carfree = false,
+    terrain = null,
+    flat = false,
+    maxGrade = null,
+    nature = true,
+    side = 'left',
+  } = {},
 ) {
-  return new Profile({ lam: LAMBDA[safety], surface, night, sport, avoid, blocked, carfree, terrain, nature, side })
+  return new Profile({ lam: LAMBDA[safety], surface, night, sport, avoid, blocked, carfree, terrain, flat, maxGrade, nature, side })
 }

@@ -646,6 +646,38 @@ proche de la cible ; **après**, le D+ lui-même :
   lieu de 37 — un seuil de plus pour un écart dans le bruit. Payer la pente
   sans le reste : 120.
 
+### La pente maximale, à vélo
+
+`backend/app/routing/weights.py` (`STEEP_FACTOR`) · `frontend/src/engine/weights.js` ·
+`frontend/src/Account.jsx`
+
+Mon compte › Itinéraire, à vélo seulement : **Pente maximale**, Libre, 8 %,
+6 % ou 4 %. Une rue plus raide que le seuil, sur le relief de la zone, coûte
+vingt-cinq fois sa longueur — un facteur, pas une interdiction : la côte qui
+seule mène au départ reste praticable. Le réglage s'ajoute à la préférence de
+dénivelé sans la remplacer : en Vallonné, la boucle monte toujours, mais par
+les rues les plus douces. À pied, il ne part pas.
+
+Mesuré à vélo, 10 km, Vallonné, à Soultz, Buhl et Guebwiller
+(`plan_loops`, comme `scripts/smoke.py`) : part du tracé plus raide que le seuil, sur
+l'altitude fine, par fenêtres de 100 m.
+
+| Facteur | Au-delà de 8 % | Au-delà de 6 % | Au-delà de 4 % |
+|---|---|---|---|
+| Libre | 18 % | 26 % | 36 % |
+| 4 | 16 % | 20 % | 41 % |
+| 10 | 15 % | 22 % | 32 % |
+| **25** | **16 %** | **22 %** | **30 %** |
+| Soultz seul, libre → 25 | 12 → 9 % | 17 → 12 % | 25 → 11 % |
+
+- **L'effet est réel en plaine, faible au pied des Vosges.** À Soultz, la part
+  raide tombe de moitié ; dans la vallée de Buhl, tout monte, et à Guebwiller
+  des facteurs de 100 ou 400 n'ont rien changé de plus. Les points de passage
+  se choisissent d'abord, et la pente ne pèse qu'entre eux.
+- **La grille de 220 m lisse les rampes courtes** : une côte de 150 m à 10 %
+  peut y passer pour 5 %. D'où des seuils bas, et un réglage qui écarte les
+  rues raides là où un autre passage existe, sans faire d'une vallée une plaine.
+
 ## Parcs, bois, eau et sentiers balisés
 
 `backend/app/osm/green.py` · `backend/app/routing/weights.py` (`GREEN_BONUS`) ·

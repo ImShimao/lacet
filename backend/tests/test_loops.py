@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 from app.elevation import Terrain
-from app.models import SafetyMode, SurfacePref
+from app.models import SafetyMode, Sport, SurfacePref
 from app.osm.graph import build_graph
 from app.routing.loops import Candidate, detect_crossings, generate_loops, similarity
-from app.routing.weights import build_profile
+from app.routing.weights import STEEP_FACTOR, build_profile
 from app.safety.gate import run_gate
 from tests.conftest import grid_payload
 
@@ -140,10 +140,30 @@ class TestRelief:
         graph = build_graph(grid)
         terrain = self.hillside(grid_center)
         plain = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False)
-        flat = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False, terrain=terrain)
+        flat = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False, terrain=terrain, flat=True)
         before, after = plain.precompute(graph), flat.precompute(graph)
         assert all(a >= b for a, b in zip(after, before))
         assert any(a > b for a, b in zip(after, before))
+
+    def test_la_pente_maximale_ne_touche_que_les_rues_raides(self, grid, grid_center):
+        # Sur le coteau, les rues est-ouest montent fort et les rues nord-sud
+        # restent à niveau : seules les premières doivent coûter plus, et
+        # exactement `STEEP_FACTOR` fois plus. Le relief seul, sans plat ni
+        # pente maximale, ne change rien.
+        graph = build_graph(grid)
+        terrain = self.hillside(grid_center)
+        plain = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False, sport=Sport.bike)
+        known = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False, sport=Sport.bike, terrain=terrain)
+        capped = build_profile(
+            SurfacePref.mixed, SafetyMode.safe, night=False, sport=Sport.bike, terrain=terrain, max_grade=0.06,
+        )
+        before = plain.precompute(graph)
+        assert known.precompute(graph) == before
+        ratios = [a / b for a, b in zip(capped.precompute(graph), before)]
+        assert all(r == pytest.approx(1.0) or r == pytest.approx(STEEP_FACTOR) for r in ratios)
+        assert any(r == pytest.approx(STEEP_FACTOR) for r in ratios)
+        assert any(r == pytest.approx(1.0) for r in ratios)
+        assert capped.min_factor == plain.min_factor
 
     def test_sans_relief_rien_ne_change(self, grid, grid_center, profile):
         graph = build_graph(grid)

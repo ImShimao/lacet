@@ -316,6 +316,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // une dizaine de mètres mesurés — doit être retiré, pas compté.
   const trail = useRef([])
   const autoPause = useRef(load().autoPause !== false)
+  // Les cases choisies dans « Pendant la sortie », lues une fois au départ.
+  const [tiles] = useState(() => load().liveTiles ?? null)
   // Réglés dans « Mon compte › Guidage », lus au départ. Le recalcul coupé, on
   // garde le bouton « Recalculer » ; l'arrêt coupé, l'arrivée propose de terminer.
   const autoReroute = useRef(load().autoReroute !== false)
@@ -1536,6 +1538,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         onHome={canDetour && !goingHome ? goHome : null}
         homeBusy={Boolean(rerouting)}
         homeNote={homeNote}
+        tiles={tiles}
       />
 
       {block && (

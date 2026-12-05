@@ -46,6 +46,14 @@ describe('la demande au moteur', () => {
     expect(toRequest({ ...DEFAULTS, climb_m: 0 }, start).climb_m).toBe(0)
   })
 
+  it('envoie la pente maximale en fraction, à vélo seulement', () => {
+    expect(toRequest({ ...DEFAULTS, sport: 'bike' }, start)).not.toHaveProperty('max_grade')
+    expect(toRequest({ ...DEFAULTS, sport: 'bike', max_grade: 0 }, start)).not.toHaveProperty('max_grade')
+    expect(toRequest({ ...DEFAULTS, sport: 'bike', max_grade: 6 }, start).max_grade).toBe(0.06)
+    // À pied, une côte se marche : le réglage resté d'une sortie à vélo ne part pas.
+    expect(toRequest({ ...DEFAULTS, sport: 'run', max_grade: 6 }, start)).not.toHaveProperty('max_grade')
+  })
+
   it('traduit en allure la vitesse d’un coureur qui compte en km/h', () => {
     // Le moteur ne lit la vitesse qu'à vélo : envoyée seule, elle était
     // ignorée, et une heure à 12 km/h se calculait à 6:30 du kilomètre.
