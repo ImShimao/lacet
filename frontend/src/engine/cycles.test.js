@@ -27,6 +27,17 @@ describe('cycleKind', () => {
     expect(cycleKind({ highway: 'residential', cycleway: 'no' })).toBe(0)
     expect(cycleKind({ highway: 'footway' })).toBe(0)
   })
+
+  it('un chemin seulement ouvert aux vélos n’est pas une piste', () => {
+    // Le centre de Guebwiller se couvrait de bouts de « pistes » : ses trottoirs,
+    // sa zone piétonne et les chemins agricoles d'à côté, `bicycle=yes`.
+    expect(cycleKind({ highway: 'footway', bicycle: 'yes' })).toBe(0)
+    expect(cycleKind({ highway: 'track', bicycle: 'yes', surface: 'unpaved' })).toBe(0)
+    expect(cycleKind({ highway: 'pedestrian', bicycle: 'yes' })).toBe(0)
+    // Goudronné, c'est un passage partagé : le trait pâle, comme sur le fond.
+    expect(cycleKind({ highway: 'path', bicycle: 'yes', surface: 'asphalt' })).toBe(1)
+    expect(cycleKind({ highway: 'pedestrian', bicycle: 'designated' })).toBe(2)
+  })
 })
 
 describe('cycleFeatures', () => {

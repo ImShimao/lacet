@@ -259,11 +259,16 @@ const CYCLE_LANES = new Set(['lane', 'opposite_lane', 'share_busway', 'yes'])
  */
 export function cycleKind(tags) {
   if (tags.highway === 'cycleway') return 2
-  if (has(BIKE_DESIGNATED, tags.bicycle) && has(BIKE_PATHS, tags.highway)) return 2
+  const path = has(BIKE_PATHS, tags.highway)
+  if (path && tags.bicycle === 'designated') return 2
   const sides = [tags.cycleway, ...CYCLEWAY_SIDES.map((key) => tags[key])]
   if (sides.some((v) => v === 'track' || v === 'opposite_track')) return 2
   if (sides.some((v) => has(CYCLE_LANES, v))) return 1
   if (tags.bicycle_road === 'yes' || tags.cyclestreet === 'yes') return 1
+  // Un chemin où les vélos sont seulement admis : le trait pâle, et goudronné
+  // seulement — la règle du fond (`cycleShown`). Sans elle, trottoirs, zone
+  // piétonne et chemins de terre de Guebwiller s'y dessinaient en pistes.
+  if (path && tags.bicycle === 'yes' && PAVED_SURFACES.has(tags.surface)) return 1
   return 0
 }
 

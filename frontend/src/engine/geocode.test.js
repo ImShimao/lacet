@@ -276,6 +276,13 @@ describe('la ressemblance', () => {
   it('cherche aussi dans l’adresse, pas seulement dans le nom', () => {
     expect(similarity('rue de rivoli paris', lieu('Rue de Rivoli', '75004 Paris'))).toBeGreaterThan(0.9)
   })
+
+  it('un autre numéro est une autre maison', () => {
+    const typed = '3 rue lattre tassigny soultz'
+    const trois = similarity(typed, lieu('3 Rue du Maréchal de Lattre de Tassigny', '68360 Soultz-Haut-Rhin'))
+    const trenteSept = similarity(typed, lieu('37 Rue du Marechal de Lattre de Tassigny', '68360 Soultz-Haut-Rhin'))
+    expect(trois - trenteSept).toBeGreaterThan(0.1)
+  })
 })
 
 /**
@@ -547,6 +554,17 @@ describe('la Base Adresse Nationale', () => {
     expect(fromBan(feature("McDonald's", [7.223, 47.9017]))).toBeNull()
   })
 
+  it('garde le numéro tapé, même au score modeste, si la rue colle', () => {
+    const soultz = { postcode: '68360', city: 'Soultz-Haut-Rhin', score: 0.5 }
+    const typed = '3 rue lattre tassigny soultz'
+    expect(fromBan(banFeature('3 Rue du Maréchal de Lattre de Tassigny', [7.2295, 47.8853], soultz), typed)).not.toBeNull()
+    // Un autre numéro, ou une autre rue au même numéro : rien.
+    expect(fromBan(banFeature('5 Rue du Maréchal de Lattre de Tassigny', [7.2295, 47.8853], soultz), typed)).toBeNull()
+    expect(
+      fromBan(banFeature('1 Rue des Mineurs', [7.305, 47.837], { score: 0.52 }), '1 Qua des Entrepreneurs, 68840 Pulversheim'),
+    ).toBeNull()
+  })
+
   it('trouve le numéro que Photon ne connaît pas', async () => {
     const fetchImpl = async (url) => ({
       ok: true,
@@ -719,13 +737,22 @@ describe('le registre des entreprises', () => {
     { siege: site('AIRE DE LA THUR QUA DES ENTREPRENEURS 68840 PULVERSHEIM', 47.8427, 7.2824), matching_etablissements: [] },
   ]
 
-  it('rend la zone, sous son nom le plus courant, au centre de son groupe le plus fourni', () => {
+  it('rend la zone sous son nom le plus courant, au point de l’adresse qui colle le mieux', () => {
     const [place] = fromSirene(companies, '1 Qua des Entrepreneurs, 68840 Pulversheim')
     expect(place.short).toBe('Quartier des Entrepreneurs Route de Guebwiller Aire de la Thur')
     expect(place.label).toBe('68840 Pulversheim')
-    // Les trois sociétés voisines, pas celle géocodée un kilomètre plus loin.
-    expect(place.lat).toBeCloseTo((47.8428 + 47.8443 + 47.8427) / 3, 4)
-    expect(place.lon).toBeCloseTo((7.2839 + 7.2812 + 7.2824) / 3, 4)
+    // Le point de l'adresse tapée — celui que Google montre (R7VM+53) —, pas la
+    // moyenne des sociétés voisines, à 50 m de là.
+    expect(place.lat).toBeCloseTo(47.8427, 4)
+    expect(place.lon).toBeCloseTo(7.2824, 4)
+  })
+
+  it('sans adresse qui se détache, prend le centre du groupe le plus fourni', () => {
+    const [place] = fromSirene(companies, 'Quartier des Entrepreneurs Route de Guebwiller Aire de la Thur Pulversheim')
+    // Au nord de la zone, là où sont les sociétés, pas sur celle géocodée un
+    // kilomètre plus loin.
+    expect(place.lat).toBeGreaterThan(47.842)
+    expect(place.lon).toBeLessThan(7.285)
   })
 
   it('ne rend rien quand aucune adresse ne ressemble', () => {

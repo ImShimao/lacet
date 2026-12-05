@@ -73,8 +73,10 @@ bleu plus fin et plus pâle (sans eux, un itinéraire semblait coupé là où il
 emprunte un chemin partagé), sur n'importe quel fond, tirées des tuiles
 d'OpenFreeMap. Les bandes peintes sur la chaussée, les voies de bus ouvertes aux
 vélos et les vélorues, absentes de ces tuiles, viennent des rues OpenStreetMap du
-moteur, qui gardent toutes leurs étiquettes : à partir du zoom 13, en bleu fin
-(`engine/cycles.js`, message `cycleways` du worker, qui charge le quartier à
+moteur, qui gardent toutes leurs étiquettes : à partir du zoom 13, en bleu fin.
+Un trottoir, une zone piétonne ou un chemin seulement ouverts aux vélos
+(`bicycle=yes`) n'y sont des passages partagés que goudronnés, comme sur le fond
+(`cycleKind`, `engine/cycles.js`, message `cycleways` du worker, qui charge le quartier à
 l'écran dès le zoom 14 s'il ne l'a pas encore). Là où une piste
 s'arrête pour reprendre plus loin, le bout de rue de moins de 100 m qui la
 raccorde, ou le trou de moins de 25 m que les tuiles ont perdu, est dessiné en
@@ -100,7 +102,13 @@ proche (« ecole gueb » trouve les écoles de Guebwiller). Taper « parc » ou
 recherche d'Apple Plans s'ajoute aux sources ouvertes et passe devant à égalité :
 elle place au bâtiment près les adresses de zones d'activité qu'elles ignorent
 (`PlacesPlugin.swift`, `fromApple`). Sans elle (aperçu, ancienne installation),
-le registre des entreprises les trouve à une centaine de mètres près.
+le registre des entreprises les trouve, au point de l'adresse qui colle le mieux
+à ce qui a été tapé (« 1 Qua des Entrepreneurs, Pulversheim » tombe au point de
+Google). Un numéro de maison différent de celui tapé recule dans la liste, et la
+Base Adresse Nationale garde le bon numéro même quand la saisie omet des mots
+(« 3 rue lattre tassigny soultz »). Comparée à Google sur une vingtaine
+d'adresses alsaciennes, elle tombe au même bâtiment, ou sur la parcelle que le
+cadastre donne à l'adresse quand Google s'en écarte.
 (`SearchBar.jsx`, `engine/geocode.js`)
 
 **La boucle part de la rue, devant ce point** — pas du carrefour d'à côté, ni de

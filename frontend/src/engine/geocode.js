@@ -86,6 +86,12 @@ const BAN_URL = 'https://data.geopf.fr/geocodage/search'
 // puis des rues prises au hasard dans la commune à 0,5 ; « gare de mulhouse »,
 // l'allée de la Gare à 0,59. Une vraie adresse, même tapée à moitié, dépasse 0,8.
 const BAN_MIN_SCORE = 0.6
+// Sauf quand le numéro est celui qu'on a tapé et que le reste colle : « 3 rue
+// lattre tassigny soultz » trouve bien le 3 rue du Maréchal-de-Lattre-de-
+// Tassigny, à 0,5 seulement — les mots omis comptent contre lui. Sans lui,
+// c'est le 37 d'OpenStreetMap qui sortait, à 140 m.
+const BAN_SAME_NUMBER_SCORE = 0.4
+const BAN_SAME_NUMBER_MATCH = 0.85
 // Le registre des entreprises (SIRENE), géocodé par l'État : il connaît les
 // adresses de zones d'activité que ni OpenStreetMap ni la Base Adresse n'ont,
 // parce que des sociétés y ont leur siège — « Quartier des Entrepreneurs, Aire
@@ -185,8 +191,20 @@ export function similarity(query, place) {
   if (!asked.length || !haystack.length) return 0
   const retrouvé = coverage(asked, haystack)
   const expliqué = name.length ? coverage(name, asked) : 1
-  return retrouvé * (0.8 + 0.2 * expliqué)
+  // Un autre numéro, c'est une autre maison : « 3 » contre « 37 » ne coûtait
+  // qu'une lettre sur vingt-quatre, et le 37 passait devant le 3.
+  const typed = houseNumber(query)
+  const shown = houseNumber(place.short ?? '')
+  const door = typed && shown && typed !== shown ? WRONG_NUMBER : 1
+  return retrouvé * (0.8 + 0.2 * expliqué) * door
 }
+
+// Assez pour qu'une adresse au bon numéro passe devant, pas assez pour écarter
+// un lieu qu'on aurait cherché par son nom.
+const WRONG_NUMBER = 0.8
+
+/** Le numéro de maison en tête : « 12 » pour « 12 bis rue… », `null` sans numéro. */
+export const houseNumber = (text) => text.match(/^\s*0*(\d+)(?![\d.,])/)?.[1] ?? null
 
 /** La part de `mots` qui se retrouve dans `parmi`, au poids des lettres. */
 function coverage(mots, parmi) {
@@ -584,7 +602,10 @@ async function fromPlusCode(text, { near, ...options }) {
  */
 async function sirene(text, { signal, fetchImpl = fetch }) {
   const postcode = text.match(/\b\d{5}\b/)?.[0]
-  const meaning = words(text).filter((w) => w.length >= 4 && !/^\d+$/.test(w))
+  // Le genre de voie part aussi : le registre exige chaque mot, et l'écrit à sa
+  // façon (« QUA », « QUART », « QUARTIER ») — « 1 quai des entrepreneurs
+  // pulversheim » n'y trouvait rien.
+  const meaning = words(text).filter((w) => w.length >= 4 && !/^\d+$/.test(w) && !STREET_TYPES.has(w))
   if (!meaning.length) return []
   const params = new URLSearchParams({ q: meaning.join(' '), per_page: '25' })
   if (postcode) params.set('code_postal', postcode)
@@ -624,10 +645,15 @@ export function fromSirene(companies, query) {
   const close = zone.filter((p) => p.match >= best.match - 0.1)
   const count = (name) => close.filter((p) => p.short === name).length
   const name = close.map((p) => p.short).sort((a, b) => count(b) - count(a) || a.length - b.length)[0]
-  // Le groupe le plus fourni : chaque point compte ses voisins, le mieux
-  // entouré l'emporte, et l'on prend la moyenne de son entourage.
-  const around = (p) => zone.filter((q) => metres(p, q) <= SIRENE_CLUSTER_M)
-  const core = zone.map(around).reduce((a, b) => (b.length > a.length ? b : a))
+  // La position, elle, vient des adresses qui collent le mieux à ce qui a été
+  // tapé : « 1 Qua des Entrepreneurs » est géocodée par le registre au point
+  // même que Google montre (R7VM+53), et la moyenne de la zone tombait à 50 m,
+  // sur le bâtiment d'à côté. Parmi elles, le groupe le plus fourni : chaque
+  // point compte ses voisins, le mieux entouré l'emporte, et l'on prend la
+  // moyenne de son entourage.
+  const closest = zone.filter((p) => p.match >= best.match - 0.02)
+  const around = (p) => closest.filter((q) => metres(p, q) <= SIRENE_CLUSTER_M)
+  const core = closest.map(around).reduce((a, b) => (b.length > a.length ? b : a))
   const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length
   return [
     {
@@ -640,6 +666,12 @@ export function fromSirene(companies, query) {
     },
   ]
 }
+
+// Les genres de voie, tels qu'on les tape.
+const STREET_TYPES = new Set([
+  'rue', 'route', 'quai', 'quartier', 'avenue', 'boulevard', 'chemin', 'impasse', 'allee', 'place', 'zone',
+  'square', 'cours', 'faubourg', 'lotissement', 'sentier', 'passage', 'ruelle',
+])
 
 // Les abréviations du registre, et les petits mots qu'on laisse en minuscules.
 const ABBREVIATIONS = {
@@ -884,22 +916,27 @@ async function ban(text, { limit, near, signal, fetchImpl }) {
   const response = await fetchImpl(`${BAN_URL}?${params}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
-  return (data.features ?? []).map(fromBan).filter(Boolean)
+  return (data.features ?? []).map((feature) => fromBan(feature, text)).filter(Boolean)
 }
 
 const BAN_KINDS = { housenumber: 'Adresse', street: 'Rue', locality: 'Lieu-dit', municipality: 'Ville' }
 
-/** Un résultat de la Base Adresse Nationale, au format de l'app — ou `null`. */
-export function fromBan(feature) {
+/**
+ * Un résultat de la Base Adresse Nationale, au format de l'app — ou `null`.
+ * `query` : ce qui a été tapé, pour garder un numéro exact au score modeste.
+ */
+export function fromBan(feature, query = null) {
   const p = feature?.properties ?? {}
   const [lon, lat] = feature?.geometry?.coordinates ?? []
   if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null
-  if (!BAN_KINDS[p.type] || !p.name || !(p.score >= BAN_MIN_SCORE)) return null
+  if (!BAN_KINDS[p.type] || !p.name || !(p.score >= BAN_SAME_NUMBER_SCORE)) return null
+  const exactDoor = query && p.type === 'housenumber' && houseNumber(query) === houseNumber(p.name)
+  if (p.score < BAN_MIN_SCORE && !exactDoor) return null
   const town = p.type === 'municipality'
   // « 68, Haut-Rhin, Grand Est » : le numéro du département n'apprend rien.
   const region = (p.context ?? '').split(', ').slice(1).join(', ')
   const label = town ? [p.postcode, region].filter(Boolean).join(', ') : [p.postcode, p.city].filter(Boolean).join(' ')
-  return {
+  const place = {
     short: p.name,
     label,
     kind: BAN_KINDS[p.type],
@@ -911,6 +948,10 @@ export function fromBan(feature) {
     // Photon, si elle est là, passe devant.
     area: town,
   }
+  // Au bon numéro mais sous le seuil : seulement si la rue et la commune collent
+  // aussi — « 1 Rue des Mineurs » répondait 0,52 à « 1 Qua des Entrepreneurs ».
+  if (p.score < BAN_MIN_SCORE && similarity(query, place) < BAN_SAME_NUMBER_MATCH) return null
+  return place
 }
 
 // Les catégories Mapbox qui reviennent dans une recherche de point de départ.
