@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addCycleLayer, frenchLabels, tintNight } from './mapStyles'
+import { addCycleLayer, cycleLinks, frenchLabels, tintNight } from './mapStyles'
 
 // La clarté se lit dans la troisième composante de `hsla(h, s%, l%, a)`.
 const lightness = (hsla) => Number(/,\s*([\d.]+)%,\s*[\d.]+\)$/.exec(hsla)[1])
@@ -142,16 +142,17 @@ describe('le calque des pistes cyclables', () => {
     const m = fakeMap()
     addCycleLayer(m, false)
     addCycleLayer(m, true)
-    // Le liseré, puis le trait — une seule fois chacun.
-    expect(m.layers.map((l) => l.id)).toEqual(['cycleways-casing', 'cycleways'])
+    // Les liserés, puis les traits — une seule fois chacun.
+    expect(m.layers.map((l) => l.id)).toEqual([
+      'cycleways-casing', 'cycleways-links-casing', 'cycleways-osm-casing', 'cycleways', 'cycleways-links', 'cycleways-osm',
+    ])
     for (const layer of m.layers) {
       expect(layer.layout.visibility).toBe('none')
-      expect(layer['source-layer']).toBe('transportation')
       // Sous les noms de rues du fond.
       expect(layer.before).toBe('noms')
     }
     // Un trait plein : les pointillés passaient pour une piste coupée.
-    expect(m.layers[1].paint['line-dasharray']).toBeUndefined()
+    expect(m.layers[3].paint['line-dasharray']).toBeUndefined()
   })
 })
 
@@ -171,9 +172,77 @@ describe('le calque vélo, devant MapLibre', () => {
     addCycleLayer(m, true)
     const style = {
       version: 8,
-      sources: { 'cycle-ofm': { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+      sources: {
+        'cycle-ofm': { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+        'cycleways-links': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        'cycleways-osm': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      },
       layers,
     }
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([])
+  })
+})
+
+describe('les raccords entre deux pistes', () => {
+  // Capture du 5 décembre : la piste le long de la Thur s'arrête à la D 429 et
+  // reprend cinquante mètres plus loin, le temps d'emprunter la route.
+  const line = (properties, coordinates) => ({ properties, geometry: { type: 'LineString', coordinates } })
+  const piste = { class: 'path', subclass: 'cycleway' }
+  const route = { class: 'secondary' }
+  // Un degré de longitude vaut ~74,6 km ici : 0,0005° ≈ 37 m.
+  const A = [7.2860, 47.844]
+  const B = [7.2865, 47.844]
+  const C = [7.2870, 47.844]
+
+  it('relie deux pistes par le court bout de route qui les joint', () => {
+    const links = cycleLinks([
+      line(piste, [[7.285, 47.843], A]),
+      line(route, [[7.284, 47.844], A, B, C, [7.29, 47.844]]),
+      line(piste, [C, [7.288, 47.846]]),
+    ])
+    expect(links).toEqual([[A, B, C]])
+  })
+
+  it('n’invente pas un itinéraire sur une longue route, ni sur une voie rapide', () => {
+    const far = [7.2900, 47.844] // ~300 m
+    expect(cycleLinks([line(piste, [[7.285, 47.843], A]), line(route, [A, far]), line(piste, [far, [7.29, 47.85]])])).toEqual([])
+    expect(cycleLinks([line(piste, [[7.285, 47.843], A]), line({ class: 'trunk' }, [A, C]), line(piste, [C, [7.29, 47.85]])])).toEqual([])
+  })
+
+  it('ne raccorde rien à une piste qu’une route ne fait que croiser', () => {
+    expect(cycleLinks([line(piste, [[7.2865, 47.843], B, [7.2865, 47.845]]), line(route, [A, B, C])])).toEqual([])
+  })
+
+  it('relie deux bouts de pistes en l’air très proches, pas deux bouts éloignés', () => {
+    const end1 = [7.2860, 47.8440]
+    const end2 = [7.2862, 47.8441] // ~19 m
+    expect(cycleLinks([line(piste, [[7.284, 47.843], end1]), line(piste, [end2, [7.288, 47.846]])])).toEqual([[end1, end2]])
+    const far = [7.2866, 47.8442] // ~50 m
+    expect(cycleLinks([line(piste, [[7.284, 47.843], end1]), line(piste, [far, [7.288, 47.846]])])).toEqual([])
+  })
+
+  it('ne relie pas un bout déjà posé sur une autre piste', () => {
+    const end1 = [7.2860, 47.8440]
+    const end2 = [7.2862, 47.8441]
+    // La première piste s'arrête sur une troisième : elle n'est pas en l'air.
+    expect(
+      cycleLinks([
+        line(piste, [[7.284, 47.843], end1]),
+        line(piste, [[7.2860, 47.843], [7.2860, 47.845]]),
+        line(piste, [end2, [7.288, 47.846]]),
+      ]),
+    ).toEqual([])
+  })
+
+  it('trouve le raccord même quand la route a perdu le point de jonction', () => {
+    // Simplifiée par la tuile, la route ne passe plus que par ses deux bouts.
+    const links = cycleLinks([
+      line(piste, [[7.285, 47.843], A]),
+      line(route, [[7.284, 47.844], [7.29, 47.844]]),
+      line(piste, [C, [7.288, 47.846]]),
+    ])
+    expect(links).toHaveLength(1)
+    expect(links[0][0][0]).toBeCloseTo(A[0], 6)
+    expect(links[0][links[0].length - 1][0]).toBeCloseTo(C[0], 6)
   })
 })

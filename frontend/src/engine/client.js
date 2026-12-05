@@ -90,5 +90,12 @@ export const clearEngineData = () => request('clear', null)
 /** Garde, épinglées, ces tuiles de rues `[ix, iy]`. `onProgress(étape, fraction)`. */
 export const keepZoneOnDevice = (tiles, onProgress) => request('keepZone', { tiles }, onProgress)
 
+/**
+ * Les aménagements cyclables dans `bbox` (`[ouest, sud, est, nord]`), en
+ * GeoJSON, tirés des rues du moteur ; `load` charge le quartier s'il manque.
+ * Ne rejette jamais : sans rues, la carte garde les pistes de son fond.
+ */
+export const cyclewaysOnDevice = (bbox, load) => request('cycleways', { bbox, load }).catch(() => [])
+
 /** Rend ces tuiles de rues au ménage ordinaire. */
 export const dropZoneOnDevice = (tiles) => request('dropZone', { tiles })

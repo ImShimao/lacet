@@ -71,7 +71,14 @@ ouvre ce choix, avec le calque **Pistes cyclables** : les voies réservées aux
 vélos en trait bleu plein, et les chemins goudronnés où les vélos sont admis en
 bleu plus fin et plus pâle (sans eux, un itinéraire semblait coupé là où il
 emprunte un chemin partagé), sur n'importe quel fond, tirées des tuiles
-d'OpenFreeMap (les bandes peintes sur la chaussée n'y sont pas). Le choix est mémorisé, et les couleurs du tracé s'adaptent au
+d'OpenFreeMap. Les bandes peintes sur la chaussée, les voies de bus ouvertes aux
+vélos et les vélorues, absentes de ces tuiles, viennent des rues OpenStreetMap du
+moteur, qui gardent toutes leurs étiquettes : à partir du zoom 13, en bleu fin
+(`engine/cycles.js`, message `cycleways` du worker, qui charge le quartier à
+l'écran dès le zoom 14 s'il ne l'a pas encore). Là où une piste
+s'arrête pour reprendre plus loin, le bout de rue de moins de 100 m qui la
+raccorde, ou le trou de moins de 25 m que les tuiles ont perdu, est dessiné en
+bleu pâle : la piste se lit d'un trait (`cycleLinks`, dans `mapStyles.js`). Le choix est mémorisé, et les couleurs du tracé s'adaptent au
 fond, pas au thème : sur un fond clair, le tracé est cerné de sombre, et le
 jaune s'y lit encore. Tant qu'on n'a pas choisi de fond, le thème clair part
 du fond Clair et le sombre de Nuit.
@@ -88,7 +95,13 @@ par un et « Tout effacer » d'un coup. En tapant, les départs connus qui répo
 passent devant, même sans réseau. Le texte tapé ressort en gras, chaque ligne a
 l'icône de son genre, et un mot commencé en dernier se complète en commune
 proche (« ecole gueb » trouve les écoles de Guebwiller). Taper « parc » ou
-« gare » seul revient à toucher la pastille. (`SearchBar.jsx`, `engine/geocode.js`)
+« gare » seul revient à toucher la pastille. Un plus code copié de Google Maps
+(« R7VM+8H Pulversheim ») pose le départ au bâtiment près ; dans l'app, la
+recherche d'Apple Plans s'ajoute aux sources ouvertes et passe devant à égalité :
+elle place au bâtiment près les adresses de zones d'activité qu'elles ignorent
+(`PlacesPlugin.swift`, `fromApple`). Sans elle (aperçu, ancienne installation),
+le registre des entreprises les trouve à une centaine de mètres près.
+(`SearchBar.jsx`, `engine/geocode.js`)
 
 **La boucle part de la rue, devant ce point** — pas du carrefour d'à côté, ni de
 la maison elle-même. Le point d'une adresse est posé sur le toit : on coupe la

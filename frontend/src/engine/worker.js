@@ -19,6 +19,7 @@
 // ou le rejoint en cours de route au lieu de le recommencer.
 
 import { buildGraph } from './graph'
+import { cycleFeatures } from './cycles'
 import { haversineM, resample } from './geo'
 import { matchTrace } from './matcher'
 import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor } from './overpass'
@@ -30,6 +31,9 @@ import { graphRequest, matchedRoute, normalizeRequest, planDetour, planLoops, po
 // extrait parisien compte 352 000 nœuds et occupe 260 Mo. Au-delà d'une grande
 // ville, on reconstruit plutôt que de risquer qu'iOS ferme l'app.
 const MAX_NODES = 400_000
+// Le quartier chargé pour dessiner les pistes là où aucune recherche n'a encore
+// eu lieu : de quoi couvrir l'écran à partir du zoom 14.
+const CYCLE_RADIUS_M = 2500
 const graphs = []
 
 /**
@@ -412,6 +416,26 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ id, type: 'result', result })
     } catch (error) {
       self.postMessage({ id, type: 'error', error: { name: error.name, message: error.message } })
+    }
+    return
+  }
+
+  // Les aménagements cyclables à l'écran, tirés des rues gardées en mémoire.
+  // Là où aucune n'est encore chargée, on charge le quartier au centre de la
+  // carte : les rues viennent de l'appareil, ou des archives, comme pour une
+  // recherche — et la recherche suivante y trouvera son graphe prêt.
+  if (type === 'cycleways') {
+    try {
+      const { bbox: box, load } = payload
+      const lon = (box[0] + box[2]) / 2
+      const lat = (box[1] + box[3]) / 2
+      const covered = graphs.some((g) => haversineM([g.lon, g.lat], [lon, lat]) <= g.radiusM)
+      if (load && !covered) {
+        await loadGraph({ lat, lon, radiusM: CYCLE_RADIUS_M, targetM: CYCLE_RADIUS_M * 2, sport: 'bike', allowTrail: true }, () => {})
+      }
+      self.postMessage({ id, type: 'result', result: cycleFeatures(graphs.map((g) => g.graph), box) })
+    } catch {
+      self.postMessage({ id, type: 'result', result: [] })
     }
     return
   }

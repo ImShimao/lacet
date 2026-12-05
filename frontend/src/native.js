@@ -31,11 +31,13 @@ const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 
 // Ceux-ci sont écrits pour Lacet, dans l'app elle-même
 // (`ios-overlay/live-activity/App/` : `LiveActivityPlugin.swift`,
-// `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`).
+// `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`,
+// `PlacesPlugin.swift`).
 const LiveActivity = registerPlugin('LiveActivity')
 const Altimeter = registerPlugin('Altimeter')
 const Voice = registerPlugin('Voice')
 const Compass = registerPlugin('Compass')
+const Places = registerPlugin('Places')
 
 // --- démarrage ----------------------------------------------------------------
 
@@ -155,6 +157,21 @@ export function watchCompass(onHeading) {
     listener?.remove()
     Compass.stop().catch(() => {})
   }
+}
+
+// --- recherche d'Apple Plans ----------------------------------------------------
+
+/**
+ * Les lieux et adresses que connaît Plans, au format brut de `PlacesPlugin`
+ * (voir `fromApple` dans `engine/geocode.js`). `null` dans une installation
+ * d'avant ce module : la recherche fait alors sans.
+ */
+export function searchApplePlaces(query, near, limit) {
+  const at = near ? { lat: near.lat, lon: near.lon } : {}
+  return Places.search({ query, limit, ...at }).then(
+    (result) => result?.places ?? null,
+    () => null,
+  )
 }
 
 // --- voix ---------------------------------------------------------------------

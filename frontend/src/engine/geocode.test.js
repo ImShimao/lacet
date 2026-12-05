@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   asCoordinates,
+  decodePlusCode,
+  recoverPlusCode,
   categoryOf,
   fromSirene,
   titleCase,
   expandNicknames,
   fromBan,
   fromMapbox,
+  fromApple,
   locality,
   fromPhoton,
   rankPlaces,
@@ -716,12 +719,13 @@ describe('le registre des entreprises', () => {
     { siege: site('AIRE DE LA THUR QUA DES ENTREPRENEURS 68840 PULVERSHEIM', 47.8427, 7.2824), matching_etablissements: [] },
   ]
 
-  it('rend la zone, sous son nom le plus courant, au milieu de ses sociétés', () => {
+  it('rend la zone, sous son nom le plus courant, au centre de son groupe le plus fourni', () => {
     const [place] = fromSirene(companies, '1 Qua des Entrepreneurs, 68840 Pulversheim')
     expect(place.short).toBe('Quartier des Entrepreneurs Route de Guebwiller Aire de la Thur')
     expect(place.label).toBe('68840 Pulversheim')
-    expect(place.lat).toBeCloseTo(47.8428, 3)
-    expect(place.lon).toBeCloseTo(7.2839, 3)
+    // Les trois sociétés voisines, pas celle géocodée un kilomètre plus loin.
+    expect(place.lat).toBeCloseTo((47.8428 + 47.8443 + 47.8427) / 3, 4)
+    expect(place.lon).toBeCloseTo((7.2839 + 7.2812 + 7.2824) / 3, 4)
   })
 
   it('ne rend rien quand aucune adresse ne ressemble', () => {
@@ -746,5 +750,74 @@ describe('le registre des entreprises', () => {
     const call = new URL(asked.find((u) => u.includes('recherche-entreprises')))
     expect(call.searchParams.get('q')).toBe('entrepreneurs pulversheim')
     expect(call.searchParams.get('code_postal')).toBe('68840')
+  })
+})
+
+describe('les plus codes de Google', () => {
+  // « R7VM+8H Pulversheim », copié sous la fiche d'un lieu dans Google Maps :
+  // un carré de 14 m, quand l'adresse de la zone n'existe dans aucune base ouverte.
+  const LT2S = { lat: 47.84331, lon: 7.28394 }
+
+  it('décode un code complet', () => {
+    const at = decodePlusCode('8FV9R7VM+8H')
+    expect(at.lat).toBeCloseTo(LT2S.lat, 4)
+    expect(at.lon).toBeCloseTo(LT2S.lon, 4)
+  })
+
+  it('complète un code court depuis un point voisin, même de l’autre côté d’une maille', () => {
+    for (const ref of [{ lat: 47.837, lon: 7.3 }, { lat: 47.9097, lon: 7.2106 }, { lat: 47.6, lon: 7.5 }]) {
+      const at = recoverPlusCode('R7VM+8H', ref)
+      expect(at.lat).toBeCloseTo(LT2S.lat, 4)
+      expect(at.lon).toBeCloseTo(LT2S.lon, 4)
+    }
+  })
+
+  it('pose le départ sur le code sans interroger la recherche par nom', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(String(url))
+      return { ok: true, json: async () => ({ features: [] }) }
+    }
+    const [place] = await search('r7vm+8h', { near: GUEBWILLER, fetchImpl })
+    expect(place.short).toBe('R7VM+8H')
+    expect(place.lat).toBeCloseTo(LT2S.lat, 4)
+    expect(asked).toEqual([])
+  })
+})
+
+describe('la recherche d’Apple Plans, dans l’app', () => {
+  // Ce que rend `PlacesPlugin.swift` pour l'adresse que les bases ouvertes ignorent.
+  const LT2S = {
+    name: '1 Quai des Entrepreneurs', street: 'Quai des Entrepreneurs', number: '1', postalCode: '68840',
+    city: 'Pulversheim', country: 'FR', category: '', address: true, lat: 47.84331, lon: 7.28394,
+  }
+
+  it('lit une adresse et un lieu de Plans', () => {
+    expect(fromApple(LT2S)).toMatchObject({ short: '1 Quai des Entrepreneurs', label: '68840 Pulversheim', kind: 'Adresse' })
+    const cafe = fromApple({ ...LT2S, name: 'Le Café', category: 'MKPOICategoryCafe', address: false })
+    expect(cafe).toMatchObject({ short: 'Le Café', label: '1 Quai des Entrepreneurs, 68840 Pulversheim', kind: 'Café' })
+    expect(fromApple({ name: 'Sans position' })).toBeNull()
+  })
+
+  it('met l’adresse de Plans devant, au bâtiment près', async () => {
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ features: [], results: [] }) })
+    const asked = []
+    const apple = async (query, near, limit) => {
+      asked.push([query, near, limit])
+      return [LT2S]
+    }
+    const [first] = await search('1 Qua des Entrepreneurs, 68840 Pulversheim', { near: GUEBWILLER, fetchImpl, apple })
+    expect(first.short).toBe('1 Quai des Entrepreneurs')
+    expect([first.lat, first.lon]).toEqual([LT2S.lat, LT2S.lon])
+    expect(asked[0][0]).toBe('1 Qua des Entrepreneurs, 68840 Pulversheim')
+  })
+
+  it('un module absent ou en panne ne casse rien', async () => {
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ features: [feature("McDonald's", [7.223, 47.9017])] }) })
+    for (const apple of [async () => null, async () => { throw new Error('non') }]) {
+      resetProviders()
+      const results = await search('macdo', { near: GUEBWILLER, fetchImpl, apple })
+      expect(results[0].short).toBe("McDonald's")
+    }
   })
 })

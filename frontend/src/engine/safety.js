@@ -248,6 +248,25 @@ export function hasCycleway(tags) {
   return false
 }
 
+// Les bandes peintes, et la voie de bus ouverte aux vélos : sur la chaussée.
+const CYCLE_LANES = new Set(['lane', 'opposite_lane', 'share_busway', 'yes'])
+
+/**
+ * Le genre d'aménagement cyclable, pour la carte : 2 réservé aux vélos (piste,
+ * voie verte, chemin désigné), 1 sur la chaussée (bande peinte, voie de bus,
+ * vélorue), 0 aucun. Propre à l'app : le moteur Python n'en a pas besoin, la
+ * note ne fait pas cette différence (`hasCycleway`).
+ */
+export function cycleKind(tags) {
+  if (tags.highway === 'cycleway') return 2
+  if (has(BIKE_DESIGNATED, tags.bicycle) && has(BIKE_PATHS, tags.highway)) return 2
+  const sides = [tags.cycleway, ...CYCLEWAY_SIDES.map((key) => tags[key])]
+  if (sides.some((v) => v === 'track' || v === 'opposite_track')) return 2
+  if (sides.some((v) => has(CYCLE_LANES, v))) return 1
+  if (tags.bicycle_road === 'yes' || tags.cyclestreet === 'yes') return 1
+  return 0
+}
+
 function separationBike(tags, inBuiltup) {
   const highway = tags.highway ?? ''
   if (hasCycleway(tags)) return [2, false, CYCLE_FACILITY]

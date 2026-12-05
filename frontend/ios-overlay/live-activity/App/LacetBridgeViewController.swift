@@ -13,5 +13,6 @@ class LacetBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AltimeterPlugin())
         bridge?.registerPluginInstance(VoicePlugin())
         bridge?.registerPluginInstance(CompassPlugin())
+        bridge?.registerPluginInstance(PlacesPlugin())
     }
 }

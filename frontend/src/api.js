@@ -62,8 +62,13 @@ export async function downloadGpx(name, geometry, elevation, sport = 'run') {
   await saveTextFile(gpxFilename(name), buildGpx(name, geometry, elevation, sport), 'application/gpx+xml')
 }
 
+// Dans l'app, la recherche d'Apple Plans s'ajoute aux sources ouvertes : elle
+// place au bâtiment près les adresses qu'elles ignorent (`PlacesPlugin.swift`).
+const applePlaces = (query, near, limit) =>
+  import('./native').then((n) => n.searchApplePlaces(query, near, limit))
+
 export async function searchPlaces(query, signal, near = null) {
-  return search(query, { signal, near })
+  return search(query, { signal, near, apple: isNative() ? applePlaces : null })
 }
 
 export async function describePlace(lat, lon) {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import Icon from './Icon.jsx'
-import { CYCLE_LAYERS, addCycleLayer, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
+import { cyclewaysOnDevice } from './engine/client'
+import { CYCLE_LAYERS, addCycleLayer, refreshCycleLinks, setEngineCycles, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
 import { rememberCamera } from './camera'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
@@ -336,6 +337,33 @@ export default function MapView({
   useEffect(() => {
     const m = map.current
     for (const id of CYCLE_LAYERS) if (m?.getLayer(id)) m.setLayoutProperty(id, 'visibility', cycleways ? 'visible' : 'none')
+    if (!m || !cycleways) return undefined
+    // Les raccords se lisent dans les tuiles affichées : à chaque arrêt de la
+    // carte, une fois ses tuiles chargées.
+    // Les bandes peintes viennent des rues du moteur ; seule la dernière réponse
+    // compte, la carte ayant pu bouger pendant le calcul.
+    let asked = 0
+    let lastBox = ''
+    const relink = () => {
+      refreshCycleLinks(m)
+      const zoom = m.getZoom()
+      const b = m.getBounds()
+      const box = zoom >= 13 ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null
+      const key = JSON.stringify(box)
+      if (key === lastBox) return
+      lastBox = key
+      const mine = ++asked
+      if (!box) return setEngineCycles(m, [])
+      cyclewaysOnDevice(box, zoom >= 14).then((features) => {
+        if (mine === asked && map.current === m) setEngineCycles(m, features)
+      })
+    }
+    relink()
+    m.on('idle', relink)
+    return () => {
+      asked += 1
+      m.off('idle', relink)
+    }
   }, [cycleways, revision])
 
   // --- couleurs du tracé selon le fond et l'apparence -------------------------

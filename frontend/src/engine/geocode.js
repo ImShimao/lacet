@@ -97,6 +97,11 @@ const SIRENE_MIN_MATCH = 0.7
 // Les sociétés d'une même zone sont géocodées à quelques centaines de mètres
 // les unes des autres : au-delà, ce n'est plus le même lieu.
 const SIRENE_SPREAD_M = 1500
+// Le rayon d'un groupe de sociétés : le point rendu est le centre du groupe le
+// plus fourni. La médiane de toute la zone tombait au rond-point de l'Aire de la
+// Thur, à 150 m du bâtiment que Google montre (registre géocodé à la louche,
+// sur deux kilomètres de route de Guebwiller).
+const SIRENE_CLUSTER_M = 200
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
 const REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
 const CACHE_MAX = 500
@@ -342,12 +347,14 @@ function throttled(url, params, signal, fetchImpl = fetch, timeoutMs = CALL_TIME
  */
 export async function search(
   query,
-  { limit = 7, near = null, signal, fetchImpl = fetch, token = MAPBOX_TOKEN, timeoutMs = CALL_TIMEOUT_MS } = {},
+  { limit = 7, near = null, signal, fetchImpl = fetch, token = MAPBOX_TOKEN, timeoutMs = CALL_TIMEOUT_MS, apple = null } = {},
 ) {
   const text = query.trim()
   if (text.length < 2) return []
   const point = asCoordinates(text)
   if (point) return [point]
+  const plus = await fromPlusCode(text, { near, signal, fetchImpl, token, timeoutMs })
+  if (plus) return [plus]
   // « parc », « gare » : ceux d'à côté, comme dans Plans, et non ceux dont le
   // nom colle le mieux au mot. Sans réponse, on cherche le mot comme un nom.
   const category = near && categoryOf(text)
@@ -390,6 +397,17 @@ export async function search(
   // Les sources partent ensemble : l'attente est celle de la plus lente, pas
   // leur somme. Celle qui échoue ne fait pas échouer la recherche.
   const found = await Promise.all([
+    // Plans d'abord : à égalité, le premier arrivé reste, et c'est lui qui
+    // place le mieux les adresses (voir `fromApple`).
+    apple
+      ? attempt(
+          () =>
+            withDeadline(timeoutMs, signal, () =>
+              apple(text, near, limit).then((list) => (list ? list.map(fromApple).filter(Boolean) : null)),
+            ),
+          signal,
+        )
+      : Promise.resolve(null),
     ask(asked, near),
     token
       ? attempt(
@@ -407,7 +425,7 @@ export async function search(
   const lists = [...found]
   // Photon est l'annuaire des lieux ; la Base Adresse ne connaît que des rues.
   // Elle seule à répondre « rien », ce n'est pas « aucun lieu de ce nom ».
-  let photonAnswered = found[0] !== null
+  let photonAnswered = found[1] !== null
   let results = merge(lists, near, asked, limit)
   if (!good(results, asked)) {
     const retry = shorten(asked)
@@ -440,7 +458,7 @@ export async function search(
   }
   const area = !results.length && locality(text)
   if (area) {
-    const wider = await search(area, { limit, near, signal, fetchImpl, token, timeoutMs })
+    const wider = await search(area, { limit, near, signal, fetchImpl, token, timeoutMs, apple })
     // La commune d'abord : c'est elle qu'on a reconnue, ses rues ne sont que
     // des voisines de l'adresse cherchée.
     const town = (place) => (TOWN_KINDS.has(place.kind) ? 0 : 1)
@@ -473,6 +491,85 @@ async function completeTown(text, ask) {
   const query = [...parts.slice(0, -1), town.short].join(' ')
   const list = await ask(query)
   return list ? { query, list } : null
+}
+
+// --- Plus codes ---------------------------------------------------------------
+// Ce que Google Maps affiche sous chaque lieu (« R7VM+8H Pulversheim ») : un
+// carré de 14 m, là où une adresse de zone d'activité, absente des bases
+// ouvertes, ne se place qu'à cent mètres près. Le copier suffit à poser le départ
+// au bon bâtiment. Algorithme ouvert « Open Location Code ».
+const OLC = '23456789CFGHJMPQRVWX'
+const PLUS = /^([23456789CFGHJMPQRVWX]{4,8})\+([23456789CFGHJMPQRVWX]{0,3})(?:[\s,]+(.*))?$/i
+
+/** Le centre du carré d'un code complet (huit signes avant le « + »). */
+export function decodePlusCode(code) {
+  const digits = code.toUpperCase().replace('+', '').slice(0, 10)
+  if (digits.length < 8 || digits.length % 2) return null
+  let lat = 0
+  let lon = 0
+  for (let i = 0; i < digits.length; i += 2) {
+    lat = lat * 20 + OLC.indexOf(digits[i])
+    lon = lon * 20 + OLC.indexOf(digits[i + 1])
+  }
+  const cell = 400 / 20 ** (digits.length / 2)
+  return { lat: lat * cell - 90 + cell / 2, lon: lon * cell - 180 + cell / 2 }
+}
+
+/** Les dix signes du carré de 14 m qui contient ce point. */
+function encodePlusCode(lat, lon) {
+  let y = Math.floor((Math.min(89.9999, Math.max(-90, lat)) + 90) * 8000)
+  let x = Math.floor((((lon + 180) % 360 + 360) % 360) * 8000)
+  const pairs = []
+  for (let i = 0; i < 5; i += 1) {
+    pairs.unshift(OLC[y % 20] + OLC[x % 20])
+    y = Math.floor(y / 20)
+    x = Math.floor(x / 20)
+  }
+  return pairs.join('')
+}
+
+/**
+ * Un code court (« R7VM+8H ») complété par le point de référence le plus proche,
+ * comme le fait Google : les signes manquants sont ceux de la référence, puis on
+ * corrige d'une maille si le carré trouvé est plus loin qu'une demi-maille.
+ */
+export function recoverPlusCode(short, ref) {
+  const [head, tail = ''] = short.toUpperCase().split('+')
+  const missing = 8 - head.length
+  const decoded = decodePlusCode(encodePlusCode(ref.lat, ref.lon).slice(0, missing) + head + tail.slice(0, 2))
+  if (!decoded) return null
+  const res = 20 ** (2 - missing / 2)
+  let { lat, lon } = decoded
+  if (ref.lat + res / 2 < lat && lat - res >= -90) lat -= res
+  else if (ref.lat - res / 2 > lat && lat + res <= 90) lat += res
+  if (ref.lon + res / 2 < lon) lon -= res
+  else if (ref.lon - res / 2 > lon) lon += res
+  return { lat, lon }
+}
+
+/** Le lieu d'un plus code tapé ou collé, ou `null` si ce n'en est pas un. */
+async function fromPlusCode(text, { near, ...options }) {
+  const m = text.trim().match(PLUS)
+  if (!m) return null
+  const [, head, tail, rest = ''] = m
+  const code = `${head}+${tail}`.toUpperCase()
+  let at = null
+  if (head.length === 8) {
+    at = decodePlusCode(code)
+  } else if (head.length % 2 === 0) {
+    // Code court : la commune qui suit sert de référence, sinon là où l'on est.
+    const towns = rest.trim() ? await search(rest.trim(), { ...options, near }) : []
+    const ref = towns.find((p) => TOWN_KINDS.has(p.kind)) ?? towns[0] ?? near
+    if (ref) at = recoverPlusCode(code, ref)
+  }
+  if (!at) return null
+  return {
+    short: code,
+    label: rest.trim() || 'plus code',
+    kind: 'Point',
+    ...at,
+    distance_m: near ? metres(near, at) : null,
+  }
 }
 
 /**
@@ -527,14 +624,18 @@ export function fromSirene(companies, query) {
   const close = zone.filter((p) => p.match >= best.match - 0.1)
   const count = (name) => close.filter((p) => p.short === name).length
   const name = close.map((p) => p.short).sort((a, b) => count(b) - count(a) || a.length - b.length)[0]
-  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
+  // Le groupe le plus fourni : chaque point compte ses voisins, le mieux
+  // entouré l'emporte, et l'on prend la moyenne de son entourage.
+  const around = (p) => zone.filter((q) => metres(p, q) <= SIRENE_CLUSTER_M)
+  const core = zone.map(around).reduce((a, b) => (b.length > a.length ? b : a))
+  const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length
   return [
     {
       short: name,
       label: best.label,
       kind: 'Adresse',
-      lat: median(zone.map((p) => p.lat)),
-      lon: median(zone.map((p) => p.lon)),
+      lat: mean(core.map((p) => p.lat)),
+      lon: mean(core.map((p) => p.lon)),
       street: null,
     },
   ]
@@ -732,6 +833,43 @@ export function fromMapbox(feature) {
     lon,
     street: p.context?.street?.name || null,
     group: `${fold(short)}|${place ? 'lieu' : 'poi'}`,
+  }
+}
+
+// Les catégories de Plans (`MKPOICategory…`), dans les mots de l'app.
+const APPLE_KINDS = {
+  Bakery: 'Boulangerie', Cafe: 'Café', Restaurant: 'Restaurant', Nightlife: 'Bar',
+  FitnessCenter: 'Salle de sport', Stadium: 'Stade', Park: 'Parc', NationalPark: 'Parc',
+  Beach: 'Plage', Hiking: 'Sentier', Store: 'Magasin', FoodMarket: 'Supermarché',
+  PublicTransport: 'Gare', Parking: 'Parking', School: 'École', University: 'Université',
+  Hospital: 'Hôpital', Pharmacy: 'Pharmacie', Museum: 'Musée', Hotel: 'Hôtel',
+  Library: 'Bibliothèque', PostOffice: 'Poste', Police: 'Police', TownHall: 'Mairie',
+  Campground: 'Camping', Swimming: 'Piscine', Castle: 'Château', Landmark: 'Monument',
+}
+
+/**
+ * Un lieu de Plans (`PlacesPlugin.swift`), au format de l'app — ou `null`.
+ * Une adresse s'appelle son numéro et sa rue ; un lieu, son nom.
+ */
+export function fromApple(item) {
+  const { name, street, number, postalCode, city, country, category, address, lat, lon } = item ?? {}
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+  const road = [number, street].filter(Boolean).join(' ')
+  const short = name || road || city
+  if (!short) return null
+  const town = [postalCode, city].filter(Boolean).join(' ')
+  const label = [road && fold(road) !== fold(short) ? road : '', town && fold(town) !== fold(short) ? town : '', country && country !== 'FR' ? country : '']
+    .filter(Boolean)
+    .join(', ')
+  const isTown = address && !street && city && fold(short) === fold(city)
+  return {
+    short,
+    label,
+    kind: isTown ? 'Ville' : address ? (number ? 'Adresse' : street ? 'Rue' : null) : (APPLE_KINDS[String(category).replace('MKPOICategory', '')] ?? null),
+    lat,
+    lon,
+    street: street || null,
+    group: `${fold(short)}|${isTown ? 'lieu' : 'poi'}`,
   }
 }
 
