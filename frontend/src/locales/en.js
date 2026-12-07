@@ -435,6 +435,8 @@ export default {
   "Enregistrer en favori": "Save as favorite",
   "Démarrer": "Start",
   "Exporter en GPX": "Export as GPX",
+  "Le GPX se télécharge : importe-le dans son app ou sur son site.": "The GPX downloads: import it in its app or on its website.",
+  "Il se télécharge sur cet ordinateur.": "It downloads to this computer.",
   "Hors des archives : OpenStreetMap répond lentement, moins d'une minute en général.": "Outside the archives: OpenStreetMap answers slowly, under a minute usually.",
   "Gardées sur l'appareil : la prochaine fois, ce sera immédiat.": "Kept on the device: next time, it will be instant.",
   "Altitudes de l'IGN, gardées pour les prochaines boucles.": "IGN elevations, kept for the next loops.",

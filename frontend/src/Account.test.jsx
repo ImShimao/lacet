@@ -83,7 +83,11 @@ describe('Mon compte', () => {
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Paramètres', 'Données'])
     expect(screen.getByRole('button', { name: /^Itinéraire/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Séance fractionnée/ })).toBeTruthy()
+    // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
+    expect(screen.queryByRole('button', { name: /^Séance fractionnée/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()
+    expect(screen.queryByText('Course')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Zones et signalements/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Stockage/ })).toBeNull()
 
     // Sans pseudo, la carte dit « Ton profil », et le toucher ouvre sa page.

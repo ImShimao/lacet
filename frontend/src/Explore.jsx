@@ -13,7 +13,7 @@ import Icon, { SolidIcon } from './Icon.jsx'
 import RouteStrip from './RouteStrip.jsx'
 import { alreadyRun } from './knownRoutes'
 import SafetyPanel from './SafetyPanel.jsx'
-import SendSheet from './SendSheet.jsx'
+import SendSheet, { SendModal } from './SendSheet.jsx'
 import Compare from './Compare.jsx'
 import { StopsList } from './Stops.jsx'
 import { Segmented, formatKm } from './FiltersSheet.jsx'
@@ -277,6 +277,7 @@ export default function Explore({
 }) {
   const [exporting, setExporting] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [comparing, setComparing] = useState(false)
   // Ce qu'on reconnaît de l'historique, calculé une fois par liste de
   // propositions : le tri grossier écarte presque tout sans rien mesurer, mais
@@ -711,6 +712,7 @@ export default function Explore({
         )}
       </div>
       {sharing && <SendSheet onSend={exportGpx} busy={exporting} onClose={() => setSharing(false)} />}
+      {exportOpen && <SendModal onSend={exportGpx} busy={exporting} onClose={() => setExportOpen(false)} />}
       <StopsList {...stops} prefs={poiPrefs} distance={selected.distance_m} />
 
       {selected.instructions?.length > 2 && <RouteSteps steps={selected.instructions} onShow={onShowStep} />}
@@ -735,10 +737,8 @@ export default function Explore({
           <button className="btn btn--primary" onClick={onStart}>
             <Icon name="play" size={17} />{t('Démarrer')}</button>
         ) : (
-          // Le fichier tout de suite : le choix de la destination s'ouvrait en
-          // bas du détail, hors de vue, et le bouton semblait ne rien faire.
-          <button className="btn btn--primary" onClick={exportGpx} disabled={exporting}>
-            <Icon name="download" size={17} />{t('Exporter en GPX')}</button>
+          <button className="btn btn--primary" onClick={() => setExportOpen(true)}>
+            <Icon name="share" size={17} />{t('Exporter en GPX')}</button>
         )}
         {/* Le cœur de l'autre côté de « Démarrer » : collé à la croix, on
             visait l'un en voulant l'autre, et la barre penchait d'un côté. */}

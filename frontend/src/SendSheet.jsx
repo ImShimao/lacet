@@ -16,8 +16,10 @@
  */
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import { isNative } from './platform'
+import useModal from './useModal'
 
 import { t } from './i18n'
 const BRANDS = {
@@ -76,6 +78,11 @@ const DESTINATIONS = [
   { key: 'file', icon: 'download', title: 'Fichier GPX', sub: 'Pour toute autre montre ou app.' },
 ]
 
+// Sur ordinateur, pas de menu de partage : le GPX se télécharge (`saveTextFile`).
+const SHARES = () => isNative() || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
+const SUB_DESKTOP = 'Le GPX se télécharge : importe-le dans son app ou sur son site.'
+const STEP_DESKTOP = ['Enregistre le GPX', 'Il se télécharge sur cet ordinateur.']
+
 const openSite = async (url) => {
   if (isNative()) return (await import('./native')).openExternal(url)
   window.open(url, '_blank', 'noopener')
@@ -83,6 +90,7 @@ const openSite = async (url) => {
 
 export default function SendSheet({ onSend, busy = false, onClose }) {
   const [guide, setGuide] = useState(null)
+  const shares = SHARES()
 
   if (guide) {
     const { title, brand, guide: g } = guide
@@ -104,7 +112,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
           </p>
         )}
         <ol className="sendsheet__steps">
-          {g.steps.map(([head, text], i) => (
+          {(shares ? g.steps : [STEP_DESKTOP, ...g.steps.slice(1)]).map(([head, text], i) => (
             <li key={head}>
               <i style={{ background: BRANDS[brand].color }}>{i + 1}</i>
               <span>
@@ -153,12 +161,37 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
             )}
             <span className="sendsheet__text">
               <b>{t(d.title)}</b>
-              <em>{t(d.sub)}</em>
+              <em>{t(!shares && !d.guide && d.brand ? SUB_DESKTOP : d.sub)}</em>
             </span>
             <Icon name="chevronRight" size={16} />
           </button>
         ))}
       </div>
     </section>
+  )
+}
+
+/**
+ * La même feuille, ouverte par-dessus tout depuis « Exporter en GPX » : dans le
+ * détail, elle s'ouvrait sous la comparaison, hors de vue, et le bouton
+ * semblait ne rien faire.
+ */
+export function SendModal({ onSend, busy, onClose }) {
+  const panel = useModal(onClose)
+  return createPortal(
+    <div className="modal" onClick={onClose}>
+      <div
+        className="modal__panel sendpop"
+        ref={panel}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('Envoyer cette boucle')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <SendSheet onSend={onSend} busy={busy} onClose={onClose} />
+      </div>
+    </div>,
+    document.getElementById('root') ?? document.body,
   )
 }

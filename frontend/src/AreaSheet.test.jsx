@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
  * de là : la liste ne donnait qu'un nom ou une date, et l'on retirait à l'aveugle.
  */
 
-vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn(), haptic: vi.fn() }))
+vi.mock('./platform', () => ({ isNative: () => true, saveTextFile: vi.fn(), haptic: vi.fn() }))
 // Pas de WebGL sous jsdom : une carte factice qui retient ce qu'elle cadre.
 const cadres = []
 vi.mock('maplibre-gl', () => {

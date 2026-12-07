@@ -43,7 +43,7 @@ import { setUnits, unitLabel, units } from './units'
 import { parsePresets, presets, setPresets } from './presets'
 import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearance } from './appearance'
 
-import { SECTIONS, SETTINGS_GROUPS } from './accountSections.js'
+import { SECTIONS, SETTINGS_GROUPS, availableSections } from './accountSections.js'
 
 import { t, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
 
@@ -112,7 +112,7 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
   const rows = (group, first = null) => (
     <div className="menu">
       {first}
-      {SECTIONS.filter((s) => s.group === group).map((s) => (
+      {availableSections().filter((s) => s.group === group).map((s) => (
         <button key={s.key} className="menu__row" onClick={() => onPage(s.key)}>
           <span className="menu__icon">
             <Icon name={s.icon} size={18} />
@@ -153,7 +153,8 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
 
       <div key={tab} className="acct__tab" role="tabpanel">
         {tab === 'settings' &&
-          SETTINGS_GROUPS.map((group) => (
+          // Un groupe vidé hors de l'app (« Course ») ne laisse pas son intitulé seul.
+          SETTINGS_GROUPS.filter((group) => availableSections().some((s) => s.group === group)).map((group) => (
             <section key={group} className="acct__group" aria-label={t(group)}>
               <h3 className="acct__label">{t(group)}</h3>
               {rows(group)}
@@ -303,7 +304,8 @@ function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiP
       return (
         <>
           <MyZones zones={zones} onZones={onZones} mapStyle={mapStyle} />
-          <MyReports mapStyle={mapStyle} />
+          {/* On signale en courant : hors de l'app, la liste resterait vide. */}
+          {isNative() && <MyReports mapStyle={mapStyle} />}
         </>
       )
     case 'appearance':

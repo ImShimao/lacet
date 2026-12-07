@@ -14,6 +14,7 @@ import Icon from './Icon.jsx'
 import { PrefsCard } from './Prefs.jsx'
 import { load, save } from './storage'
 import { t } from './i18n'
+import { isNative } from './platform'
 
 /** Le pseudo et la photo, gardés à part des réglages de recherche. */
 export function useIdentity() {
@@ -95,10 +96,13 @@ export function ProfileSettings({ params, onProfile }) {
         <NumberRow icon="gauge" label={t('Poids')} unit={t('kg')} value={params.weight_kg || 70} min={30} max={200} onChange={(weight_kg) => onProfile({ weight_kg })} />
       </PrefsCard>
 
+      {/* Les objectifs se comptent sur les sorties, que seule l'app enregistre. */}
+      {isNative() && (
       <PrefsCard title={t('Objectifs')} foot={t('Les objectifs s\'affichent en tête de tes sorties, avec ce qu\'il reste à courir. À 0, pas d\'objectif.')}>
         <NumberRow icon="flag" label={t('Objectif par semaine')} unit="km" value={params.weekly_km || 0} min={0} max={300} onChange={(weekly_km) => onProfile({ weekly_km })} />
         <NumberRow icon="trendUp" label={t('Objectif par mois')} unit="km" value={params.monthly_km || 0} min={0} max={1000} onChange={(monthly_km) => onProfile({ monthly_km })} />
       </PrefsCard>
+      )}
 
       {picked && (
         <PhotoCropper

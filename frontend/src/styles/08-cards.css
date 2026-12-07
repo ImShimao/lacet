@@ -185,6 +185,17 @@
   border: 1px solid var(--line);
   animation: rise 0.3s var(--ease) backwards;
 }
+/* Ouverte par « Exporter en GPX » : la feuille du bas, sans cadre dans le cadre. */
+.sendpop {
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sendpop .sendsheet {
+  margin: 0;
+  border: 0;
+  background: none;
+  padding: 18px 16px;
+}
 .sendsheet__head {
   display: flex;
   align-items: flex-start;
