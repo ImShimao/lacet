@@ -332,6 +332,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* Sans site à ouvrir (le chemin par Fichiers), le seul bouton prend la ligne. */
+.sendsheet__actions > .btn:only-child {
+  grid-column: 1 / -1;
+}
 .sendsheet__go {
   color: #fff;
   border-color: transparent;

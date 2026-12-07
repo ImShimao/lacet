@@ -22,16 +22,8 @@ export const haptic = (kind) => {
  */
 export async function saveTextFile(filename, text, mime) {
   if (!isNative()) {
-    // Sur un téléphone, le menu de partage du navigateur : Garmin Connect,
-    // COROS, Fichiers… comme dans l'app. Sur ordinateur, un téléchargement.
-    const file = new File([text], filename, { type: mime })
-    if (window.matchMedia?.('(pointer: coarse)')?.matches && navigator.canShare?.({ files: [file] })) {
-      try {
-        return await navigator.share({ files: [file], title: filename })
-      } catch (error) {
-        if (error?.name === 'AbortError') return
-      }
-    }
+    // Pas le partage de Safari : il tait que le fichier est un GPX, et les
+    // apps de montre ne s'y proposent pas. Téléchargé, il arrive dans Fichiers.
     const url = URL.createObjectURL(new Blob([text], { type: mime }))
     const a = Object.assign(document.createElement('a'), { href: url, download: filename })
     document.body.append(a)

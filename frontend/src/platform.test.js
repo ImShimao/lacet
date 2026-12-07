@@ -22,23 +22,4 @@ describe('saveTextFile hors de l\'app', () => {
     expect(URL.createObjectURL.mock.calls[0][0].type).toBe('application/gpx+xml')
     expect(document.querySelector('a[download]')).toBeNull()
   })
-
-  it('sur un téléphone, ouvre le menu de partage avec le fichier, sans télécharger', async () => {
-    window.matchMedia = vi.fn(() => ({ matches: true }))
-    navigator.canShare = vi.fn(() => true)
-    navigator.share = vi.fn(async () => {})
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    await saveTextFile('boucle.gpx', '<gpx/>', 'application/gpx+xml')
-    const [{ files }] = navigator.share.mock.calls[0]
-    expect(files[0].name).toBe('boucle.gpx')
-    expect(click).not.toHaveBeenCalled()
-
-    // Refermé sans rien choisir : pas de téléchargement en prime.
-    navigator.share = vi.fn(async () => {
-      throw Object.assign(new Error('annulé'), { name: 'AbortError' })
-    })
-    await saveTextFile('boucle.gpx', '<gpx/>', 'application/gpx+xml')
-    expect(click).not.toHaveBeenCalled()
-    delete window.matchMedia
-  })
 })

@@ -78,10 +78,22 @@ const DESTINATIONS = [
   { key: 'file', icon: 'download', title: 'Fichier GPX', sub: 'Pour toute autre montre ou app.' },
 ]
 
-// Sur ordinateur, pas de menu de partage : le GPX se télécharge (`saveTextFile`).
-const SHARES = () => isNative() || Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
+// Hors de l'app, le GPX se télécharge (`saveTextFile`). Le partage de Safari
+// existait, mais il présente le fichier sans dire que c'est un GPX : COROS,
+// installé, n'y figurait pas, alors que l'app le proposait. Sur un téléphone,
+// le chemin passe donc par Fichiers, qui reconnaît l'extension.
+const onPhoneWeb = () => !isNative() && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
 const SUB_DESKTOP = 'Le GPX se télécharge : importe-le dans son app ou sur son site.'
+const SUB_FILES = 'On te guide pour l’y envoyer par Fichiers.'
 const STEP_DESKTOP = ['Enregistre le GPX', 'Il se télécharge sur cet ordinateur.']
+const STEP_FILES = ['Enregistre le GPX', 'Touche le bouton ci-dessous, puis « Télécharger » : il va dans Fichiers › Téléchargements.']
+const FILES_GUIDE = {
+  steps: [
+    STEP_FILES,
+    ['Ouvre-le depuis Fichiers', 'Dans Téléchargements, touche le fichier de Lacet, puis le bouton Partager.'],
+    ['Choisis l’app de ta montre', 'COROS, Garmin Connect ou Suunto : la boucle y arrive, prête à partir sur la montre.'],
+  ],
+}
 
 const openSite = async (url) => {
   if (isNative()) return (await import('./native')).openExternal(url)
@@ -90,7 +102,10 @@ const openSite = async (url) => {
 
 export default function SendSheet({ onSend, busy = false, onClose }) {
   const [guide, setGuide] = useState(null)
-  const shares = SHARES()
+  const native = isNative()
+  const phoneWeb = onPhoneWeb()
+  // Le premier pas d'un guide : comment le fichier sort, selon où l'on est.
+  const firstStep = native ? null : phoneWeb ? STEP_FILES : STEP_DESKTOP
 
   if (guide) {
     const { title, brand, guide: g } = guide
@@ -112,7 +127,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
           </p>
         )}
         <ol className="sendsheet__steps">
-          {(shares ? g.steps : [STEP_DESKTOP, ...g.steps.slice(1)]).map(([head, text], i) => (
+          {(firstStep ? [firstStep, ...g.steps.slice(1)] : g.steps).map(([head, text], i) => (
             <li key={head}>
               <i style={{ background: BRANDS[brand].color }}>{i + 1}</i>
               <span>
@@ -125,7 +140,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
         <div className="sendsheet__actions">
           <button className="btn" onClick={onSend} disabled={busy}>
             <Icon name="download" size={16} />{t('Enregistrer le GPX')}</button>
-          <button className="btn btn--primary sendsheet__go" style={{ background: BRANDS[brand].color }} onClick={() => openSite(g.url)}>{t('Ouvrir {title}', { title })}</button>
+          {g.url && <button className="btn btn--primary sendsheet__go" style={{ background: BRANDS[brand].color }} onClick={() => openSite(g.url)}>{t('Ouvrir {title}', { title })}</button>}
         </div>
       </section>
     )
@@ -145,7 +160,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
         )}
       </header>
       <div className="sendsheet__list">
-        {DESTINATIONS.map((d) => (
+        {DESTINATIONS.map((d) => ({ ...d, guide: d.guide ?? (phoneWeb && d.brand ? FILES_GUIDE : null) })).map((d) => (
           <button
             key={d.key}
             className="sendsheet__row"
@@ -161,7 +176,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
             )}
             <span className="sendsheet__text">
               <b>{t(d.title)}</b>
-              <em>{t(!shares && !d.guide && d.brand ? SUB_DESKTOP : d.sub)}</em>
+              <em>{t(native || !d.brand || DESTINATIONS.find((x) => x.key === d.key).guide ? d.sub : phoneWeb ? SUB_FILES : SUB_DESKTOP)}</em>
             </span>
             <Icon name="chevronRight" size={16} />
           </button>
