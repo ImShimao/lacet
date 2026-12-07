@@ -21,12 +21,13 @@ import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, locale, dec } from './i18n'
 import { routeName } from './stepText'
-export default function Library({ saved, history, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle }) {
+export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle }) {
   // S'ouvrir sur ce qui existe : un premier favori gardé avant toute sortie
   // tombait sinon sur « Aucune sortie enregistrée », et semblait perdu. Un avis
   // qui y mène (« 40 favoris, c'est le plafond ») ouvre là où il le dit.
   const [view, setView] = useState(
-    () => initialView ?? (history.length === 0 && saved.length > 0 ? 'saved' : 'history'),
+    // Hors de l'app, pas de sortie enregistrée : seulement les favoris.
+    () => (runs ? (initialView ?? (history.length === 0 && saved.length > 0 ? 'saved' : 'history')) : 'saved'),
   )
   // Les filtres de l'historique : quelle activité, quel mois. Les totaux
   // suivent — « combien ai-je couru en août » est la question qu'on se pose.
@@ -72,11 +73,11 @@ export default function Library({ saved, history, initialView, onOpen, onOpenRun
 
   return (
     <div className="panel">
-      <div className="seg">
+      {runs && <div className="seg">
         <button aria-pressed={view === 'history'} onClick={() => setView('history')}>
           {/* « (0) » sur un compte vide n'apprend rien : le compte vient avec la première. */}{t('Sorties{v1}', { v1: history.length > 0 && ` (${history.length})` })}</button>
         <button aria-pressed={view === 'saved'} onClick={() => setView('saved')}>{t('Favoris{v1}', { v1: saved.length > 0 && ` (${saved.length})` })}</button>
-      </div>
+      </div>}
 
       {/* Le bilan, la semaine et les défis côte à côte, au pouce : empilés, ils
           poussaient la liste des sorties — ce qu'on vient chercher — sous le pli. */}

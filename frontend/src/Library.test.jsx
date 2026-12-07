@@ -181,3 +181,16 @@ describe('l’import d’un GPX', () => {
     expect(await screen.findByRole('button', { name: /Importer un GPX/ })).toBeTruthy()
   })
 })
+
+/** Hors de l'app, aucune sortie ne s'enregistre : « Mes parcours » montre les favoris, sans onglet « Sorties ». */
+describe('Mes parcours hors de l’app', () => {
+  afterEach(() => cleanup())
+
+  it('ouvre les favoris et cache les sorties', () => {
+    const route = { id: 'a', name: 'Boucle nord', distance_m: 5000, duration_s: 1800, geometry: [[7.2, 47.9], [7.21, 47.91]] }
+    render(<Library runs={false} saved={[route]} history={[]} onOpen={() => {}} />)
+    expect(screen.queryByRole('button', { name: /^Sorties/ })).toBeNull()
+    expect(screen.queryByText('Pas encore de sortie')).toBeNull()
+    expect(screen.getByText('Boucle nord')).toBeTruthy()
+  })
+})

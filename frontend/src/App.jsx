@@ -952,6 +952,7 @@ export default function App() {
             />
           ) : tab === 'routes' ? (
             <Library
+              runs={isNative()}
               initialView={routesView}
               onImport={importGpx}
               importProgress={busy === 'work' ? progress : null}
