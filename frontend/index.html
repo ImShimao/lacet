@@ -18,6 +18,16 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <title>Lacet</title>
+    <!-- La version web s'ajoute à l'écran d'accueil (Safari › Partager) : sans
+         ces balises, elle s'ouvrait dans un onglet, barre d'adresse comprise,
+         avec une capture de page pour icône. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Lacet" />
+    <meta name="theme-color" content="#0A0910" />
   </head>
   <body>
     <div id="root"></div>
