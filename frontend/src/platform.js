@@ -16,9 +16,20 @@ export const haptic = (kind) => {
 
 /**
  * Enregistre un fichier texte là où l'utilisateur peut le reprendre : la
- * feuille de partage d'iOS — Fichiers, AirDrop, Strava, une montre…
+ * feuille de partage d'iOS — Fichiers, AirDrop, Strava, une montre… Dans un
+ * navigateur, un simple téléchargement : le partage de Capacitor y échouait
+ * (« Share API not available » sur ordinateur), et l'export GPX ne faisait rien.
  */
 export async function saveTextFile(filename, text, mime) {
+  if (!isNative()) {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename })
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return
+  }
   const { shareTextFile } = await import('./native')
   return shareTextFile(filename, text, mime)
 }

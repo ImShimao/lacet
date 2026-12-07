@@ -735,8 +735,10 @@ export default function Explore({
           <button className="btn btn--primary" onClick={onStart}>
             <Icon name="play" size={17} />{t('Démarrer')}</button>
         ) : (
-          <button className="btn btn--primary" onClick={() => setSharing(true)}>
-            <Icon name="share" size={17} />{t('Exporter en GPX')}</button>
+          // Le fichier tout de suite : le choix de la destination s'ouvrait en
+          // bas du détail, hors de vue, et le bouton semblait ne rien faire.
+          <button className="btn btn--primary" onClick={exportGpx} disabled={exporting}>
+            <Icon name="download" size={17} />{t('Exporter en GPX')}</button>
         )}
         {/* Le cœur de l'autre côté de « Démarrer » : collé à la croix, on
             visait l'un en voulant l'autre, et la barre penchait d'un côté. */}
