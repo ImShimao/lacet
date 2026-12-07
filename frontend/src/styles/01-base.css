@@ -223,8 +223,10 @@ body,
    couché, l'app garde son format portrait tourné d'un quart, et doit garder
    la disposition qui va avec. */
 #root {
-  height: 100vh;
-  height: 100dvh;
+  /* La hauteur du corps, fixé plus bas sur tout l'écran : `100dvh`, ouvert
+     depuis l'écran d'accueil, oubliait la barre d'état et laissait une bande
+     noire de sa hauteur sous le menu. */
+  height: 100%;
   container: lacet / size;
 }
 /* La page elle-même ne bouge jamais : dans Safari, hors de l'app, on la faisait
