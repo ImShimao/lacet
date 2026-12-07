@@ -240,6 +240,16 @@ body {
   position: fixed;
   inset: 0;
 }
+/* Ouvert depuis l'écran d'accueil (barre d'état translucide), iOS donne au
+   corps fixé la hauteur de l'écran moins la barre d'état, mais le place sous
+   elle : le menu du bas restait coupé de 59 px, et la carte, étirée à la
+   hauteur réelle, devenait floue. `100vh` y vaut, lui, tout l'écran. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    height: 100vh;
+  }
+}
 
 /* Sur un grand écran à la souris, l'app tient dans un cadre de téléphone (390 ×
    844) au lieu de s'étirer sur toute la fenêtre. L'iPhone, en portrait et au
