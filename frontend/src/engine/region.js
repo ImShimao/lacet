@@ -15,7 +15,7 @@
 // sur l'iPhone, le serveur de développement ailleurs, où ils sont absents.
 import { keptBarrier } from './safety'
 
-const BASE = '/region/'
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}region/`
 
 // La lecture de l'index, gardée comme promesse : les tuiles d'une zone le
 // demandent toutes en même temps, et gardé comme valeur, il était relu par

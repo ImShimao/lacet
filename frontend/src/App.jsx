@@ -756,7 +756,7 @@ export default function App() {
             }}
             compassRef={compassRef}
             onNorth={() => setNorthAt(Date.now())}
-            onFreeRun={tab === 'explore' && !result && !summary ? () => beginRun('free') : null}
+            onFreeRun={isNative() && tab === 'explore' && !result && !summary ? () => beginRun('free') : null}
             flying={flying}
             onFlyover={
               selected?.geometry?.length > 1 && tab === 'explore' && !viewing && !summary
@@ -1067,8 +1067,8 @@ export default function App() {
                 haptic('tickHaptic')
                 library.toggleFavorite(selected)
               }}
-              onStart={startRoute}
-              onFreeRun={() => beginRun('free')}
+              onStart={isNative() ? startRoute : null}
+              onFreeRun={isNative() ? () => beginRun('free') : null}
               onOpenSaved={() => setTab('routes')}
               folded={folded}
               onUnfold={() => setFolded(false)}

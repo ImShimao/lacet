@@ -1,0 +1,52 @@
+# La version web de Lacet, sur GitHub Pages : https://imshimao.github.io/lacet/
+#
+# Le même `dist/` que celui que Capacitor emballe : le moteur tourne déjà dans
+# le navigateur, il n'y a aucun serveur à héberger. Hors de l'app, « Démarrer »
+# et la course libre disparaissent (`isNative()`), car Safari coupe le GPS et
+# la voix dès que l'écran se verrouille : le web prépare la sortie, l'app la court.
+#
+# Sans `public/region/` (ignoré par git, refait par `ios.yml`) : le navigateur
+# prend ses rues dans les archives de lacet-data, puis dans Overpass.
+
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # shortcut: le chemin suit le nom du dépôt ; passer à `/` le jour où un
+      # domaine à soi (lacet.mondomaine.fr) remplace l'adresse github.io.
+      - run: npx vite build --base=/lacet/
+        working-directory: frontend
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

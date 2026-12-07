@@ -16,7 +16,8 @@ JavaScript (rues OpenStreetMap → graphe → boucles notées) qui s'exécute da
 - `backend/app/` — le moteur de référence Python (sans serveur : l'app calcule tout sur le téléphone) :
   `osm/` (Overpass, extraction, graphe), `routing/` (dijkstra, loops, weights), `safety/` (risk, gate,
   exclusion, night), `elevation.py`, `wind.py`, `solar.py`, `service.py` (entrée `plan_loops`).
-- `.github/workflows/ios.yml` — compile l'IPA sur un Mac de GitHub ; `tests.yml` — les deux suites et la
+- `.github/workflows/ios.yml` — compile l'IPA sur un Mac de GitHub ; `web.yml` — publie la version web
+  (sans « Démarrer » hors de l'app) sur https://imshimao.github.io/lacet/ ; `tests.yml` — les deux suites et la
   parité, sur Linux, à chaque push.
 
 ### Moteur JS ↔ moteur Python

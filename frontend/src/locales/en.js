@@ -434,6 +434,7 @@ export default {
   "Retirer des favoris": "Remove from favorites",
   "Enregistrer en favori": "Save as favorite",
   "Démarrer": "Start",
+  "Exporter en GPX": "Export as GPX",
   "Hors des archives : OpenStreetMap répond lentement, moins d'une minute en général.": "Outside the archives: OpenStreetMap answers slowly, under a minute usually.",
   "Gardées sur l'appareil : la prochaine fois, ce sera immédiat.": "Kept on the device: next time, it will be instant.",
   "Altitudes de l'IGN, gardées pour les prochaines boucles.": "IGN elevations, kept for the next loops.",

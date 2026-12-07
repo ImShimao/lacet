@@ -6,6 +6,7 @@
 
 [![Télécharger l'IPA](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20IPA-2563eb?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ImShimao/lacet/releases/latest/download/Lacet.ipa)
 [![Installer avec SideStore](https://img.shields.io/badge/Installer-SideStore-1F1B2E?style=for-the-badge)](#installation-)
+[![Ouvrir sur le web](https://img.shields.io/badge/Ouvrir-sur%20le%20web-3ddc97?style=for-the-badge)](https://imshimao.github.io/lacet/)
 
 [![Tests](https://github.com/ImShimao/lacet/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/tests.yml)
 [![App iPhone (IPA)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml)

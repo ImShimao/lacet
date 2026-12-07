@@ -457,8 +457,10 @@ export default function Explore({
       <div className="panel">
         <div className="notice notice--warn">{t(meta.message)}</div>
         <button className="btn btn--primary" onClick={onOpenFilters}>{t('Modifier les filtres')}</button>
-        <button className="btn btn--ghost" onClick={onFreeRun}>
-          <Icon name="play" size={17} />{t('Courir sans itinéraire')}</button>
+        {onFreeRun && (
+          <button className="btn btn--ghost" onClick={onFreeRun}>
+            <Icon name="play" size={17} />{t('Courir sans itinéraire')}</button>
+        )}
       </div>
     )
   }
@@ -713,7 +715,7 @@ export default function Explore({
 
       {selected.instructions?.length > 2 && <RouteSteps steps={selected.instructions} onShow={onShowStep} />}
 
-      <button className="linkish" onClick={onFreeRun}>{t('ou courir librement, sans suivre de tracé')}</button>
+      {onFreeRun && <button className="linkish" onClick={onFreeRun}>{t('ou courir librement, sans suivre de tracé')}</button>}
 
       {/* Collée au bas du panneau : « Démarrer » reste à portée de pouce quel
           que soit l'endroit où l'on a fait défiler le détail. De part et
@@ -727,8 +729,15 @@ export default function Explore({
             <Icon name="close" size={19} />
           </button>
         )}
-        <button className="btn btn--primary" onClick={onStart}>
-          <Icon name="play" size={17} />{t('Démarrer')}</button>
+        {/* Sur le web, on prépare la sortie sans la courir : le guidage vit dans
+            l'app, que Safari ne laisse pas tourner écran verrouillé. */}
+        {onStart ? (
+          <button className="btn btn--primary" onClick={onStart}>
+            <Icon name="play" size={17} />{t('Démarrer')}</button>
+        ) : (
+          <button className="btn btn--primary" onClick={() => setSharing(true)}>
+            <Icon name="share" size={17} />{t('Exporter en GPX')}</button>
+        )}
         {/* Le cœur de l'autre côté de « Démarrer » : collé à la croix, on
             visait l'un en voulant l'autre, et la barre penchait d'un côté. */}
         <button
