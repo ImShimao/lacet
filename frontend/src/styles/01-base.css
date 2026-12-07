@@ -227,6 +227,17 @@ body,
   height: 100dvh;
   container: lacet / size;
 }
+/* La page elle-même ne bouge jamais : dans Safari, hors de l'app, on la faisait
+   glisser de haut en bas avec la carte dessus. `overscroll-behavior` seul n'y
+   suffit pas ; un corps fixé, si. Les panneaux gardent leur propre défilement. */
+html,
+body {
+  overflow: hidden;
+}
+body {
+  position: fixed;
+  inset: 0;
+}
 
 /* Sur un grand écran à la souris, l'app tient dans un cadre de téléphone (390 ×
    844) au lieu de s'étirer sur toute la fenêtre. L'iPhone, en portrait et au
