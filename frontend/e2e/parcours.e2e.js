@@ -39,18 +39,20 @@ test('un menu de réglage passe devant les lignes qui suivent', async ({ page })
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-  await page.getByRole('button', { name: /^Voix/ }).click()
-  await page.getByRole('button', { name: /^Anticipation des instructions/ }).click()
+  // « Voix » n'existe plus hors de l'app : Thème, suivi de l'accent et de la
+  // taille du texte, a lui aussi des lignes sous son menu.
+  await page.getByRole('button', { name: /^Apparence/ }).click()
+  await page.getByRole('button', { name: /^Thème/ }).click()
 
   // Le menu ouvert doit être l'élément qu'on touche au centre de sa première option.
-  const option = page.getByRole('option', { name: 'Tôt' })
+  const option = page.getByRole('option', { name: 'Sombre' })
   await expect(option).toBeVisible()
   const box = await option.boundingBox()
   const topmost = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="option"]')?.textContent ?? null,
     { x: box.x + box.width / 2, y: box.y + box.height / 2 },
   )
-  expect(topmost).toContain('Tôt')
+  expect(topmost).toContain('Sombre')
 })
 
 test("les fonds de carte tiennent sur l'écran, sans défilement latéral", async ({ page }) => {
