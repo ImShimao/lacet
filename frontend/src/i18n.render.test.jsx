@@ -74,12 +74,9 @@ describe('l’app en anglais', () => {
     for (const title of ['Route', 'Appearance', 'Display']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    // La sauvegarde et « À propos » vivent sous l'onglet « Data ».
-    fireEvent.click(screen.getByRole('tab', { name: 'Data' }))
     for (const title of ['Backup', 'About']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     expect(screen.queryByText('Itinéraire')).toBeNull()
     expect(screen.getByText('No account. Favorites, runs and settings never leave this device.')).toBeInTheDocument()
   })

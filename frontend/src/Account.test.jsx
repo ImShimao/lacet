@@ -57,8 +57,6 @@ describe('Mon compte', () => {
     Object.defineProperty(corps, 'scrollTop', { value: 0, writable: true, configurable: true })
     corps.scrollTop = 640
 
-    // « À propos » est sous l'onglet « Données ».
-    fireEvent.click(screen.getByRole('tab', { name: 'Données' }))
     await act(async () => {
       screen.getByText('À propos').closest('button').click()
     })
@@ -73,38 +71,32 @@ describe('Mon compte', () => {
     })
     // … et le sommaire revient où l'on était.
     expect(corps.scrollTop).toBe(640)
-    // … sur l'onglet qu'on avait quitté.
-    expect(screen.getByRole('tab', { name: 'Données' }).getAttribute('aria-selected')).toBe('true')
-    fireEvent.click(screen.getByRole('tab', { name: 'Paramètres' }))
   })
 
-  it('range le sommaire en deux onglets, le profil ouvert par la carte du haut', () => {
+  it('range le sommaire en une seule liste, le profil ouvert par la carte du haut', () => {
     const onPage = vi.fn()
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Paramètres', 'Données'])
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Recherche', 'Sécurité', 'Affichage', 'Données', 'Infos'])
     expect(screen.getByRole('button', { name: /^Itinéraire/ })).toBeTruthy()
     // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
     expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()
     expect(screen.queryByText('Course')).toBeNull()
     expect(screen.getByRole('button', { name: /^Zones et signalements/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Stockage/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Stockage/ })).toBeTruthy()
 
     // Sans pseudo, la carte dit « Ton profil », et le toucher ouvre sa page.
     fireEvent.click(screen.getByRole('button', { name: /^Ton profil/ }))
     expect(onPage).toHaveBeenCalledWith('profile')
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Données' }))
-    expect(screen.getByRole('button', { name: /^Stockage/ })).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: 'Paramètres' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Lacet\+/ }))
+    expect(onPage).toHaveBeenCalledWith('plus')
   })
 
-  it('rejoue la visite guidée depuis l’onglet Données', () => {
+  it('rejoue la visite guidée depuis les infos', () => {
     const onReplayTour = vi.fn()
     render(<Account page={null} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Données' }))
     fireEvent.click(screen.getByRole('button', { name: /^Revoir la visite/ }))
     expect(onReplayTour).toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('tab', { name: 'Paramètres' }))
   })
 
   it('ne propose plus Strava', () => {

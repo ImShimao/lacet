@@ -262,12 +262,12 @@ la rejoue (les propositions affichées sont refermées, pour montrer le généra
 
 **Mon compte** s'ouvre sur la carte du profil (photo, pseudo — « Ton profil »
 sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
-recadrée, pseudo, taille, poids, objectifs). Dessous, deux onglets :
-**Paramètres**, rangé sous quatre intitulés — Recherche (Itinéraire, Accueil et
-filtres), Course (Voix, Pendant la sortie), Sécurité
-(Contact d'urgence, Zones et signalements), Affichage (Apparence) —, et
-**Données** (Stockage, Sauvegarde, Revoir la visite, À propos). L'onglet choisi est gardé pendant
-la session. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
+recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
+(l'état de l'abonnement, « Découvrir » s'il manque), puis une seule liste, comme
+les Réglages d'iOS, sous six intitulés : Recherche (Itinéraire, Accueil et
+filtres), Course (Voix, Pendant la sortie), Sécurité (Contact d'urgence, Zones
+et signalements), Affichage (Apparence), Données (Stockage, Sauvegarde) et
+Infos (Revoir la visite, À propos). Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
 lignes à menu, interrupteurs, lignes d'information et lignes d'action, en
 rouge quand elles effacent — et les réglages à peu de choix s'ouvrent en menu
 posé sur la ligne. Aucune barre de

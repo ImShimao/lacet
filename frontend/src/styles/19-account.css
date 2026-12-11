@@ -69,29 +69,6 @@
   letter-spacing: -0.02em;
 }
 
-/* Les onglets du sommaire : le même choix segmenté que partout ailleurs, sur
-   toute la largeur. Le contenu change en fondu, sans glisser : les trois
-   onglets ne sont pas une suite qu'on parcourt. */
-.acct__tabs {
-  width: 100%;
-}
-.acct__tab {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  animation: acct-tab 0.2s var(--ease);
-}
-@keyframes acct-tab {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .acct__tab {
-    animation: none;
-  }
-}
 /* Une famille : son nom en petites capitales, puis ses lignes d'un seul bloc. */
 .acct__group {
   display: flex;
@@ -103,6 +80,44 @@
   font-size: calc(13px * var(--text-scale));
   font-weight: 600;
   color: var(--text-3);
+}
+
+/* Lacet+ en bandeau, sous le profil : la marque en pastille, l'état à côté. */
+.acct__plus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(120deg, var(--accent-soft), transparent 80%), var(--surface-2);
+  text-align: left;
+}
+.acct__plus:active {
+  background: var(--surface-3);
+}
+.acct__plusmark {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.acct__plus .menu__text em {
+  margin: 0;
+  font-size: calc(14px * var(--text-scale));
+  color: var(--text);
+}
+.acct__pluscta {
+  flex: none;
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 700;
+  color: var(--accent-text);
 }
 .menu {
   /* Le même bloc que les cartes de réglages des pages (18 px, filet discret) :

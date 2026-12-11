@@ -4,11 +4,9 @@
  * L'écran empilait quatorze rubriques les unes sous les autres — poids,
  * cartes hors ligne, contact d'urgence, version de l'app… — et l'on
  * faisait défiler le tout pour trouver le réglage qu'on venait changer. Le
- * sommaire range ces rubriques en trois onglets : Paramètres (ce qu'on règle),
- * Profil (poids et objectifs, réglables sur place) et Données (ce que l'app
- * garde, et ce qu'il faut savoir d'elle). Une longue liste unique obligeait à
- * lire les familles pour trouver la sienne ; trois onglets n'en montrent
- * qu'une. Chaque ligne dit déjà l'essentiel — « Sécurité sûr · 5 boucles » —
+ * sommaire n'en garde qu'une ligne par page, rangée sous son intitulé, en une
+ * seule liste comme les Réglages d'iOS : les onglets qui l'ont précédée
+ * cachaient la moitié des pages. Chaque ligne dit déjà l'essentiel — « Sécurité sûr · 5 boucles » —
  * et n'a besoin d'être ouverte que pour le changer. Les pages, elles, sont
  * toutes faites des mêmes cartes de `Prefs.jsx`, au lieu de boutons et de
  * jauges dessinés chacun à sa façon.
@@ -100,13 +98,9 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
  */
 function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
   const sport = SPORTS.find((s) => s.key === params.sport)
-  const [tab, setTab] = useState(lastTab)
   // Relu à chaque retour de la page Profil : le sommaire est recréé.
   const [me] = useIdentity()
-  const pick = (key) => {
-    lastTab = key
-    setTab(key)
-  }
+  const plus = usePlus()
   // `first` : une ligne qui n'est pas une page, posée en tête du groupe.
   const rows = (group, first = null) => (
     <div className="menu">
@@ -125,11 +119,23 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
       ))}
     </div>
   )
+  // La visite guidée se rejoue sur Explorer, où sont ses bulles.
+  const tour = onReplayTour && (
+    <button className="menu__row" onClick={onReplayTour}>
+      <span className="menu__icon">
+        <Icon name="play" size={18} />
+      </span>
+      <span className="menu__text">
+        <b>{t('Revoir la visite')}</b>
+        <em>{t('Les bulles sur l\'écran Explorer')}</em>
+      </span>
+      <Icon name="chevronRight" size={17} className="menu__chev" />
+    </button>
+  )
   return (
     <>
       {/* Qui l'on est, en une ligne : l'avatar et l'état du profil. Le toucher
-          ouvre la page Profil ; au retour, la carte montre ce qu'on y a mis.
-          Un onglet Profil la répétait juste dessous. */}
+          ouvre la page Profil ; au retour, la carte montre ce qu'on y a mis. */}
       <button className="acct__who" onClick={() => onPage('profile')}>
         <Avatar photo={me.photo} icon={sport?.icon ?? 'user'} />
         <span className="menu__text">
@@ -139,77 +145,32 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
         <Icon name="chevronRight" size={17} className="menu__chev" />
       </button>
 
-      <div className="menu">
-        <button className="menu__row" onClick={() => onPage('plus')}>
-          <span className="menu__icon">
-            <Icon name="heart" size={18} />
-          </span>
-          <span className="menu__text">
-            <b>Lacet+</b>
-            <em>{summaryOf('plus', { params, poiPrefs })}</em>
-          </span>
-          <Icon name="chevronRight" size={17} className="menu__chev" />
-        </button>
-      </div>
+      {/* Lacet+ à part, en bandeau : ce n'est pas un réglage comme les autres. */}
+      <button className="acct__plus" onClick={() => onPage('plus')}>
+        <span className="acct__plusmark">Lacet+</span>
+        <span className="menu__text">
+          <em>{summaryOf('plus', { params, poiPrefs })}</em>
+        </span>
+        {!plus.active && <span className="acct__pluscta">{t('Découvrir')}</span>}
+        <Icon name="chevronRight" size={17} className="menu__chev" />
+      </button>
 
-      {/* Deux onglets plutôt qu'une longue liste : ce qu'on règle, ce que
-          l'app garde. Le choix tient le temps de la session — on revient
-          d'une page sur l'onglet qu'on avait quitté. */}
-      <div className="seg acct__tabs" role="tablist">
-        {TABS.map((k) => (
-          <button key={k.key} role="tab" aria-selected={tab === k.key} aria-pressed={tab === k.key} onClick={() => pick(k.key)}>
-            {t(k.label)}
-          </button>
-        ))}
-      </div>
-
-      <div key={tab} className="acct__tab" role="tabpanel">
-        {tab === 'settings' &&
-          // Un groupe vidé hors de l'app (« Course ») ne laisse pas son intitulé seul.
-          SETTINGS_GROUPS.filter((group) => availableSections().some((s) => s.group === group)).map((group) => (
-            <section key={group} className="acct__group" aria-label={t(group)}>
-              <h3 className="acct__label">{t(group)}</h3>
-              {rows(group)}
-            </section>
-          ))}
-        {tab === 'data' && (
-          <>
-            {rows('Données')}
-            <section className="acct__group" aria-label={t('Infos')}>
-              <h3 className="acct__label">{t('Infos')}</h3>
-              {rows(
-                'Infos',
-                // La visite guidée se rejoue sur Explorer, où sont ses bulles.
-                onReplayTour && (
-                  <button className="menu__row" onClick={onReplayTour}>
-                    <span className="menu__icon">
-                      <Icon name="play" size={18} />
-                    </span>
-                    <span className="menu__text">
-                      <b>{t('Revoir la visite')}</b>
-                      <em>{t('Les bulles sur l\'écran Explorer')}</em>
-                    </span>
-                    <Icon name="chevronRight" size={17} className="menu__chev" />
-                  </button>
-                ),
-              )}
-            </section>
-          </>
-        )}
-      </div>
+      {/* Une seule liste, comme les Réglages d'iOS : deux onglets cachaient la
+          moitié des pages, et « À propos » ne se trouvait qu'en cherchant. */}
+      {GROUPS.filter((group) => group === 'Infos' || availableSections().some((s) => s.group === group)).map((group) => (
+        <section key={group} className="acct__group" aria-label={t(group)}>
+          <h3 className="acct__label">{t(group)}</h3>
+          {rows(group, group === 'Infos' ? tour : null)}
+        </section>
+      ))}
 
       <p className="muted small acct__foot">{t('Aucun compte. Favoris, sorties et réglages ne quittent pas cet appareil.')}</p>
     </>
   )
 }
 
-const TABS = [
-  { key: 'settings', label: 'Paramètres' },
-  { key: 'data', label: 'Données' },
-]
-// L'onglet ouvert, gardé le temps de la session : le sommaire est recréé à
-// chaque retour d'une page, et revenait sinon sur « Paramètres ».
-let lastTab = 'settings'
+// Les intitulés du sommaire, dans l'ordre.
+const GROUPS = [...SETTINGS_GROUPS, 'Données', 'Infos']
 
 /**
  * Ce que dit une ligne du sommaire sous son titre : l'état du moment plutôt

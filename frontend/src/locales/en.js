@@ -1274,4 +1274,5 @@ export default {
   "Un don pour soutenir Lacet, sans rien débloquer.": "A tip to support Lacet. It unlocks nothing.",
   "Merci, vraiment. Ça aide Lacet à continuer.": "Thank you, truly. It helps keep Lacet going.",
   "Le café n'est pas encore disponible.": "The coffee is not available yet.",
+  "Découvrir": "Discover",
 }
