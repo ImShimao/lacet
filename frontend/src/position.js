@@ -61,3 +61,49 @@ export function locateOnce(onFix, onError, { timeoutMs = 12000 } = {}) {
   const stop = watchPosition(finish(onFix), finish(onError))
   const timer = setTimeout(() => finish(onError)(TIMEOUT), timeoutMs)
 }
+
+/**
+ * Une sortie simulée, pour essayer le guidage sans bouger : des positions au
+ * format de l'API Geolocation, une par seconde, le long de `line`.
+ *
+ * Le relecteur d'Apple est en Californie, loin de toute boucle : sans elle, il
+ * ne verrait jamais la voix ni le guidage, et refuserait l'app pour « fonction
+ * qui ne marche pas » (règle 2.1). 12 m/s : quatre fois un footing, pour
+ * qu'une boucle de 7 km se voie en dix minutes. Rend l'arrêt.
+ */
+export function simulatePosition(line, onFix, { speed = 12, tickMs = 1000 } = {}) {
+  const M_PER_DEG = 111320
+  const legs = []
+  for (let i = 1; i < line.length; i += 1) {
+    const [x0, y0] = line[i - 1]
+    const [x1, y1] = line[i]
+    const k = Math.cos((y0 * Math.PI) / 180)
+    const dx = (x1 - x0) * k * M_PER_DEG
+    const dy = (y1 - y0) * M_PER_DEG
+    legs.push({ from: line[i - 1], to: line[i], length: Math.hypot(dx, dy), heading: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360 })
+  }
+  let leg = 0
+  let along = 0
+  const emit = () => {
+    while (leg < legs.length - 1 && along > legs[leg].length) {
+      along -= legs[leg].length
+      leg += 1
+    }
+    const { from, to, length, heading } = legs[leg] || { from: line[0], to: line[0], length: 0, heading: 0 }
+    const f = length ? Math.min(1, along / length) : 1
+    onFix({
+      coords: {
+        longitude: from[0] + (to[0] - from[0]) * f,
+        latitude: from[1] + (to[1] - from[1]) * f,
+        accuracy: 5,
+        heading,
+        speed,
+      },
+      timestamp: Date.now(),
+    })
+    along += speed * (tickMs / 1000)
+  }
+  emit()
+  const id = setInterval(emit, tickMs)
+  return () => clearInterval(id)
+}

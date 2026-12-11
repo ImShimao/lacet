@@ -591,6 +591,7 @@ export default {
   " — passage protégé": " — protected crossing",
   " — pas de passage protégé": " — no protected crossing",
   "Acquisition du signal GPS…": "Acquiring GPS signal…",
+  "Sortie simulée : la position suit la boucle toute seule.": "Simulated run: your position follows the loop on its own.",
   "Signal GPS perdu : le guidage reprend dès qu'il revient.": "GPS signal lost: guidance resumes as soon as it returns.",
   "Fonds disponibles": "Available base maps",
   "Arrêter de suivre ma position": "Stop following my position",

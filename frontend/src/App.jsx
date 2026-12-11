@@ -951,6 +951,8 @@ export default function App() {
               stage={stageRef.current}
               speaking={speaking}
               stops={stops.stops}
+              // Partie d'« Essayer à Annecy », la sortie est simulée : on n'y est pas.
+              demo={!freeRun && start?.lat === DEMO_START.lat && start?.lon === DEMO_START.lon}
               onPosition={(point, heading) => run.track(point, heading)}
               onReroute={(next) => run.reroute(next)}
               onStop={(stats) => {

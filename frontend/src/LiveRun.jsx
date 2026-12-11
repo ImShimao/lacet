@@ -17,7 +17,7 @@ import { avoidedZones } from './zones'
 import { load } from './storage'
 import * as voice from './voice'
 import { isNative } from './platform'
-import { watchPosition } from './position'
+import { simulatePosition, watchPosition } from './position'
 import { detourOnDevice } from './engine/client'
 import { spliceRoute } from './detour'
 import { keptIndices, simplify, trailRecorder } from './trail'
@@ -171,7 +171,7 @@ const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 // `resuming` et non `resume` : une fonction interne porte déjà ce nom, et en
 // JavaScript une déclaration de fonction écrase le paramètre de même nom — la
 // sortie reprise repartait alors de zéro, sans une erreur.
-export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], onPosition, onReroute, onStop }) {
+export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onReroute, onStop }) {
   const [state, setState] = useState({ distance: 0, elapsed: 0, points: 0 })
   const [error, setError] = useState(null)
   const [alert, setAlert] = useState(null)
@@ -431,7 +431,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     }, 1000)
 
     // `background` : le suivi continue écran verrouillé, téléphone dans la poche.
-    const stopWatching = watchPosition(
+    // En démonstration, la position parcourt la boucle d'elle-même.
+    const follow = demo && route?.geometry ? (onFix) => simulatePosition(route.geometry, onFix) : watchPosition
+    const stopWatching = follow(
       (position) => {
         setError(null)
         const { longitude, latitude, accuracy } = position.coords
@@ -1553,6 +1555,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       {!error && state.points === 0 && (
         <div className="live__wait">{t('Acquisition du signal GPS…')}</div>
       )}
+      {demo && <div className="live__wait" role="status">{t('Sortie simulée : la position suit la boucle toute seule.')}</div>}
       {!error && lostSignal && (
         <div className="live__wait" role="status">{t('Signal GPS perdu : le guidage reprend dès qu\'il revient.')}</div>
       )}
