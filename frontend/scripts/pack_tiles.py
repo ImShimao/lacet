@@ -84,12 +84,29 @@ def pack(tiles: dict[tuple[int, int], bytes], level: int, built_at: int) -> byte
     return bytes(header + directory + body)
 
 
+def unpack(data: bytes) -> dict[tuple[int, int], bytes]:
+    """Les tuiles d'une archive, décompressées — l'inverse de `pack`."""
+    if data[0:8] != MAGIC:
+        raise ValueError("pas une archive Lacet")
+    count = struct.unpack_from("<I", data, 20)[0]
+    tiles = {}
+    for i in range(count):
+        ix, iy, offset, length = struct.unpack_from("<iiQI", data, HEADER + ENTRY * i)
+        tiles[(ix, iy)] = gzip.decompress(data[offset : offset + length])
+    return tiles
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("tiles", type=Path, help="dossier de tuiles (sortie de region_tiles.py)")
     parser.add_argument("out", type=Path, help="dossier des archives")
     parser.add_argument("--name", default="Région")
     parser.add_argument("--level", type=int, default=0)
+    # Une zone ajoutée seule ne refait que ses tuiles. Or un bloc d'un
+    # demi-degré peut être à cheval sur elle et sur une zone déjà publiée :
+    # réécrit avec les seules tuiles neuves, il effaçait celles de la voisine.
+    # Les tuiles qu'on ne refait pas sont donc reprises des archives publiées.
+    parser.add_argument("--merge", type=Path, help="archives déjà publiées, à compléter plutôt qu'à écraser")
     args = parser.parse_args()
 
     # L'index de `region_tiles.py` quand il est là ; sinon le dossier lui-même —
@@ -109,6 +126,10 @@ def main() -> None:
     listing = []
     total = 0
     for (bx, by), group in sorted(blocks.items()):
+        published = args.merge / f"{bx}_{by}.lct" if args.merge else None
+        if published and published.exists():
+            for key, raw in unpack(published.read_bytes()).items():
+                group.setdefault(key, raw)
         data = pack(group, args.level, built_at)
         (args.out / f"{bx}_{by}.lct").write_bytes(data)
         total += len(data)

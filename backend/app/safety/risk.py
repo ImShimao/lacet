@@ -139,6 +139,53 @@ class EdgeSafety:
         return "safe"
 
 
+# Les limites implicites des pays de la zone de lancement, en km/h : ce que vaut
+# `maxspeed=DE:rural` quand le panneau n'est pas chiffré. Avant, seuls les codes
+# français étaient compris ; une route allemande `DE:rural` (100 km/h) retombait
+# sur la vitesse par défaut de sa classe, 80 ou 60, et paraissait plus sûre
+# qu'elle n'est. Sources : la page « Default speed limits » du wiki OSM, et le
+# code de la route de chaque pays (décembre 2026).
+IMPLICIT_SPEED_KMH: dict[str, dict[str, float]] = {
+    "fr": {"urban": 50.0, "rural": 80.0, "trunk": 110.0, "motorway": 130.0},
+    "be": {"urban": 50.0, "rural": 70.0, "trunk": 120.0, "motorway": 120.0},
+    "be-vlg": {"urban": 50.0, "rural": 70.0, "motorway": 120.0},
+    "be-wal": {"urban": 50.0, "rural": 90.0, "motorway": 120.0},
+    "be-bru": {"urban": 30.0, "rural": 70.0, "motorway": 120.0},
+    "lu": {"urban": 50.0, "rural": 90.0, "motorway": 130.0},
+    "nl": {"urban": 50.0, "rural": 80.0, "trunk": 100.0, "motorway": 100.0},
+    "ch": {"urban": 50.0, "rural": 80.0, "trunk": 100.0, "motorway": 120.0},
+    "li": {"urban": 50.0, "rural": 80.0},
+    "de": {"urban": 50.0, "rural": 100.0, "trunk": 100.0, "motorway": 130.0, "bicycle_road": 30.0},
+    "at": {"urban": 50.0, "rural": 100.0, "trunk": 100.0, "motorway": 130.0},
+    "it": {"urban": 50.0, "rural": 90.0, "trunk": 110.0, "motorway": 130.0},
+    "es": {"urban": 50.0, "rural": 90.0, "trunk": 100.0, "motorway": 120.0},
+    "pt": {"urban": 50.0, "rural": 90.0, "trunk": 100.0, "motorway": 120.0},
+    "mc": {"urban": 50.0},
+    "ad": {"urban": 50.0, "rural": 90.0},
+}
+# Les codes qui valent partout la même chose.
+IMPLICIT_ANYWHERE_KMH: dict[str, float] = {
+    "zone30": 30.0,
+    "zone:30": 30.0,
+    "zone20": 20.0,
+    "zone:20": 20.0,
+    "living_street": 20.0,
+    "walk": 10.0,
+}
+
+
+def implicit_speed(code: str) -> float | None:
+    """La vitesse d'un code « pays:type » (`DE:rural`), ou None s'il est inconnu.
+
+    Inconnu, le tronçon garde la vitesse par défaut de sa classe : mieux vaut
+    une estimation prudente qu'un nombre inventé.
+    """
+    country, _, kind = code.strip().lower().partition(":")
+    if kind in IMPLICIT_ANYWHERE_KMH:
+        return IMPLICIT_ANYWHERE_KMH[kind]
+    return IMPLICIT_SPEED_KMH.get(country, {}).get(kind)
+
+
 def speed_of(tags: dict[str, str], *, in_builtup: bool = False) -> float:
     """Vitesse de référence du trafic sur ce tronçon, en km/h.
 
@@ -174,9 +221,9 @@ def _parse_maxspeed(raw: str) -> float | None:
             return float(raw.replace("mph", "").strip()) * 1.60934
         except ValueError:
             return None
-    # "50", "50 km/h", "FR:urban"
-    if raw.startswith("fr:"):
-        return {"fr:urban": 50.0, "fr:rural": 80.0, "fr:motorway": 130.0}.get(raw)
+    # "50", "50 km/h", "FR:urban", "DE:rural"
+    if ":" in raw:
+        return implicit_speed(raw)
     try:
         return float(raw.replace("km/h", "").strip())
     except ValueError:

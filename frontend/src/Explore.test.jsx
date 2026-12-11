@@ -348,3 +348,16 @@ describe('le relief en miniature', () => {
     expect(container.querySelector('svg')).toBeNull()
   })
 })
+
+describe('hors de la zone de lancement', () => {
+  it('propose de partir d’Annecy au lieu de « Réessayer »', () => {
+    // Réessayer depuis Cupertino ne donnerait rien : le relecteur d'Apple doit
+    // pouvoir tout voir en un geste.
+    const onTryDemo = vi.fn()
+    const error = Object.assign(new Error('Lacet couvre pour l’instant la France et ses voisins.'), { outsideZone: true })
+    afficher({ error, result: null, onTryDemo })
+    expect(screen.queryByText('Réessayer')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Essayer à Annecy'))
+    expect(onTryDemo).toHaveBeenCalledOnce()
+  })
+})

@@ -42,6 +42,7 @@ import { announceDeparture, announcing } from './contact'
 import * as offline from './offlineMaps'
 import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
 import { routeName } from './stepText'
+import { DEMO_START } from './zone'
 
 // « Mon compte » ne s'ouvre pas au lancement : son code n'est chargé qu'à l'ouverture.
 const Account = lazy(() => import('./Account.jsx'))
@@ -1071,6 +1072,10 @@ export default function App() {
               onStart={isNative() ? startRoute : null}
               onFreeRun={isNative() ? () => beginRun('free') : null}
               onOpenSaved={() => setTab('routes')}
+              onTryDemo={() => {
+                startFrom(DEMO_START)
+                search(undefined, { from: DEMO_START })
+              }}
               folded={folded}
               onUnfold={() => setFolded(false)}
               onShowPoint={showPoint}

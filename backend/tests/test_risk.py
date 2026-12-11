@@ -79,6 +79,34 @@ class TestVitesse:
     def test_lecture_maxspeed(self, tags, expected):
         assert speed_of(tags) == expected
 
+    @pytest.mark.parametrize(
+        "code,expected",
+        [
+            ("DE:rural", 100.0),
+            ("DE:urban", 50.0),
+            ("AT:rural", 100.0),
+            ("CH:rural", 80.0),
+            ("IT:rural", 90.0),
+            ("ES:rural", 90.0),
+            ("PT:rural", 90.0),
+            ("BE-VLG:rural", 70.0),
+            ("BE-WAL:rural", 90.0),
+            ("NL:rural", 80.0),
+            ("DE:zone30", 30.0),
+            ("IT:zone:30", 30.0),
+            ("DE:living_street", 20.0),
+        ],
+    )
+    def test_limites_implicites_des_voisins(self, code, expected):
+        """Une route allemande `DE:rural` roule à 100, pas à la vitesse par défaut
+        d'une départementale française."""
+        assert speed_of({"highway": "tertiary", "maxspeed": code}) == expected
+
+    def test_code_inconnu_garde_la_classe(self):
+        """Un pays hors de la zone, ou un type inconnu : la vitesse de la classe."""
+        assert speed_of({"highway": "secondary", "maxspeed": "US:rural"}) == 80.0
+        assert speed_of({"highway": "secondary", "maxspeed": "DE:quelque_chose"}) == 80.0
+
     def test_zone_30_ecrase_la_classe(self):
         assert speed_of({"highway": "residential", "zone:maxspeed": "FR:30"}) == 30.0
 

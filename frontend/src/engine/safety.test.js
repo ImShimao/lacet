@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyExtract } from './extract'
 import { buildGraph } from './graph'
-import { isExcluded } from './safety'
+import { implicitSpeed, isExcluded, speedOf } from './safety'
 
 /**
  * Les chemins qu'OpenStreetMap connaît mais que le terrain a perdus.
@@ -62,5 +62,38 @@ describe('chemins disparus ou impraticables', () => {
     }
     expect(buildGraph(extract).edgeCount).toBe(1)
     expect(buildGraph(extract, { allowTrail: true }).edgeCount).toBe(2)
+  })
+})
+
+/**
+ * Les limites implicites des pays voisins — `test_limites_implicites_des_voisins`
+ * dans `test_risk.py`. Une route allemande `DE:rural` roule à 100 : lue comme une
+ * départementale française, elle paraissait plus sûre qu'elle n'est.
+ */
+describe('les vitesses implicites de la zone de lancement', () => {
+  it.each([
+    ['DE:rural', 100],
+    ['DE:urban', 50],
+    ['AT:rural', 100],
+    ['CH:rural', 80],
+    ['IT:rural', 90],
+    ['ES:rural', 90],
+    ['PT:rural', 90],
+    ['BE-VLG:rural', 70],
+    ['BE-WAL:rural', 90],
+    ['NL:rural', 80],
+    ['DE:zone30', 30],
+    ['IT:zone:30', 30],
+    ['DE:living_street', 20],
+  ])('%s vaut %i km/h', (code, kmh) => {
+    expect(speedOf({ highway: 'tertiary', maxspeed: code })).toBe(kmh)
+  })
+
+  it('un code inconnu garde la vitesse de la classe', () => {
+    expect(speedOf({ highway: 'secondary', maxspeed: 'US:rural' })).toBe(80)
+    expect(speedOf({ highway: 'secondary', maxspeed: 'DE:quelque_chose' })).toBe(80)
+    // Pas de piège sur les noms hérités des objets JavaScript.
+    expect(implicitSpeed('constructor:rural')).toBeNull()
+    expect(implicitSpeed('de:constructor')).toBeNull()
   })
 })

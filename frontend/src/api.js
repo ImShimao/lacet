@@ -11,6 +11,7 @@ import { reverse, search } from './engine/geocode'
 import { buildGpx, gpxFilename } from './engine/gpx'
 import { buildRunGpx } from './runGpx'
 import { isNative, saveTextFile } from './platform'
+import { inLaunchZone } from './zone'
 
 import { t } from './i18n'
 /**
@@ -21,10 +22,12 @@ import { t } from './i18n'
  * enregistrés, eux, sont là.
  */
 export class NetworkError extends Error {
-  constructor(message, { offline = false } = {}) {
+  constructor(message, { offline = false, outsideZone = false } = {}) {
     super(message)
     this.name = 'NetworkError'
     this.offline = offline
+    // Hors de la zone de lancement : l'écran propose un départ de démonstration.
+    this.outsideZone = outsideZone
   }
 }
 
@@ -51,6 +54,14 @@ export function explainFailure(error) {
 }
 
 export async function generateLoops(params, onProgress) {
+  // Avant tout calcul : hors de la zone, ni archives de rues ni règles de
+  // vitesse connues — une note y serait inventée. Voir `zone.js`.
+  if (!inLaunchZone(params.lat, params.lon)) {
+    throw new NetworkError(
+      t('Lacet couvre pour l\'instant la France et ses voisins, du Portugal à l\'Autriche. Ton coin arrive bientôt.'),
+      { outsideZone: true },
+    )
+  }
   try {
     return await planOnDevice(params, onProgress)
   } catch (error) {

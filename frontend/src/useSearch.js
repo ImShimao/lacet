@@ -5,6 +5,7 @@ import { haversineM } from './engine/geo'
 import { formatDistance, formatKm } from './FiltersSheet.jsx'
 import { save } from './storage'
 import { unitLabel } from './units'
+import { inLaunchZone } from './zone'
 
 import { t } from './i18n'
 /**
@@ -197,7 +198,7 @@ export default function useSearch() {
         if (mien !== token.current) return null
         // On garde l'erreur entière : hors ligne, « réessayer » ne sert à rien
         // et il vaut mieux renvoyer vers les parcours déjà enregistrés.
-        setError({ message: err.message, offline: Boolean(err.offline) })
+        setError({ message: err.message, offline: Boolean(err.offline), outsideZone: Boolean(err.outsideZone) })
         return null
       } finally {
         if (mien === token.current) {
@@ -230,6 +231,9 @@ export function usePrefetch(key, paused = false) {
     if (!key || paused) return undefined
     const reseau = typeof navigator !== 'undefined' ? navigator : {}
     if (reseau.onLine === false || reseau.connection?.saveData) return undefined
+    // Hors de la zone de lancement, la recherche sera refusée : rien à préparer.
+    const { lat, lon } = JSON.parse(key)
+    if (!inLaunchZone(lat, lon)) return undefined
     let annule = false
     const minuteur = setTimeout(async () => {
       // Le dire pendant que ça se fait : dans un coin jamais visité, la

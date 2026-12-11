@@ -217,7 +217,40 @@ export function speedOf(tags, { inBuiltup = false } = {}) {
   return inBuiltup ? Math.min(fallback, URBAN_DEFAULT_KMH) : fallback
 }
 
-const FR_SPEEDS = new Map([['fr:urban', 50], ['fr:rural', 80], ['fr:motorway', 130]])
+// Les limites implicites des pays de la zone de lancement — `IMPLICIT_SPEED_KMH`
+// dans `risk.py`, où chaque valeur est justifiée.
+const IMPLICIT_SPEED_KMH = {
+  fr: { urban: 50, rural: 80, trunk: 110, motorway: 130 },
+  be: { urban: 50, rural: 70, trunk: 120, motorway: 120 },
+  'be-vlg': { urban: 50, rural: 70, motorway: 120 },
+  'be-wal': { urban: 50, rural: 90, motorway: 120 },
+  'be-bru': { urban: 30, rural: 70, motorway: 120 },
+  lu: { urban: 50, rural: 90, motorway: 130 },
+  nl: { urban: 50, rural: 80, trunk: 100, motorway: 100 },
+  ch: { urban: 50, rural: 80, trunk: 100, motorway: 120 },
+  li: { urban: 50, rural: 80 },
+  de: { urban: 50, rural: 100, trunk: 100, motorway: 130, bicycle_road: 30 },
+  at: { urban: 50, rural: 100, trunk: 100, motorway: 130 },
+  it: { urban: 50, rural: 90, trunk: 110, motorway: 130 },
+  es: { urban: 50, rural: 90, trunk: 100, motorway: 120 },
+  pt: { urban: 50, rural: 90, trunk: 100, motorway: 120 },
+  mc: { urban: 50 },
+  ad: { urban: 50, rural: 90 },
+}
+const IMPLICIT_ANYWHERE_KMH = { zone30: 30, 'zone:30': 30, zone20: 20, 'zone:20': 20, living_street: 20, walk: 10 }
+const own = (object, key) => (Object.hasOwn(object, key) ? object[key] : undefined)
+
+/** La vitesse d'un code « pays:type » (`DE:rural`), ou `null` — `implicit_speed`. */
+export function implicitSpeed(code) {
+  const lowered = pyStrip(code).toLowerCase()
+  const cut = lowered.indexOf(':')
+  const country = cut < 0 ? lowered : lowered.slice(0, cut)
+  const kind = cut < 0 ? '' : lowered.slice(cut + 1)
+  const anywhere = own(IMPLICIT_ANYWHERE_KMH, kind)
+  if (anywhere !== undefined) return anywhere
+  const table = own(IMPLICIT_SPEED_KMH, country)
+  return (table && own(table, kind)) ?? null
+}
 
 function parseMaxspeed(input) {
   const raw = pyStrip(input).toLowerCase()
@@ -227,7 +260,7 @@ function parseMaxspeed(input) {
     const value = pyFloat(raw.replaceAll('mph', ''))
     return value === null ? null : value * 1.60934
   }
-  if (raw.startsWith('fr:')) return FR_SPEEDS.has(raw) ? FR_SPEEDS.get(raw) : null
+  if (raw.includes(':')) return implicitSpeed(raw)
   return pyFloat(raw.replaceAll('km/h', ''))
 }
 

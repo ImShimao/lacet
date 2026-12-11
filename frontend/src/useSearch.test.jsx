@@ -111,7 +111,7 @@ describe('la recherche', () => {
     await act(async () => {
       await api.run({ distance_km: 5 })
     })
-    expect(api.error).toEqual({ message: 'Pas de réseau', offline: true })
+    expect(api.error).toEqual({ message: 'Pas de réseau', offline: true, outsideZone: false })
     expect(api.busy).toBe(false)
   })
 

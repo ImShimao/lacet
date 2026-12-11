@@ -254,6 +254,7 @@ export default function Explore({
   onStart,
   onFreeRun,
   onOpenSaved,
+  onTryDemo,
   onScrub,
   onShowStep,
   onOpenDetail,
@@ -311,7 +312,9 @@ export default function Explore({
     return (
       <div className="panel">
         <div className="notice notice--error">{t(error.message)}</div>
-        {error.offline ? (
+        {error.outsideZone && onTryDemo ? (
+          <button className="btn btn--primary" onClick={onTryDemo}>{t('Essayer à Annecy')}</button>
+        ) : error.offline ? (
           <button className="btn btn--primary" onClick={onOpenSaved}>
             <Icon name="routes" size={17} />{t('Voir mes parcours enregistrés')}</button>
         ) : (

@@ -265,6 +265,8 @@ export default {
   "Activités en direct coupées : Réglages › Lacet › Activités en direct.": "Live Activities are off: Settings › Lacet › Live Activities.",
   "L'extension qui dessine l'activité a été retirée à l'installation.": "The extension that draws the activity was removed at install.",
   "Écran verrouillé.": "Lock screen.",
+  "Lacet couvre pour l'instant la France et ses voisins, du Portugal à l'Autriche. Ton coin arrive bientôt.": "For now, Lacet covers France and its neighbours, from Portugal to Austria. Your area is coming soon.",
+  "Essayer à Annecy": "Try it in Annecy",
   "Pendant une sortie guidée, le prochain virage, sa distance, ce qui reste et l'heure d'arrivée s'affichent sur l'écran verrouillé et dans la Dynamic Island. La musique continue.": "During a guided run, the next turn, its distance, what remains and the arrival time show on the lock screen and in the Dynamic Island. Music keeps playing.",
   "app {version} (build {build})": "app {version} (build {build})",
   "interface de développement": "development interface",

@@ -47,6 +47,19 @@ describe('quand le moteur refuse', () => {
   })
 })
 
+describe('hors de la zone de lancement', () => {
+  it('refuse avant tout calcul, et le dit', async () => {
+    // À Cupertino, chez le relecteur d'Apple : ni archives de rues, ni règles
+    // de vitesse connues. Rien ne doit partir vers Overpass.
+    enLigne(true)
+    await expect(generateLoops({ lat: 37.323, lon: -122.032, distance_km: 10 })).rejects.toMatchObject({
+      outsideZone: true,
+      offline: false,
+    })
+    expect(planOnDevice).not.toHaveBeenCalled()
+  })
+})
+
 describe('quand le réseau est coupé', () => {
   beforeEach(() => {
     enLigne(false)

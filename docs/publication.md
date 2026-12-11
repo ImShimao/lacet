@@ -33,10 +33,10 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 
 | | Problème | Où | Correction |
 |---|---|---|---|
-| 🔴 | Il manque une partie de la zone dans les archives : le reste de l'Allemagne, de l'Italie et de l'Espagne | `zones.json` de `lacet-data` | Trois zones de plus dans `rues.yml` (§ 2) |
-| 🔴 | Hors des archives, l'app part sur Overpass, sans rien dire, et note des routes qu'elle ne sait pas noter | `overpass.js` | Hors zone : un message clair, pas de recherche (§ 2) |
-| 🔴 | Le bucket R2 n'est pas en service : `…workers.dev/packs/…` répond 404, tout passe par GitHub, qui peut couper un dépôt servi comme CDN | `cloudflare/worker.js` | Activer R2, y copier les archives, vérifier une plage `206` |
-| 🔴 | **La note de sécurité est calée sur la France** : seuls les codes `FR:urban/rural` sont compris. Or une route `DE:rural` roule à 100, une `ES:rural` ou `PT:rural` à 90, une `BE-WAL:rural` à 70 | `safety.js` l. 173 et 220, `risk.py` | Table des vitesses implicites des pays de la zone (une dizaine de codes), en Python **et** en JS, avec parité ; mesurer une ville et une campagne par pays |
+| 🟠 | En fabrication depuis le 11 décembre : il manque une partie de la zone dans les archives : le reste de l'Allemagne, de l'Italie et de l'Espagne | `zones.json` de `lacet-data` | Trois zones de plus dans `rues.yml` (§ 2) |
+| ✅ | ~~Hors des archives, l'app part sur Overpass~~ (fait le 11 décembre : `zone.js`, message et « Essayer à Annecy ») | `overpass.js` | Hors zone : un message clair, pas de recherche (§ 2) |
+| 🔴 | Le bucket R2 n'est pas en service (à toi : activer R2 dans Cloudflare, puis copier `packs/` ; le workflow `Rues` ne le fait pas encore) : `…workers.dev/packs/…` répond 404, tout passe par GitHub, qui peut couper un dépôt servi comme CDN | `cloudflare/worker.js` | Activer R2, y copier les archives, vérifier une plage `206` |
+| ✅ | (fait le 11 décembre, `IMPLICIT_SPEED_KMH`) **La note de sécurité était calée sur la France** : seuls les codes `FR:urban/rural` sont compris. Or une route `DE:rural` roule à 100, une `ES:rural` ou `PT:rural` à 90, une `BE-WAL:rural` à 70 | `safety.js` l. 173 et 220, `risk.py` | Table des vitesses implicites des pays de la zone (une dizaine de codes), en Python **et** en JS, avec parité ; mesurer une ville et une campagne par pays |
 | ✅ | ~~Altitude hors de France demandée à Valhalla FOSSGIS~~ (fait le 11 décembre : tuiles AWS), dont l'usage commercial n'est écrit nulle part | `environment.js` | Tuiles d'altitude AWS, déjà utilisées pour le relief |
 | ✅ | Recherche d'adresse : sur l'iPhone, Plans d'Apple et Mapbox (jeton en secret GitHub) répondent déjà avec Photon | `geocode.js`, `api.js` | Rien à faire |
 | ✅ | ~~122 Mo de rues d'Alsace dans l'IPA~~ (fait le 11 décembre) : inutile ailleurs, et ça alourdit le téléchargement | `public/region` | Ne plus les livrer : l'Alsace vient des archives comme le reste |
@@ -81,6 +81,15 @@ peu près ce que R2 offre gratuitement.
    recalcul sans réseau marche pour tous sur une boucle déjà chargée.
 3. **Overpass seulement pour boucher un trou** dans la zone (une tuile absente
    d'une archive), plus jamais au-delà.
+
+### La fabrication des archives
+
+Le workflow `Rues` de `lacet-data` échouait chaque mois depuis octobre : un
+téléchargement Geofabrik coupé jetait tout. Il reprend désormais, et une zone
+ajoutée seule **complète** les blocs d'un demi-degré qu'elle partage avec une
+zone publiée au lieu de les réécrire (`pack_tiles.py --merge`). Reste à faire :
+la fabrication complète du mois (vingt zones d'un coup) ne tiendra plus dans
+les six heures d'un serveur GitHub ; elle doit passer en plusieurs travaux.
 
 ### Hors de la zone
 
