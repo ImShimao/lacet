@@ -23,7 +23,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | 🔴 | Aucun compte Apple Developer : l'IPA sort **non signée**, pour SideStore | `ios.yml` (`CODE_SIGNING_ALLOWED=NO`) | Compte payant, signature de l'app **et** de l'extension widget, envoi à TestFlight depuis le workflow |
 | ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
 | ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
-| 🔴 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture |
+| 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; restent les notes de relecture |
 | 🟠 | GPS et audio en arrière-plan : Apple demande souvent une vidéo qui les justifie | `UIBackgroundModes` | Vidéo d'une sortie écran verrouillé, jointe aux notes de relecture |
 | 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | La phrase « estimation d'après OpenStreetMap, pas une garantie » dans la fiche, comme dans l'app |
 | 🟠 | Le SOS envoie un SMS : ne doit jamais se présenter comme un service d'urgence | `contact.js` | Formulation « prévenir un proche », et appeler le 112/911 reste au système |
@@ -237,7 +237,7 @@ l'adresse d'assistance à déclarer dans App Store Connect est
 | **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays | Moi | 1 semaine environ |
 | **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
 | **4. TestFlight** (CI prête) | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
-| **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, mode démo, notes de relecture | Moi + toi | 1 semaine |
+| **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, notes de relecture (mode démo ✅) | Moi + toi | 1 semaine |
 | **6. Après le lancement** | Codes d'offre aux testeurs ; allemand et espagnol ; Apple Santé ; pays suivants (Royaume-Uni, Europe du Nord…) un par un | | |
 
 Pendant la bêta, SideStore n'a plus de raison d'être : TestFlight installe et

@@ -4,7 +4,7 @@
  * n'existe pas dans Safari, et le bouton « ma position » ne faisait rien.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { watchPosition } from './position'
+import { simulatePosition, watchPosition } from './position'
 
 describe('la position hors de l’app', () => {
   afterEach(() => delete navigator.geolocation)
@@ -27,5 +27,26 @@ describe('la position hors de l’app', () => {
     const onError = vi.fn()
     watchPosition(vi.fn(), onError)
     expect(onError.mock.calls[0][0].denied).toBe(true)
+  })
+})
+
+describe('la sortie simulée', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('avance le long du tracé à la vitesse dite, cap compris, et s’arrête au bout', () => {
+    vi.useFakeTimers()
+    // Deux segments de ~111 m : vers le nord, puis vers l'est (à l'équateur).
+    const line = [[0, 0], [0, 0.001], [0.001, 0.001]]
+    const fixes = []
+    const stop = simulatePosition(line, (p) => fixes.push(p.coords), { speed: 50 })
+    vi.advanceTimersByTime(5000)
+    stop()
+    vi.advanceTimersByTime(5000)
+    expect(fixes).toHaveLength(6)
+    expect(fixes[0]).toMatchObject({ longitude: 0, latitude: 0, heading: 0, accuracy: 5 })
+    expect(fixes[1].latitude).toBeCloseTo(50 / 111320, 7)
+    expect(fixes[3].heading).toBeCloseTo(90, 0)
+    // Au-delà du bout, la position reste à l'arrivée.
+    expect(fixes[5]).toMatchObject({ longitude: 0.001, latitude: 0.001 })
   })
 })

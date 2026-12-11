@@ -13,7 +13,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 let fixes = null
+let simulated = null
 vi.mock('./position', () => ({
+  simulatePosition: (line, ok) => {
+    simulated = line
+    fixes = ok
+    return () => {
+      fixes = null
+    }
+  },
   watchPosition: (ok) => {
     fixes = ok
     return () => {
@@ -118,6 +126,21 @@ describe('la sortie guidée', () => {
     expect(bilan.distance).toBeLessThan(500)
     // Terminée d'elle-même : l'écran de fin le dit, et propose de repartir.
     expect(bilan.arrived).toBe(true)
+  })
+
+  it('en démonstration, la position suit la boucle sans GPS, et l’écran le dit', async () => {
+    simulated = null
+    const onStop = vi.fn()
+    render(<LiveRun route={boucle} request={null} sport="run" stage={null} demo onPosition={() => {}} onStop={onStop} />)
+    expect(simulated).toBe(boucle.geometry)
+    expect(screen.getByText('Sortie simulée : la position suit la boucle toute seule.')).toBeTruthy()
+    // La sortie simulée se conduit comme une vraie : elle se termine au départ.
+    let t = Date.now()
+    for (const point of [...geometry, geometry[1]]) {
+      t += 2000
+      await relever(point, t)
+    }
+    expect(onStop).toHaveBeenCalledTimes(1)
   })
 
   it("propose de terminer, sans s'arrêter, quand l'arrêt automatique est coupé", async () => {
