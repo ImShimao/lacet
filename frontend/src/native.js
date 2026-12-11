@@ -32,12 +32,13 @@ const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 // Ceux-ci sont écrits pour Lacet, dans l'app elle-même
 // (`ios-overlay/live-activity/App/` : `LiveActivityPlugin.swift`,
 // `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`,
-// `PlacesPlugin.swift`).
+// `PlacesPlugin.swift`, `StorePlugin.swift`).
 const LiveActivity = registerPlugin('LiveActivity')
 const Altimeter = registerPlugin('Altimeter')
 const Voice = registerPlugin('Voice')
 const Compass = registerPlugin('Compass')
 const Places = registerPlugin('Places')
+const Store = registerPlugin('Store')
 
 // --- démarrage ----------------------------------------------------------------
 
@@ -336,4 +337,44 @@ export async function shareImage(filename, base64, title) {
 
 export async function shareText(title, text) {
   await Share.share({ title, text })
+}
+
+// --- Lacet+ ---------------------------------------------------------------------
+
+/** D'où vient l'app : `store`, `beta` (TestFlight) ou `other` — `StorePlugin.swift`. */
+export const storeChannel = () =>
+  Store.channel()
+    .then((r) => r.channel)
+    .catch(() => 'other')
+
+// RevenueCat valide les achats de l'App Store sans serveur à nous. Chargé à la
+// demande : seule l'app de l'App Store en a besoin.
+const purchases = () => import('@revenuecat/purchases-capacitor').then((m) => m.Purchases)
+
+export async function configurePurchases(apiKey) {
+  await (await purchases()).configure({ apiKey })
+}
+
+export async function customerInfo() {
+  return (await (await purchases()).getCustomerInfo()).customerInfo
+}
+
+/** Les formules de l'offre en cours, telles que RevenueCat les rend. */
+export async function currentPackages() {
+  const offerings = await (await purchases()).getOfferings()
+  return offerings.current?.availablePackages ?? []
+}
+
+/** Achète ; rend `null` si la personne a annulé. */
+export async function purchase(aPackage) {
+  try {
+    return (await (await purchases()).purchasePackage({ aPackage })).customerInfo
+  } catch (error) {
+    if (error?.userCancelled) return null
+    throw error
+  }
+}
+
+export async function restorePurchases() {
+  return (await (await purchases()).restorePurchases()).customerInfo
 }

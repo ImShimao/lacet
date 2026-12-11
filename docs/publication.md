@@ -125,7 +125,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 |---|---|
 | Boucles à la distance ou à la durée, trois propositions notées A, B, C | De A à B, aller-retour, point de passage, zones à éviter |
 | Guidage vocal écran verrouillé, activité en direct | Cartes hors ligne (« Télécharger une zone ») |
-| Recalcul hors parcours | Séances fractionnées guidées |
+| Recalcul hors parcours | |
 | SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
 | Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
 | | Défis, séries, records détaillés, trace coloriée par allure |
@@ -139,7 +139,7 @@ trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
   Capacitor : il valide les achats sans serveur à nous, ce que StoreKit seul
   nous obligerait à faire. L'abonnement est gardé sur le téléphone : il reste
   valable en pleine sortie sans réseau.
-- Un seul interrupteur, `isPlus()`, dans un module ; chaque écran Lacet+ le
+- Un seul interrupteur, `requirePlus()`, dans un module ; chaque écran Lacet+ le
   consulte. Une page d'offre (`Paywall.jsx`) avec ce qu'Apple exige :
   prix et durée écrits en clair, conditions de l'essai, « Restaurer mes
   achats », liens vers les conditions d'utilisation (contrat standard d'Apple)
@@ -147,11 +147,24 @@ trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
 - La version web reste une vitrine : Lacet+ y est montré, pas vendu, avec le
   lien vers l'App Store.
 
+✅ **Fait** (`plus.js`, `Paywall.jsx`, `StorePlugin.swift`, page Lacet+ de
+« Mon compte », `public/confidentialite.html`). Qui a Lacet+ se lit au reçu
+(`StorePlugin.channel`) : `beta` (TestFlight) et `other` (SideStore, Xcode)
+ont tout ; `store` seulement avec l'abonnement `plus` de RevenueCat. Ce qui
+reste à faire, par toi :
+1. Dans App Store Connect, un groupe d'abonnements « Lacet+ » avec deux
+   produits : mensuel 2,99 €, annuel 19,99 € avec essai gratuit de 7 jours.
+2. Dans RevenueCat, un projet relié à l'app, l'entitlement **`plus`** et une
+   offre courante avec les deux formules (`$rc_monthly`, `$rc_annual`).
+3. La clé publique iOS de RevenueCat (`appl_…`) en secret GitHub
+   **`VITE_REVENUECAT_KEY`**. Sans elle, l'app de l'App Store affiche « Les
+   offres ne sont pas disponibles » : ne pas l'envoyer à Apple ainsi.
+
 ### La bêta : tout, gratuitement
 
 - **Pendant la bêta, tout est débloqué.** Une IPA de TestFlight se reconnaît à
   son reçu (`appStoreReceiptURL` finit par `sandboxReceipt`) : quelques lignes
-  Swift dans un plugin, et `isPlus()` répond oui. Le même binaire, une fois
+  Swift dans un plugin, et `requirePlus()` répond oui. Le même binaire, une fois
   publié sur l'App Store, repasse au modèle normal, sans recompilation.
   (Une variable de compilation ne marcherait pas : c'est le binaire testé qui
   part en vente.)
@@ -206,7 +219,7 @@ trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
 | **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé (carte demandée) | Toi | 1 à 2 semaines (en parallèle) |
 | **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
 | **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays | Moi | 1 semaine environ |
-| **3. Lacet+** | RevenueCat, `isPlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
+| **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
 | **4. TestFlight** | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
 | **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, mode démo, notes de relecture | Moi + toi | 1 semaine |
 | **6. Après le lancement** | Codes d'offre aux testeurs ; allemand et espagnol ; Apple Santé ; pays suivants (Royaume-Uni, Europe du Nord…) un par un | | |

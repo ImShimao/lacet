@@ -1,0 +1,81 @@
+/* La page d'offre de Lacet+ (`Paywall.jsx`) : une feuille comme les autres,
+   avec ce qu'Apple exige de lisible — prix, durée, renouvellement, liens. */
+
+.paywall {
+  position: relative;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.paywall__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.paywall__lead {
+  margin: -4px 0 0;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.paywall__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.paywall__list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.paywall__list svg {
+  flex: none;
+  color: var(--accent-text);
+}
+.paywall__offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.paywall__offers .btn {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+}
+.paywall__trial {
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 500;
+  opacity: 0.85;
+}
+.paywall__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: center;
+}
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  color: var(--accent-text);
+  font-size: calc(13px * var(--text-scale));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mapsheet__plus {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 700;
+}

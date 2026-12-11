@@ -28,7 +28,7 @@ import usePois from './usePois'
 import { askedOf, filtersLine, placeOf, requestFor, runEntry, summarise, toRequest } from './request'
 import { blockedPoints } from './reports'
 import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
-import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor } from './mapStyles'
+import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
 import { startAppearance, useAppearance } from './appearance'
 import { startLang, t, useLang } from './i18n'
 import { km } from './format'
@@ -43,6 +43,8 @@ import * as offline from './offlineMaps'
 import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
 import { routeName } from './stepText'
 import { DEMO_START } from './zone'
+import Paywall from './Paywall.jsx'
+import { plusActive, requirePlus, usePlus } from './plus'
 
 // « Mon compte » ne s'ouvre pas au lancement : son code n'est chargé qu'à l'ouverture.
 const Account = lazy(() => import('./Account.jsx'))
@@ -58,7 +60,10 @@ export default function App() {
   const look = useAppearance()
   useLang() // Un changement de langue redessine toute l'app, sans la recharger.
   const [chosenMap, setMapStyle] = useState(stored.mapStyle || null)
-  const mapStyle = chosenMap || (look.resolved === 'light' ? LIGHT_STYLE : DEFAULT_STYLE)
+  // Un fond Lacet+ gardé après la fin de l'abonnement retombe sur le fond par défaut.
+  const plus = usePlus()
+  const kept = chosenMap && (plus.active || !styleByKey(chosenMap)?.plus) ? chosenMap : null
+  const mapStyle = kept || (look.resolved === 'light' ? LIGHT_STYLE : DEFAULT_STYLE)
   const [cycleways, setCycleways] = useState(Boolean(stored.cycleways))
   // Les points d'eau à montrer le long des boucles — voir `pois.js`.
   const [poiPrefs, setPoiPrefs] = useState(stored.pois || { water: false })
@@ -381,7 +386,9 @@ export default function App() {
   const zonesDeclined = useRef(new Set())
   const startRoute = () => {
     const keys =
-      selected && navigator.onLine !== false && offline.offersZones() && !zonesDeclined.current.has(offline.keyOf(selected))
+      // Les zones entières sont un avantage Lacet+ ; la carte du parcours, elle,
+      // se garde pour tous au départ (`keepForRun`).
+      selected && plusActive() && navigator.onLine !== false && offline.offersZones() && !zonesDeclined.current.has(offline.keyOf(selected))
         ? offline.missingZones(selected.geometry)
         : []
     if (keys.length) setZoneOffer({ keys, geometry: selected.geometry })
@@ -745,11 +752,13 @@ export default function App() {
             onFromHere={here.startFromHere}
             onKeepStart={start ? () => setNaming(true) : null}
             onPlacingVia={() => {
+              if (!requirePlus('via')) return
               setPlacing(false)
               setPlacingVia(true)
             }}
             drawingZone={Boolean(zoneDraft)}
             onZone={() => {
+              if (!zoneDraft && !requirePlus('zones')) return
               setPlacing(false)
               setPlacingVia(false)
               setSheet('peek')
@@ -762,6 +771,7 @@ export default function App() {
             onFlyover={
               selected?.geometry?.length > 1 && tab === 'explore' && !viewing && !summary
                 ? () => {
+                    if (!flying && !requirePlus('flyover')) return
                     // Le suivi de position ramènerait la carte sur soi à chaque relevé.
                     here.release()
                     setSheet('peek')
@@ -1169,6 +1179,7 @@ export default function App() {
           onClose={() => setStylesOpen(false)}
         />
       )}
+      <Paywall />
       <Launch />
       <Welcome onDone={() => setWelcomed(true)} />
       {/* Les bulles se posent sur l'accueil d'Explorer : ailleurs, ce qu'elles

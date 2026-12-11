@@ -545,8 +545,10 @@ export const MAP_STYLES = [
     transform: frenchLabels,
   },
   {
-    // La clé reste `topo` pour la même raison que `dark` ci-dessus.
+    // La clé reste `topo` pour la même raison que `dark` ci-dessus. `plus` :
+    // un fond Lacet+ (`plus.js`) ; ceux de Mapbox se paient aussi à la tuile.
     key: 'topo',
+    plus: true,
     label: 'Nature',
     swatch: '#c9b99a',
     contrast: 'light',
@@ -560,6 +562,7 @@ export const MAP_STYLES = [
         {
           // La clé reste `satellite` : celle que les réglages ont mémorisée.
           key: 'satellite',
+          plus: true,
           label: 'Satellite',
           swatch: '#3d4a35',
           contrast: 'dark',
@@ -569,6 +572,7 @@ export const MAP_STYLES = [
         },
         {
           key: 'mapbox',
+          plus: true,
           label: 'Mapbox nuit',
           swatch: '#1b2431',
           contrast: 'dark',
@@ -580,6 +584,7 @@ export const MAP_STYLES = [
           // Sentiers, courbes de niveau, ombrage du relief : le fond le plus
           // utile dès qu'on court hors des villes.
           key: 'mapbox-outdoors',
+          plus: true,
           label: 'Mapbox nature',
           swatch: '#d7e2c6',
           contrast: 'light',
@@ -589,6 +594,7 @@ export const MAP_STYLES = [
         },
         {
           key: 'mapbox-streets',
+          plus: true,
           label: 'Mapbox standard',
           swatch: '#eceae4',
           contrast: 'light',

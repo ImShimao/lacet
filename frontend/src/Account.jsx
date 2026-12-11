@@ -34,8 +34,6 @@ import { isNative, saveTextFile } from './platform'
 import * as offline from './offlineMaps'
 import { KINDS, NEAR_M } from './pois'
 import { naturalVoices, preview, voiceSettings } from './voice'
-import { workoutPlan, workoutSettings } from './workout'
-import WorkoutSetting from './Workout.jsx'
 import { Avatar, ProfileSettings, useIdentity } from './Profile.jsx'
 import { LIVE_TILES } from './RunPanel.jsx'
 import { styleByKey } from './mapStyles'
@@ -46,6 +44,7 @@ import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearanc
 import { SECTIONS, SETTINGS_GROUPS, availableSections } from './accountSections.js'
 
 import { t, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
+import { openPaywall, plusState, requirePlus, restore, usePlus } from './plus'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
@@ -139,6 +138,19 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
         </span>
         <Icon name="chevronRight" size={17} className="menu__chev" />
       </button>
+
+      <div className="menu">
+        <button className="menu__row" onClick={() => onPage('plus')}>
+          <span className="menu__icon">
+            <Icon name="heart" size={18} />
+          </span>
+          <span className="menu__text">
+            <b>Lacet+</b>
+            <em>{summaryOf('plus', { params, poiPrefs })}</em>
+          </span>
+          <Icon name="chevronRight" size={17} className="menu__chev" />
+        </button>
+      </div>
 
       {/* Deux onglets plutôt qu'une longue liste : ce qu'on règle, ce que
           l'app garde. Le choix tient le temps de la session — on revient
@@ -242,8 +254,6 @@ function summaryOf(key, { params, poiPrefs }) {
         t('Recalcul {v1}', { v1: t(saved.autoReroute !== false ? 'auto' : 'manuel') }),
         t('Arrêt {v1} à l\'arrivée', { v1: t(saved.autoFinish !== false ? 'auto' : 'manuel') }),
       ].join(' · ')
-    case 'workout':
-      return workoutSettings().on ? t('Fractionné {v1}', { v1: t(workoutPlan().label) }) : t('Désactivée')
     case 'safety':
       return saved.emergencyContact
         ? t('SOS vers {emergencyContact}{v2}', { emergencyContact: saved.emergencyContact, v2: saved.notifyContact ? t(' · départ et retour annoncés') : '' })
@@ -273,6 +283,8 @@ function summaryOf(key, { params, poiPrefs }) {
       return t('Exporter, restaurer ou tout effacer')
     case 'about':
       return t('Version, conditions, confidentialité, sources')
+    case 'plus':
+      return plusSummary(plusState())
     default:
       return ''
   }
@@ -296,8 +308,6 @@ function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiP
           <LockScreenSetting />
         </>
       )
-    case 'workout':
-      return <WorkoutSetting pace={params.pace_sec_per_km} />
     case 'safety':
       return <EmergencyContact />
     case 'zones':
@@ -325,6 +335,8 @@ function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiP
           <ClearData onClearData={onClearData} />
         </>
       )
+    case 'plus':
+      return <PlusSettings />
     case 'about':
       return (
         <About version={<BuildStamp />} diagnostic={<LastSearch />} />
@@ -1043,7 +1055,7 @@ function OfflineStorage({ mapStyle }) {
   return (
     <PrefsCard title={t('Cartes hors ligne')} foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
       <InfoRow icon="layers" label={t('Parcours avec carte')} value={String(count)} />
-      <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => setPicking(true)} />
+      <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => requirePlus('offline') && setPicking(true)} />
       <ToggleRow
         icon="download"
         label={t('Proposer la zone au départ')}
@@ -1469,6 +1481,49 @@ function BackupRows({ onRestored }) {
     <PrefsCard foot={message ?? t('Un fichier qui emporte favoris, sorties et réglages — à garder ailleurs avant de supprimer l\'app, qui les effacerait.')}>
       <ActionRow icon="fileExport" label={t('Sauvegarder')} onClick={backup} />
       <ActionRow icon="fileImport" label={t('Restaurer')} accept="application/json,.json" onFile={restore} />
+    </PrefsCard>
+  )
+}
+
+/** Ce que dit la ligne Lacet+ : d'où vient l'accès, ou qu'il n'y en a pas. */
+function plusSummary({ channel, subscribed }) {
+  if (channel === 'beta') return t('Bêta : tout est inclus')
+  if (channel === 'store') return subscribed ? t('Abonnement actif') : t('Cartes hors ligne, A à B, survol 3D…')
+  if (channel === 'web') return t('Dans l\'app iPhone')
+  return t('Tout est inclus')
+}
+
+// La page d'Apple où se gèrent et se résilient les abonnements.
+const MANAGE_URL = 'https://apps.apple.com/account/subscriptions'
+
+/**
+ * La page Lacet+ de « Mon compte » : l'état, l'offre, la restauration et la
+ * résiliation — Apple veut qu'on puisse gérer son abonnement depuis l'app.
+ */
+function PlusSettings() {
+  const plus = usePlus()
+  const [note, setNote] = useState('')
+  const store = plus.channel === 'store'
+  return (
+    <PrefsCard title="Lacet+" foot={t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}>
+      <InfoRow icon="heart" label={plusSummary(plus)} />
+      {store && !plus.subscribed && <ActionRow icon="plus" label={t('Voir l\'offre')} onClick={() => openPaywall()} />}
+      {store && plus.subscribed && (
+        <ActionRow icon="sliders" label={t('Gérer l\'abonnement')} onClick={() => import('./native').then((m) => m.openExternal(MANAGE_URL))} />
+      )}
+      {store && (
+        <ActionRow
+          icon="refresh"
+          label={t('Restaurer mes achats')}
+          sub={note || undefined}
+          onClick={() =>
+            restore()
+              .then((found) => setNote(found ? t('Abonnement retrouvé.') : t('Aucun abonnement trouvé sur cet identifiant Apple.')))
+              .catch(() => setNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.')))
+          }
+        />
+      )}
+      {plus.channel === 'web' && <ActionRow icon="plus" label={t('Voir l\'offre')} onClick={() => openPaywall()} />}
     </PrefsCard>
   )
 }

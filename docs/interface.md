@@ -264,7 +264,7 @@ la rejoue (les propositions affichées sont refermées, pour montrer le généra
 sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
 recadrée, pseudo, taille, poids, objectifs). Dessous, deux onglets :
 **Paramètres**, rangé sous quatre intitulés — Recherche (Itinéraire, Accueil et
-filtres), Course (Voix, Pendant la sortie, Séance fractionnée), Sécurité
+filtres), Course (Voix, Pendant la sortie), Sécurité
 (Contact d'urgence, Zones et signalements), Affichage (Apparence) —, et
 **Données** (Stockage, Sauvegarde, Revoir la visite, À propos). L'onglet choisi est gardé pendant
 la session. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —

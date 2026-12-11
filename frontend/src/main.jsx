@@ -17,6 +17,7 @@ import { isNative } from './platform'
 import { mirrorTo, restoreFrom } from './storage'
 import { getAppearance, onAppearance, startAppearance } from './appearance'
 import { startLang } from './i18n'
+import { startPlus } from './plus'
 
 // Le thème, l'accent et la taille du texte, posés avant tout rendu : l'app
 // s'ouvre dans ses couleurs, sans passer d'abord par celles d'origine.
@@ -39,6 +40,10 @@ async function start() {
     native.setStatusBarTheme(getAppearance().resolved)
     onAppearance((look) => native.setStatusBarTheme(look.resolved))
   }
+
+  // D'où vient l'app, et l'abonnement : sans attendre, la page s'ouvre avec
+  // l'état gardé — voir `plus.js`.
+  startPlus()
 
   createRoot(document.getElementById('root')).render(
     <React.StrictMode>

@@ -6,7 +6,7 @@ import RunBanner from './RunBanner.jsx'
 import { ReportButton, RunControls, RunStats } from './RunPanel.jsx'
 import { NextStops } from './Stops.jsx'
 import useLiveActivity from './useLiveActivity'
-import { duration, haversine, pace } from './format'
+import { haversine, pace } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState } from './lockScreen'
 import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
@@ -23,7 +23,6 @@ import { spliceRoute } from './detour'
 import { keptIndices, simplify, trailRecorder } from './trail'
 import { clearRun, saveRun } from './runState'
 import { MILE_M, units } from './units'
-import { blocksOf, createCoach, workoutSettings } from './workout'
 import { arrivalSpeech, capitalize, lapAt, ordinal, plannedPerKm, spoken, spokenDuration, spokenSpeed, targetSpeech } from './runFormat'
 
 import { t, dec } from './i18n'
@@ -189,14 +188,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // musique forte ou voix coupée, l'écran doit le dire aussi.
   const [splitShown, setSplitShown] = useState(null)
   const splitTimer = useRef(null)
-  // La séance fractionnée, si elle est réglée : le coach dit chaque bloc, le
-  // bandeau dit le bloc en cours (`workout.js`). Une sortie reprise après un
-  // arrêt de l'app la reprend au bloc où elle en était — et une sortie partie
-  // sans séance n'en commence pas une en route.
-  const coach = useRef(
-    resuming ? (resuming.coach ? createCoach(blocksOf(), resuming.coach) : null) : workoutSettings().on ? createCoach(blocksOf()) : null,
-  )
-  const [block, setBlock] = useState(null)
   // Les annonces « à redire » pas encore finies, avec l'heure où elles le
   // seront. Une consigne de guidage vide la file de la voix : celles qu'elle
   // coupe sont redites derrière elle (`talk`, option `keep`).
@@ -430,7 +421,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   useEffect(() => {
     const tick = setInterval(() => {
       setState((s) => ({ ...s, elapsed: movingSeconds() }))
-      coachTick()
       timeTick()
       keepRun()
       if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
@@ -522,7 +512,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             covered.current += step
             setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
             announceSplit(covered.current)
-            coachTick()
           }
           const now = Date.now()
           trail.current.push({ t: now, covered: covered.current })
@@ -584,7 +573,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       pausedS: pausedSeconds(now),
       rerouted: wasRerouted(),
       over: overRef.current,
-      coach: coach.current?.snapshot() ?? null,
       ...measuredAscent(),
     })
   }
@@ -788,15 +776,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     mileAt.current = elapsed
     lastMile.current = done
     sayMilestone({ done, previous, gap, each, elapsed, travelled, word: 'mile' })
-  }
-
-  /** La séance : ce qu'il faut dire maintenant, et le bloc en cours pour le bandeau. */
-  function coachTick() {
-    if (!coach.current) return
-    const { said, status } = coach.current.update(movingSeconds(), covered.current)
-    for (const text of said) talk(text, { priority: false, keep: true })
-    setBlock(status)
-    if (!status) coach.current = null
   }
 
   /**
@@ -1540,13 +1519,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         homeNote={homeNote}
         tiles={tiles}
       />
-
-      {block && (
-        <div className={`live__split live__block live__block--${block.kind}`} role="status">
-          <b>{t(block.title)}</b>
-          {block.unit === 'm' ? `${Math.ceil(block.left)} m` : duration(Math.ceil(block.left))}
-        </div>
-      )}
 
       {splitShown && (
         <div className="live__split" role="status">

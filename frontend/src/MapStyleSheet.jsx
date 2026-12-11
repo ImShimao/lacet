@@ -4,6 +4,7 @@ import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { lastCamera } from './camera'
 import { MAP_STYLES, loadOptions, styleByKey } from './mapStyles'
+import { requirePlus, usePlus } from './plus'
 import { ToggleRow } from './Prefs.jsx'
 
 import { t } from './i18n'
@@ -81,6 +82,7 @@ function useThumbnails(center, zoom) {
  * on ne savait pas qu'il y en avait d'autres.
  */
 export default function MapStyleSheet({ value, cycleways = false, onSave, onClose }) {
+  const plus = usePlus()
   const [choice, setChoice] = useState(value)
   const [cycles, setCycles] = useState(cycleways)
   const panel = useModal(onClose)
@@ -157,14 +159,18 @@ export default function MapStyleSheet({ value, cycleways = false, onSave, onClos
               // Le nom, pour VoiceOver : la vignette seule ne le donnait pas.
               aria-label={t(s.label)}
               className="mapsheet__tile"
-              onClick={() => setChoice(s.key)}
+              // Un fond Lacet+ : la page d'offre plutôt qu'un choix qu'on ne pourra pas garder.
+              onClick={() => (!s.plus || requirePlus('styles')) && setChoice(s.key)}
               data-autofocus={choice === s.key || undefined}
             >
               <span className="mapsheet__thumb" style={{ background: s.swatch }}>
                 {images[s.key] && <img src={images[s.key]} alt="" />}
                 <Icon name="check" size={14} className="mapsheet__check" />
               </span>
-              <span className="mapsheet__name">{t(s.label)}</span>
+              <span className="mapsheet__name">
+                {t(s.label)}
+                {s.plus && !plus.active && <span className="mapsheet__plus">Lacet+</span>}
+              </span>
             </button>
           ))}
         </div>

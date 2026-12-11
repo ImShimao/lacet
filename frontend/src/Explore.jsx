@@ -27,6 +27,7 @@ import { presets } from './presets'
 
 import { t, locale, dec } from './i18n'
 import { stepText, routeName, compass, engineText } from './stepText'
+import { requirePlus } from './plus'
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
 // et une grande graduation tous les `major` pas.
 const QUICK = {
@@ -376,7 +377,7 @@ export default function Explore({
               { key: 'journey', label: t('Aller à…') },
             ]}
             value={journey ? 'journey' : 'loop'}
-            onChange={onGoal}
+            onChange={(goal) => (goal === 'journey' && !requirePlus('journey') ? null : onGoal(goal))}
           />
         )}
         {/* Départ et arrivée d'un même bloc, reliés comme sur un plan : séparés
@@ -523,7 +524,7 @@ export default function Explore({
       {/* Sous les cartes, là où l'on hésite : au fond du détail, « Comparer »
           ne se trouvait qu'une fois le choix déjà fait. */}
       {routes.length > 1 && !comparing && (
-        <button className="comparelink" onClick={() => setComparing(true)} aria-expanded={false}>
+        <button className="comparelink" onClick={() => requirePlus('compare') && setComparing(true)} aria-expanded={false}>
           <Icon name="chart" size={15} />{t('Comparer les {length} propositions', { length: routes.length })}</button>
       )}
       {comparing && routes.length > 1 && (

@@ -1,0 +1,128 @@
+// Lacet+ : l'abonnement, en un seul endroit.
+//
+// Chaque écran qui offre une fonction Lacet+ demande `requirePlus(feature)` :
+// oui, il continue ; non, la page d'offre s'ouvre à sa place. Rien d'autre ne
+// connaît RevenueCat ni le canal d'installation.
+//
+// **Qui a Lacet+ :**
+// - la bêta de TestFlight, gratuitement et en entier — la promesse faite aux
+//   testeurs ;
+// - une app installée hors App Store (SideStore, Xcode) : celle du développeur ;
+// - l'aperçu de développement et les tests ;
+// - dans l'app de l'App Store, qui s'est abonné.
+// La version web montre Lacet+ sans le vendre : l'achat se fait dans l'app.
+//
+// **Ce qui reste gratuit, toujours :** tout ce qui protège — la note A, B, C,
+// le SOS, la nuit qui tombe, le guidage vocal. Voir `docs/publication.md`.
+//
+// L'abonnement est gardé sur le téléphone : en pleine sortie sans réseau, il
+// reste valable, et se revérifie au lancement suivant.
+
+import { useSyncExternalStore } from 'react'
+import { isNative } from './platform'
+import { load, save } from './storage'
+
+export const ENTITLEMENT = 'plus'
+const API_KEY = import.meta.env?.VITE_REVENUECAT_KEY || ''
+
+// `channel` : null tant que l'iPhone n'a pas répondu, puis `store`, `beta`,
+// `other`, ou `web` hors de l'app.
+let state = { channel: null, subscribed: Boolean(load().plus), paywall: null }
+const listeners = new Set()
+
+function set(patch) {
+  state = { ...state, ...patch }
+  listeners.forEach((listener) => listener())
+}
+
+/** La règle, à part pour être testée : qui a Lacet+ dans cet état. */
+export function hasPlus({ channel, subscribed }, dev = Boolean(import.meta.env?.DEV)) {
+  if (dev) return true
+  if (channel === 'beta' || channel === 'other') return true
+  return Boolean(subscribed)
+}
+
+export const plusActive = () => hasPlus(state)
+export const plusState = () => state
+
+/** Au lancement : d'où vient l'app, et, depuis l'App Store, l'abonnement. */
+export async function startPlus() {
+  if (!isNative()) return set({ channel: 'web' })
+  const native = await import('./native')
+  const channel = await native.storeChannel()
+  set({ channel })
+  if (channel !== 'store' || !API_KEY) return
+  try {
+    await native.configurePurchases(API_KEY)
+    applyInfo(await native.customerInfo())
+  } catch {
+    // Sans réseau, l'abonnement gardé vaut jusqu'au prochain lancement.
+  }
+}
+
+function applyInfo(info) {
+  const subscribed = Boolean(info?.entitlements?.active?.[ENTITLEMENT])
+  save({ plus: subscribed })
+  set({ subscribed })
+}
+
+/** Oui si Lacet+ est là ; sinon ouvre la page d'offre, sur cette fonction. */
+export function requirePlus(feature) {
+  if (plusActive()) return true
+  set({ paywall: feature })
+  return false
+}
+
+export const openPaywall = (feature = null) => set({ paywall: feature ?? 'plus' })
+export const closePaywall = () => set({ paywall: null })
+
+/** Les formules à vendre : `{ id, period, price, trial, raw }`, l'annuelle d'abord. */
+export async function packages() {
+  if (state.channel !== 'store' || !API_KEY) return []
+  const native = await import('./native')
+  const list = await native.currentPackages()
+  const order = { ANNUAL: 0, MONTHLY: 1 }
+  return list
+    .map((p) => ({
+      id: p.identifier,
+      period: p.packageType,
+      price: p.product?.priceString ?? '',
+      trial: p.product?.introPrice?.periodNumberOfUnits
+        ? { count: p.product.introPrice.periodNumberOfUnits, unit: p.product.introPrice.periodUnit }
+        : null,
+      raw: p,
+    }))
+    .sort((a, b) => (order[a.period] ?? 9) - (order[b.period] ?? 9))
+}
+
+/** Achète une formule. Rend vrai si Lacet+ est désormais actif. */
+export async function buy(pack) {
+  const native = await import('./native')
+  const info = await native.purchase(pack.raw)
+  if (info) applyInfo(info)
+  if (plusActive()) closePaywall()
+  return plusActive()
+}
+
+/** « Restaurer mes achats » : rend vrai si un abonnement a été retrouvé. */
+export async function restore() {
+  const native = await import('./native')
+  applyInfo(await native.restorePurchases())
+  if (plusActive()) closePaywall()
+  return plusActive()
+}
+
+const subscribe = (listener) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+const snapshot = () => state
+
+/** Dans un composant : `{ active, channel, subscribed, paywall }`, à jour. */
+export function usePlus() {
+  const current = useSyncExternalStore(subscribe, snapshot)
+  return { ...current, active: hasPlus(current) }
+}
+
+/** Pour les tests : un état donné. */
+export const setPlusState = (patch) => set(patch)
