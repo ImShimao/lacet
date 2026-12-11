@@ -4,7 +4,7 @@
  * payer les testeurs, ou tout offrir à l'App Store.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { closePaywall, hasPlus, requirePlus, setPlusState, usePlus } from './plus'
+import { closePaywall, hasPlus, keyFor, requirePlus, setPlusState, usePlus } from './plus'
 
 describe('hasPlus', () => {
   it.each([
@@ -20,6 +20,14 @@ describe('hasPlus', () => {
 
   it('le développement a tout', () => {
     expect(hasPlus({ channel: 'store', subscribed: false }, true)).toBe(true)
+  })
+})
+
+describe('keyFor', () => {
+  it('ne garde que la clé App Store, jamais celle du Test Store qui ferait planter l’app', () => {
+    expect(keyFor('appl_abc')).toBe('appl_abc')
+    expect(keyFor('test_abc')).toBe('')
+    expect(keyFor(undefined)).toBe('')
   })
 })
 

@@ -22,10 +22,19 @@ import { useSyncExternalStore } from 'react'
 import { isNative } from './platform'
 import { load, save } from './storage'
 
-export const ENTITLEMENT = 'plus'
+// L'identifiant du droit d'accès dans RevenueCat (« Lacet Pro » à l'écran).
+export const ENTITLEMENT = 'lacet'
 // Les boucles par recherche sans abonnement ; Lacet+ va jusqu'à vingt.
 export const FREE_LOOPS = 3
-const API_KEY = import.meta.env?.VITE_REVENUECAT_KEY || ''
+// Seule une clé App Store (`appl_…`) est retenue : avec une clé du « Test
+// Store » (`test_…`), RevenueCat fait planter exprès toute version compilée
+// pour la publication, TestFlight compris.
+const API_KEY = keyFor(import.meta.env?.VITE_REVENUECAT_KEY)
+
+/** La clé RevenueCat utilisable par l'app, ou rien. */
+export function keyFor(key) {
+  return typeof key === 'string' && key.startsWith('appl_') ? key : ''
+}
 
 // `channel` : null tant que l'iPhone n'a pas répondu, puis `store`, `beta`,
 // `other`, ou `web` hors de l'app.

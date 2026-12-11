@@ -150,14 +150,19 @@ trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
 ✅ **Fait** (`plus.js`, `Paywall.jsx`, `StorePlugin.swift`, page Lacet+ de
 « Mon compte », `public/confidentialite.html`). Qui a Lacet+ se lit au reçu
 (`StorePlugin.channel`) : `beta` (TestFlight) et `other` (SideStore, Xcode)
-ont tout ; `store` seulement avec l'abonnement `plus` de RevenueCat. Ce qui
+ont tout ; `store` seulement avec le droit d'accès `lacet` de RevenueCat. Ce qui
 reste à faire, par toi :
 1. Dans App Store Connect, un groupe d'abonnements « Lacet+ » avec deux
    produits : mensuel 2,99 €, annuel 19,99 € avec essai gratuit de 7 jours.
-2. Dans RevenueCat, un projet relié à l'app, l'entitlement **`plus`** et une
-   offre courante avec les deux formules (`$rc_monthly`, `$rc_annual`).
+2. Dans RevenueCat (fait le 11 décembre), le droit d'accès **`lacet`**
+   (« Lacet Pro ») et une offre courante avec les deux formules
+   (`$rc_monthly`, `$rc_annual`) — **sans** la formule « Lifetime » proposée
+   par défaut, que la page d'offre afficherait. Une app **App Store** reliée à
+   `fr.lacet.app` reste à ajouter, une fois le compte Apple ouvert.
 3. La clé publique iOS de RevenueCat (`appl_…`) en secret GitHub
-   **`VITE_REVENUECAT_KEY`**. Sans elle, l'app de l'App Store affiche « Les
+   **`VITE_REVENUECAT_KEY`**. Une clé du « Test Store » (`test_…`) y est
+   ignorée par l'app : RevenueCat ferait planter exprès toute version
+   TestFlight ou App Store qui s'en sert. Sans elle, l'app de l'App Store affiche « Les
    offres ne sont pas disponibles » : ne pas l'envoyer à Apple ainsi.
 4. Pour « M'offrir un café » (À propos) : un produit **consommable** dans App
    Store Connect (par exemple 2,99 €), et dans RevenueCat une offre
