@@ -79,3 +79,30 @@
   font-size: calc(10px * var(--text-scale));
   font-weight: 700;
 }
+
+/* La page Lacet+ de « Mon compte » : l'état en tête, comme une carte. */
+.plus__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--accent-line);
+  background: var(--surface-2);
+}
+.plus__hero b {
+  font-size: calc(19px * var(--text-scale));
+  letter-spacing: -0.02em;
+}
+.plus__hero span:not(.acct__plusmark) {
+  color: var(--text-2);
+  font-size: calc(14px * var(--text-scale));
+}
+.plus__hero .btn {
+  align-self: stretch;
+  margin-top: 6px;
+}
+.plus__check {
+  color: var(--accent-text);
+}

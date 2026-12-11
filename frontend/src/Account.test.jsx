@@ -77,7 +77,7 @@ describe('Mon compte', () => {
     const onPage = vi.fn()
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
     expect(screen.queryByRole('tab')).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Recherche', 'Sécurité', 'Affichage', 'Données', 'Infos'])
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Recherche', 'Sécurité', 'L\'app', 'Infos'])
     expect(screen.getByRole('button', { name: /^Itinéraire/ })).toBeTruthy()
     // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
     expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()

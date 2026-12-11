@@ -23,6 +23,8 @@ import { isNative } from './platform'
 import { load, save } from './storage'
 
 export const ENTITLEMENT = 'plus'
+// Les boucles par recherche sans abonnement ; Lacet+ va jusqu'à vingt.
+export const FREE_LOOPS = 3
 const API_KEY = import.meta.env?.VITE_REVENUECAT_KEY || ''
 
 // `channel` : null tant que l'iPhone n'a pas répondu, puis `store`, `beta`,

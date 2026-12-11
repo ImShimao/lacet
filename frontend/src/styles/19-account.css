@@ -92,7 +92,7 @@
   padding: 10px 14px;
   border-radius: 18px;
   border: 1px solid var(--accent-line);
-  background: linear-gradient(120deg, var(--accent-soft), transparent 80%), var(--surface-2);
+  background: var(--surface-2);
   text-align: left;
 }
 .acct__plus:active {

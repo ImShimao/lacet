@@ -23,7 +23,8 @@ export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/d
 export const PRIVACY_URL = 'https://imshimao.github.io/lacet/confidentialite.html'
 
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
-const BENEFITS = [
+export const BENEFITS = [
+  ['shuffle', 'Jusqu’à 20 boucles par recherche, au lieu de 3'],
   ['routes', 'De A à B, aller-retour, point de passage et zones à éviter'],
   ['download', 'Cartes hors ligne : des zones entières, sans réseau'],
   ['mountain', 'Survol 3D et comparaison de deux boucles'],
@@ -32,6 +33,7 @@ const BENEFITS = [
 
 // Le titre selon la fonction qui a ouvert la page : on sait ce qu'on voulait.
 const HEADLINES = {
+  count: 'Plus de boucles à chaque recherche',
   journey: 'Aller d’un point à un autre',
   via: 'Passer par un point choisi',
   zones: 'Éviter une zone',

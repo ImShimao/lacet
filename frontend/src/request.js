@@ -8,6 +8,7 @@ import { slim } from './storage'
 import { paceLabel, unitLabel } from './units'
 
 import { t } from './i18n'
+import { FREE_LOOPS, plusActive } from './plus'
 // « Distance exacte » : l'écart toléré entre la boucle et la distance visée.
 const PRECISE_TOLERANCE = 0.025
 // Les allures que le moteur accepte (`normalizeRequest`), en secondes par km.
@@ -24,6 +25,9 @@ export const askedOf = (start) => start.asked ?? start
 /** Un lieu choisi (recherche, départ enregistré) comme départ : sa position, et sa rue. */
 export const placeOf = (place) => ({ lat: place.lat, lon: place.lon, ...(place.street ? { street: place.street } : {}) })
 
+/** Le nombre de boucles demandé : sans Lacet+, trois (une A, une B, une C au mieux). */
+export const loopCount = (p) => (plusActive() ? p.count || 5 : Math.min(p.count || 5, FREE_LOOPS))
+
 /** La demande au moteur, pour ces réglages et ce départ. */
 export function toRequest(p, start) {
   const point = askedOf(start)
@@ -35,7 +39,7 @@ export function toRequest(p, start) {
     elevation: p.elevation,
     safety: p.safety,
     time_of_day: p.time_of_day,
-    limit: p.count || 5,
+    limit: loopCount(p),
   }
   // « Sûr » contourne aussi, tronçon par tronçon, ce qui longe le trafic :
   // c'est l'ancienne case « Grands axes », qui disait la même chose que lui

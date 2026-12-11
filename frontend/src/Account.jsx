@@ -39,10 +39,12 @@ import { setUnits, unitLabel, units } from './units'
 import { parsePresets, presets, setPresets } from './presets'
 import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearance } from './appearance'
 
-import { SECTIONS, SETTINGS_GROUPS, availableSections } from './accountSections.js'
+import { GROUPS, SECTIONS, availableSections } from './accountSections.js'
 
 import { t, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
-import { openPaywall, plusState, requirePlus, restore, usePlus } from './plus'
+import { FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
+import { loopCount } from './request'
+import { BENEFITS } from './Paywall.jsx'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
@@ -169,9 +171,6 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
   )
 }
 
-// Les intitulés du sommaire, dans l'ordre.
-const GROUPS = [...SETTINGS_GROUPS, 'Données', 'Infos']
-
 /**
  * Ce que dit une ligne du sommaire sous son titre : l'état du moment plutôt
  * qu'une description. « 70 kg » répond à la question avant qu'on ouvre.
@@ -190,7 +189,7 @@ function summaryOf(key, { params, poiPrefs }) {
       return [
         t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() ?? t('sûre') }),
         directionOf(params.direction) ? t('Vers le {v1}', { v1: t(directionOf(params.direction).title).toLowerCase() }) : null,
-        `${params.count ?? 5} boucles`,
+        `${loopCount(params)} boucles`,
         params.avoid?.length ? t('{length} évitement{v2}', { length: params.avoid.length, v2: params.avoid.length > 1 ? 's' : '' }) : null,
       ]
         .filter(Boolean)
@@ -633,10 +632,11 @@ function SearchSettings({ params, onProfile }) {
         <PickRow
           icon="routes"
           label={t('Propositions')}
-          value={params.count ?? 5}
-          shown={t('{v1} boucles', { v1: params.count ?? 5 })}
-          options={COUNTS.map((c) => ({ key: c.key, label: t('{label} boucles', { label: c.label }) }))}
-          onChange={(count) => onProfile({ count })}
+          value={loopCount(params)}
+          shown={t('{v1} boucles', { v1: loopCount(params) })}
+          // Au-delà de trois, Lacet+ : le choix reste visible, et ouvre l'offre.
+          options={COUNTS.map((c) => ({ key: c.key, label: t('{label} boucles', { label: c.label }) + (c.key > FREE_LOOPS && !plusActive() ? ' · Lacet+' : '') }))}
+          onChange={(count) => (count <= FREE_LOOPS || requirePlus('count')) && onProfile({ count })}
         />
       </PrefsCard>
     </>
@@ -1465,26 +1465,35 @@ function PlusSettings() {
   const plus = usePlus()
   const [note, setNote] = useState('')
   const store = plus.channel === 'store'
+  const manage = () => import('./native').then((m) => m.openExternal(MANAGE_URL))
+  const restoreNow = () =>
+    restore()
+      .then((found) => setNote(found ? t('Abonnement retrouvé.') : t('Aucun abonnement trouvé sur cet identifiant Apple.')))
+      .catch(() => setNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.')))
   return (
-    <PrefsCard title="Lacet+" foot={t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}>
-      <InfoRow icon="heart" label={plusSummary(plus)} />
-      {store && !plus.subscribed && <ActionRow icon="plus" label={t('Voir l\'offre')} onClick={() => openPaywall()} />}
-      {store && plus.subscribed && (
-        <ActionRow icon="sliders" label={t('Gérer l\'abonnement')} onClick={() => import('./native').then((m) => m.openExternal(MANAGE_URL))} />
-      )}
+    <>
+      {/* L'état d'abord, en grand : c'est la question qu'on se pose en ouvrant. */}
+      <div className={`plus__hero ${plus.active ? 'plus__hero--on' : ''}`}>
+        <span className="acct__plusmark">Lacet+</span>
+        <b>{plusSummary(plus)}</b>
+        {plus.active ? <span>{t('Tout ce qui est ci-dessous est à toi.')}</span> : null}
+        {!plus.active && (
+          <button className="btn btn--primary" onClick={() => openPaywall()}>{t('Voir l\'offre')}</button>
+        )}
+      </div>
+
+      <PrefsCard title={plus.active ? t('Inclus avec Lacet+') : t('Ce que Lacet+ ajoute')} foot={t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}>
+        {BENEFITS.map(([icon, text]) => (
+          <InfoRow key={icon} icon={icon} label={t(text)} trailing={plus.active ? <Icon name="check" size={17} className="plus__check" /> : null} />
+        ))}
+      </PrefsCard>
+
       {store && (
-        <ActionRow
-          icon="refresh"
-          label={t('Restaurer mes achats')}
-          sub={note || undefined}
-          onClick={() =>
-            restore()
-              .then((found) => setNote(found ? t('Abonnement retrouvé.') : t('Aucun abonnement trouvé sur cet identifiant Apple.')))
-              .catch(() => setNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.')))
-          }
-        />
+        <PrefsCard title={t('Abonnement')}>
+          {plus.subscribed && <ActionRow icon="sliders" label={t('Gérer l\'abonnement')} onClick={manage} />}
+          <ActionRow icon="refresh" label={t('Restaurer mes achats')} sub={note || undefined} onClick={restoreNow} />
+        </PrefsCard>
       )}
-      {plus.channel === 'web' && <ActionRow icon="plus" label={t('Voir l\'offre')} onClick={() => openPaywall()} />}
-    </PrefsCard>
+    </>
   )
 }

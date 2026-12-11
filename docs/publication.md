@@ -123,7 +123,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 
 | Gratuit | Lacet+ |
 |---|---|
-| Boucles à la distance ou à la durée, trois propositions notées A, B, C | De A à B, aller-retour, point de passage, zones à éviter |
+| Boucles à la distance ou à la durée, trois propositions notées A, B, C | Jusqu'à 20 propositions ; de A à B, aller-retour, point de passage, zones à éviter |
 | Guidage vocal écran verrouillé, activité en direct | Cartes hors ligne (« Télécharger une zone ») |
 | Recalcul hors parcours | |
 | SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
@@ -168,7 +168,8 @@ reste à faire, par toi :
 la page de confidentialité (`public/confidentialite.html`) est servie par
 GitHub Pages, qui cesse de servir un dépôt privé sur le compte gratuit. Avant de
 fermer le dépôt, il faut lui trouver un autre hôte (Cloudflare Pages, avec R2),
-et une adresse de contact pour l'assistance, qu'App Store Connect exige.
+l'adresse d'assistance à déclarer dans App Store Connect est
+**contact.lacetapp@gmail.com** (aussi dans la page de confidentialité et dans « À propos »).
 
 ### La bêta : tout, gratuitement
 

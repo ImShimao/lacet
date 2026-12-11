@@ -71,7 +71,7 @@ describe('l’app en anglais', () => {
   it('montre le sommaire de Mon compte en anglais', () => {
     setLang('en')
     render(account(null))
-    for (const title of ['Route', 'Appearance', 'Display']) {
+    for (const title of ['Route', 'Appearance', 'The app']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     for (const title of ['Backup', 'About']) {

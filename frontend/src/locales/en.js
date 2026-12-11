@@ -1275,4 +1275,12 @@ export default {
   "Merci, vraiment. Ça aide Lacet à continuer.": "Thank you, truly. It helps keep Lacet going.",
   "Le café n'est pas encore disponible.": "The coffee is not available yet.",
   "Découvrir": "Discover",
+  "Une question, un souci ? Écris-moi": "A question, a problem? Write to me",
+  "L'app": "The app",
+  "Inclus avec Lacet+": "Included with Lacet+",
+  "Tout ce qui est ci-dessous est à toi.": "Everything below is yours.",
+  "Ce que Lacet+ ajoute": "What Lacet+ adds",
+  "Abonnement": "Subscription",
+  "Jusqu’à 20 boucles par recherche, au lieu de 3": "Up to 20 loops per search, instead of 3",
+  "Plus de boucles à chaque recherche": "More loops in every search",
 }

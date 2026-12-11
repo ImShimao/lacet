@@ -18,14 +18,15 @@ export const SECTIONS = [
   { key: 'run', group: 'Course', icon: 'navigation', title: 'Pendant la sortie', native: true },
   { key: 'safety', group: 'Sécurité', icon: 'sos', title: 'Contact d\'urgence', native: true },
   { key: 'zones', group: 'Sécurité', icon: 'zone', title: 'Zones et signalements' },
-  { key: 'appearance', group: 'Affichage', icon: 'appearance', title: 'Apparence' },
-  { key: 'storage', group: 'Données', icon: 'layers', title: 'Stockage' },
-  { key: 'backup', group: 'Données', icon: 'archive', title: 'Sauvegarde' },
+  { key: 'appearance', group: 'L\'app', icon: 'appearance', title: 'Apparence' },
+  { key: 'storage', group: 'L\'app', icon: 'layers', title: 'Stockage' },
+  { key: 'backup', group: 'L\'app', icon: 'archive', title: 'Sauvegarde' },
   { key: 'about', group: 'Infos', icon: 'info', title: 'À propos' },
 ]
 
-// Les intitulés de l'onglet « Paramètres », dans l'ordre.
-export const SETTINGS_GROUPS = ['Recherche', 'Course', 'Sécurité', 'Affichage']
+// Les intitulés du sommaire, dans l'ordre. Cinq blocs plutôt que six : une
+// carte d'une seule ligne sous son propre titre (« Affichage ») hachait la page.
+export const GROUPS = ['Recherche', 'Course', 'Sécurité', 'L\'app', 'Infos']
 
 /**
  * Les pages que l'on peut ouvrir ici. Hors de l'app, pas de sortie guidée :

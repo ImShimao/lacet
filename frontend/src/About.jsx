@@ -86,6 +86,19 @@ export default function About({ version = null, diagnostic = null }) {
         </dl>
       </section>
 
+      <div className="menu">
+        <button className="menu__row" onClick={() => openLink(`mailto:${CONTACT}`)}>
+          <span className="menu__icon">
+            <Icon name="info" size={18} />
+          </span>
+          <span className="menu__text">
+            <b>{t('Une question, un souci ? Écris-moi')}</b>
+            <em>{CONTACT}</em>
+          </span>
+          <Icon name="chevronRight" size={17} className="menu__chev" />
+        </button>
+      </div>
+
       {/* Un don, sans rien débloquer : Lacet+ reste l'abonnement. */}
       {isNative() && <Coffee />}
 
@@ -94,6 +107,15 @@ export default function About({ version = null, diagnostic = null }) {
       <div className="about__diag">{diagnostic}</div>
     </>
   )
+}
+
+// L'adresse d'assistance, la même que dans App Store Connect et la page de confidentialité.
+const CONTACT = 'contact.lacetapp@gmail.com'
+
+/** Dans l'app, le lien s'ouvre par le lanceur natif : la WebView ne quitte pas l'app sur un simple lien. */
+async function openLink(url) {
+  if (isNative()) return (await import('./native')).openExternal(url)
+  window.location.href = url
 }
 
 /** « M'offrir un café » : un achat dans l'app, et un merci. */
