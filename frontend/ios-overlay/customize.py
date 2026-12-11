@@ -190,9 +190,37 @@ def live_activity() -> None:
     print(f"Activité en direct posée ({APP.parent / 'LacetWidgets'})")
 
 
+def privacy_manifest() -> None:
+    """Écrit le manifeste de confidentialité que l'App Store exige depuis 2024.
+
+    Sans lui, App Store Connect refuse l'envoi dès qu'une API « à raison
+    déclarée » est appelée — ici `UserDefaults`, lu par l'`AppDelegate` pour
+    vider le cache web à chaque nouveau build (raison `CA92.1` : données propres
+    à l'app). Rien n'est collecté ni suivi : les sorties, favoris et cartes
+    restent sur le téléphone. Capacitor et ses modules portent leurs propres
+    manifestes. `add_live_activity.rb` inscrit le fichier dans les ressources.
+    """
+    manifest = {
+        "NSPrivacyTracking": False,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+            {
+                "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+                "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
+            }
+        ],
+    }
+    path = APP / "PrivacyInfo.xcprivacy"
+    with path.open("wb") as fh:
+        plistlib.dump(manifest, fh)
+    print(f"Manifeste de confidentialité écrit ({path})")
+
+
 if __name__ == "__main__":
     if not (APP / "Info.plist").exists():
         sys.exit(f"Projet iOS introuvable dans {APP} — lance d'abord « npx cap add ios ».")
     info_plist()
     app_delegate()
     live_activity()
+    privacy_manifest()

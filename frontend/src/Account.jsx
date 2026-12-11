@@ -1321,12 +1321,12 @@ function VoiceSetting() {
 /**
  * L'écran de verrouillage pendant une sortie guidée.
  *
- * Quatre conditions, et il suffit qu'une manque pour que l'écran reste noir
- * sans un mot : iOS assez récent, activités autorisées dans Réglages,
- * extension embarquée **et** rattachée à l'app, et surtout **signée**. C'est
- * cette dernière qui a coûté une soirée : un installateur qui signe l'app sans
- * signer son extension donne une activité acceptée par iOS et dessinée par
- * personne. L'app les vérifie donc, et ne parle que quand ça coince.
+ * Trois conditions, et il suffit qu'une manque pour que l'écran reste noir
+ * sans un mot : iOS assez récent, activités autorisées dans Réglages, extension
+ * embarquée. L'app les vérifie, et ne parle que quand ça coince. La signature
+ * de l'extension n'est plus contrôlée ici : l'App Store et TestFlight signent
+ * toujours l'app et son extension ensemble, et nommer un autre installateur
+ * suffit à faire refuser l'app par Apple.
  */
 function LockScreenSetting() {
   const [status, setStatus] = useState(undefined)
@@ -1343,12 +1343,6 @@ function LockScreenSetting() {
   else if (!status.supported) problem = t('L\'activité en direct demande iOS 16.2 ou plus récent.')
   else if (!status.enabled) problem = t('Activités en direct coupées : Réglages › Lacet › Activités en direct.')
   else if (!status.extension) problem = t('L\'extension qui dessine l\'activité a été retirée à l\'installation.')
-  else if (status.nested === false) {
-    problem = t('L\'app a été installée sous un autre nom ({bundle}) : l\'extension {extensionBundle} ne lui est plus rattachée, et iOS refuse de la lancer.', { bundle: status.bundle, extensionBundle: status.extensionBundle })
-  } else if (status.signedExtension === false) {
-    problem =
-      t('L\'extension n\'a pas reçu de signature : l\'outil d\'installation a signé l\'app et pas son extension. Réinstalle avec AltStore, qui la signe.')
-  }
 
   return (
     <>

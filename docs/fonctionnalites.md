@@ -52,8 +52,8 @@ de vingt secondes hors du tracé, il calcule un nouveau chemin depuis là où tu
 es — sur le téléphone, sans réseau — en essayant de **tenir la distance
 prévue**.
 
-**Il marche sans réseau.** Les rues d'Alsace sont livrées avec l'app ; ailleurs,
-elles se téléchargent une fois et restent. Le fond de carte se garde parcours
+**Il marche sans réseau.** Les rues se téléchargent une fois, en une seconde,
+depuis les archives en ligne, et restent sur le téléphone. Le fond de carte se garde parcours
 par parcours. Une sortie en montagne, sans antenne, fonctionne.
 
 **Il garde ce que tu as couru.** À l'arrivée, un écran de fin : **ta trace

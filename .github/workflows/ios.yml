@@ -18,24 +18,16 @@ on:
     paths:
       - 'frontend/**'
       - '.github/workflows/ios.yml'
-  # Chaque lundi matin, une IPA neuve avec les rues de la semaine : il suffit de
-  # la télécharger en mettant l'app à jour dans AltStore, qui la re-signe de
-  # toute façon tous les sept jours.
-  schedule:
-    - cron: '0 4 * * 1'
 
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
-# Les deux gros fichiers de cette compilation — les rues de la région, puis
-# l'IPA — voyagent par une **publication** (`release`) et non par des artefacts.
+# L'IPA voyage par une **publication** (`release`) et non par un artefact.
 #
-# Les artefacts ont un quota de cinq cents mégaoctets sur un dépôt privé. Une
-# IPA en pèse quarante, la région trente-huit : au bout de six compilations, la
-# suivante échoue à l'envoi, et les cinq précédentes doivent être effacées à la
-# main pour que la sixième passe. C'est arrivé, et c'est arrivé au mauvais
-# moment — une version prête, impossible à livrer.
+# Les artefacts ont un quota de cinq cents mégaoctets sur un dépôt privé : au
+# bout de quelques compilations, la suivante échouait à l'envoi. C'est arrivé,
+# et c'est arrivé au mauvais moment — une version prête, impossible à livrer.
 #
 # Une publication ne compte pas dans ce quota, garde un lien stable par version,
 # et se télécharge d'une ligne depuis le PC :
@@ -53,43 +45,18 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  # La carte régionale livrée dans l'app : toutes les rues de la région, prêtes,
-  # pour ne plus rien attendre d'Overpass quand on court chez soi. Voir
-  # frontend/scripts/region_tiles.py. Calculée une fois par semaine : les
-  # compilations de la même semaine reprennent le résultat en cache.
+  # La publication de la version, avant la compilation.
   #
-  # **Et elle déborde de la limite administrative.** Une carte qui s'arrête pile
-  # à la frontière laisse sans rues quiconque habite près d'elle : constaté à
-  # Bréchaumont, à deux kilomètres du Territoire de Belfort, où deux des six
-  # tuiles d'une sortie de 5 km manquaient. Les extraits des régions voisines
-  # sont donc coupés à une même emprise, fusionnés, et seules les tuiles qui y
-  # tiennent entièrement sont livrées — le débord est aussi complet que le reste.
-  region:
+  # Ce travail préparait aussi les rues d'Alsace, livrées dans l'app (122 Mo).
+  # Retirées le 11 décembre 2026 : l'app publiée sert la France et ses voisins,
+  # et l'Alsace vient des archives en ligne comme tout le reste — une seconde de
+  # plus à la première recherche, une IPA bien plus légère.
+  release:
     needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
-    env:
-      # Le chemin de l'extrait chez Geofabrik (download.geofabrik.de/europe/…).
-      REGION: france/alsace
-      REGION_NAME: Alsace
-      # Ce qui entoure la région, pour remplir la marge. L'Alsace touche la
-      # Lorraine, la Franche-Comté, deux Länder allemands et la Suisse.
-      NEIGHBOURS: >-
-        france/lorraine
-        france/franche-comte
-        germany/baden-wuerttemberg
-        germany/rheinland-pfalz
-        switzerland
-      # Mille cinq cents mètres : de quoi que **toutes** les tuiles que la limite
-      # traverse soient livrées entières — c'est là qu'était le trou, pas plus
-      # loin. Mesuré depuis Bréchaumont, à deux kilomètres du Territoire de
-      # Belfort : plus une seule tuile manquante pour une sortie de 10 km, et la
-      # carte pèse onze mégaoctets de moins qu'avec six kilomètres de marge. Ce
-      # qui dépasse encore — un semi-marathon lancé depuis la frontière — vient
-      # des archives en ligne, en une seconde.
-      MARGIN_M: 1500
     steps:
       # Tout l'historique, étiquettes comprises : les notes de la publication
       # listent ce qui a changé depuis la précédente.
@@ -112,76 +79,23 @@ jobs:
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
-      - name: Semaine
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@v4
-        id: cache
-        with:
-          path: region
-          key: region-${{ env.REGION }}-m${{ env.MARGIN_M }}-${{ steps.week.outputs.week }}-${{ hashFiles('frontend/scripts/region_tiles.py', 'frontend/scripts/region_bbox.py') }}
-
-      - uses: actions/setup-python@v5
-        if: steps.cache.outputs.cache-hit != 'true'
-        with:
-          python-version: '3.12'
-
-      - name: Rues de la région et de ses abords
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq osmium-tool
-          pip install --quiet osmium
-
-          curl -sSfL -o region.poly "https://download.geofabrik.de/europe/${REGION}.poly"
-          BBOX="$(python frontend/scripts/region_bbox.py region.poly "$MARGIN_M")"
-          echo "emprise à couvrir : $BBOX"
-
-          # Chaque extrait est coupé à cette emprise dès son arrivée, puis
-          # effacé : le disque du runner ne tient pas les originaux ensemble.
-          n=0
-          for zone in "$REGION" $NEIGHBOURS; do
-            n=$((n + 1))
-            echo "::group::$zone"
-            curl -sSfL -o source.osm.pbf "https://download.geofabrik.de/europe/${zone}-latest.osm.pbf"
-            osmium extract --bbox "$BBOX" --set-bounds --overwrite -o "part-$n.osm.pbf" source.osm.pbf
-            rm source.osm.pbf
-            ls -lh "part-$n.osm.pbf"
-            echo "::endgroup::"
-          done
-
-          # Les objets présents des deux côtés d'une limite ne sont gardés
-          # qu'une fois : c'est ce que fait `osmium merge`.
-          osmium merge --overwrite -o region.osm.pbf part-*.osm.pbf
-          rm part-*.osm.pbf
-          ls -lh region.osm.pbf
-
-          python frontend/scripts/region_tiles.py region.osm.pbf region.poly region \
-            --name "$REGION_NAME" --margin "$MARGIN_M" --source-bbox "$BBOX"
-          du -sh region
-
-      # La publication est créée ici, par le premier des deux travaux ; l'IPA
-      # viendra s'y ajouter. `--clobber` parce qu'une compilation relancée
+      # La publication est créée ici ; l'IPA viendra s'y ajouter. `--clobber` parce qu'une compilation relancée
       # écrase la précédente plutôt que d'échouer.
       #
       # **En préversion, le temps de la compilation.** Le lien « Télécharger
       # l'IPA » du README vise la dernière publication : pendant le quart d'heure
-      # où celle-ci n'a encore que les rues, il aurait mené à une page sans IPA.
+      # où celle-ci n'a pas encore d'IPA, il aurait mené à une page vide.
       # Elle devient la dernière une fois l'IPA posée — voir la fin de `ipa`.
       #
       # Ses notes disent ce qui change — les commits depuis la publication
       # précédente — et comment l'installer : « Compilation 58 » ne disait rien,
       # le téléphone en main, de ce qu'on s'apprêtait à installer.
-      - name: Publication des rues de la région
+      - name: Publication
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ env.APP_VERSION }}
         run: |
           set -euo pipefail
-          tar -czf region.tar.gz -C region .
-          ls -lh region.tar.gz
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # La dernière publication complète : une préversion restée en plan —
             # une IPA qui n'a pas compilé — n'a rien livré.
@@ -190,8 +104,7 @@ jobs:
             if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
               CHANGES="$(git log --no-merges --format='- %s' "$PREV..$GITHUB_SHA")"
             fi
-            # Une compilation du lundi sans nouveau commit : seules les rues ont changé.
-            [ -n "$CHANGES" ] || CHANGES="- Les rues de la région, rafraîchies pour la semaine."
+            [ -n "$CHANGES" ] || CHANGES="- Compilation relancée, sans changement."
             {
               echo "### Ce qui change"
               echo
@@ -209,10 +122,9 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "Lacet $APP_VERSION" --notes-file notes.md --prerelease
           fi
-          gh release upload "$TAG" region.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
 
   ipa:
-    needs: region
+    needs: release
     # Le SDK le plus récent disponible. Une extension de widget compilée avec un
     # SDK de deux versions en retard peut n'être jamais enregistrée par un iPhone
     # récent : l'app s'installe, l'extension est ignorée, et l'activité en direct
@@ -229,10 +141,10 @@ jobs:
         with:
           fetch-depth: 3
 
-      # Le numéro calculé par le job des rues : le même, une seule fois.
+      # Le numéro calculé par le travail de publication : le même, une seule fois.
       - name: Numéro de version
         env:
-          V: ${{ needs.region.outputs.version }}
+          V: ${{ needs.release.outputs.version }}
         run: |
           test -n "$V"
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
@@ -252,19 +164,6 @@ jobs:
 
       - name: Dépendances
         run: npm ci
-
-      # Rangée dans public/ : Vite la copie telle quelle dans l'app.
-      - name: Rues de la région
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v${{ env.APP_VERSION }}
-        run: |
-          set -euo pipefail
-          mkdir -p public/region
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern region.tar.gz --output region.tar.gz --clobber
-          tar -xzf region.tar.gz -C public/region
-          rm region.tar.gz
-          du -sh public/region
 
       # Les fonds Mapbox n'apparaissent que si le secret VITE_MAPBOX_TOKEN est
       # défini dans le dépôt (Settings → Secrets and variables → Actions). Sans
@@ -376,15 +275,9 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Lacet.ipa" Payload)
           ls -lh "$GITHUB_WORKSPACE/Lacet.ipa"
 
-      # L'IPA rejoint la publication de la région. C'est ce fichier-là que le PC
-      # télécharge, pose à la racine du dépôt, puis sert à AltStore depuis
-      # `altstore/` (scripts/altstore_source.py).
-      #
-      # Puis la publication devient la dernière, et ne garde que l'IPA : les
-      # rues n'y étaient que pour passer d'un travail à l'autre — l'app les
-      # contient déjà —, et trente-huit mégaoctets nommés `region.tar.gz` à côté
-      # de `Lacet.ipa` faisaient chercher lequel installer. Seulement ici, une
-      # fois l'IPA posée : un travail relancé après un échec retrouve ses rues.
+      # L'IPA rejoint la publication. C'est ce fichier-là que le PC télécharge,
+      # pose à la racine du dépôt, puis sert à SideStore depuis `altstore/`
+      # (scripts/altstore_source.py). Puis la publication devient la dernière.
       - name: Publication de l'IPA
         env:
           GH_TOKEN: ${{ github.token }}
@@ -392,7 +285,6 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$TAG" "$GITHUB_WORKSPACE/Lacet.ipa" --repo "$GITHUB_REPOSITORY" --clobber
-          gh release delete-asset "$TAG" region.tar.gz --repo "$GITHUB_REPOSITORY" --yes || true
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
 

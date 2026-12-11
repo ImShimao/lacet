@@ -117,7 +117,7 @@ async function openProject() {
 const SOURCES = [
   ['Rues et chemins', '© contributeurs OpenStreetMap (ODbL)'],
   ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles, © OpenTopoMap (CC-BY-SA), © Mapbox'],
-  ['Altitudes', 'IGN RGE ALTI ; Mapzen / Copernicus EU-DEM (hors ligne) et Valhalla (FOSSGIS) hors de France'],
+  ['Altitudes', 'IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne'],
   ['Recherche de lieux', 'Photon (Komoot) et Nominatim'],
   ['Vent', 'MET Norway (CC BY 4.0)'],
 ]

@@ -41,7 +41,7 @@ approchera des cinq gigaoctets que GitHub tolère, la suite ira dans un second
 dépôt, dont l'adresse s'ajoute à `SOURCES` (voir `engine/archive.js`).
 
 Aucune clé d'API n'est nécessaire. Données © OpenStreetMap (Overpass et les
-archives de `lacet-data`), altitude IGN puis Valhalla — OpenTopoData côté
+archives de `lacet-data`), altitude IGN puis tuiles AWS — OpenTopoData côté
 serveur, qui n'envoie pas d'en-têtes CORS —, vent Open-Meteo, fond de carte OpenFreeMap, recherche de lieux Photon (Komoot) et
 Nominatim — plus Mapbox pour les commerces, si un token est présent :
 OpenStreetMap ignore les enseignes ouvertes trop récemment.

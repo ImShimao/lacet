@@ -72,7 +72,7 @@ payer tant que l'app reste petite.
 | IGN (altitude, France) | D+ | Oui, 5 requêtes/s par appareil | 0 € | Gardé |
 | AWS Terrain Tiles | Relief 3D, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
 | Valhalla FOSSGIS | Itinéraire de secours | Politique introuvable | — | **Retiré** |
-| Valhalla FOSSGIS | Altitude hors de France | Politique introuvable | 0 € | À remplacer par AWS avant la vente hors de France |
+| Valhalla FOSSGIS | Altitude hors de France | Politique introuvable | — | **Retiré** : tuiles AWS à la place (11 décembre 2026) |
 | MET Norway (via relais Cloudflare) | Vent, température et pluie de l'heure (tenue conseillée) | Oui, avec un User-Agent identifié et le cache jusqu'à l'expiration | 0 € | **Fait** : le relais ne garde rien, il cache par kilomètre |
 | Open-Meteo | Vent | **Non** : gratuit seulement hors usage commercial | Forfait payant, prix non affiché | **Retiré** du code (reste dans le moteur Python de référence) |
 | Photon (Komoot) | Recherche d'adresse | Rien d'écrit, « usage raisonnable » | 0 € | OK en bêta ; Mapbox à la vente |
@@ -160,5 +160,5 @@ _(rien pour l'instant)_
 ---
 
 Données cartographiques © contributeurs OpenStreetMap (ODbL) ·
-Fonds de carte © OpenFreeMap, © OpenMapTiles, © OpenTopoMap, © Mapbox · Altitudes IGN RGE ALTI, Valhalla (FOSSGIS) dans l'app,
+Fonds de carte © OpenFreeMap, © OpenMapTiles, © OpenTopoMap, © Mapbox · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
 OpenTopoData dans le moteur de référence

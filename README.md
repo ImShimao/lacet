@@ -115,7 +115,7 @@ Le détail : [L'app iPhone](docs/app-iphone.md).
 | 🗣️ **Guidage vocal** | Chaque virage annoncé deux fois, à l'avance puis au moment d'agir, en baissant la musique le temps de parler — écran verrouillé aussi |
 | 🔒 **Écran de verrouillage** | Une activité en direct garde la consigne, sa distance et l'heure d'arrivée lisibles, Dynamic Island comprise |
 | 🧭 **Recalcul** | Vingt secondes hors du tracé, et un nouveau chemin part d'où tu es, calculé sur le téléphone, en tenant la distance prévue plutôt qu'en ramenant au plus près |
-| 📴 **Sans réseau** | Les rues d'Alsace sont livrées avec l'app ; ailleurs, elles se téléchargent une fois et restent. Le fond de carte se garde parcours par parcours |
+| 📴 **Sans réseau** | Les rues se téléchargent une fois, en une seconde, et restent. Le fond de carte se garde parcours par parcours |
 | 🌳 **Parcs et bords de l'eau** | À sécurité égale, les boucles préfèrent les parcs, les bois, l'eau et les sentiers balisés — sans rien céder sur la note |
 | 🌬️ **Vent et relief** | Le dernier tiers se court vent dans le dos quand il souffle à plus de 12 km/h ; plat, vallonné, côtes ou un D+ précis se choisit dans les filtres, avec un badge qui dit d'avance si le terrain autour s'y prête |
 | 📍 **Passer par un point** | Un parc, une fontaine : toutes les boucles y passent, notées comme les autres |
@@ -238,7 +238,7 @@ Le détail : [Comment c'est fait](docs/architecture.md),
   profil, et HealthKit refuserait tout sans erreur visible. L'envoi direct vers
   Strava a été retiré : exporte la sortie en GPX, puis importe-la sur le site de
   Strava (« Téléverser une activité »).
-* **Les rues livrées ne couvrent que l'Alsace et ses abords.** Les archives en
+* **Les rues ne sont plus livrées dans l'app.** Les archives en
   ligne couvrent la France, la Suisse, le Benelux, l'Autriche, le Portugal et
   des régions d'Allemagne, d'Italie et d'Espagne ; ailleurs, les rues viennent
   d'Overpass, une ressource publique partagée. Dans tous les cas, la première
@@ -364,7 +364,7 @@ Code lisible, pas réutilisable : [tous droits réservés](LICENSE) · Fait avec
 <sub>Rues © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL),
 servies par Overpass et [lacet-data](https://github.com/ImShimao/lacet-data) ·
 fonds de carte © OpenFreeMap, © OpenMapTiles, © OpenTopoMap, © Mapbox · altitudes IGN RGE ALTI
-et Valhalla (FOSSGIS) · relief Mapzen / Copernicus EU-DEM · recherche de lieux Photon
+· relief Mapzen / Copernicus EU-DEM · recherche de lieux Photon
 (Komoot) et Nominatim · vent Open-Meteo</sub>
 
 </div>

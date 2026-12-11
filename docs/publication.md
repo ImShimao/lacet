@@ -1,0 +1,217 @@
+# Publier Lacet sur l'App Store
+
+[← Lacet](../README.md) · [Toute la documentation](README.md)
+
+Plan établi le 11 décembre 2026, à partir du code, de la CI, de `limites.md` et
+des notes du dépôt. Objectif : une app qu'Apple accepte du premier coup, qui
+marche partout dans **la zone de lancement** (la France et ses voisins, jusqu'au
+Portugal ; le reste du monde « bientôt »), sans serveur à nous, avec un abonnement
+**Lacet+**, une bêta gratuite et complète, et une récompense pour ceux qui l'ont
+testée.
+
+Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise note ·
+🟢 confort.
+
+---
+
+## 1. Ce qui bloque aujourd'hui
+
+### Côté Apple
+
+| | Problème | Où | Correction |
+|---|---|---|---|
+| 🔴 | Aucun compte Apple Developer : l'IPA sort **non signée**, pour SideStore | `ios.yml` (`CODE_SIGNING_ALLOWED=NO`) | Compte payant, signature de l'app **et** de l'extension widget, envoi à TestFlight depuis le workflow |
+| ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
+| ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
+| 🔴 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture |
+| 🟠 | GPS et audio en arrière-plan : Apple demande souvent une vidéo qui les justifie | `UIBackgroundModes` | Vidéo d'une sortie écran verrouillé, jointe aux notes de relecture |
+| 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | La phrase « estimation d'après OpenStreetMap, pas une garantie » dans la fiche, comme dans l'app |
+| 🟠 | Le SOS envoie un SMS : ne doit jamais se présenter comme un service d'urgence | `contact.js` | Formulation « prévenir un proche », et appeler le 112/911 reste au système |
+| 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | Nouveau jeu par `scripts/captures.mjs` à la bonne taille, en français et en anglais |
+
+### Côté zone de lancement
+
+| | Problème | Où | Correction |
+|---|---|---|---|
+| 🔴 | Il manque une partie de la zone dans les archives : le reste de l'Allemagne, de l'Italie et de l'Espagne | `zones.json` de `lacet-data` | Trois zones de plus dans `rues.yml` (§ 2) |
+| 🔴 | Hors des archives, l'app part sur Overpass, sans rien dire, et note des routes qu'elle ne sait pas noter | `overpass.js` | Hors zone : un message clair, pas de recherche (§ 2) |
+| 🔴 | Le bucket R2 n'est pas en service : `…workers.dev/packs/…` répond 404, tout passe par GitHub, qui peut couper un dépôt servi comme CDN | `cloudflare/worker.js` | Activer R2, y copier les archives, vérifier une plage `206` |
+| 🔴 | **La note de sécurité est calée sur la France** : seuls les codes `FR:urban/rural` sont compris. Or une route `DE:rural` roule à 100, une `ES:rural` ou `PT:rural` à 90, une `BE-WAL:rural` à 70 | `safety.js` l. 173 et 220, `risk.py` | Table des vitesses implicites des pays de la zone (une dizaine de codes), en Python **et** en JS, avec parité ; mesurer une ville et une campagne par pays |
+| ✅ | ~~Altitude hors de France demandée à Valhalla FOSSGIS~~ (fait le 11 décembre : tuiles AWS), dont l'usage commercial n'est écrit nulle part | `environment.js` | Tuiles d'altitude AWS, déjà utilisées pour le relief |
+| ✅ | Recherche d'adresse : sur l'iPhone, Plans d'Apple et Mapbox (jeton en secret GitHub) répondent déjà avec Photon | `geocode.js`, `api.js` | Rien à faire |
+| ✅ | ~~122 Mo de rues d'Alsace dans l'IPA~~ (fait le 11 décembre) : inutile ailleurs, et ça alourdit le téléchargement | `public/region` | Ne plus les livrer : l'Alsace vient des archives comme le reste |
+| 🟠 | Deux langues (français, anglais) pour une zone où l'on parle aussi allemand, néerlandais, italien, espagnol et portugais | `locales/` | L'anglais suffit au lancement ; allemand puis espagnol en premier ensuite |
+
+### Côté qualité
+
+Rien n'est rouge en CI (tests, web et IPA verts au dernier push). Ce qui
+manque, c'est la preuve sur le téléphone : tout ce que liste
+[À vérifier sur l'iPhone](a-verifier-iphone.md) (baromètre, voix sur une
+sortie entière, reprise après coupure, cartes hors ligne, partage en image,
+GPX reçu). La bêta TestFlight sert précisément à ça (§ 5).
+
+---
+
+## 2. Les rues : la France et ses voisins
+
+### La zone
+
+France, Belgique, Luxembourg, Pays-Bas, Suisse, Liechtenstein, Allemagne,
+Autriche, Italie, Espagne, Portugal, Monaco, Andorre. Des **pays entiers**,
+pour une règle simple à dire (« Lacet couvre ces pays ») et pour qu'un voyage
+à Munich ou à Séville ne tombe pas dans un trou.
+
+Déjà prêt dans `lacet-data` (3,2 Go) : France, Suisse, Belgique-Luxembourg,
+Pays-Bas, Autriche, Portugal, et un tiers de l'Allemagne, de l'Italie et de
+l'Espagne. À ajouter : le reste de ces trois pays, trois lancements du
+workflow `Rues`. Poids final estimé : **une dizaine de gigaoctets**, soit à
+peu près ce que R2 offre gratuitement.
+
+### Charger ou télécharger ?
+
+**Les deux, sans que l'utilisateur ait à choisir.**
+
+1. **Archives préparées, sur R2.** L'app ne lit que les tuiles utiles, par
+   plages d'octets : une boucle de 10 km dans une ville jamais vue, c'est trois
+   ou quatre requêtes et environ une seconde. GitHub reste en secours, avec les
+   mêmes fichiers. Rafraîchies chaque mois par le workflow `Rues`.
+2. **Hors ligne :** « Télécharger une zone » existe déjà (tuiles épinglées dans
+   `tilestore.js`) et devient un avantage Lacet+. Ce qu'on a couru reste en cache
+   de toute façon (250 Mo, les plus anciennes tuiles partent en premier) : le
+   recalcul sans réseau marche pour tous sur une boucle déjà chargée.
+3. **Overpass seulement pour boucher un trou** dans la zone (une tuile absente
+   d'une archive), plus jamais au-delà.
+
+### Hors de la zone
+
+- Un départ hors zone ne lance pas de recherche : « Lacet couvre pour l'instant
+  la France et ses voisins. Ton coin arrive bientôt. » La liste des pays est
+  dans `zones.json`, déjà lu par l'app : rien à coder en dur.
+- Un bouton **« Essayer à Annecy »** pose le départ dans la zone : le relecteur
+  d'Apple (en Californie) et le curieux peuvent tout voir.
+- Sur l'App Store : vendre dans les pays de la zone seulement. Pour en ouvrir un
+  autre plus tard : ses archives, ses vitesses implicites, des mesures, puis la
+  case à cocher dans App Store Connect.
+
+## 3. Lacet+ : l'abonnement
+
+### Prix
+
+| Offre | Prix | Équivaut à | Remarque |
+|---|---|---|---|
+| Mensuel | **2,99 €** | — | |
+| Annuel | **19,99 €** | 1,67 €/mois, −44 % | Mis en avant, essai gratuit de 7 jours |
+| À vie (facultatif) | 49,99 € | — | Achat unique ; à ajouter plus tard si on le demande |
+
+Apple prend 15 % (programme petites entreprises, à demander), après TVA. Sur un
+abonnement annuel en France : 19,99 € TTC → 16,66 € HT → **≈ 14,15 € pour toi**.
+
+### Ce qui reste gratuit, ce qui passe en Lacet+
+
+La règle : **tout ce qui protège reste gratuit.** La note A/B/C, le SOS, les
+alertes de nuit ne sont jamais derrière un paiement — c'est juste, et c'est ce
+qu'Apple regarde d'abord sur une app de sécurité.
+
+| Gratuit | Lacet+ |
+|---|---|
+| Boucles à la distance ou à la durée, trois propositions notées A, B, C | De A à B, aller-retour, point de passage, zones à éviter |
+| Guidage vocal écran verrouillé, activité en direct | Cartes hors ligne (« Télécharger une zone ») |
+| Recalcul hors parcours | Séances fractionnées guidées |
+| SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
+| Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
+| | Défis, séries, records détaillés, trace coloriée par allure |
+
+À régler en bêta : si trop peu passent à Lacet+, limiter le gratuit (par exemple
+trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
+
+### Technique
+
+- **RevenueCat** (gratuit jusqu'à 2 500 $ de revenus mensuels) avec son SDK
+  Capacitor : il valide les achats sans serveur à nous, ce que StoreKit seul
+  nous obligerait à faire. L'abonnement est gardé sur le téléphone : il reste
+  valable en pleine sortie sans réseau.
+- Un seul interrupteur, `isPlus()`, dans un module ; chaque écran Lacet+ le
+  consulte. Une page d'offre (`Paywall.jsx`) avec ce qu'Apple exige :
+  prix et durée écrits en clair, conditions de l'essai, « Restaurer mes
+  achats », liens vers les conditions d'utilisation (contrat standard d'Apple)
+  et la confidentialité, « Gérer mon abonnement » dans « Mon compte ».
+- La version web reste une vitrine : Lacet+ y est montré, pas vendu, avec le
+  lien vers l'App Store.
+
+### La bêta : tout, gratuitement
+
+- **Pendant la bêta, tout est débloqué.** Une IPA de TestFlight se reconnaît à
+  son reçu (`appStoreReceiptURL` finit par `sandboxReceipt`) : quelques lignes
+  Swift dans un plugin, et `isPlus()` répond oui. Le même binaire, une fois
+  publié sur l'App Store, repasse au modèle normal, sans recompilation.
+  (Une variable de compilation ne marcherait pas : c'est le binaire testé qui
+  part en vente.)
+- **La récompense des testeurs, au lancement** : des **codes d'offre** Apple
+  (jusqu'à 150 000 par trimestre, gérés dans App Store Connect, sans serveur).
+  Deux formules au choix, à trancher avant le lancement :
+  - *un an de Lacet+ offert* (code d'offre sur l'annuel) — recommandé : simple,
+    généreux, et le testeur reste abonné ensuite s'il le veut ;
+  - *Lacet+ à vie* : un droit « à vie » accordé à la main dans RevenueCat,
+    testeur par testeur (il faut qu'il ait d'abord ouvert l'app publiée).
+  Pour envoyer les codes, garder la liste des testeurs (TestFlight donne leurs
+  adresses e-mail).
+
+---
+
+## 4. Conformité Apple, point par point
+
+- [ ] Compte Apple Developer (99 $/an), à titre individuel.
+- [ ] Statut de professionnel au sens du DSA (obligatoire pour vendre dans
+      l'UE) : **ton adresse et ton téléphone deviennent publics** sur la fiche.
+      Une domiciliation d'entreprise l'évite.
+- [ ] Contrat « Paid Apps », coordonnées bancaires et fiscales dans App Store
+      Connect, programme petites entreprises (15 %).
+- [ ] Statut fiscal en France : vendre suppose une activité déclarée
+      (micro-entreprise, a priori).
+- [ ] Nom « Lacet » libre sur l'App Store (à vérifier en créant l'app),
+      identifiant `fr.lacet.app`.
+- [ ] Signature et TestFlight dans `ios.yml` : clé d'API App Store Connect,
+      certificat et profils (app + extension `LacetWidgets`) en secrets GitHub.
+- [ ] `PrivacyInfo.xcprivacy` ; fiche « Confidentialité » : aucune donnée
+      collectée par Lacet, achats via RevenueCat (identifiant anonyme, historique
+      d'achat — leur documentation dit quoi cocher).
+- [ ] Pages publiques : confidentialité, conditions, assistance (GitHub Pages
+      suffit, les textes existent dans « Mon compte › À propos »).
+- [ ] Notes de relecture : à quoi servent le GPS et la voix en arrière-plan,
+      vidéo d'une sortie, et comment essayer sans courir.
+- [ ] **Mode démonstration** : simuler une sortie le long d'une boucle (le
+      survol 3D sait déjà la parcourir) pour que le relecteur entende la voix
+      sans quitter son bureau.
+- [ ] Questionnaire d'âge (4+), export cryptographique (déjà déclaré « non »).
+- [ ] Fiche en français et en anglais : sous-titre, description qui ne promet
+      pas la sécurité, captures, mots-clés.
+- [ ] Bonus du compte payant : **Apple Santé** devient possible (écarté jusqu'ici
+      faute de compte). Candidat naturel pour Lacet+, après le lancement.
+
+---
+
+## 5. Ordre des chantiers
+
+| Phase | Contenu | Qui | Durée indicative |
+|---|---|---|---|
+| **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé (carte demandée) | Toi | 1 à 2 semaines (en parallèle) |
+| **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
+| **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays | Moi | 1 semaine environ |
+| **3. Lacet+** | RevenueCat, `isPlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
+| **4. TestFlight** | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
+| **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, mode démo, notes de relecture | Moi + toi | 1 semaine |
+| **6. Après le lancement** | Codes d'offre aux testeurs ; allemand et espagnol ; Apple Santé ; pays suivants (Royaume-Uni, Europe du Nord…) un par un | | |
+
+Pendant la bêta, SideStore n'a plus de raison d'être : TestFlight installe et
+met à jour sans re-signer tous les sept jours.
+
+## 6. Coûts
+
+| Poste | Coût |
+|---|---|
+| Apple Developer | 99 $/an |
+| R2 (archives de la zone, ~10 Go) | 0 à 0,10 €/mois |
+| RevenueCat, Cloudflare Workers, Mapbox | 0 € aux volumes d'un lancement |
+| Domiciliation (facultatif, pour le DSA) | ≈ 10 à 25 €/mois |
+
+Rentable dès une dizaine d'abonnés annuels.

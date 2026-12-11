@@ -13,7 +13,9 @@ seul tampon), et la boucle de Dijkstra n'alloue rien.
 | Construction du graphe | 10,9 s | 4,7 s |
 | Génération et notation | 4,3 s | 0,5 à 0,8 s |
 
-**La région où l'on court est livrée avec l'app.** Chaque lundi, la compilation
+**La région où l'on court était livrée avec l'app** (jusqu'au 11 décembre
+2026 ; depuis, l'Alsace vient des archives en ligne comme le reste, voir
+[Publier sur l'App Store](publication.md)). Chaque lundi, la compilation
 télécharge l'extrait OpenStreetMap de la région chez Geofabrik (l'Alsace, dans
 `.github/workflows/ios.yml`), le découpe en tuiles avec
 `frontend/scripts/region_tiles.py` et les range dans l'app. Une recherche dans

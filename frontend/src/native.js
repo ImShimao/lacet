@@ -245,12 +245,8 @@ export const endLiveActivity = (final = null) => LiveActivity.end(final ?? {}).c
  * - `supported` : iOS 16.2 ou plus ;
  * - `enabled` : les activités en direct autorisées dans Réglages ;
  * - `extension` : le paquet qui les dessine est bien dans l'app installée ;
- * - `nested` : et il lui est encore **rattaché**. Un installateur hors App
- *   Store qui renomme l'app rompt ce lien sans rien retirer : iOS accepte alors
- *   l'activité et ne dessine rien ;
- * - `signedExtension` : et elle a reçu **sa** signature. Un installateur qui
- *   signe l'app sans signer son extension donne une activité acceptée par iOS
- *   et dessinée par personne ;
+ * - `nested`, `signedExtension` : rattachement et signature de l'extension,
+ *   qui ne servaient qu'aux installations hors App Store (plus lus par l'app) ;
  * - `bundle`, `extensionBundle` : les deux identifiants, pour le dire en clair.
  */
 export const lockScreenStatus = () => LiveActivity.status().catch(() => null)

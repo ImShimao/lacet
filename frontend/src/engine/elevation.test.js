@@ -57,15 +57,18 @@ const points = (n, zone) => Array.from({ length: n }, (_, i) => [zone + i * 0.00
 
 /**
  * Un faux couple de fournisseurs : l'IGN ne connaît que la France (longitude
- * inférieure à 7,2 ici), Valhalla connaît tout mais répond mille mètres.
+ * inférieure à 7,2 ici), les tuiles d'AWS connaissent tout mais disent mille
+ * mètres partout.
  */
 function fakeBorder() {
   const calls = []
+  // 131 × 256 + 232 − 32768 = 1000 m, sur toute la tuile.
+  const rows = Array.from({ length: 256 }, () => Array.from({ length: 256 }, () => [131, 232, 0]))
+  const tile = png(rows, rows.map(() => 0))
   const fetchImpl = async (url, options = {}) => {
-    if (String(url).includes('/height')) {
-      const shape = JSON.parse(options.body).shape
-      calls.push({ service: 'valhalla', points: shape.length })
-      return { ok: true, json: async () => ({ height: shape.map(() => 1000) }) }
+    if (String(url).startsWith('https://s3.amazonaws.com/elevation-tiles-prod/')) {
+      calls.push({ service: 'aws', url: String(url) })
+      return { ok: true, arrayBuffer: async () => tile.buffer.slice(tile.byteOffset, tile.byteOffset + tile.byteLength) }
     }
     const lonsOf = (texte) => texte.split('|').map(Number)
     const lons = options.method === 'POST' ? lonsOf(JSON.parse(options.body).lon) : lonsOf(new URL(url).searchParams.get('lon'))
@@ -77,7 +80,7 @@ function fakeBorder() {
 }
 
 describe("l'altitude hors de la zone couverte", () => {
-  const providers = ['ign', 'valhalla']
+  const providers = ['ign', 'aws']
 
   it('ne prend pas un point sans donnée pour un point à zéro mètre', async () => {
     // Cinq boucles en Valais annonçaient « D+ 0 m » : l'IGN répondait -99999,
@@ -90,45 +93,21 @@ describe("l'altitude hors de la zone couverte", () => {
     ]
     const [relief] = await fetchMany([suisse], { fetchImpl, providers })
     expect(relief.values).toEqual([1000, 1000])
-    // Valhalla tremble à ±1 m : il est marqué grossier, et son lissage et son
+    // Le modèle de 30 m tremble : il est marqué grossier, et son lissage et son
     // seuil montent — sinon la ville plate se met à grimper. Mesuré : 72 m de
     // D+ inventés à Paris.
     expect(relief.coarse).toBe(true)
     expect(shapeRelief(relief).threshold).toBe(3)
   })
 
-  it('demande les altitudes lointaines à un service qui répond aux navigateurs', async () => {
-    // Le repli précédent, OpenTopoData, n'envoie aucun en-tête CORS : depuis
-    // une page, l'appel échoue avant même de partir. Le défaut ne se voyait
-    // nulle part — le repli avalait l'erreur et rendait des boucles sans
-    // relief. On vérifie donc à qui l'on parle, et comment.
-    const envois = []
-    const fetchImpl = async (url, options = {}) => {
-      envois.push({ url: String(url), méthode: options.method })
-      const shape = JSON.parse(options.body).shape
-      return { ok: true, json: async () => ({ height: shape.map(() => 500) }) }
-    }
-    const [relief] = await fetchMany([[[8.5, 47.3]]], { fetchImpl, providers: ['valhalla'] })
-    expect(envois).toEqual([{ url: 'https://valhalla1.openstreetmap.de/height', méthode: 'POST' }])
-    expect(relief.values).toEqual([500])
-  })
-
-  it('envoie les points par lots de cinq cents, un envoi à la fois', async () => {
-    let enCours = 0
-    let pointe = 0
-    const lots = []
-    const fetchImpl = async (url, options = {}) => {
-      enCours += 1
-      pointe = Math.max(pointe, enCours)
-      await new Promise((r) => setTimeout(r, 5))
-      enCours -= 1
-      const shape = JSON.parse(options.body).shape
-      lots.push(shape.length)
-      return { ok: true, json: async () => ({ height: shape.map(() => 500) }) }
-    }
-    await fetchMany([points(1200, 12)], { fetchImpl, providers: ['valhalla'] })
-    expect(lots).toEqual([500, 500, 200])
-    expect(pointe).toBe(1)
+  it('demande les altitudes lointaines aux tuiles ouvertes d’AWS, et à rien d’autre', async () => {
+    // Valhalla FOSSGIS répondait aussi, mais rien n'y autorise une app vendue.
+    // On vérifie donc à qui l'on parle.
+    const { fetchImpl, calls } = fakeBorder()
+    const [relief] = await fetchMany([[[8.5, 47.3]]], { fetchImpl, providers: ['aws'] })
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.every((c) => c.service === 'aws')).toBe(true)
+    expect(relief.values).toEqual([1000])
   })
 
   it('n’interroge le second fournisseur que sur ce que le premier ignore', async () => {
@@ -136,14 +115,18 @@ describe("l'altitude hors de la zone couverte", () => {
     const frontière = [
       [7.1, 47.5],
       [7.11, 47.5],
-      [7.3, 47.5],
+      [7.3, 47.501],
     ]
     const [relief] = await fetchMany([frontière], { fetchImpl, providers })
     expect(relief.values[0]).toBeCloseTo(710, 3)
     expect(relief.values[2]).toBe(1000)
     // Un seul point grossier suffit à emporter le seuil du tracé entier.
     expect(relief.coarse).toBe(true)
-    expect(calls.filter((c) => c.service === 'valhalla')).toEqual([{ service: 'valhalla', points: 1 }])
+    // Seules les tuiles du point suisse sont demandées : celles de 7,1° (x = 2128
+    // au zoom 12) n'ont pas lieu d'être.
+    const xs = calls.filter((c) => c.service === 'aws').map((c) => Number(c.url.split('/').at(-2)))
+    expect(xs.length).toBeGreaterThan(0)
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(2131)
   })
 
   it('rend un tracé sans profil plutôt qu’un dénivelé calculé sur des trous', async () => {

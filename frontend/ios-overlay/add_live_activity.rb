@@ -12,6 +12,7 @@
 # Les fichiers source ont déjà été copiés par `customize.py` :
 #   ios/App/App/{LacetRunAttributes,LiveActivityPlugin,AltimeterPlugin,VoicePlugin,CompassPlugin,LacetBridgeViewController}.swift
 #   ios/App/LacetWidgets/{LacetWidgets.swift,Info.plist}
+#   ios/App/App/PrivacyInfo.xcprivacy
 
 require 'xcodeproj'
 
@@ -35,6 +36,10 @@ app_sources = %w[LacetRunAttributes.swift LiveActivityPlugin.swift AltimeterPlug
 app_refs = app_sources.map { |name| app_group.new_reference(name) }
 app.add_file_references(app_refs)
 shared = app_refs.first
+
+# Le manifeste de confidentialité, écrit par `customize.py` : une ressource de
+# l'app, sans quoi App Store Connect refuse l'envoi.
+app.add_resources([app_group.new_reference('PrivacyInfo.xcprivacy')])
 
 # ActivityKit n'existe qu'à partir d'iOS 16.1, et l'app démarre dès iOS 15 : liée
 # normalement, elle refuserait de s'ouvrir sur un iPhone plus ancien. Liée

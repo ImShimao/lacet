@@ -2,8 +2,8 @@
 //
 // Les calculs sont fidèles aux modules Python. Les appels réseau, eux, partent
 // désormais du téléphone, avec les mêmes précautions — le vent seul passe par
-// le relais de Lacet, vers MET Norway (échec silencieux pour le vent, repli IGN → tuiles gardées → Valhalla pour
-// l'altitude, un envoi à la fois vers Valhalla), et le cache vit dans IndexedDB.
+// le relais de Lacet, vers MET Norway (échec silencieux pour le vent, repli IGN → tuiles gardées → tuiles AWS pour
+// l'altitude), et le cache vit dans IndexedDB.
 
 import { RELAY_URL } from './relay'
 import { store } from './store'
@@ -139,23 +139,14 @@ export function tailwindFinish(geometry, wind) {
 
 const IGN_URL = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json'
 /**
- * Le relief hors de France, vu depuis un navigateur.
+ * Le relief hors de France : les Terrain Tiles d'AWS (voir plus bas).
  *
- * L'app interrogeait OpenTopoData. Deux choses l'en empêchaient, et aucune ne
- * se voyait : le jeu de données était nommé « eu_dem25m » au lieu de
- * « eudem25m » (HTTP 400, avalé par le repli), et **ce service n'envoie aucun
- * en-tête CORS** — un navigateur ne peut pas l'appeler, quoi qu'on fasse. Le
- * repli mondial n'a donc jamais rien rendu dans l'app : hors de France, l'IGN
- * répondait -99999, ces -99999 passaient pour le niveau de la mer, et toutes
- * les boucles d'un séjour à l'étranger s'affichaient « D+ 0 m ».
- *
- * Valhalla, lui, répond aux navigateurs — c'est déjà le calculateur de secours
- * pour les itinéraires — et accepte cinq cents points par envoi : mesuré à
- * 150 ms là où OpenTopoData, limité à une requête par seconde et cent points,
- * aurait demandé cinq secondes.
+ * Avant, Valhalla FOSSGIS (`valhalla1.openstreetmap.de/height`) : rapide, mais
+ * un serveur public dont aucune page ne dit qu'une app vendue peut s'en servir.
+ * Les tuiles d'AWS sont des données ouvertes, sans clé ni quota, déjà lues pour
+ * le badge de relief et gardées pour le hors ligne : mesurées à −1 % de D+ au
+ * réglage grossier, comme Valhalla. Une à quatre tuiles de ~100 Ko par recherche.
  */
-const VALHALLA_HEIGHT_URL = 'https://valhalla1.openstreetmap.de/height'
-const VALHALLA_BATCH = 500
 const BATCH = 100
 // L'IGN, lui, préfère un gros envoi à plusieurs petits. Mesuré sur mille points :
 // un seul POST, moins d'une seconde à deux ; dix GET de cent en parallèle, plus
@@ -198,7 +189,8 @@ const ELEVATION_TILE = 0.05
  * Les ponts et passages souterrains, où le modèle de terrain voit la rivière ou
  * le talus, ne pesaient que 0,3 % sur ces 54 boucles : pas de traitement à part.
  *
- * **Le modèle grossier** (Valhalla, ~30 m, hors de France) tremble davantage :
+ * **Le modèle grossier** (hors de France : Valhalla à l'époque de la mesure,
+ * les tuiles d'AWS depuis, ~30 m) tremble davantage :
  * en ville plate, un seuil de deux mètres lui faisait annoncer 72 m de D+ à
  * Paris contre 17. Mesuré sur les mêmes boucles, son meilleur réglage est un
  * noyau de cent mètres et un seuil de trois : −2 % au total et 11 % d'écart
@@ -231,10 +223,6 @@ function purgeLegacy() {
   }
   return purge
 }
-
-// Un envoi à la fois : ce serveur est public, gratuit, et sert déjà les
-// itinéraires de secours. Rien ne presse — cinq cents points passent d'un coup.
-let heightQueue = Promise.resolve()
 
 /**
  * Un point sans donnée — pas un point à zéro mètre.
@@ -303,7 +291,7 @@ export class Terrain {
 }
 
 /** Altitudes de plusieurs tracés en une fois — `fetch_many`. */
-export async function fetchMany(routes, { fetchImpl = fetch, providers = ['ign', 'terrain', 'valhalla'] } = {}) {
+export async function fetchMany(routes, { fetchImpl = fetch, providers = ['ign', 'terrain', 'aws'] } = {}) {
   if (!routes.length) return []
   await purgeLegacy()
 
@@ -377,7 +365,7 @@ const roundKey = (c) => `${pyRound(c[0], ROUND)},${pyRound(c[1], ROUND)}`
  *
  * Le second ne remplace pas le premier : il ne reçoit que les points restés
  * sans réponse. Une boucle à cheval sur la frontière garde ainsi le mètre de
- * l'IGN côté français et prend Valhalla côté suisse, au lieu de tout redemander
+ * l'IGN côté français et prend AWS côté suisse, au lieu de tout redemander
  * au second et de perdre la précision du premier.
  *
  * Rend `null` si personne n'a rien su dire, et une liste à trous sinon —
@@ -410,7 +398,8 @@ async function fetchWithFallback(coords, providers, fetchImpl) {
       else {
         values[index] = answer[k]
         coarse[index] = provider !== 'ign'
-        local[index] = provider === 'terrain'
+        // Lues dans les tuiles de l'appareil, qui les rediront sans réseau.
+        local[index] = provider !== 'ign'
       }
     })
     todo = rest
@@ -429,16 +418,9 @@ async function fetchProvider(provider, coords, fetchImpl) {
     return out
   }
 
-  const batches = []
-  for (let i = 0; i < coords.length; i += VALHALLA_BATCH) batches.push(coords.slice(i, i + VALHALLA_BATCH))
-
-  const run = heightQueue.then(async () => {
-    const out = []
-    for (const batch of batches) out.push(...(await valhallaHeights(batch, fetchImpl)))
-    return out
-  })
-  heightQueue = run.catch(() => undefined)
-  return run
+  // 'aws' : les tuiles qui manquent sont téléchargées et gardées, puis lues.
+  await fetchTerrainTiles(terrainTilesFor(coords), fetchImpl)
+  return storedTerrain(coords)
 }
 
 const ignQuery = (batch) => ({
@@ -491,35 +473,19 @@ async function ignBatch(batch, fetchImpl) {
   return ignValues(await response.json())
 }
 
-async function valhallaHeights(batch, fetchImpl) {
-  const response = await withTimeout(
-    fetchImpl(VALHALLA_HEIGHT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shape: batch.map((c) => ({ lat: c[1], lon: c[0] })), range: false }),
-    }),
-    20_000,
-  )
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const data = await response.json()
-  const heights = data.height ?? []
-  if (heights.length !== batch.length) throw new Error(`${heights.length} altitudes pour ${batch.length} points`)
-  return heights.map((z) => (missing(z) ? null : Number(z)))
-}
-
 // === Terrain Tiles ============================================================
 
 /**
  * L'altitude sans réseau — `TERRAIN_URL` dans `elevation.py`.
  *
- * L'IGN et Valhalla sont des services : sans couverture, plus de D+. Les
+ * L'IGN est un service : sans couverture, plus de D+. Les
  * Terrain Tiles d'AWS (Mapzen, d'après Copernicus EU-DEM en Europe) se gardent,
  * elles, avec la carte d'un parcours (`offlineMaps.js`), dans le même magasin.
  * Mesuré le 19 octobre 2026 autour de Guebwiller et Soultz : au zoom 12, 3,5 m
  * d'écart moyen avec l'IGN et un D+ à −1 % au total — au réglage grossier, que
  * ce fournisseur reçoit puisqu'il n'est pas l'IGN. Les zooms 13 et 14 ne font
- * qu'agrandir les mêmes données. On ne lit que les tuiles déjà sur l'appareil :
- * en ligne, l'IGN répond mieux, et Valhalla sans rien télécharger.
+ * qu'agrandir les mêmes données. En France, l'IGN répond mieux : il passe
+ * d'abord, et les tuiles ne servent qu'à ce qu'il ignore, ou sans réseau.
  */
 export const TERRAIN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
 export const TERRAIN_ZOOM = 12

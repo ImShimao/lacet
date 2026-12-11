@@ -786,7 +786,7 @@ altitude IGN relevée tous les cinq mètres :
 | Avant : 100 m, moyenne sur 3 points, seuil 2 m | −10 % | 15 % | −48 % |
 | Après : 50 m, noyau triangulaire de 60 m, seuil 1 m | −1 % | 1,7 % | 10 % |
 
-Hors de France (Valhalla, ~30 m), le noyau passe à 100 m et le seuil à 3 m :
+Hors de France (tuiles AWS, ~30 m ; réglage mesuré sur Valhalla), le noyau passe à 100 m et le seuil à 3 m :
 −2 % et 11 %, contre −14 % et 21 % avec l'ancien seuil de huit mètres. Les ponts
 et passages souterrains, où le modèle de terrain voit la rivière ou le talus, ne
 pesaient que 0,3 % : pas de traitement à part.
