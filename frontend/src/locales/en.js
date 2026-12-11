@@ -1283,4 +1283,8 @@ export default {
   "Abonnement": "Subscription",
   "Jusqu’à 20 boucles par recherche, au lieu de 3": "Up to 20 loops per search, instead of 3",
   "Plus de boucles à chaque recherche": "More loops in every search",
+  "Règle Lacet pour toi": "Set Lacet up for you",
+  "Tout se change ensuite dans « Mon compte ».": "You can change everything later in “My account”.",
+  "Tu fais surtout": "Mostly",
+  "Couleur": "Colour",
 }

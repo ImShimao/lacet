@@ -1,5 +1,13 @@
 /**
- * La première ouverture : trois pages, une seule fois. Elles disent ce que fait
+ * La première ouverture : d'abord les réglages de base, puis trois pages, une
+ * seule fois.
+ *
+ * Les réglages viennent en premier, déjà remplis d'après l'iPhone (sa langue,
+ * les miles si sa région les utilise) : on corrige ce qui ne va pas plutôt que
+ * d'aller chercher chaque option, une par une, dans « Mon compte ». Chaque
+ * choix s'applique au toucher — la langue change la page sous le doigt.
+ *
+ * Les trois pages disent ce que fait
  * l'app (des boucles qui reviennent à la porte), ce que veut dire la note A, B
  * ou C — avec les vrais seuils du moteur, ceux de `docs/securite.md` —, et que
  * la voix guide écran verrouillé. On peut revenir en arrière ou tout passer.
@@ -9,14 +17,18 @@
 
 import { useEffect, useState } from 'react'
 
+import { ACCENTS, THEMES, setAppearance, useAppearance } from './appearance'
+import { SPORTS } from './FiltersSheet.jsx'
 import Icon from './Icon.jsx'
-import { t } from './i18n'
+import { LANGUAGES, setLang, t, useLang } from './i18n'
+import { setUnits } from './units'
 
 const KEY = 'lacet.accueil'
 // Le lancement animé dure 1,5 s puis s'efface en 0,35 s (`Launch.jsx`).
 const SHOW_AFTER_MS = 1900
 
 const PAGES = [
+  { art: 'setup', title: 'Règle Lacet pour toi', text: 'Tout se change ensuite dans « Mon compte ».' },
   {
     art: 'loop',
     title: 'Des boucles qui reviennent à ta porte',
@@ -116,10 +128,59 @@ function VoiceArt() {
   )
 }
 
+// Les pays qui comptent en miles : la région de l'iPhone, pas sa langue (un
+// Irlandais parle anglais et court en kilomètres).
+const MILE_REGIONS = ['US', 'GB', 'LR', 'MM']
+
+/** Kilomètres ou miles, d'après la région de l'iPhone. */
+export function guessUnits(tag = typeof navigator !== 'undefined' ? navigator.language : '') {
+  const region = String(tag || '').split(/[-_]/)[1]?.toUpperCase()
+  return MILE_REGIONS.includes(region) ? 'mi' : 'km'
+}
+
+const UNITS = [
+  { key: 'km', label: 'Kilomètres' },
+  { key: 'mi', label: 'Miles' },
+]
+
+/** Une rangée de choix, en pastilles qui passent à la ligne. */
+function Choices({ label, options, value, onChange, swatch = false }) {
+  return (
+    <fieldset className="welcome__field">
+      <legend>{label}</legend>
+      <div className="welcome__chips">
+        {options.map((o) => (
+          <button key={o.key} type="button" className="welcome__chip" aria-pressed={value === o.key} onClick={() => onChange(o.key)}>
+            {swatch && <i data-accent={o.key} aria-hidden="true" />}
+            {o.icon && <Icon name={o.icon} size={17} />}
+            {o.native ? o.label : t(o.label)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function SetupForm({ sport, onSport, unit, onUnit }) {
+  const lang = useLang()
+  const look = useAppearance()
+  return (
+    <div className="welcome__setup">
+      {/* Les langues s'écrivent dans leur propre langue : on cherche la sienne. */}
+      <Choices label={t('Langue')} options={LANGUAGES.map((l) => ({ ...l, native: true }))} value={lang} onChange={setLang} />
+      <Choices label={t('Tu fais surtout')} options={SPORTS} value={sport} onChange={onSport} />
+      <Choices label={t('Unités')} options={UNITS} value={unit} onChange={onUnit} />
+      <Choices label={t('Thème')} options={THEMES} value={look.theme} onChange={(theme) => setAppearance({ theme })} />
+      <Choices label={t('Couleur')} options={ACCENTS} value={look.accent} onChange={(accent) => setAppearance({ accent })} swatch />
+    </div>
+  )
+}
+
 const ART = { loop: LoopArt, grades: GradesArt, voice: VoiceArt }
 
-export default function Welcome({ onDone = () => {} }) {
+export default function Welcome({ onDone = () => {}, sport = 'run', onSport = () => {} }) {
   const [step, setStep] = useState(0)
+  const [unit, setUnit] = useState(guessUnits)
   const [dir, setDir] = useState('fwd')
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(seen)
@@ -137,6 +198,8 @@ export default function Welcome({ onDone = () => {} }) {
   const Art = ART[page.art]
   const last = step === PAGES.length - 1
   const finish = () => {
+    // Les unités devinées valent aussi pour qui passe l'accueil sans regarder.
+    setUnits(unit)
     remember()
     setDone(true)
     // La visite guidée prend la suite (`Tour.jsx`).
@@ -166,13 +229,16 @@ export default function Welcome({ onDone = () => {} }) {
 
       {/* La clé rejoue l'entrée à chaque page, dans le sens du geste. */}
       <main key={step} className={`welcome__page welcome__page--${dir}`}>
-        <div className="welcome__art">
-          <Art />
-        </div>
+        {Art && (
+          <div className="welcome__art">
+            <Art />
+          </div>
+        )}
         <h2 id="welcome-title" className="welcome__title">
           {t(page.title)}
         </h2>
         <p className="welcome__text">{t(page.text)}</p>
+        {page.art === 'setup' && <SetupForm sport={sport} onSport={onSport} unit={unit} onUnit={setUnit} />}
         {page.art === 'grades' && <GradeList />}
         {page.art === 'grades' && (
           <p className="welcome__note">

@@ -1181,7 +1181,15 @@ export default function App() {
       )}
       <Paywall />
       <Launch />
-      <Welcome onDone={() => setWelcomed(true)} />
+      <Welcome
+        onDone={() => setWelcomed(true)}
+        sport={params.sport}
+        onSport={(sport) => {
+          const next = { ...params, sport }
+          setParams(next)
+          save({ params: next })
+        }}
+      />
       {/* Les bulles se posent sur l'accueil d'Explorer : ailleurs, ce qu'elles
           montrent n'est pas à l'écran. */}
       {welcomed && tab === 'explore' && !result && !running && <Tour key={tourRun} delay={tourRun ? 450 : undefined} />}

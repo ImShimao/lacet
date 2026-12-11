@@ -1,13 +1,15 @@
 /** @vitest-environment jsdom */
 /**
- * L'accueil de première ouverture : il attend la fin du lancement, se parcourt
- * en trois pages dans les deux sens, et ne revient plus une fois terminé. Le
- * stockage peut être refusé (navigation privée) : l'accueil reste utilisable.
+ * L'accueil de première ouverture : il attend la fin du lancement, commence par
+ * les réglages déjà devinés, se parcourt en quatre pages dans les deux sens, et
+ * ne revient plus une fois terminé. Le stockage peut être refusé (navigation
+ * privée) : l'accueil reste utilisable.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import Welcome from './Welcome.jsx'
+import Welcome, { guessUnits } from './Welcome.jsx'
+import { units } from './units'
 
 const titre = () => screen.getByRole('heading').textContent
 const ouvrir = () => {
@@ -30,6 +32,8 @@ describe('Welcome', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => vi.advanceTimersByTime(1900))
     expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(titre()).toBe('Règle Lacet pour toi')
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Commencer' }))
@@ -39,15 +43,38 @@ describe('Welcome', () => {
 
   it('revient à la page précédente', () => {
     ouvrir()
-    const premier = titre()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    const deuxieme = titre()
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(titre()).toBe('Chaque boucle est notée')
     fireEvent.click(screen.getByRole('button', { name: /Retour/ }))
-    expect(titre()).toBe(premier)
+    expect(titre()).toBe(deuxieme)
+  })
+
+  it('règle le sport et les unités dès la première page', () => {
+    const onSport = vi.fn()
+    render(<Welcome sport="run" onSport={onSport} />)
+    act(() => vi.advanceTimersByTime(1900))
+    fireEvent.click(screen.getByRole('button', { name: /Vélo/ }))
+    expect(onSport).toHaveBeenCalledWith('bike')
+    fireEvent.click(screen.getByRole('button', { name: 'Miles' }))
+    expect(screen.getByRole('button', { name: 'Miles' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
+    expect(units()).toBe('mi')
+  })
+
+  it('devine les miles à la région de l’iPhone, pas à sa langue', () => {
+    expect(guessUnits('en-US')).toBe('mi')
+    expect(guessUnits('en-GB')).toBe('mi')
+    expect(guessUnits('en-IE')).toBe('km')
+    expect(guessUnits('fr-FR')).toBe('km')
+    expect(guessUnits('en')).toBe('km')
+    expect(guessUnits('')).toBe('km')
   })
 
   it('détaille les trois notes sur la page sécurité', () => {
     ouvrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     const lignes = screen.getAllByRole('listitem').map((li) => li.textContent)
     expect(lignes.map((l) => l[0])).toEqual(['A', 'B', 'C'])
