@@ -80,7 +80,6 @@ export default {
   "Seulement si tu le décides": "Only if you choose",
   "Une sortie quitte le téléphone quand tu l'exportes ou la partages.": "A run leaves the phone when you export or share it.",
   "Dans Sauvegarde, supprime tout ce que l'app a gardé.": "In Backup, deletes everything the app has kept.",
-  "Une question ? La page du projet sur GitHub.": "A question? The project page on GitHub.",
   "Sources": "Sources",
   "Rues et chemins": "Streets and paths",
   "© contributeurs OpenStreetMap (ODbL)": "© OpenStreetMap contributors (ODbL)",
@@ -1271,4 +1270,8 @@ export default {
   "Voir l'offre": "See the offer",
   "Gérer l'abonnement": "Manage subscription",
   "Abonnement retrouvé.": "Subscription restored.",
+  "M'offrir un café": "Buy me a coffee",
+  "Un don pour soutenir Lacet, sans rien débloquer.": "A tip to support Lacet. It unlocks nothing.",
+  "Merci, vraiment. Ça aide Lacet à continuer.": "Thank you, truly. It helps keep Lacet going.",
+  "Le café n'est pas encore disponible.": "The coffee is not available yet.",
 }

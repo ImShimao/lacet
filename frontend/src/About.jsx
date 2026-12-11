@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import { t } from './i18n'
 import { isNative } from './platform'
+import { tip } from './plus'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
@@ -84,19 +86,8 @@ export default function About({ version = null, diagnostic = null }) {
         </dl>
       </section>
 
-      {/* Une vraie ligne qu'on touche : la phrase seule, en gris, ne menait
-          nulle part. */}
-      <div className="menu">
-        <button className="menu__row" onClick={openProject}>
-          <span className="menu__icon">
-            <Icon name="info" size={18} />
-          </span>
-          <span className="menu__text">
-            <b>{t('Une question ? La page du projet sur GitHub.')}</b>
-          </span>
-          <Icon name="chevronRight" size={17} className="menu__chev" />
-        </button>
-      </div>
+      {/* Un don, sans rien débloquer : Lacet+ reste l'abonnement. */}
+      {isNative() && <Coffee />}
 
       {/* Le temps du dernier calcul : utile quand une recherche traîne, mais
           technique — en pied de page, pas sous le nom de l'app. */}
@@ -105,12 +96,37 @@ export default function About({ version = null, diagnostic = null }) {
   )
 }
 
-const PROJECT = 'https://github.com/ImShimao/lacet'
-
-/** Dans l'app, Safari s'ouvre par le lanceur natif : la WebView ne quitte pas l'app sur un simple lien. */
-async function openProject() {
-  if (isNative()) return (await import('./native')).openExternal(PROJECT)
-  window.open(PROJECT, '_blank', 'noopener')
+/** « M'offrir un café » : un achat dans l'app, et un merci. */
+function Coffee() {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const offer = async () => {
+    setBusy(true)
+    try {
+      const result = await tip()
+      if (result === 'paid') setNote(t('Merci, vraiment. Ça aide Lacet à continuer.'))
+      else if (result === 'unavailable') setNote(t('Le café n\'est pas encore disponible.'))
+      else setNote('')
+    } catch {
+      setNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="menu">
+      <button className="menu__row" onClick={offer} disabled={busy}>
+        <span className="menu__icon">
+          <Icon name="heart" size={18} />
+        </span>
+        <span className="menu__text">
+          <b>{t('M\'offrir un café')}</b>
+          <em>{note || t('Un don pour soutenir Lacet, sans rien débloquer.')}</em>
+        </span>
+        <Icon name="chevronRight" size={17} className="menu__chev" />
+      </button>
+    </div>
+  )
 }
 
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */

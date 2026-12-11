@@ -104,6 +104,20 @@ export async function buy(pack) {
   return plusActive()
 }
 
+/**
+ * Offrir un café : un don, sans contrepartie. Apple veut qu'un pourboire au
+ * développeur passe par un achat dans l'app (règle 3.1.1) : un lien vers un
+ * site de dons ferait refuser l'app. Rend `paid`, `cancelled` ou `unavailable`.
+ */
+export async function tip() {
+  if (state.channel !== 'store' && state.channel !== 'beta') return 'unavailable'
+  if (!API_KEY) return 'unavailable'
+  const native = await import('./native')
+  const [pack] = await native.tipPackages()
+  if (!pack) return 'unavailable'
+  return (await native.purchase(pack)) ? 'paid' : 'cancelled'
+}
+
 /** « Restaurer mes achats » : rend vrai si un abonnement a été retrouvé. */
 export async function restore() {
   const native = await import('./native')

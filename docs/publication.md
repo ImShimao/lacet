@@ -159,6 +159,16 @@ reste à faire, par toi :
 3. La clé publique iOS de RevenueCat (`appl_…`) en secret GitHub
    **`VITE_REVENUECAT_KEY`**. Sans elle, l'app de l'App Store affiche « Les
    offres ne sont pas disponibles » : ne pas l'envoyer à Apple ainsi.
+4. Pour « M'offrir un café » (À propos) : un produit **consommable** dans App
+   Store Connect (par exemple 2,99 €), et dans RevenueCat une offre
+   **`cafe`** qui le contient. Un lien vers un site de dons est interdit par
+   Apple (règle 3.1.1) : le don passe par un achat dans l'app.
+
+**Plus de lien vers GitHub dans l'app** : le dépôt passera en privé. Attention,
+la page de confidentialité (`public/confidentialite.html`) est servie par
+GitHub Pages, qui cesse de servir un dépôt privé sur le compte gratuit. Avant de
+fermer le dépôt, il faut lui trouver un autre hôte (Cloudflare Pages, avec R2),
+et une adresse de contact pour l'assistance, qu'App Store Connect exige.
 
 ### La bêta : tout, gratuitement
 

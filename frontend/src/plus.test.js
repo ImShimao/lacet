@@ -34,3 +34,13 @@ describe('requirePlus', () => {
     expect(typeof usePlus).toBe('function')
   })
 })
+
+describe('tip', () => {
+  it('hors App Store et TestFlight, le café n’est pas proposé à l’achat', async () => {
+    const { tip } = await import('./plus')
+    setPlusState({ channel: 'other' })
+    expect(await tip()).toBe('unavailable')
+    setPlusState({ channel: 'web' })
+    expect(await tip()).toBe('unavailable')
+  })
+})

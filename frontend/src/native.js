@@ -375,6 +375,12 @@ export async function purchase(aPackage) {
   }
 }
 
+/** Le café : l'offre `cafe` de RevenueCat, un achat simple (consommable). */
+export async function tipPackages() {
+  const offerings = await (await purchases()).getOfferings()
+  return offerings.all?.cafe?.availablePackages ?? []
+}
+
 export async function restorePurchases() {
   return (await (await purchases()).restorePurchases()).customerInfo
 }
