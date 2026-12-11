@@ -6,7 +6,7 @@ import { monthLabel, monthSummary } from './monthSummary'
 import { shareMonthCard } from './shareCard'
 import { unitLabel } from './units'
 
-import { t } from './i18n'
+import { t, tn } from './i18n'
 /**
  * Le bilan d'un mois, ouvert depuis Mes parcours. Il lit `monthSummary`, comme la
  * carte partagée : un seul calcul pour l'écran et l'image.
@@ -26,9 +26,9 @@ export default function MonthReport({ history, month, onClose }) {
       if (/cancel/i.test(error?.message || '')) return
       shareText(
         [
-          t('{label} — {v2} {v3} en {count} sortie{v5}', { label, v2: km(summary.distance_m, 1), v3: unitLabel(), count: summary.count, v5: summary.count > 1 ? 's' : '' }),
+          t('{label} — {v2} {v3} en {runs}', { label, v2: km(summary.distance_m, 1), v3: unitLabel(), runs: tn('{count} sortie', '{count} sorties', summary.count, { count: summary.count }) }),
           summary.ascent_m != null ? `D+ ${summary.ascent_m} m` : null,
-          t('{active} semaine{v2} sur {total} avec une sortie', { active, v2: active > 1 ? 's' : '', total }),
+          tn('{active} semaine sur {total} avec une sortie', '{active} semaines sur {total} avec une sortie', active, { active, total }),
         ]
           .filter(Boolean)
           .join(' · ') + t(' — avec Lacet'),
@@ -70,7 +70,7 @@ export default function MonthReport({ history, month, onClose }) {
               <span>{t('km, plus longue')}</span>
             </div>
           </div>
-          <p className="muted small">{t('Régularité : {active} semaine{v2} sur {total} avec une sortie.', { active, v2: active > 1 ? 's' : '', total })}</p>
+          <p className="muted small">{tn('Régularité : {active} semaine sur {total} avec une sortie.', 'Régularité : {active} semaines sur {total} avec une sortie.', active, { active, total })}</p>
         </>
       )}
 

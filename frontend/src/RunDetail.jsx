@@ -8,7 +8,7 @@ import { climbProfile, paceBySlope } from './runTrace'
 import ShareSheet from './ShareSheet.jsx'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
-import { t, locale, dec, lang } from './i18n'
+import { t, tn, locale, dec, lang } from './i18n'
 import { stepText } from './stepText'
 /**
  * Une sortie déjà faite, rouverte.
@@ -329,7 +329,7 @@ export function Splits({ splits, bike, entry = null }) {
         </div>
       )}
       {target && (
-        <p className="muted small">{t('Allure visée {v1}{v2} : {under} kilomètre{v4} sur {length} dans les temps.', { v1: pace(target), v2: paceLabel(), under, v4: under > 1 ? 's' : '', length: splits.length })}</p>
+        <p className="muted small">{tn('Allure visée {v1}{v2} : {under} kilomètre sur {length} dans les temps.', 'Allure visée {v1}{v2} : {under} kilomètres sur {length} dans les temps.', under, { v1: pace(target), v2: paceLabel(), under, length: splits.length })}</p>
       )}
     </div>
   )
@@ -428,7 +428,7 @@ export function Feeling({ entry, onChange }) {
 export function Spoken({ spoken }) {
   return (
     <details className="spoken">
-      <summary>{t('Ce que la voix a dit · {length} phrase{v2}', { length: spoken.length, v2: spoken.length > 1 ? 's' : '' })}</summary>
+      <summary>{tn('Ce que la voix a dit · {length} phrase', 'Ce que la voix a dit · {length} phrases', spoken.length, { length: spoken.length })}</summary>
       <ol>
         {spoken.map((s, i) => (
           <li key={i}>
@@ -449,7 +449,7 @@ export function whenLabel(iso) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return t('Date inconnue')
   const jour = d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
-  const heure = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }).replace(':', lang() === 'en' ? ':' : ' h ')
+  const heure = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }).replace(':', lang() === 'fr' ? ' h ' : ':')
   return `${jour.charAt(0).toUpperCase()}${jour.slice(1)}, ${heure}`
 }
 

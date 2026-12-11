@@ -17,7 +17,7 @@ import { avoidedZones } from './zones'
 import { load } from './storage'
 import * as voice from './voice'
 import { isNative } from './platform'
-import { watchPosition } from './position'
+import { simulatePosition, watchPosition } from './position'
 import { detourOnDevice } from './engine/client'
 import { spliceRoute } from './detour'
 import { keptIndices, simplify, trailRecorder } from './trail'
@@ -25,7 +25,7 @@ import { clearRun, saveRun } from './runState'
 import { MILE_M, units } from './units'
 import { arrivalSpeech, capitalize, lapAt, ordinal, plannedPerKm, spoken, spokenDuration, spokenSpeed, targetSpeech } from './runFormat'
 
-import { t, dec } from './i18n'
+import { t, tn, dec, lang } from './i18n'
 import { stepText } from './stepText'
 /** Une vibration de l'iPhone — rien dans l'aperçu de développement. */
 const haptic = (kind) => {
@@ -171,7 +171,7 @@ const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 // `resuming` et non `resume` : une fonction interne porte déjà ce nom, et en
 // JavaScript une déclaration de fonction écrase le paramètre de même nom — la
 // sortie reprise repartait alors de zéro, sans une erreur.
-export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], onPosition, onReroute, onStop }) {
+export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onReroute, onStop }) {
   const [state, setState] = useState({ distance: 0, elapsed: 0, points: 0 })
   const [error, setError] = useState(null)
   const [alert, setAlert] = useState(null)
@@ -431,7 +431,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     }, 1000)
 
     // `background` : le suivi continue écran verrouillé, téléphone dans la poche.
-    const stopWatching = watchPosition(
+    // En démonstration, la position parcourt la boucle d'elle-même.
+    const follow = demo && route?.geometry ? (onFix) => simulatePosition(route.geometry, onFix) : watchPosition
+    const stopWatching = follow(
       (position) => {
         setError(null)
         const { longitude, latitude, accuracy } = position.coords
@@ -761,7 +763,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       splitTimer.current = setTimeout(() => setSplitShown(null), SPLIT_SHOWN_MS)
     }
 
-    if (units() !== 'mi') sayMilestone({ done, previous, gap, each, elapsed, travelled, word: t('kilomètre') })
+    if (units() !== 'mi') sayMilestone({ done, previous, gap, each, elapsed, travelled, unit: 'km' })
   }
 
   /** Les bornes de la voix en miles : même phrases, au mile, l'allure au mile. */
@@ -775,7 +777,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     const previous = lastMile.current
     mileAt.current = elapsed
     lastMile.current = done
-    sayMilestone({ done, previous, gap, each, elapsed, travelled, word: 'mile' })
+    sayMilestone({ done, previous, gap, each, elapsed, travelled, unit: 'mi' })
   }
 
   /**
@@ -796,7 +798,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   }
 
   /** Ce que la voix dit à une borne — kilomètre ou mile —, selon les réglages. */
-  function sayMilestone({ done, previous, gap, each, elapsed, travelled, word }) {
+  function sayMilestone({ done, previous, gap, each, elapsed, travelled, unit }) {
     const { km, lap, pace: average, total, target } = voicePrefs.current
     const every = (SPLIT_EVERY_KM[sport] ?? 1) * km
     const crossed = km > 0 && Math.floor(done / every) > Math.floor(previous / every)
@@ -807,7 +809,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     const ran = crossed && total ? t(' {v1} de course.', { v1: capitalize(spokenDuration(elapsed)) }) : ''
     if (sport === 'bike') {
       const kmh = travelled / 1000 / (elapsed / 3600)
-      talk(`${done} ${word}s.${average ? t(' Moyenne {v1}.', { v1: spokenSpeed(kmh) }) : ''}${ran}`, { priority: false, keep: true })
+      talk(`${done} ${unit === 'mi' ? tn('mile', 'miles', done) : tn('kilomètre', 'kilomètres', done)}.${average ? t(' Moyenne {v1}.', { v1: spokenSpeed(kmh) }) : ''}${ran}`, { priority: false, keep: true })
       return
     }
     // « Troisième kilomètre », et non « ce kilomètre » : en courant, on ne
@@ -815,7 +817,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // aux deux questions — où en suis-je, et à quelle allure.
     let said = ''
     if (crossed) {
-      const which = `${capitalize(ordinal(done))} ${word}`
+      const which = `${capitalize(ordinal(done, unit === 'mi' && ['de', 'es', 'pt'].includes(lang())))} ${unit === 'mi' ? t('mile') : t('kilomètre')}`
       // Deux bornes franchies d'un coup n'ont pas de temps propre à dire ; et
       // au premier, la moyenne répéterait le temps qu'on vient d'entendre.
       const own = lap && gap === 1 && each > 0
@@ -1553,6 +1555,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       {!error && state.points === 0 && (
         <div className="live__wait">{t('Acquisition du signal GPS…')}</div>
       )}
+      {demo && <div className="live__wait" role="status">{t('Sortie simulée : la position suit la boucle toute seule.')}</div>}
       {!error && lostSignal && (
         <div className="live__wait" role="status">{t('Signal GPS perdu : le guidage reprend dès qu\'il revient.')}</div>
       )}

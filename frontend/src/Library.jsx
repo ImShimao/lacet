@@ -19,7 +19,7 @@ import Challenges from './Challenges.jsx'
 import { dailyMetres, goalProgress, monthKey, monthLabel } from './monthSummary'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
-import { t, locale, dec } from './i18n'
+import { t, tn, locale, dec } from './i18n'
 import { routeName } from './stepText'
 export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle }) {
   // S'ouvrir sur ce qui existe : un premier favori gardé avant toute sortie
@@ -843,7 +843,7 @@ function MonthHeader({ label, month, runs, onReport }) {
   return (
     <div className="monthhead">
       <b>{label}</b>
-      <span>{t('{length} sortie{v2} · {v3} {v4} · {v5}', { length: runs.length, v2: runs.length > 1 ? 's' : '', v3: km(distance, 1), v4: unitLabel(), v5: duration(time) })}</span>
+      <span>{t('{runs} · {v3} {v4} · {v5}', { runs: tn('{length} sortie', '{length} sorties', runs.length, { length: runs.length }), v3: km(distance, 1), v4: unitLabel(), v5: duration(time) })}</span>
       {onReport && (
         <button className="monthhead__report" onClick={onReport}>{t('Bilan')}</button>
       )}

@@ -62,7 +62,7 @@ export function speed(metres, seconds) {
 
 /** « 5 minutes 30 » — la synthèse vocale lit « 5:30 » comme une heure. */
 export function spoken(secondsPerKm) {
-  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return 'inconnue'
+  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return t('inconnue')
   secondsPerKm = perUnit(secondsPerKm)
   // Arrondi d'abord, découpage ensuite : sinon on annonce « 4 minutes 60 ».
   const total = Math.round(secondsPerKm)
@@ -98,15 +98,38 @@ function cardinal(n) {
 /** « 1st », « 22nd », « 13th » : la synthèse anglaise lit très bien les chiffres. */
 const englishOrdinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10]}`
 
+// Les rangs des autres langues, en toutes lettres : au masculin et, pour un nom
+// féminin (« Meile », « milla »), au féminin. Au-delà, le chiffre suivi de la
+// marque d'ordinal — que la synthèse sait lire.
+const GERMAN_STEMS = ['erst', 'zweit', 'dritt', 'viert', 'fünft', 'sechst', 'siebt', 'acht', 'neunt', 'zehnt', 'elft', 'zwölft', 'dreizehnt', 'vierzehnt', 'fünfzehnt', 'sechzehnt', 'siebzehnt', 'achtzehnt', 'neunzehnt']
+const DUTCH = ['eerste', 'tweede', 'derde', 'vierde', 'vijfde', 'zesde', 'zevende', 'achtste', 'negende', 'tiende', 'elfde', 'twaalfde', 'dertiende', 'veertiende', 'vijftiende', 'zestiende', 'zeventiende', 'achttiende', 'negentiende']
+const ORDINALS = {
+  es: [['primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo'], ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima', 'octava', 'novena', 'décima']],
+  it: [['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'], ['prima', 'seconda', 'terza', 'quarta', 'quinta', 'sesta', 'settima', 'ottava', 'nona', 'decima']],
+  pt: [['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'sétimo', 'oitavo', 'nono', 'décimo'], ['primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava', 'nona', 'décima']],
+}
+const MARKS = { es: ['º', 'ª'], it: ['º', 'ª'], pt: ['.º', '.ª'] }
+
+function otherOrdinal(n, feminine) {
+  const l = lang()
+  if (!Number.isInteger(n) || n < 1) return `${n}`
+  if (l === 'de') return n <= GERMAN_STEMS.length ? `${GERMAN_STEMS[n - 1]}${feminine ? 'e' : 'er'}` : `${n}.`
+  if (l === 'nl') return DUTCH[n - 1] ?? `${n}e`
+  const [masculine, feminineWords] = ORDINALS[l]
+  return (feminine ? feminineWords : masculine)[n - 1] ?? `${n}${MARKS[l][feminine ? 1 : 0]}`
+}
+
 /**
  * « premier », « troisième », « vingt et unième » — un rang dit en toutes
- * lettres.
+ * lettres. `feminine` accorde le rang avec un nom féminin dans les langues qui
+ * l'accordent (la « Meile » allemande, la « milla » espagnole).
  *
  * La synthèse vocale lit « 3e » comme « trois e » selon la voix choisie : les
  * mots, eux, se prononcent toujours.
  */
-export function ordinal(n) {
+export function ordinal(n, feminine = false) {
   if (lang() === 'en') return englishOrdinal(n)
+  if (lang() !== 'fr') return otherOrdinal(n, feminine)
   if (!Number.isInteger(n) || n < 1 || n > 999) return `${n}e`
   if (n === 1) return 'premier'
   // « quatre-vingts » et « deux cents » perdent leur s : « quatre-vingtième ».
@@ -134,10 +157,10 @@ export function spokenDuration(seconds) {
 export function arrivalSpeech(metres, seconds, bike = false) {
   const head = t('Arrivée. Sortie terminée')
   if (!(metres > 100) || !(seconds > 0)) return `${head}.`
-  const distance = `${(metres / unitM()).toFixed(1).replace('.', dec())} ${units() === 'mi' ? 'miles' : t('kilomètres')}`
+  const distance = `${(metres / unitM()).toFixed(1).replace('.', dec())} ${units() === 'mi' ? t('miles') : t('kilomètres')}`
   const average = bike
-    ? `moyenne ${spokenSpeed(metres / 1000 / (seconds / 3600))}`
-    : `allure moyenne ${spoken(seconds / (metres / 1000))}`
+    ? t('moyenne {v1}', { v1: spokenSpeed(metres / 1000 / (seconds / 3600)) })
+    : t('allure moyenne {v1}', { v1: spoken(seconds / (metres / 1000)) })
   return t('{head} : {distance} en {v3}, {average}.', { head, distance, v3: spokenDuration(seconds), average })
 }
 
@@ -156,7 +179,7 @@ export function targetSpeech(secondsPerKm, planned) {
 
 /** « 24,5 kilomètres-heure ». */
 export function spokenSpeed(kmh) {
-  if (!Number.isFinite(kmh) || kmh <= 0) return 'inconnue'
+  if (!Number.isFinite(kmh) || kmh <= 0) return t('inconnue')
   return `${String(Math.round(speedIn(kmh) * 10) / 10).replace('.', dec())} ${units() === 'mi' ? t('miles à l’heure') : t('kilomètres-heure')}`
 }
 

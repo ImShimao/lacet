@@ -77,7 +77,7 @@ export function NextStops({ stops, along }) {
     <div className="nextstops" role="status">
       {next.map((s) => (
         <span key={s.kind}>
-          <Icon name={KINDS[s.kind].icon} size={15} />{t('{label} dans', { label: KINDS[s.kind].label })}{' '}<b>{s.along - along >= 1000 ? `${kmText(s.along - along)} ${unitLabel()}` : `${Math.max(10, Math.round((s.along - along) / 10) * 10)} m`}</b>
+          <Icon name={KINDS[s.kind].icon} size={15} />{t('{label} dans', { label: t(KINDS[s.kind].label) })}{' '}<b>{s.along - along >= 1000 ? `${kmText(s.along - along)} ${unitLabel()}` : `${Math.max(10, Math.round((s.along - along) / 10) * 10)} m`}</b>
         </span>
       ))}
     </div>

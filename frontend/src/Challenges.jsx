@@ -9,8 +9,8 @@ import { monthChallenge, streaks } from './streaks'
 import { km } from './format'
 import { unitLabel } from './units'
 
-import { t } from './i18n'
-const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
+import { t, tn } from './i18n'
+const plural = (n, one, many) => tn(`{n} ${one}`, `{n} ${many}`, n)
 
 export default function Challenges({ history, sport = 'run', now = null }) {
   const s = useMemo(() => streaks(history, now ?? new Date()), [history, now])

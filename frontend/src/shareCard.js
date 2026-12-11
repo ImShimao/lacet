@@ -11,7 +11,7 @@ import { bandPaths, sketch } from './routeDraw'
 import { paceBands } from './runTrace'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
-import { t, locale, dec } from './i18n'
+import { t, tn, locale, dec } from './i18n'
 // Le format portrait des réseaux et des messageries : il occupe l'écran d'un
 // téléphone sans être rogné.
 const W = 1080
@@ -293,7 +293,7 @@ export function drawMonthCard(canvas, summary, label) {
     write(lib, 80 + i * 320, 868, 30, muted)
   })
   const { active, total } = summary.weeks
-  write(t('{active} semaine{v2} sur {total} avec une sortie', { active, v2: active > 1 ? 's' : '', total }), 80, 1000, 40, accent)
+  write(tn('{active} semaine sur {total} avec une sortie', '{active} semaines sur {total} avec une sortie', active, { active, total }), 80, 1000, 40, accent)
   return canvas
 }
 

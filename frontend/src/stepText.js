@@ -5,101 +5,125 @@
  * fermée — une dizaine de phrases et le nom de la rue —, que ce tableau couvre ;
  * les noms de rues restent tels quels, comme sur la carte.
  *
+ * Chaque règle reconnaît une phrase française et la rend par `t()` : le modèle
+ * de la phrase (« Tourne à {side} ») est une clé des dictionnaires, si bien que
+ * chaque langue place les mots où sa grammaire les veut. Les mots captés
+ * (gauche, droite, un point cardinal, un rang) sont traduits à leur tour.
+ *
  * Une phrase que le tableau ne connaît pas reste en français : mieux vaut une
  * consigne dans l'autre langue que pas de consigne.
  */
 
-import { lang } from './i18n'
+import { lang, t } from './i18n'
 import { on } from './engine/navigation'
 
-const CARDINALS = [
-  [/le nord-est/g, 'northeast'], [/le nord-ouest/g, 'northwest'], [/le sud-est/g, 'southeast'],
-  [/le sud-ouest/g, 'southwest'], [/le nord/g, 'north'], [/le sud/g, 'south'], [/l'est/g, 'east'], [/l'ouest/g, 'west'],
-]
-const ORDINALS = { première: 'first', premier: 'first', deuxième: 'second', troisième: 'third', quatrième: 'fourth', cinquième: 'fifth', sixième: 'sixth' }
-const SIDE = { 'légèrement à gauche': 'slightly left', 'légèrement à droite': 'slightly right', 'franchement à gauche': 'sharp left', 'franchement à droite': 'sharp right', 'à gauche': 'left', 'à droite': 'right', 'tout droit': 'straight' }
+/** Un mot capté : un nombre reste tel quel, un rang au-delà de « sixième » se dit « {n}e », le reste est une clé. */
+const word = (w) => {
+  const rank = /^(\d+)[eᵉ]$/.exec(w)
+  if (rank) return t('{n}e', { n: rank[1] })
+  return /^\d+$/.test(w) ? w : t(w)
+}
 
+const CARDINALS = ['le nord-est', 'le nord-ouest', 'le sud-est', 'le sud-ouest', 'le nord', 'le sud', "l'est", "l'ouest"]
+
+// [ce que le moteur écrit, le modèle de la phrase]. Dans un modèle, `{1}`, `{2}`…
+// sont les groupes captés, traduits par `word`. L'ordre compte : le plus précis d'abord.
 const RULES = [
-  [/Tourne franchement à (gauche|droite)/g, (m, s) => `Turn sharp ${s === 'gauche' ? 'left' : 'right'}`],
-  [/Tourne à (gauche|droite)/g, (m, s) => `Turn ${s === 'gauche' ? 'left' : 'right'}`],
-  [/Serre à (gauche|droite)/g, (m, s) => `Bear ${s === 'gauche' ? 'left' : 'right'}`],
-  [/Fais demi-tour/g, 'Make a U-turn'],
-  [/Continue tout droit/g, 'Continue straight'],
-  [/Tu retrouves le parcours\./g, "You're back on the route."],
-  [/ : tu retrouves le parcours/g, " : you're back on the route"],
-  [/ pour rejoindre le parcours/g, ' to rejoin the route'],
-  [/ pour rentrer\./g, ' to head back.'],
-  [/Tu es arrivé à destination\./g, 'You have reached your destination.'],
-  [/Te voilà rentré au départ\./g, "You're back at the start."],
-  [/Tu es revenu au point de départ\. Boucle terminée\./g, "You're back at the start. Loop complete."],
-  [/Dernier tour bouclé\. Les (\d+) tours sont terminés\./g, 'Last lap done. All $1 laps complete.'],
-  [/Fin du (\S+) tour\./g, (m, o) => `End of the ${ORDINALS[o] ?? o.replace('ᵉ', 'th')} lap.`],
-  [/Dernier tour\./g, 'Last lap.'],
-  [/Encore (\d+) tours\./g, '$1 laps to go.'],
-  [/Repars vers /g, 'Head '],
-  [/Départ — en sortant, pars (à gauche|à droite|tout droit)/g, (m, s) => `Start — on leaving, head ${SIDE[s]}`],
-  [/Départ — pars vers /g, 'Start — head '],
-  [/Au rond-point, prends la (\S+) sortie/g, (m, o) => `At the roundabout, take the ${ORDINALS[o] ?? o.replace('e', 'th')} exit`],
-  [/Au rond-point, /g, 'At the roundabout, '],
-  [/continue en face/g, 'go straight on'],
-  [/fais demi-tour/g, 'make a U-turn'],
-  [/prends (légèrement|franchement) à (gauche|droite)/g, (m, a, s) => (a === 'légèrement' ? `bear ${s === 'gauche' ? 'left' : 'right'}` : `turn sharp ${s === 'gauche' ? 'left' : 'right'}`)],
-  [/prends à (gauche|droite)/g, (m, s) => `turn ${s === 'gauche' ? 'left' : 'right'}`],
-  [/prends tout droit/g, 'go straight'],
-  [/ en restant à (gauche|droite)/g, (m, s) => ` staying on the ${s === 'gauche' ? 'left' : 'right'}`],
-  [/ en faisant le tour par la (gauche|droite)/g, (m, s) => ` going around on the ${s === 'gauche' ? 'left' : 'right'}`],
-  [/ puis tout de suite /g, ' then right away '],
-  ...CARDINALS,
-  [/légèrement à (gauche|droite)/g, (m, s) => `slightly ${s === 'gauche' ? 'left' : 'right'}`],
-  [/franchement à (gauche|droite)/g, (m, s) => `sharp ${s === 'gauche' ? 'left' : 'right'}`],
-  [/ à (gauche|droite)/g, (m, s) => (s === 'gauche' ? ' left' : ' right')],
-  [/ demi-tour/g, ' U-turn'],
-  [/ tout droit/g, ' straight'],
+  [/Tourne franchement à (gauche|droite)/g, 'Tourne franchement à {1}'],
+  [/Tourne à (gauche|droite)/g, 'Tourne à {1}'],
+  [/Serre à (gauche|droite)/g, 'Serre à {1}'],
+  [/Fais demi-tour/g, 'Fais demi-tour'],
+  [/Continue tout droit/g, 'Continue tout droit'],
+  [/Tu retrouves le parcours\./g, 'Tu retrouves le parcours.'],
+  [/ : tu retrouves le parcours/g, ' : tu retrouves le parcours'],
+  [/ pour rejoindre le parcours/g, ' pour rejoindre le parcours'],
+  [/ pour rentrer\./g, ' pour rentrer.'],
+  [/Tu es arrivé à destination\./g, 'Tu es arrivé à destination.'],
+  [/Te voilà rentré au départ\./g, 'Te voilà rentré au départ.'],
+  [/Tu es revenu au point de départ\. Boucle terminée\./g, 'Tu es revenu au point de départ. Boucle terminée.'],
+  [/Dernier tour bouclé\. Les (\d+) tours sont terminés\./g, 'Dernier tour bouclé. Les {1} tours sont terminés.'],
+  [/Fin du (\S+) tour\./g, 'Fin du {1} tour.'],
+  [/Dernier tour\./g, 'Dernier tour.'],
+  [/Encore (\d+) tours\./g, 'Encore {1} tours.'],
+  [/Repars vers /g, 'Repars vers '],
+  [/Départ — en sortant, pars (à gauche|à droite|tout droit)/g, 'Départ — en sortant, pars {1}'],
+  [/Départ — pars vers /g, 'Départ — pars vers '],
+  [/Au rond-point, prends la (\S+) sortie/g, 'Au rond-point, prends la {1} sortie'],
+  [/Au rond-point, /g, 'Au rond-point, '],
+  [/continue en face/g, 'continue en face'],
+  [/fais demi-tour/g, 'fais demi-tour'],
+  [/prends légèrement à (gauche|droite)/g, 'prends légèrement à {1}'],
+  [/prends franchement à (gauche|droite)/g, 'prends franchement à {1}'],
+  [/prends à (gauche|droite)/g, 'prends à {1}'],
+  [/prends tout droit/g, 'prends tout droit'],
+  [/ en restant à (gauche|droite)/g, ' en restant à {1}'],
+  [/ en faisant le tour par la (gauche|droite)/g, ' en faisant le tour par la {1}'],
+  [/ puis tout de suite /g, ' puis tout de suite '],
+  ...CARDINALS.map((c) => [new RegExp(c, 'g'), c]),
+  [/légèrement à (gauche|droite)/g, 'légèrement à {1}'],
+  [/franchement à (gauche|droite)/g, 'franchement à {1}'],
+  [/ à (gauche|droite)/g, ' à {1}'],
+  [/ demi-tour/g, ' demi-tour'],
+  [/ tout droit/g, ' tout droit'],
   // Le nom de la rue : « dans la rue X », « sur la route X », « sur X ».
-  [/ (?:dans|sur) (?:la |le |l'|les )?/g, ' on '],
+  [/ (?:dans|sur) (?:la |le |l'|les )?/g, ' sur '],
 ]
 
 /** La phrase d'une consigne dans la langue du moment. */
 export function stepText(text) {
-  if (lang() !== 'en' || !text) return text
+  if (lang() === 'fr' || !text) return text
   let out = text
-  for (const [from, to] of RULES) out = out.replace(from, to)
+  for (const [from, model] of RULES) {
+    out = out.replace(from, (...m) => {
+      const groups = m.slice(1, m.findIndex((g) => typeof g === 'number'))
+      return t(model, Object.fromEntries(groups.map((g, i) => [i + 1, word(g)])))
+    })
+  }
   return out
 }
 
 /** « sur rue Pasteur » : la rue, après un virage, dans la langue du moment. */
-export const onRoad = (road) => (lang() === 'en' ? (road ? ` on ${road}` : '') : on(road))
+export const onRoad = (road) => (lang() === 'fr' ? on(road) : road ? t(' sur {road}', { road }) : '')
 
-const COMPASS_EN = { nord: 'North', 'nord-est': 'Northeast', est: 'East', 'sud-est': 'Southeast', sud: 'South', 'sud-ouest': 'Southwest', ouest: 'West', 'nord-ouest': 'Northwest' }
+const COMPASS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest']
 
 /** « Boucle nord · Rue La Fayette » → « North loop · Rue La Fayette » : le nom que le moteur donne à une proposition. */
 export function routeName(name) {
-  if (lang() !== 'en' || typeof name !== 'string') return name
-  return name.replace(/^Boucle ([a-zé-]+)/i, (m, dir) => (COMPASS_EN[dir.toLowerCase()] ? `${COMPASS_EN[dir.toLowerCase()]} loop` : m))
+  if (lang() === 'fr' || typeof name !== 'string') return name
+  return name.replace(/^Boucle ([a-zé-]+)/i, (m, dir) => {
+    if (!COMPASS.includes(dir.toLowerCase())) return m
+    const named = t('Boucle {dir}', { dir: t(dir.toLowerCase()) })
+    return named.charAt(0).toUpperCase() + named.slice(1)
+  })
 }
 
 /** « sud-ouest » → « southwest » : un point cardinal dit par le moteur, dans la langue du moment. */
-export const compass = (dir) => (lang() === 'en' ? (COMPASS_EN[String(dir).toLowerCase()] ?? dir).toLowerCase() : dir)
+export const compass = (dir) => (lang() === 'fr' || !COMPASS.includes(String(dir).toLowerCase()) ? dir : t(String(dir).toLowerCase()))
 
+// [ce que le moteur de sécurité écrit, le modèle qui le dit]. Les groupes captés
+// sont les variables `{1}`, `{2}`… du modèle, qui est le texte français lui-même.
 const ENGINE = [
-  [/^Presque intégralement sur trottoir ou voie propre\.$/, 'Almost entirely on sidewalk or clean way.'],
-  [/^(\d+) % sur trottoir ou voie propre\.$/, '$1 % on sidewalk or clean way.'],
-  [/^(\d+) m au contact du trafic, dont (\d+) m d'un seul tenant\.$/, '$1 m in contact with traffic, of which $2 m in one stretch.'],
-  [/^Aucune portion au contact direct du trafic\.$/, 'No stretch in direct contact with traffic.'],
-  [/^(\d+) traversée\(s\) sans passage protégé — l'app te préviendra 120 m avant\.$/, '$1 unprotected crossing(s) — the app will warn you 120 m before.'],
-  [/^(\d+) traversée\(s\) protégée\(s\)\.$/, '$1 protected crossing(s).'],
-  [/^Attention : sur (\d+) % du tracé, la présence d'un trottoir est estimée et non confirmée par OpenStreetMap\.$/, 'Careful: on $1 % of the route, the presence of a sidewalk is estimated and not confirmed by OpenStreetMap.'],
-  [/^(\d+) % du parcours exposé au trafic \(maximum (\d+) %\)$/, '$1 % of the route exposed to traffic (maximum $2 %)'],
-  [/^(\d+) m d'affilée sans trottoir \(maximum (\d+) m\)$/, '$1 m in a row without a sidewalk (maximum $2 m)'],
-  [/^(\d+) traversées non protégées \(maximum (.+)\)$/, '$1 unprotected crossings (maximum $2)'],
-  [/^(\d+) m de tunnel sans trottoir$/, '$1 m of tunnel without a sidewalk'],
-  [/^la boucle ne se referme pas \((\d+) m d'écart\)$/, 'the loop does not close ($1 m gap)'],
-  [/^(\d+) % du tracé parcouru deux fois$/, '$1 % of the route covered twice'],
+  [/^Presque intégralement sur trottoir ou voie propre\.$/, 'Presque intégralement sur trottoir ou voie propre.'],
+  [/^(\d+) % sur trottoir ou voie propre\.$/, '{1} % sur trottoir ou voie propre.'],
+  [/^(\d+) m au contact du trafic, dont (\d+) m d'un seul tenant\.$/, "{1} m au contact du trafic, dont {2} m d'un seul tenant."],
+  [/^Aucune portion au contact direct du trafic\.$/, 'Aucune portion au contact direct du trafic.'],
+  [/^(\d+) traversée\(s\) sans passage protégé — l'app te préviendra 120 m avant\.$/, "{1} traversée(s) sans passage protégé — l'app te préviendra 120 m avant."],
+  [/^(\d+) traversée\(s\) protégée\(s\)\.$/, '{1} traversée(s) protégée(s).'],
+  [/^Attention : sur (\d+) % du tracé, la présence d'un trottoir est estimée et non confirmée par OpenStreetMap\.$/, "Attention : sur {1} % du tracé, la présence d'un trottoir est estimée et non confirmée par OpenStreetMap."],
+  [/^(\d+) % du parcours exposé au trafic \(maximum (\d+) %\)$/, '{1} % du parcours exposé au trafic (maximum {2} %)'],
+  [/^(\d+) m d'affilée sans trottoir \(maximum (\d+) m\)$/, "{1} m d'affilée sans trottoir (maximum {2} m)"],
+  [/^(\d+) traversées non protégées \(maximum (.+)\)$/, '{1} traversées non protégées (maximum {2})'],
+  [/^(\d+) m de tunnel sans trottoir$/, '{1} m de tunnel sans trottoir'],
+  [/^la boucle ne se referme pas \((\d+) m d'écart\)$/, "la boucle ne se referme pas ({1} m d'écart)"],
+  [/^(\d+) % du tracé parcouru deux fois$/, '{1} % du tracé parcouru deux fois'],
 ]
 
 /** Une note ou un motif de rejet du moteur de sécurité (`engine/safety.js`), dans la langue du moment. */
 export function engineText(text) {
-  if (lang() !== 'en' || typeof text !== 'string') return text
-  for (const [from, to] of ENGINE) if (from.test(text)) return text.replace(from, to)
+  if (lang() === 'fr' || typeof text !== 'string') return text
+  for (const [from, model] of ENGINE) {
+    const m = from.exec(text)
+    if (m) return t(model, Object.fromEntries(m.slice(1).map((g, i) => [i + 1, g])))
+  }
   return text
 }

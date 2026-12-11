@@ -61,7 +61,7 @@ export async function shareText(text, title) {
  * L'heure vient de l'estimation du parcours ; une sortie libre n'en a pas.
  */
 export function departureText({ route = null, sport = 'run', from = null, now = Date.now() }) {
-  const verb = sport === 'bike' ? 'rouler' : 'courir'
+  const verb = t(sport === 'bike' ? 'rouler' : 'courir')
   const point = route?.geometry?.[0] ?? from
   const where = point ? t(' depuis ici : {v1}', { v1: mapLink(point) }) : ''
   if (!route) return t('Je pars {verb}{where}. Je te dis quand je suis de retour.', { verb, where })

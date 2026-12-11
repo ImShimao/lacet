@@ -41,7 +41,7 @@ import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearanc
 
 import { GROUPS, SECTIONS, availableSections } from './accountSections.js'
 
-import { t, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
+import { t, tn, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
 import { FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
 import { loopCount } from './request'
 import { BENEFITS } from './Paywall.jsx'
@@ -190,7 +190,7 @@ function summaryOf(key, { params, poiPrefs }) {
         t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() ?? t('sûre') }),
         directionOf(params.direction) ? t('Vers le {v1}', { v1: t(directionOf(params.direction).title).toLowerCase() }) : null,
         `${loopCount(params)} boucles`,
-        params.avoid?.length ? t('{length} évitement{v2}', { length: params.avoid.length, v2: params.avoid.length > 1 ? 's' : '' }) : null,
+        params.avoid?.length ? tn('{length} évitement', '{length} évitements', params.avoid.length, { length: params.avoid.length }) : null,
       ]
         .filter(Boolean)
         .join(' · ')
@@ -223,8 +223,8 @@ function summaryOf(key, { params, poiPrefs }) {
       const zones = listZones().filter((z) => z.on !== false).length
       if (!reports && !zones) return t('Aucune zone, aucun signalement')
       return [
-        zones && t('{zones} zone{v2} évitée{v3}', { zones, v2: zones > 1 ? 's' : '', v3: zones > 1 ? 's' : '' }),
-        reports && `${reports} signalement${reports > 1 ? 's' : ''}`,
+        zones && tn('{zones} zone évitée', '{zones} zones évitées', zones, { zones }),
+        reports && tn('{reports} signalement', '{reports} signalements', reports, { reports }),
       ]
         .filter(Boolean)
         .join(' · ')
@@ -237,7 +237,7 @@ function summaryOf(key, { params, poiPrefs }) {
       const info = usage()
       if (!info) return t('Sorties, cartes et rues gardées')
       const { history, favorites } = info.counts
-      return t('{v1} · {history} sortie{v3}, {favorites} favori{v5}', { v1: mo(info.bytes), history, v3: history > 1 ? 's' : '', favorites, v5: favorites > 1 ? 's' : '' })
+      return t('{v1} · {runs}, {favs}', { v1: mo(info.bytes), runs: tn('{history} sortie', '{history} sorties', history, { history }), favs: tn('{favorites} favori', '{favorites} favoris', favorites, { favorites }) })
     }
     case 'backup':
       return t('Exporter, restaurer ou tout effacer')
@@ -840,7 +840,7 @@ function StoredData() {
         <InfoRow
           icon="archive"
           label={mo(info.bytes)}
-          sub={t('sur environ {v1} — {history} sortie{v3} ({v4}), {favorites} favori{v6} ({v7}).', { v1: mo(info.quota), history: info.counts.history, v3: info.counts.history > 1 ? 's' : '', v4: mo(info.parts.history), favorites: info.counts.favorites, v6: info.counts.favorites > 1 ? 's' : '', v7: mo(info.parts.favorites) })}
+          sub={t('sur environ {v1} — {runs} ({v4}), {favs} ({v7}).', { v1: mo(info.quota), runs: tn('{history} sortie', '{history} sorties', info.counts.history, { history: info.counts.history }), v4: mo(info.parts.history), favs: tn('{favorites} favori', '{favorites} favoris', info.counts.favorites, { favorites: info.counts.favorites }), v7: mo(info.parts.favorites) })}
         >
           <div className={`gauge ${serre ? 'gauge--tight' : ''}`}>
             <i style={{ transform: `scaleX(${part})` }} />
@@ -888,7 +888,7 @@ function MyReports({ mapStyle }) {
       title={t('Mes signalements')}
       foot={
         items.length
-          ? t('{length} point{v2} écarté{v3} du routage, dans un rayon de vingt-cinq mètres chacun. Ils s\'effacent d\'eux-mêmes au bout de six mois.', { length: items.length, v2: items.length > 1 ? 's' : '', v3: items.length > 1 ? 's' : '' })
+          ? tn("{length} point écarté du routage, dans un rayon de vingt-cinq mètres. Il s'efface de lui-même au bout de six mois.", "{length} points écartés du routage, dans un rayon de vingt-cinq mètres chacun. Ils s'effacent d'eux-mêmes au bout de six mois.", items.length, { length: items.length })
           : null
       }
     >
@@ -1425,9 +1425,9 @@ function BackupRows({ onRestored }) {
       onRestored?.()
       // Ce que les plafonds ont laissé dehors se dit, au lieu de disparaître.
       const dehors = [
-        left.favorites > 0 && t('{favorites} favori{v2} (plafond de {MAX_FAVORITES})', { favorites: left.favorites, v2: left.favorites > 1 ? 's' : '', MAX_FAVORITES }),
-        left.history > 0 && t('{history} sortie{v2} (plafond de {MAX_HISTORY})', { history: left.history, v2: left.history > 1 ? 's' : '', MAX_HISTORY }),
-        left.places > 0 && t('{places} départ{v2} nommé{v3} (plafond de {MAX_PLACES})', { places: left.places, v2: left.places > 1 ? 's' : '', v3: left.places > 1 ? 's' : '', MAX_PLACES }),
+        left.favorites > 0 && tn('{favorites} favori (plafond de {MAX_FAVORITES})', '{favorites} favoris (plafond de {MAX_FAVORITES})', left.favorites, { favorites: left.favorites, MAX_FAVORITES }),
+        left.history > 0 && tn('{history} sortie (plafond de {MAX_HISTORY})', '{history} sorties (plafond de {MAX_HISTORY})', left.history, { history: left.history, MAX_HISTORY }),
+        left.places > 0 && tn('{places} départ nommé (plafond de {MAX_PLACES})', '{places} départs nommés (plafond de {MAX_PLACES})', left.places, { places: left.places, MAX_PLACES }),
       ].filter(Boolean)
       setMessage(
         t('Restauré : {favorites} parcours en favori, {history} sorties.', { favorites, history }) +

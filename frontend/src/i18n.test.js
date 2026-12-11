@@ -40,6 +40,10 @@ describe('la langue', () => {
     startLang()
     expect(lang()).toBe('en')
     navigatorIs('de-DE')
+    expect(systemLang()).toBe('de')
+    navigatorIs('pt-BR')
+    expect(systemLang()).toBe('pt')
+    navigatorIs('ja-JP')
     expect(systemLang()).toBe('en')
   })
 
@@ -160,5 +164,43 @@ describe('les consignes du moteur, dites en anglais', () => {
     expect(distanceWords(60)).toBe('60 meters')
     expect(distanceWords(1500)).toBe('1.5 kilometers')
     expect(distanceWords(1000)).toBe('1 kilometer')
+  })
+})
+
+describe('les cinq autres langues', () => {
+  const OTHERS = ['de', 'es', 'it', 'pt', 'nl']
+  const keys = Object.keys(DICTIONARIES.en)
+
+  afterEach(() => {
+    wipe()
+    setLang('fr')
+  })
+
+  it.each(OTHERS)('%s : toutes les clés de l’anglais, les mêmes variables, aucune valeur vide', (code) => {
+    const dict = DICTIONARIES[code]
+    expect(Object.keys(dict).sort()).toEqual([...keys].sort())
+    for (const key of keys) {
+      expect(dict[key], key).not.toBe('')
+      expect(placeholders(dict[key]).sort(), `variables de « ${key.slice(0, 50)} »`).toEqual(placeholders(key).sort())
+    }
+  })
+
+  it.each([['de', 'de-DE', ','], ['es', 'es-ES', ','], ['it', 'it-IT', ','], ['pt', 'pt-PT', ','], ['nl', 'nl-NL', ',']])('%s : locale et séparateur décimal', (code, loc, sep) => {
+    setLang(code)
+    expect(locale()).toBe(loc)
+    expect(dec()).toBe(sep)
+  })
+
+  it.each([
+    ['de', 'Biege links ab auf rue Pasteur', 'Die erste Runde ist geschafft.', '3 Kilometer'],
+    ['es', 'Gira a la izquierda por rue Pasteur', 'Fin de la primera vuelta.', '3 kilómetros'],
+    ['it', 'Gira a sinistra su rue Pasteur', 'Fine della prima tornata.', '3 chilometri'],
+    ['pt', 'Vira à esquerda em rue Pasteur', 'Fim da primeira volta.', '3 quilómetros'],
+    ['nl', 'Sla links af op rue Pasteur', 'Einde van de eerste ronde.', '3 kilometer'],
+  ])('%s : la voix dit les virages, les tours et les kilomètres', (code, turn, lap, km) => {
+    setLang(code)
+    expect(stepText('Tourne à gauche dans la rue Pasteur')).toBe(turn)
+    expect(stepText('Fin du premier tour.')).toBe(lap)
+    expect(distanceWords(3000)).toContain(km.split(' ')[1])
   })
 })

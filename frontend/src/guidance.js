@@ -201,7 +201,9 @@ export function distanceWords(m) {
   }
   const km = d >= 10_000 ? Math.round(d / 1000) : Math.round(d / 100) / 10
   const text = String(km).replace('.', dec())
-  return t('{text} kilomètre{v2}', { text, v2: (lang() === 'en' ? km !== 1 : km >= 2) ? 's' : '' })
+  // Le français garde le singulier jusqu'à deux (« 1,5 kilomètre »), les autres langues jusqu'à un.
+  const singular = lang() === 'fr' ? km < 2 : km === 1
+  return t(singular ? '{text} kilomètre' : '{text} kilomètres', { text })
 }
 
 /** « 60 m », pour l'écran. */
