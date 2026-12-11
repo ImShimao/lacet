@@ -230,12 +230,36 @@ et une adresse de contact pour l'assistance, qu'App Store Connect exige.
 | **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
 | **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays | Moi | 1 semaine environ |
 | **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
-| **4. TestFlight** | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
+| **4. TestFlight** (CI prête) | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
 | **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, mode démo, notes de relecture | Moi + toi | 1 semaine |
 | **6. Après le lancement** | Codes d'offre aux testeurs ; allemand et espagnol ; Apple Santé ; pays suivants (Royaume-Uni, Europe du Nord…) un par un | | |
 
 Pendant la bêta, SideStore n'a plus de raison d'être : TestFlight installe et
 met à jour sans re-signer tous les sept jours.
+
+## TestFlight depuis GitHub
+
+`ios.yml` signe et envoie chaque compilation à TestFlight dès que quatre secrets
+existent dans le dépôt (Settings → Secrets and variables → Actions). Sans eux,
+l'IPA reste sans signature, pour SideStore, comme avant.
+
+1. Dans le compte développeur, rien à créer à la main : Xcode enregistre
+   `fr.lacet.app` et `fr.lacet.app.LacetWidgets`, le certificat et les profils
+   (« cloud signing »). Si `fr.lacet.app` est déjà pris par quelqu'un d'autre,
+   changer `appId` dans `frontend/capacitor.config.json`.
+2. Dans App Store Connect, créer l'app (Mes apps → +) avec l'identifiant
+   `fr.lacet.app`, nom « Lacet », langue principale français.
+3. Utilisateurs et accès → Intégrations → App Store Connect API → générer une
+   clé de rôle **Admin** (le cloud signing l'exige). Télécharger le `.p8`, une
+   seule fois possible.
+4. Les secrets :
+   - `ASC_KEY_ID` : l'identifiant de la clé ;
+   - `ASC_ISSUER_ID` : l'« Issuer ID » affiché au-dessus de la liste ;
+   - `ASC_KEY_P8` : tout le contenu du fichier `.p8` ;
+   - `APPLE_TEAM_ID` : le Team ID (developer.apple.com → Membership).
+5. Relancer `gh workflow run ios.yml`. La compilation apparaît dans
+   TestFlight un quart d'heure plus tard ; la première bêta **externe** passe
+   une courte relecture d'Apple (un jour environ), les suivantes non.
 
 ## 6. Coûts
 
