@@ -27,7 +27,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | 🟠 | GPS et audio en arrière-plan : Apple demande souvent une vidéo qui les justifie | `UIBackgroundModes` | Vidéo d'une sortie écran verrouillé, jointe aux notes de relecture |
 | 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | La phrase « estimation d'après OpenStreetMap, pas une garantie » dans la fiche, comme dans l'app |
 | 🟠 | Le SOS envoie un SMS : ne doit jamais se présenter comme un service d'urgence | `contact.js` | Formulation « prévenir un proche », et appeler le 112/911 reste au système |
-| 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | Nouveau jeu par `scripts/captures.mjs` à la bonne taille, en français et en anglais |
+| 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | **Fait le 12 décembre** : cinq visuels en français et cinq en anglais, en 6,9 et 6,3 pouces, par `node scripts/captures_store.mjs` dans `frontend/` (dev lancé) ; sortie dans `docs/appstore/`, hors de git |
 
 ### Côté zone de lancement
 

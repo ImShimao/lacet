@@ -43,3 +43,6 @@ frontend/test-results/
 frontend/playwright-report/
 
 docs/images/raw/
+
+# Les visuels App Store : refaits par frontend/scripts/captures_store.mjs.
+docs/appstore/
