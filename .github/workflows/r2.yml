@@ -1,0 +1,53 @@
+name: R2
+
+# Les archives, recopiées dans le bucket Cloudflare R2 que sert le relais de
+# Lacet. L'app y lit les rues en premier ; GitHub reste en secours.
+#
+# Le lendemain de « Rues » (lacet-data, le 2 du mois), qui frôle déjà les six
+# heures que GitHub accorde : une copie ratée se relance seule, sans rien
+# refabriquer. Après une zone fabriquée à la main : `gh workflow run r2.yml`.
+on:
+  schedule:
+    - cron: '0 3 3 * *'
+  workflow_dispatch:
+
+concurrency: r2
+
+permissions:
+  contents: read
+
+jobs:
+  copie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      AWS_DEFAULT_REGION: auto
+      # Les sommes de contrôle que l'outil d'Amazon ajoute d'office ne sont pas
+      # toutes comprises par R2.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ImShimao/lacet-data
+          ref: main
+
+      - name: Copie
+        run: |
+          set -euo pipefail
+          test -s packs/index.json
+          # La liste en dernier : elle n'annonce que des archives déjà là.
+          aws s3 sync packs s3://lacet-packs --delete --exclude index.json --no-progress --only-show-errors
+          aws s3 cp packs/index.json s3://lacet-packs/index.json --only-show-errors
+
+      - name: Vérification
+        run: |
+          set -euo pipefail
+          # Autant de fichiers et d'octets des deux côtés.
+          ici="$(find packs -type f -printf '%s\n' | awk '{n++; t+=$1} END {printf "%d %.0f", n, t}')"
+          la="$(aws s3api list-objects-v2 --bucket lacet-packs --query 'Contents[].Size' --output json | python3 -c 'import json,sys; s=json.load(sys.stdin); print(len(s), sum(s))')"
+          echo "dépôt : $ici · R2 : $la"
+          [ "$ici" = "$la" ]
