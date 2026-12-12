@@ -317,8 +317,11 @@ export function addCycleLayer(m, visible) {
  * usage le rendu de ses styles en images (« Static Tiles »), prévu pour les
  * bibliothèques tierces. En 512 px et double densité, le texte reste net sur
  * un écran de téléphone.
+ *
+ * `land` : la couleur sous les images. Sans réseau, la carte et sa vignette
+ * restaient noires, comme cassées (capture du 12 décembre 2026).
  */
-const mapboxRaster = (id) => ({
+const mapboxRaster = (id, land) => ({
   version: 8,
   sources: {
     mapbox: {
@@ -331,7 +334,10 @@ const mapboxRaster = (id) => ({
       attribution: '© Mapbox © contributeurs OpenStreetMap',
     },
   },
-  layers: [{ id: 'mapbox', type: 'raster', source: 'mapbox' }],
+  layers: [
+    { id: 'land', type: 'background', paint: { 'background-color': land } },
+    { id: 'mapbox', type: 'raster', source: 'mapbox' },
+  ],
 })
 
 // --- les couleurs de la carte, lues dans les jetons de l'interface -----------
@@ -557,7 +563,7 @@ export const MAP_STYLES = [
           swatch: '#3d4a35',
           contrast: 'dark',
           description: "Photo aérienne avec le nom des rues : pour voir l'ombre d'une allée, un parc, un chemin de terre.",
-          style: mapboxRaster('satellite-streets-v12'),
+          style: mapboxRaster('satellite-streets-v12', '#3d4a35'),
           offline: false,
         },
         {
@@ -569,7 +575,7 @@ export const MAP_STYLES = [
           swatch: '#d7e2c6',
           contrast: 'light',
           description: 'Relief ombré, sentiers de randonnée et courbes de niveau, par Mapbox.',
-          style: mapboxRaster('outdoors-v12'),
+          style: mapboxRaster('outdoors-v12', '#d7e2c6'),
           offline: false,
         },
       ]
