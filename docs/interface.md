@@ -269,7 +269,9 @@ recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
 les Réglages d'iOS, sous six intitulés : Recherche (Itinéraire, Accueil et
 filtres), Course (Voix, Pendant la sortie), Sécurité (Contact d'urgence, Zones
 et signalements), Affichage (Apparence), Données (Stockage, Sauvegarde) et
-Infos (Revoir la visite, À propos). Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
+Infos (Revoir la visite, À propos). « À propos » mène à son tour à Noter
+l'application (la fenêtre d'avis d'iOS), Mentions légales, Conditions
+d'utilisation, Confidentialité et Sources, chacune sur sa page. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
 lignes à menu, interrupteurs, lignes d'information et lignes d'action, en
 rouge quand elles effacent — et les réglages à peu de choix s'ouvrent en menu
 posé sur la ligne. Aucune barre de

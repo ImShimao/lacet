@@ -86,6 +86,19 @@ describe('Mon compte', () => {
     expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
   })
 
+  it('écrit à l’assistance par la messagerie par défaut, et copie l’adresse au cas où', async () => {
+    const writeText = vi.fn().mockResolvedValue()
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(<Account page="about" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
+    const lien = screen.getByRole('link', { name: /Écris-moi/ })
+    expect(lien.getAttribute('href')).toBe('mailto:contact.lacetapp@gmail.com')
+    lien.addEventListener('click', (e) => e.preventDefault())
+    await act(async () => fireEvent.click(lien))
+    expect(writeText).toHaveBeenCalledWith('contact.lacetapp@gmail.com')
+    expect(screen.getByText(/Adresse copiée/)).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+
   it('range le sommaire en une seule liste, le profil ouvert par la carte du haut', () => {
     const onPage = vi.fn()
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)

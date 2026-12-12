@@ -41,16 +41,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       </div>
 
       <div className="menu">
-        <button className="menu__row" onClick={() => openLink(`mailto:${CONTACT}`)}>
-          <span className="menu__icon">
-            <Icon name="info" size={18} />
-          </span>
-          <span className="menu__text">
-            <b>{t('Une question, un souci ? Écris-moi')}</b>
-            <em>{CONTACT}</em>
-          </span>
-          <Icon name="chevronRight" size={17} className="menu__chev" />
-        </button>
+        <Contact />
       </div>
 
       {/* Un don, sans rien débloquer : Lacet+ reste l'abonnement. */}
@@ -180,6 +171,35 @@ function Row({ icon, label, onClick }) {
 
 // L'adresse d'assistance, la même que dans App Store Connect et la page de confidentialité.
 const CONTACT = 'contact.lacetapp@gmail.com'
+
+/**
+ * Écrire à l'assistance : un vrai lien e-mail, que le système confie à la
+ * messagerie par défaut (Mail, Gmail…). Sans aucune messagerie installée, le
+ * toucher ne faisait rien : l'adresse se copie alors, et la ligne le dit.
+ */
+function Contact() {
+  const [note, setNote] = useState('')
+  const copy = () => navigator.clipboard.writeText(CONTACT).then(() => setNote(t('Adresse copiée.')), () => {})
+  const write = async (event) => {
+    // Un navigateur ne dit pas si une messagerie s'est ouverte : on copie toujours.
+    if (!isNative()) return copy()
+    event.preventDefault()
+    const { completed } = await openLink(event.currentTarget.href).catch(() => ({ completed: false }))
+    if (!completed) await copy()
+  }
+  return (
+    <a className="menu__row about__mail" href={`mailto:${CONTACT}`} onClick={write}>
+      <span className="menu__icon">
+        <Icon name="info" size={18} />
+      </span>
+      <span className="menu__text">
+        <b>{t('Une question, un souci ? Écris-moi')}</b>
+        <em>{note ? `${CONTACT} · ${note}` : CONTACT}</em>
+      </span>
+      <Icon name="chevronRight" size={17} className="menu__chev" />
+    </a>
+  )
+}
 
 /** Dans l'app, le lien s'ouvre par le lanceur natif : la WebView ne quitte pas l'app sur un simple lien. */
 async function openLink(url) {

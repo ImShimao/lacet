@@ -967,6 +967,7 @@ export default {
   "Cartes et données": "Mapas e dados",
   "Elles appartiennent à leurs auteurs, nommés dans Sources.": "Pertencem aos seus autores, indicados em Fontes.",
   "Le contrat d'Apple, pour l'app et Lacet+": "O contrato da Apple, para a app e o Lacet+",
+  "Adresse copiée.": "Endereço copiado.",
   "À propos": "Acerca",
   "Bleu": "Azul",
   "Violet": "Violeta",

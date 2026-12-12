@@ -967,6 +967,7 @@ export default {
   "Cartes et données": "Kaarten en gegevens",
   "Elles appartiennent à leurs auteurs, nommés dans Sources.": "Ze zijn van hun makers, vermeld onder Bronnen.",
   "Le contrat d'Apple, pour l'app et Lacet+": "De overeenkomst van Apple, voor de app en Lacet+",
+  "Adresse copiée.": "Adres gekopieerd.",
   "À propos": "Over",
   "Bleu": "Blauw",
   "Violet": "Paars",
