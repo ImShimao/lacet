@@ -161,3 +161,28 @@ def _est_un_coin(graph, node) -> bool:
     """Un nœud de degré 2 légitime : deux voies distinctes qui se rejoignent."""
     ways = {graph.edges[e].way_id for e in graph.adj[node]}
     return len(ways) > 1
+
+
+class TestZoneBatie:
+    """En ville ou à la campagne, quand aucune zone habitée n'est dessinée."""
+
+    @staticmethod
+    def payload(highway: str) -> dict:
+        """Un damier serré sans `landuse`, traversé par une grande route sans panneau."""
+        grid = grid_payload(size=13, tags={"highway": highway}, dangerous_row=6, dangerous_tags={"highway": "secondary"})
+        grid["elements"] = [e for e in grid["elements"] if "landuse" not in e.get("tags", {})]
+        return grid
+
+    def _levels(self, highway: str) -> list[str]:
+        edges = [e for e in build_graph(self.payload(highway)).edges if e.safety.highway == "secondary"]
+        return [e.safety.level for e in edges]
+
+    def test_des_pistes_serrees_ne_font_pas_une_ville(self):
+        assert set(self._levels("track")) == {"risk"}
+
+    def test_des_rues_serrees_si(self):
+        assert "safe" in self._levels("residential")
+
+    def test_une_longue_route_est_jugee_troncon_par_troncon(self):
+        """Au bord du damier, les rues se raréfient : la même voie y redevient une départementale."""
+        assert {"safe", "risk"} <= set(self._levels("residential"))

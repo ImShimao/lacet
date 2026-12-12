@@ -396,3 +396,30 @@ class TestVelo:
         assert weight({"highway": "pedestrian"}) == pytest.approx(4 * ouverte)
         assert weight({"highway": "footway"}) == pytest.approx(4 * ouverte)
         assert weight({"highway": "footway", "bicycle": "designated"}) == pytest.approx(ouverte)
+
+
+class TestHorsDeFrance:
+    """Ce que la mesure dans onze pays a trouvé (`measure_grades.mjs`, 12 décembre 2026)."""
+
+    @pytest.mark.parametrize("highway", ["via_ferrata", "ladder", "busway"])
+    def test_ni_via_ferrata_ni_voie_de_bus_meme_en_mode_sentier(self, highway):
+        assert is_excluded({"highway": highway}, allow_trail=True)
+
+    def test_chaussee_fermee_quand_le_chemin_d_a_cote_est_obligatoire(self):
+        assert is_excluded({"highway": "tertiary", "foot": "use_sidepath"})
+        assert is_excluded({"highway": "tertiary", "bicycle": "use_sidepath"}, sport="bike")
+        # Chacun ses droits, et la piste elle-même reste ouverte.
+        assert is_excluded({"highway": "tertiary", "bicycle": "use_sidepath"}) is None
+        assert is_excluded({"highway": "cycleway", "foot": "use_sidepath"}) is None
+
+    def test_le_panneau_tranche_avant_la_densite_des_rues(self):
+        rural = {"highway": "secondary", "source:maxspeed": "DE:rural"}
+        assert evaluate_edge(rural, in_builtup=True).level == "risk"
+        urban = {"highway": "secondary", "zone:traffic": "DE:urban"}
+        assert evaluate_edge(urban, in_builtup=False).level == "safe"
+
+    def test_trottoir_nie_cote_par_cote(self):
+        for tags in ({"sidewalk:both": "no"}, {"sidewalk:left": "no", "sidewalk:right": "none"}):
+            assert evaluate_edge({"highway": "residential", **tags}, in_builtup=True).separation == 0
+        # Un seul côté renseigné : on ne sait rien de l'autre.
+        assert evaluate_edge({"highway": "residential", "sidewalk:left": "no"}, in_builtup=True).inferred

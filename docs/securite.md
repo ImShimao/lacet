@@ -8,7 +8,10 @@ C'est le cœur du produit. Six couches, dans `backend/app/safety/`.
 
 **L0 — exclusion** (`exclusion.py`). Autoroutes, voies rapides, tunnels sans
 trottoir, chemins interdits aux piétons : retirés du graphe. Pas pénalisés,
-**absents**. Aucune pondération ne peut les faire revenir.
+**absents**. Aucune pondération ne peut les faire revenir. Depuis le 12 décembre
+2026, les via ferrata, les voies de bus et les chaussées où le piéton (ou le
+vélo) doit prendre le chemin d'à côté (`use_sidepath`) aussi — voir
+[la mesure hors de France](#la-note-hors-de-france).
 
 **Les chemins disparus** aussi — la première plainte contre les apps de boucles :
 un sentier sur la carte, des ronces sur le terrain. OpenStreetMap le dit souvent.
@@ -94,6 +97,12 @@ rien y changer régénère aussi.
 des rues françaises. L'inférence est **asymétrique** : trottoir probable en zone
 bâtie à 50 km/h ou moins, aucun trottoir supposé ailleurs. Un faux positif en
 ville est gênant ; en rase campagne il est dangereux. En cas de doute, on pénalise.
+
+**En ville ou non**, dans l'ordre : le panneau, quand il est noté
+(`source:maxspeed=DE:rural`…) ; une zone habitée dessinée (`landuse`) ; la
+densité des **rues** alentour, sans les pistes, les chemins ni les voies
+communales, qui quadrillent aussi la campagne. La question se pose tronçon par
+tronçon, pas une fois pour toute la route.
 
 **L3 — le portail** (`gate.py`). Une bonne pondération ne suffit pas : le routeur
 empruntera quand même 800 m de départementale s'il n'a pas mieux. Contrôle après
@@ -208,6 +217,35 @@ desserrer (250 ou 400 m exposés d'affilée, 3 traversées, 5 % exposé) rend
 exactement les mêmes 159 boucles : 31 recherches sur 32 trouvent déjà leurs cinq
 boucles sûres, et le portail n'écarte que des candidats qui n'auraient pas été
 retenus. Ils restent donc tels quels.
+
+### La note hors de France
+
+Mesuré le 12 décembre 2026 sur les archives de rues : 33 départs, des villes et
+des campagnes, dans les onze pays où l'on peut courir en boucle (sans Monaco ni le
+Liechtenstein), à pied (5, 10 et 16 km) et à vélo (30 km), en mode Sûr. Chaque rue
+empruntée est relue avec ses étiquettes brutes
+(`(cd frontend && npx vite-node scripts/measure_grades.mjs)`).
+
+| Dans les boucles notées A | Avant | Après |
+|---|---|---|
+| Via ferrata, voie de bus, échelle | 1,8 km (Zermatt : 1,1 km dans une seule boucle) | 0 |
+| Grandes routes sans limite notée, jugées « en ville » | 103 km (Galice : 7 km dans une seule boucle) | 69 km, dans de vraies villes (Braga, Estremoz) ou sur panneau d'agglomération |
+| Boucles à pied A / B / C | 392 / 95 / 0 | 382 / 101 / 2 |
+| Boucles à vélo A / B / C | 51 / 104 / 4 | 44 / 109 / 6 |
+
+Les 132 recherches rendent toujours toutes des boucles ; deux à pied passent par
+le repli Standard, annoncé à l'écran.
+
+La règle des rues se juge sur les routes dont la limite est connue, autour des
+mêmes départs. Compter toutes les voies (15 km dans 1,44 km²) prenait pour la ville
+264 km de routes à 70 et plus, sur 1 366 ; compter les rues seules (12 km) en prend
+110. En échange, 560 km de rues à 50 passent pour la campagne au lieu de 445, sur
+2 646 : l'app y est trop prudente, sans danger. Se fier aux seules zones dessinées
+tombait à 38 km, mais perdait les deux tiers des villes.
+
+**Ce qui reste supposé.** Une voie communale sans limite notée compte à 60 km/h,
+comme en France : 89 km sur l'ensemble des boucles A, surtout en Galice, en
+Émilie et autour de Meursault. Les routes nues à 70 km/h, que la note tolère, y pèsent 20 mètres en tout.
 
 **Ce que dit le pourcentage de la carte de parcours.** « 64 % hors chaussée »
 compte les trottoirs et les chemins **connus d'OpenStreetMap**, et rien d'autre :

@@ -18,7 +18,9 @@ import { greenIndex } from './green'
 import { pyfloordiv, pyRound, pySum, radians } from './py'
 import { RING_JUNCTIONS, closedBarrier, cycleKind, evaluateEdge, isExcluded, onewayFor, tunnelIsUnprotected } from './safety'
 
-const BUILTUP_DENSITY_M = 15_000
+// Des rues seulement, pas les pistes ni les voies communales — voir `graph.py`.
+const BUILTUP_DENSITY_M = 12_000
+const COUNTRY_HIGHWAY = new Set(['track', 'path', 'bridleway', 'cycleway', 'unclassified'])
 const DENSITY_CELL_M = 400
 
 /** Clé entière d'une case (cx, cy), cases signées jusqu'à ±32 767. */
@@ -398,7 +400,7 @@ export function buildGraph(extract, { allowTrail = false, sport = 'run' } = {}) 
     }
 
     const mid = Math.trunc(n / 2)
-    builtup.addRoadLength(flat[2 * mid], flat[2 * mid + 1], total)
+    if (!COUNTRY_HIGHWAY.has(way.tags.highway)) builtup.addRoadLength(flat[2 * mid], flat[2 * mid + 1], total)
     kept.push([way, nodeIds, cumulative])
   }
 
@@ -439,9 +441,8 @@ export function buildGraph(extract, { allowTrail = false, sport = 'run' } = {}) 
     const tags = way.tags
     const flat = way.flat
     const n = flat.length / 2
-    const mid = Math.trunc(n / 2)
-    const inBuiltup = builtup.isBuiltup(flat[2 * mid], flat[2 * mid + 1])
-    const safety = evaluateEdge(tags, { inBuiltup, sport })
+    // Une évaluation en ville, une hors la ville, partagées par les arêtes.
+    const rated = new Map()
     const tunnel = tunnelIsUnprotected(tags) ? 1 : 0
     // Les arêtes suivent l'ordre des nœuds de la voie : `oneway=yes` va de A vers B.
     const oneway = onewayFor(tags, sport)
@@ -468,6 +469,13 @@ export function buildGraph(extract, { allowTrail = false, sport = 'run' } = {}) 
       if (a === b) continue
       const length = cumulative[j] - cumulative[i]
       if (length <= 0) continue
+
+      // En ville ou non se décide arête par arête — voir `graph.py`.
+      const p = Math.trunc((i + j) / 2)
+      const q = Math.trunc((i + j + 1) / 2)
+      const inBuiltup = builtup.isBuiltup((flat[2 * p] + flat[2 * q]) / 2, (flat[2 * p + 1] + flat[2 * q + 1]) / 2)
+      let safety = rated.get(inBuiltup)
+      if (!safety) rated.set(inBuiltup, (safety = evaluateEdge(tags, { inBuiltup, sport })))
 
       const ra = nodeRank(a, flat[2 * i], flat[2 * i + 1])
       const rb = nodeRank(b, flat[2 * j], flat[2 * j + 1])

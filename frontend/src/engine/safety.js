@@ -45,7 +45,11 @@ const has = (set, value) => value !== undefined && set.has(value)
 const EXCLUDED_HIGHWAY = new Set([
   'motorway', 'motorway_link', 'trunk', 'trunk_link', 'construction', 'proposed',
   'raceway', 'bus_guideway', 'escape', 'corridor', 'elevator',
+  // La via ferrata de Zermatt, dans des boucles notées A — voir `exclusion.py`.
+  'via_ferrata', 'ladder', 'busway',
 ])
+// Là où `use_sidepath` ne ferme rien — `_OFF_ROAD` en Python.
+const OFF_ROAD = new Set(['footway', 'path', 'pedestrian', 'steps', 'cycleway', 'bridleway', 'track', 'living_street'])
 const ALLOWED = new Set(['yes', 'designated', 'permissive', 'destination', 'official'])
 const SAC_FORBIDDEN = new Set([
   'demanding_mountain_hiking', 'alpine_hiking', 'demanding_alpine_hiking', 'difficult_alpine_hiking',
@@ -74,6 +78,7 @@ export function isExcluded(tags, { allowTrail = false, sport = 'run' } = {}) {
   const access = tags.access
   if ((access === 'no' || access === 'private') && !has(ALLOWED, own)) return `access=${access}`
 
+  if (own === 'use_sidepath' && !OFF_ROAD.has(highway)) return 'chemin obligatoire à côté'
   if (tags.route === 'ferry') return 'route=ferry'
   if (tunnelIsUnprotected(tags)) return 'tunnel sans trottoir'
   if (!allowTrail && has(SAC_FORBIDDEN, tags.sac_scale)) return `sac_scale=${tags.sac_scale}`
@@ -205,6 +210,18 @@ const RISK_SCALE_KMH = 30
 export const EXPOSED_RISK = 1.5
 const MAX_RISK = 8
 
+const ZONE_KEYS = ['zone:traffic', 'maxspeed:type', 'source:maxspeed']
+
+/** En agglomération d'après le panneau, ou `null` — `signed_builtup`. */
+export function signedBuiltup(tags) {
+  for (const key of ZONE_KEYS) {
+    const kind = (tags[key] ?? '').toLowerCase()
+    if (kind.endsWith(':urban')) return true
+    if (kind.endsWith(':rural')) return false
+  }
+  return null
+}
+
 export function speedOf(tags, { inBuiltup = false } = {}) {
   const raw = tags.maxspeed
   if (raw) {
@@ -270,6 +287,8 @@ export function hasSidewalk(tags) {
   if (has(SIDEWALK_ABSENT, main)) return false
   for (const key of SIDEWALK_SIDES) if (has(SIDEWALK_PRESENT, tags[key])) return true
   if (tags.footway === 'sidewalk') return true
+  const [left, right, both] = SIDEWALK_SIDES.map((key) => has(SIDEWALK_ABSENT, tags[key]))
+  if (both || (left && right)) return false
   return null
 }
 
@@ -369,7 +388,8 @@ export function levelOf(risk) {
 }
 
 /** Évaluation complète d'un tronçon. Objet figé : partagé par toutes les arêtes d'une voie. */
-export function evaluateEdge(tags, { inBuiltup, sport = 'run' }) {
+export function evaluateEdge(tags, { inBuiltup: guessed, sport = 'run' }) {
+  const inBuiltup = signedBuiltup(tags) ?? guessed
   const speed = speedOf(tags, { inBuiltup })
   const [sep, inferred, reason] =
     sport === 'bike' ? separationBike(tags, inBuiltup) : separation(tags, inBuiltup)

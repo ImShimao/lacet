@@ -18,6 +18,12 @@ EXCLUDED_HIGHWAY = {
     "escape",
     "corridor",
     "elevator",
+    # Une via ferrata se parcourt encordé : sans elle ici, trois boucles notées A
+    # au départ de Zermatt en suivaient jusqu'à 1,1 km (12 décembre 2026).
+    "via_ferrata",
+    "ladder",
+    # Réservée aux bus, comme `bus_guideway`.
+    "busway",
 }
 
 # Valeurs de `foot` (ou `bicycle`, à vélo) qui rouvrent explicitement un passage
@@ -31,6 +37,9 @@ _SAC_FORBIDDEN = {
     "demanding_alpine_hiking",
     "difficult_alpine_hiking",
 }
+
+# Les voies où `use_sidepath` ne ferme rien : on y est déjà à l'écart des voitures.
+_OFF_ROAD = {"footway", "path", "pedestrian", "steps", "cycleway", "bridleway", "track", "living_street"}
 
 # Voies qui ne sont pas des chemins praticables même si `highway` est présent.
 _NON_ROUTABLE = {"platform", "rest_area", "services", "emergency_bay"}
@@ -72,6 +81,12 @@ def is_excluded(
     access = tags.get("access")
     if access in {"no", "private"} and own not in _ALLOWED:
         return f"access={access}"
+
+    # « Passe par le trottoir ou la piste d'à côté » : la chaussée est interdite,
+    # et le chemin qui la longe est dessiné à part. Aux Pays-Bas, des boucles
+    # notées A suivaient la chaussée à 60 sur plus d'un kilomètre.
+    if own == "use_sidepath" and highway not in _OFF_ROAD:
+        return "chemin obligatoire à côté"
 
     if tags.get("route") == "ferry":
         return "route=ferry"

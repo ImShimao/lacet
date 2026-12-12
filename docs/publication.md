@@ -61,11 +61,8 @@ Autriche, Italie, Espagne, Portugal, Monaco, Andorre. Des **pays entiers**,
 pour une règle simple à dire (« Lacet couvre ces pays ») et pour qu'un voyage
 à Munich ou à Séville ne tombe pas dans un trou.
 
-Déjà prêt dans `lacet-data` (3,2 Go) : France, Suisse, Belgique-Luxembourg,
-Pays-Bas, Autriche, Portugal, et un tiers de l'Allemagne, de l'Italie et de
-l'Espagne. À ajouter : le reste de ces trois pays, trois lancements du
-workflow `Rues`. Poids final estimé : **une dizaine de gigaoctets**, soit à
-peu près ce que R2 offre gratuitement.
+Toute la zone est prête dans `lacet-data` depuis le 12 décembre 2026 :
+**4,9 Go**, la moitié de ce que R2 offre gratuitement (10 Go).
 
 ### Charger ou télécharger ?
 
@@ -234,7 +231,7 @@ l'adresse d'assistance à déclarer dans App Store Connect est
 |---|---|---|---|
 | **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé (carte demandée) | Toi | 1 à 2 semaines (en parallèle) |
 | **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
-| **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays | Moi | 1 semaine environ |
+| **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays ✅ ([résultat](securite.md#la-note-hors-de-france)) | Moi | 1 semaine environ |
 | **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
 | **4. TestFlight** (CI prête) | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
 | **5. Envoi à Apple** | Captures, fiche FR/EN, vidéo, notes de relecture (mode démo ✅) | Moi + toi | 1 semaine |
@@ -272,7 +269,7 @@ l'IPA reste sans signature, pour SideStore, comme avant.
 | Poste | Coût |
 |---|---|
 | Apple Developer | 99 $/an |
-| R2 (archives de la zone, ~10 Go) | 0 à 0,10 €/mois |
+| R2 (archives de la zone, 4,9 Go) | 0 € : 10 Go, 10 millions de lectures par mois et la sortie sont gratuits ; au-delà, 0,015 $ par Go et par mois |
 | RevenueCat, Cloudflare Workers, Mapbox | 0 € aux volumes d'un lancement |
 | Domiciliation (facultatif, pour le DSA) | ≈ 10 à 25 €/mois |
 

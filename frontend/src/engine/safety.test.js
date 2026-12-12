@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyExtract } from './extract'
 import { buildGraph } from './graph'
-import { implicitSpeed, isExcluded, speedOf } from './safety'
+import { evaluateEdge, implicitSpeed, isExcluded, speedOf } from './safety'
 
 /**
  * Les chemins qu'OpenStreetMap connaît mais que le terrain a perdus.
@@ -95,5 +95,29 @@ describe('les vitesses implicites de la zone de lancement', () => {
     // Pas de piège sur les noms hérités des objets JavaScript.
     expect(implicitSpeed('constructor:rural')).toBeNull()
     expect(implicitSpeed('de:constructor')).toBeNull()
+  })
+})
+
+/** Ce que la mesure dans onze pays a trouvé — mêmes cas que `test_risk.py`. */
+describe('hors de France', () => {
+  it('ni via ferrata, ni voie de bus, même en mode Sentier', () => {
+    for (const highway of ['via_ferrata', 'ladder', 'busway']) expect(isExcluded({ highway }, { allowTrail: true })).not.toBeNull()
+  })
+
+  it('pas la chaussée quand le chemin d’à côté est obligatoire', () => {
+    expect(isExcluded({ highway: 'tertiary', foot: 'use_sidepath' })).not.toBeNull()
+    expect(isExcluded({ highway: 'tertiary', bicycle: 'use_sidepath' }, { sport: 'bike' })).not.toBeNull()
+    expect(isExcluded({ highway: 'tertiary', bicycle: 'use_sidepath' })).toBeNull()
+    expect(isExcluded({ highway: 'cycleway', foot: 'use_sidepath' })).toBeNull()
+  })
+
+  it('le panneau tranche avant la densité des rues', () => {
+    expect(evaluateEdge({ highway: 'secondary', 'source:maxspeed': 'DE:rural' }, { inBuiltup: true }).level).toBe('risk')
+    expect(evaluateEdge({ highway: 'secondary', 'zone:traffic': 'DE:urban' }, { inBuiltup: false }).level).toBe('safe')
+  })
+
+  it('un trottoir nié côté par côté n’est pas probable', () => {
+    expect(evaluateEdge({ highway: 'residential', 'sidewalk:both': 'no' }, { inBuiltup: true }).separation).toBe(0)
+    expect(evaluateEdge({ highway: 'residential', 'sidewalk:left': 'no' }, { inBuiltup: true }).inferred).toBe(true)
   })
 })

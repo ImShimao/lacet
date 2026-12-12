@@ -27,10 +27,19 @@ from ..safety.risk import EdgeSafety, evaluate_edge
 
 log = logging.getLogger(__name__)
 
-# Densité de voirie au-delà de laquelle on considère être en zone bâtie, quand
+# Densité de rues au-delà de laquelle on considère être en zone bâtie, quand
 # aucun polygone `landuse` ne couvre le point. Volontairement haut : en cas de
 # doute, la règle L2 doit pencher vers « pas de trottoir ».
-BUILTUP_DENSITY_M = 15_000.0  # mètres de voirie dans un voisinage de ~1,44 km²
+#
+# Seules les rues comptent. Pistes, chemins et voies communales quadrillent aussi
+# la campagne : en Galice, ils faisaient passer une grande route sans panneau pour
+# une rue à 50, et des boucles qui la longeaient sur 3 km étaient notées A. Mesuré
+# le 12 décembre 2026 sur les routes dont la limite est connue, autour de 33
+# départs dans onze pays (`docs/securite.md`) : de 264 à 110 km de routes à 70
+# et plus prises pour la ville, sur 1 366 ; en échange, de 445 à 560 km de rues à
+# 50 prises pour la campagne, sur 2 646 — l'erreur sans danger.
+BUILTUP_DENSITY_M = 12_000.0  # mètres de rues dans un voisinage de ~1,44 km²
+COUNTRY_HIGHWAY = {"track", "path", "bridleway", "cycleway", "unclassified"}
 DENSITY_CELL_M = 400.0
 
 
@@ -387,7 +396,8 @@ def build_graph(
         # La densité de voirie est mesurée sur une grille de 400 m : l'attribuer
         # segment par segment ferait des centaines de milliers d'appels pour une
         # précision que la grille ne restitue pas. Une fois par voie suffit.
-        builtup.add_road_length(coords[len(coords) // 2], total)
+        if tags.get("highway") not in COUNTRY_HIGHWAY:
+            builtup.add_road_length(coords[len(coords) // 2], total)
 
         kept.append((way, node_ids, cumulative))
 
@@ -432,9 +442,8 @@ def build_graph(
     for way, node_ids, cumulative in kept:
         tags = way.tags
         coords = way.coords
-        mid_idx = len(coords) // 2
-        in_builtup = builtup.is_builtup(coords[mid_idx])
-        safety = evaluate_edge(tags, in_builtup=in_builtup, sport=sport)
+        # Une évaluation en ville, une hors la ville, partagées par les arêtes.
+        rated: dict[bool, EdgeSafety] = {}
         # Même définition que L0 : un souterrain piéton n'est pas un « tunnel
         # sans trottoir ». Sinon le portail rejette des itinéraires que
         # l'exclusion avait justement jugés acceptables.
@@ -459,6 +468,14 @@ def build_graph(
             length = cumulative[j] - cumulative[i]
             if length <= 0:
                 continue
+
+            # En ville ou non se décide arête par arête : une route de 2,9 km qui
+            # frôle un hameau en son milieu passait tout entière à 50.
+            p, q = coords[(i + j) // 2], coords[(i + j + 1) // 2]
+            in_builtup = builtup.is_builtup(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))
+            safety = rated.get(in_builtup)
+            if safety is None:
+                safety = rated[in_builtup] = evaluate_edge(tags, in_builtup=in_builtup, sport=sport)
 
             ra = node_rank(a, sub[0])
             rb = node_rank(b, sub[-1])

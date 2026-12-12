@@ -186,6 +186,24 @@ def implicit_speed(code: str) -> float | None:
     return IMPLICIT_SPEED_KMH.get(country, {}).get(kind)
 
 
+# Où l'origine de la limite est écrite quand `maxspeed` ne la chiffre pas.
+_ZONE_KEYS = ("zone:traffic", "maxspeed:type", "source:maxspeed")
+
+
+def signed_builtup(tags: dict[str, str]) -> bool | None:
+    """En agglomération d'après le panneau (`DE:urban`, `FR:rural`), ou None.
+
+    Le panneau d'entrée de ville tranche mieux que la densité des rues.
+    """
+    for key in _ZONE_KEYS:
+        kind = tags.get(key, "").lower()
+        if kind.endswith(":urban"):
+            return True
+        if kind.endswith(":rural"):
+            return False
+    return None
+
+
 def speed_of(tags: dict[str, str], *, in_builtup: bool = False) -> float:
     """Vitesse de référence du trafic sur ce tronçon, en km/h.
 
@@ -242,6 +260,10 @@ def has_sidewalk(tags: dict[str, str]) -> bool | None:
             return True
     if tags.get("footway") == "sidewalk":
         return True
+    # Absent des deux côtés, écrit côté par côté : c'est un « non », pas un oubli.
+    left, right, both = (tags.get(key) in _SIDEWALK_ABSENT for key in _SIDEWALK_SIDES)
+    if both or (left and right):
+        return False
     return None
 
 
@@ -398,6 +420,9 @@ def evaluate_edge(
     tags: dict[str, str], *, in_builtup: bool, sport: str = "run"
 ) -> EdgeSafety:
     """Évaluation complète d'un tronçon : L1 + L2, selon le sport pratiqué."""
+    signed = signed_builtup(tags)
+    if signed is not None:
+        in_builtup = signed
     speed = speed_of(tags, in_builtup=in_builtup)
     if sport == "bike":
         sep, inferred, reason = separation_bike(tags, in_builtup=in_builtup)
