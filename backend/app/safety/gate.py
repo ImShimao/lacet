@@ -30,10 +30,15 @@ class RouteStats:
     protected_m: float  # cumul sur voie propre ou trottoir (sep >= 2)
     inferred_m: float  # cumul dont la séparation est estimée (L2)
     unlit_m: float | None = None
+    fast_m: float = 0.0  # cumul des tronçons à risque >= FAST_RISK, exposés compris
 
     @property
     def exposed_share(self) -> float:
         return self.exposed_m / self.distance_m if self.distance_m else 0.0
+
+    @property
+    def fast_share(self) -> float:
+        return self.fast_m / self.distance_m if self.distance_m else 0.0
 
     @property
     def protected_share(self) -> float:
@@ -204,11 +209,17 @@ def run_gate(stats: RouteStats, mode: str, sport: str = "run") -> GateResult:
 # Traversées non protégées que la note A tolère encore — voir `grade_route`.
 MAX_CROSSINGS_FOR_A = 1
 
+# Part du tracé sur des routes à 70 km/h et plus, sans trottoir ni accotement,
+# que la note A tolère encore : 200 m sur 10 km, de quoi rejoindre un chemin.
+# Seul le A en dépend : en faire une condition du B mettrait des C partout.
+MAX_FAST_FOR_A = 0.02
+
 
 def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
     """Note affichée. Découle des mêmes mesures que le portail.
 
-    A : exposition <= 1 % et au plus une traversée non protégée
+    A : exposition <= 1 %, au plus 2 % sur des routes à 70 sans trottoir, et au
+        plus une traversée non protégée
     B : exposition <= 3 %, ou plusieurs traversées non protégées
     C : au-delà — n'apparaît qu'en mode Standard
     """
@@ -224,8 +235,12 @@ def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
             f"{stats.exposed_m:.0f} m au contact du trafic, "
             f"dont {stats.longest_exposed_m:.0f} m d'un seul tenant."
         )
-    else:
+    elif stats.fast_m <= 0:
         notes.append("Aucune portion au contact direct du trafic.")
+    if stats.fast_m > stats.exposed_m:
+        notes.append(
+            f"{stats.fast_m - stats.exposed_m:.0f} m sur une route à 70 km/h sans trottoir connu."
+        )
 
     if stats.unprotected_crossings:
         notes.append(
@@ -247,7 +262,11 @@ def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
     # distinguait plus une départementale coupée une fois d'une boucle qui en
     # enchaîne plusieurs. Le score compte toujours chaque traversée : à note
     # égale, la boucle qui n'en a aucune passe devant.
-    if stats.exposed_share <= 0.01 and stats.unprotected_crossings <= MAX_CROSSINGS_FOR_A:
+    if (
+        stats.exposed_share <= 0.01
+        and stats.fast_share <= MAX_FAST_FOR_A
+        and stats.unprotected_crossings <= MAX_CROSSINGS_FOR_A
+    ):
         return "A", notes
     if stats.exposed_share <= 0.03:
         return "B", notes

@@ -61,7 +61,7 @@ from ..geo import Coord, backtrack_share, bearing_deg, haversine_m, roundness
 from ..osm.graph import Graph
 from ..safety.gate import RouteStats
 from ..safety.night import unlit_length
-from ..safety.risk import EXPOSED_RISK
+from ..safety.risk import EXPOSED_RISK, FAST_RISK
 from .dijkstra import INF, SearchResult, astar, dijkstra, node_sequence, reconstruct
 from .weights import Profile
 
@@ -252,6 +252,7 @@ class Candidate:
     stats: RouteStats | None = None
     bearing: float = 0.0
     roundness: float = 0.0  # 1 = cercle, 0 = aller-retour — voir `geo.roundness`
+    knots: float = 0.0  # part en petits ronds — voir `knot_share`
     backtrack: float = 0.0  # part en crochet en U — voir `geo.backtrack_share`
     shape: int = 0  # nombre de sommets visés — 0 pour un repli aller-retour
     laps: int = 1  # nombre de tours à parcourir — voir `repeat_loop`
@@ -440,6 +441,15 @@ def generate_loops(
             attempt + 1, usable, median, target_m, scale,
         )
 
+    for cand in collected:
+        edges = cut_knots(
+            graph, start, cand.edges, target_m * (1 - tolerance / 2), target_m * KNOT_MAX_SHARE
+        )
+        if len(edges) == len(cand.edges):
+            continue
+        cand.edges = edges
+        cand.nodes = node_sequence(graph, start, edges)
+        measure(graph, start, cand, night=profile.night)
     return collected
 
 
@@ -792,6 +802,74 @@ def _trim_spurs(graph: Graph, start: int, edges: list[int], weights: list[float]
     return out
 
 
+# Plus long que cette part de la distance visée, un retour au même carrefour
+# n'est plus un petit rond ajouté au tracé, mais l'un des lobes de la boucle.
+KNOT_MAX_SHARE = 0.15
+
+# Part de chemins qu'un rond doit avoir en plus de la boucle pour être gardé. En
+# « Sentier », où tout est chemin, aucun ne l'a : les ronds y sont coupés aussi.
+KNOT_NATURE_MARGIN = 0.25
+
+
+def cut_knots(graph: Graph, start: int, edges: list[int], floor_m: float, max_m: float) -> list[int]:
+    """Coupe les petits ronds, tant que la boucle garde au moins `floor_m`.
+
+    Un rond de 300 m à 1,5 km au milieu du parcours, qui ramène au carrefour
+    d'où l'on venait : on le court pour rien, et la carte montre une boucle dans
+    la boucle. `_trim_spurs` s'arrête à 150 m, parce qu'à cet endroit on ne sait
+    pas encore si la distance tiendra sans lui ; ici la boucle est finie, on le
+    sait. Mesuré sur 104 recherches autour de Guebwiller : 55 boucles à pied sur
+    277 en avaient un, 36 avec la coupe et le recul au classement (`KNOT_WEIGHT`),
+    et la distance obtenue est plus juste (3,9 % d'écart au lieu de 4,1).
+
+    Un rond nettement plus « nature » que la boucle reste (`KNOT_NATURE_MARGIN`) :
+    le tour d'un étang, on l'a pris pour lui-même. À Beaune, la coupe emportait
+    sinon la moitié des chemins de la seule boucle qui en avait.
+    """
+    out: list[int] = []
+    nodes = [start]
+    along = [0.0]
+    left = sum(graph.edges[e].length_m for e in edges)
+    off_road = [graph.edges[e].length_m if graph.edges[e].safety.surface in ("gravel", "trail") else 0.0 for e in edges]
+    share = sum(off_road) / left if left else 0.0
+    nature = [0.0]
+    for i, eidx in enumerate(edges):
+        edge = graph.edges[eidx]
+        node = edge.other(nodes[-1])
+        reach = along[-1] + edge.length_m
+        green = nature[-1] + off_road[i]
+        k = len(nodes) - 1
+        while k > 0 and reach - along[k] <= max_m and nodes[k] != node:
+            k -= 1
+        knot = reach - along[k]
+        if (
+            k > 0
+            and nodes[k] == node
+            and knot <= max_m
+            and left - knot >= floor_m
+            and green - nature[k] <= (share + KNOT_NATURE_MARGIN) * knot
+        ):
+            del out[k:]
+            del nodes[k + 1 :]
+            del along[k + 1 :]
+            del nature[k + 1 :]
+            left -= knot
+        else:
+            out.append(eidx)
+            nodes.append(node)
+            along.append(reach)
+            nature.append(green)
+    return out
+
+
+def knot_share(graph: Graph, start: int, edges: list[int], total: float) -> float:
+    """Part du tracé en petits ronds — ceux que `cut_knots` a dû laisser."""
+    kept = cut_knots(graph, start, edges, 0.0, KNOT_MAX_SHARE * total)
+    if len(kept) == len(edges):
+        return 0.0
+    return (total - sum(graph.edges[e].length_m for e in kept)) / total
+
+
 def _same_spot(graph: Graph, source: int, target: int, weights: list[float], detour: float) -> int | None:
     """L'arête de moins de `SAME_SPOT_M` qui va de `source` à `target`, moins chère que `detour`."""
     for e in graph.adj[source]:
@@ -1008,6 +1086,7 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
     unlit = 0.0
     tunnel_unlit = 0.0
     longest_exposed = 0.0
+    fast = 0.0
     current_exposed = 0.0
 
     cursor = start
@@ -1027,6 +1106,8 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
         else:
             current_exposed = 0.0
 
+        if s.risk >= FAST_RISK:
+            fast += length
         if s.separation >= 2.0:
             protected += length
         if s.inferred:
@@ -1081,11 +1162,13 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
     cand.crossings = crossings
     cand.roundness = roundness(geometry)
     cand.backtrack = backtrack_share(geometry)
+    cand.knots = knot_share(graph, start, cand.edges, total)
     cand.bearing = _loop_bearing(graph.nodes[start], geometry)
     cand.stats = RouteStats(
         distance_m=total,
         exposed_m=exposed,
         longest_exposed_m=longest_exposed,
+        fast_m=fast,
         unprotected_crossings=unprotected,
         protected_crossings=len(crossings) - unprotected,
         tunnel_unlit_m=tunnel_unlit,
@@ -1213,6 +1296,7 @@ def repeat_loop(graph: Graph, start: int, cand: Candidate, laps: int) -> Candida
 
     repeated.roundness = cand.roundness
     repeated.backtrack = cand.backtrack
+    repeated.knots = cand.knots
     repeated.stats.overlap_share = cand.stats.overlap_share
     repeated.bearing = cand.bearing
     repeated.shape = cand.shape
@@ -1242,6 +1326,7 @@ def figure_eight(graph: Graph, start: int, first: Candidate, second: Candidate) 
 
     eight.roundness = min(first.roundness, second.roundness)
     eight.backtrack = max(first.backtrack, second.backtrack)
+    eight.knots = max(first.knots, second.knots)
     eight.bearing = first.bearing
     eight.shape = first.shape
     eight.laps = 2

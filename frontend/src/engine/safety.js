@@ -208,6 +208,9 @@ const TRAIL_SURFACES = new Set(['ground', 'dirt', 'earth', 'grass', 'mud', 'sand
 const FREE_SPEED_KMH = 40
 const RISK_SCALE_KMH = 30
 export const EXPOSED_RISK = 1.5
+
+// Une route à 70 km/h sans trottoir : le portail la laisse, le A non — `FAST_RISK`.
+export const FAST_RISK = 1
 const MAX_RISK = 8
 
 const ZONE_KEYS = ['zone:traffic', 'maxspeed:type', 'source:maxspeed']
@@ -484,10 +487,15 @@ export class RouteStats {
   constructor(fields) {
     Object.assign(this, fields)
     if (this.unlitM === undefined) this.unlitM = null
+    if (this.fastM === undefined) this.fastM = 0
   }
 
   get exposedShare() {
     return this.distanceM ? this.exposedM / this.distanceM : 0
+  }
+
+  get fastShare() {
+    return this.distanceM ? this.fastM / this.distanceM : 0
   }
 
   get protectedShare() {
@@ -543,6 +551,8 @@ export function runGate(stats, mode, sport = 'run') {
 
 /** Traversées non protégées que la note A tolère encore — `MAX_CROSSINGS_FOR_A`. */
 export const MAX_CROSSINGS_FOR_A = 1
+/** Part du tracé sur des routes à 70 km/h et plus, sans trottoir, que le A tolère — `MAX_FAST_FOR_A`. */
+export const MAX_FAST_FOR_A = 0.02
 
 /** Note affichée et commentaires — `grade_route`. */
 export function gradeRoute(stats) {
@@ -558,8 +568,11 @@ export function gradeRoute(stats) {
     notes.push(
       `${pyFixed(stats.exposedM, 0)} m au contact du trafic, dont ${pyFixed(stats.longestExposedM, 0)} m d'un seul tenant.`,
     )
-  } else {
+  } else if (stats.fastM <= 0) {
     notes.push('Aucune portion au contact direct du trafic.')
+  }
+  if (stats.fastM > stats.exposedM) {
+    notes.push(`${pyFixed(stats.fastM - stats.exposedM, 0)} m sur une route à 70 km/h sans trottoir connu.`)
   }
 
   if (stats.unprotectedCrossings) {
@@ -578,7 +591,9 @@ export function gradeRoute(stats) {
   }
 
   // Une traversée isolée garde le A : voir `grade_route` pour la mesure.
-  if (stats.exposedShare <= 0.01 && stats.unprotectedCrossings <= MAX_CROSSINGS_FOR_A) return ['A', notes]
+  if (stats.exposedShare <= 0.01 && stats.fastShare <= MAX_FAST_FOR_A && stats.unprotectedCrossings <= MAX_CROSSINGS_FOR_A) {
+    return ['A', notes]
+  }
   if (stats.exposedShare <= 0.03) return ['B', notes]
   return ['C', notes]
 }

@@ -103,6 +103,21 @@ d'un tour. Le plus net : rue du Markstein, à Issenheim, 65 m aller par une
 chaussée et 65 m retour par l'autre, trois fois de suite. Le recouvrement des
 48 boucles passe de 1,9 à 1,4 km.
 
+### Les petits ronds
+
+Un rond plus long, de 150 m à 15 % de la distance, peut être un vrai bout de
+parcours ou un détour pour rien. On n'en juge donc qu'une fois la boucle finie
+(`cut_knots`, `cutKnots`) : il se coupe si la distance tient encore sans lui, à la
+moitié de la tolérance près, et s'il n'est pas nettement plus « nature » que la
+boucle — le tour d'un étang reste. Ceux qu'on ne peut pas couper font reculer la
+boucle au classement (`KNOT_WEIGHT`).
+
+Mesuré le 12 décembre 2026 sur 104 recherches depuis huit départs autour de
+Guebwiller (5, 10 et 16 km à pied, 20 et 40 km à vélo) : **55 boucles à pied sur 277
+avaient un petit rond, 36 après** ; à vélo, 53 sur 123, puis 38 sur 120. Autant de
+propositions, autant de A, et une distance plus juste à pied (3,9 % d'écart au lieu
+de 4,1).
+
 ### Le tour des ronds-points
 
 À pied, le sens unique ne s'applique pas, et le chemin le plus court prenait

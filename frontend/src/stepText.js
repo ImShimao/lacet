@@ -106,6 +106,7 @@ const ENGINE = [
   [/^Presque intégralement sur trottoir ou voie propre\.$/, 'Presque intégralement sur trottoir ou voie propre.'],
   [/^(\d+) % sur trottoir ou voie propre\.$/, '{1} % sur trottoir ou voie propre.'],
   [/^(\d+) m au contact du trafic, dont (\d+) m d'un seul tenant\.$/, "{1} m au contact du trafic, dont {2} m d'un seul tenant."],
+  [/^(\d+) m sur une route à 70 km\/h sans trottoir connu\.$/, '{1} m sur une route à 70 km/h sans trottoir connu.'],
   [/^Aucune portion au contact direct du trafic\.$/, 'Aucune portion au contact direct du trafic.'],
   [/^(\d+) traversée\(s\) sans passage protégé — l'app te préviendra 120 m avant\.$/, "{1} traversée(s) sans passage protégé — l'app te préviendra 120 m avant."],
   [/^(\d+) traversée\(s\) protégée\(s\)\.$/, '{1} traversée(s) protégée(s).'],

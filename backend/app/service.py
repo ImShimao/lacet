@@ -275,6 +275,10 @@ GOOD_ROUNDNESS = 0.55
 # `geo.backtrack_share`.
 BACKTRACK_WEIGHT = 1.6
 
+# Poids des petits ronds que `cut_knots` n'a pas pu couper sans raccourcir trop :
+# à sécurité et distance égales, la boucle qui n'en a pas passe devant.
+KNOT_WEIGHT = 2.0
+
 # Plafond de points d'altitude par itinéraire, quelle que soit sa longueur :
 # le pas de 50 m tient jusqu'à 30 km, puis s'allonge.
 MAX_ELEVATION_SAMPLES = 600
@@ -900,6 +904,7 @@ def preliminary_score(cand: Candidate, target_m: float, tolerance: float) -> flo
     return (
         0.32 * distance + 0.40 * safety + 0.10 * variety + 0.18 * shape
         - BACKTRACK_WEIGHT * cand.backtrack
+        - KNOT_WEIGHT * cand.knots
     )
 
 

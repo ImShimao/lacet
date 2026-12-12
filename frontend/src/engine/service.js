@@ -103,6 +103,7 @@ const CROSSING_A_PENALTY = 0.45
 const CROSSINGS_REFERENCE = 3
 const GOOD_ROUNDNESS = 0.55
 const BACKTRACK_WEIGHT = 1.6
+const KNOT_WEIGHT = 2
 // Six cents points par boucle : le pas de cinquante mètres tient jusqu'à 30 km.
 // Au-delà il s'allonge, et l'IGN, qui prend cinq mille points par envoi, rend
 // encore toute une recherche ordinaire — onze boucles de 20 km — en une fois.
@@ -1071,7 +1072,7 @@ export function preliminaryScore(cand, targetM, tolerance) {
   const variety = 1 - Math.min(1, s.overlapShare)
   const shape = Math.min(1, cand.roundness / GOOD_ROUNDNESS)
   // Le crochet en U — voir `preliminary_score` en Python.
-  return 0.32 * distance + 0.4 * safety + 0.1 * variety + 0.18 * shape - BACKTRACK_WEIGHT * cand.backtrack
+  return 0.32 * distance + 0.4 * safety + 0.1 * variety + 0.18 * shape - BACKTRACK_WEIGHT * cand.backtrack - KNOT_WEIGHT * cand.knots
 }
 
 /**

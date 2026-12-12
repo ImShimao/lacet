@@ -109,6 +109,12 @@ RISK_SCALE_KMH = 30.0
 # voie à 80 (1,78) ne l'est plus.
 EXPOSED_RISK = 1.5
 
+# Une route à 70 km/h sans trottoir (risque 1,00 tout rond). Le portail la
+# laisse passer : l'interdire viderait la campagne. Mais elle ne comptait nulle
+# part : à Issenheim, une boucle de 10 km en longeait 607 m, était notée A et
+# disait « aucune portion au contact direct du trafic ». Voir `MAX_FAST_FOR_A`.
+FAST_RISK = 1.0
+
 MAX_RISK = 8.0
 
 # Le motif de séparation d'une voie ouverte aux vélos : c'est lui que le profil

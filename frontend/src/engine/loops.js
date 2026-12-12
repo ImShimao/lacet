@@ -8,7 +8,7 @@
 import { astar, dijkstra, INF, nodeSequence, reconstruct } from './dijkstra'
 import { backtrackShare, bearingDeg, haversineM, roundness } from './geo'
 import { degrees, pyfloordiv, pymod, pyMax, pyMin, pyRoundInt, pySum, radians } from './py'
-import { EXPOSED_RISK, RouteStats, unlitLength } from './safety'
+import { EXPOSED_RISK, FAST_RISK, RouteStats, unlitLength } from './safety'
 
 const RETURN_PENALTY = 6
 const SHAPES = [3, 4, 5, 6]
@@ -100,6 +100,7 @@ export class Candidate {
     this.bearing = 0
     this.roundness = 0
     this.backtrack = 0
+    this.knots = 0
     this.shape = 0
     this.laps = 1
     // Où commence chaque tour après le premier, en rang d'arête — seulement
@@ -267,6 +268,17 @@ export function generateLoops(
     reuse.scale = scale
     reuse.seen ??= new Set()
     for (const signature of traced) reuse.seen.add(signature)
+  }
+  for (const cand of collected) {
+    const edges = cutKnots(graph, start, cand.edges, targetM * (1 - tolerance / 2), targetM * KNOT_MAX_SHARE)
+    if (edges.length === cand.edges.length) continue
+    const cut = new Candidate(edges, nodeSequence(graph, start, edges))
+    // Le point de passage demandé, propre à l'app, n'est jamais coupé.
+    if (via && !passesBy(graph, cut, via.node)) continue
+    cand.edges = cut.edges
+    cand.nodes = cut.nodes
+    cand._edgeSet = null
+    measure(graph, start, cand, { night: profile.night })
   }
   return collected
 }
@@ -494,6 +506,48 @@ function chainLegs(graph, start, vertices, outbound, weights, profile, targetM, 
   return trimmed.length ? trimmed : null
 }
 
+// Plus long, ce n'est plus un petit rond mais un lobe de la boucle — voir
+// `KNOT_MAX_SHARE` en Python.
+const KNOT_MAX_SHARE = 0.15
+const KNOT_NATURE_MARGIN = 0.25
+const OFF_ROAD = new Set(['gravel', 'trail'])
+
+/**
+ * Coupe les petits ronds : la portion qui ramène à un carrefour déjà passé, tant
+ * que la boucle garde au moins `floorM` — voir `cut_knots`. Un rond
+ * nettement plus « nature » que la boucle, le tour d'un étang, reste.
+ */
+export function cutKnots(graph, start, edges, floorM, maxM) {
+  const out = []
+  const nodes = [start]
+  const along = [0]
+  let left = pySum(edges.map((e) => graph.edgeLen[e]))
+  const offRoad = edges.map((e) => (OFF_ROAD.has(graph.edgeSafety[e].surface) ? graph.edgeLen[e] : 0))
+  const share = left ? pySum(offRoad) / left : 0
+  const nature = [0]
+  for (const [i, e] of edges.entries()) {
+    const node = graph.other(e, nodes[nodes.length - 1])
+    const reach = along[along.length - 1] + graph.edgeLen[e]
+    const green = nature[nature.length - 1] + offRoad[i]
+    let k = nodes.length - 1
+    while (k > 0 && reach - along[k] <= maxM && nodes[k] !== node) k -= 1
+    const knot = reach - along[k]
+    if (k > 0 && nodes[k] === node && knot <= maxM && left - knot >= floorM && green - nature[k] <= (share + KNOT_NATURE_MARGIN) * knot) {
+      out.length = k
+      nodes.length = k + 1
+      along.length = k + 1
+      nature.length = k + 1
+      left -= knot
+    } else {
+      out.push(e)
+      nodes.push(node)
+      along.push(reach)
+      nature.push(green)
+    }
+  }
+  return out
+}
+
 /**
  * La boucle passe-t-elle par le point demandé ? Par lui, ou à deux pas : au
  * bout d'une impasse, l'aller-retour jusqu'au point est rogné (`trimSpurs`), et
@@ -711,6 +765,7 @@ export function measure(graph, start, cand, { night }) {
   let unlit = 0
   let tunnelUnlit = 0
   let longestExposed = 0
+  let fast = 0
   let currentExposed = 0
 
   let cursor = start
@@ -730,6 +785,7 @@ export function measure(graph, start, cand, { night }) {
       currentExposed = 0
     }
 
+    if (s.risk >= FAST_RISK) fast += length
     if (s.separation >= 2) protectedM += length
     if (s.inferred) inferred += length
     unlit += unlitLength(s, length)
@@ -778,11 +834,13 @@ export function measure(graph, start, cand, { night }) {
   cand.crossings = crossings
   cand.roundness = roundness(geometry)
   cand.backtrack = backtrackShare(geometry)
+  cand.knots = knotShare(graph, start, cand.edges, total)
   cand.bearing = loopBearing(graph.node(start), geometry)
   cand.stats = new RouteStats({
     distanceM: total,
     exposedM: exposed,
     longestExposedM: longestExposed,
+    fastM: fast,
     unprotectedCrossings: unprotected,
     protectedCrossings: crossings.length - unprotected,
     tunnelUnlitM: tunnelUnlit,
@@ -792,6 +850,13 @@ export function measure(graph, start, cand, { night }) {
     inferredM: inferred,
     unlitM: night ? unlit : null,
   })
+}
+
+/** Part du tracé en petits ronds, ceux que `cutKnots` a dû laisser — `knot_share`. */
+export function knotShare(graph, start, edges, total) {
+  const kept = cutKnots(graph, start, edges, 0, KNOT_MAX_SHARE * total)
+  if (kept.length === edges.length) return 0
+  return (total - pySum(kept.map((e) => graph.edgeLen[e]))) / total
 }
 
 function loopBearing(start, geometry) {
@@ -883,6 +948,7 @@ export function repeatLoop(graph, start, cand, laps) {
 
   repeated.roundness = cand.roundness
   repeated.backtrack = cand.backtrack
+  repeated.knots = cand.knots
   repeated.stats.overlapShare = cand.stats.overlapShare
   repeated.bearing = cand.bearing
   repeated.shape = cand.shape
@@ -898,6 +964,7 @@ export function figureEight(graph, start, first, second) {
 
   eight.roundness = Math.min(first.roundness, second.roundness)
   eight.backtrack = Math.max(first.backtrack, second.backtrack)
+  eight.knots = Math.max(first.knots, second.knots)
   eight.bearing = first.bearing
   eight.shape = first.shape
   eight.laps = 2

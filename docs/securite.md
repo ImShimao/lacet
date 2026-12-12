@@ -184,7 +184,7 @@ elle seule** — pas sa beauté, pas sa longueur, pas son dénivelé.
 
 | Note | Condition |
 |---|---|
-| **A** | Au plus 1 % du parcours au contact direct du trafic, **et au plus une** traversée non protégée. |
+| **A** | Au plus 1 % du parcours au contact direct du trafic, au plus 2 % sur des routes à 70 sans trottoir, **et au plus une** traversée non protégée. |
 | **B** | Au plus 3 % au contact du trafic. C'est aussi la note d'une boucle sans aucune exposition mais qui traverse plusieurs fois une voie rapide sans passage protégé. |
 | **C** | Au-delà. N'apparaît qu'en mode Standard : le portail du mode Sûr rejette ces tracés. |
 
@@ -192,6 +192,13 @@ elle seule** — pas sa beauté, pas sa longueur, pas son dénivelé.
 1,5, c'est-à-dire une route à 80 km/h ou plus sans trottoir ni accotement. Une
 rue à 50 et une route à 70 n'y entrent pas — sinon la note serait C partout et
 ne dirait plus rien.
+
+**Les routes à 70 se disent quand même.** Elles ne comptaient nulle part : à
+Issenheim, une boucle de 10 km longeait la D 429 sur 607 m sans trottoir connu,
+était notée A et annonçait « aucune portion au contact direct du trafic ». Au-delà
+de 2 % du parcours (`MAX_FAST_FOR_A`), ces routes font passer la boucle de A à B,
+jamais à C, et le détail en donne les mètres. Le portail, lui, n'a pas bougé. Sur
+300 boucles à pied autour de Guebwiller, cinq A sont devenus des B.
 
 En mode Sûr à pied, l'exposition est plafonnée à 3 % par le portail : **un B y
 signale donc presque toujours une traversée**, pas une portion longée. Le détail
@@ -245,7 +252,7 @@ tombait à 38 km, mais perdait les deux tiers des villes.
 
 **Ce qui reste supposé.** Une voie communale sans limite notée compte à 60 km/h,
 comme en France : 89 km sur l'ensemble des boucles A, surtout en Galice, en
-Émilie et autour de Meursault. Les routes nues à 70 km/h, que la note tolère, y pèsent 20 mètres en tout.
+Émilie et autour de Meursault. Les routes nues à 70 km/h y pèsent 20 mètres en tout.
 
 **Ce que dit le pourcentage de la carte de parcours.** « 64 % hors chaussée »
 compte les trottoirs et les chemins **connus d'OpenStreetMap**, et rien d'autre :

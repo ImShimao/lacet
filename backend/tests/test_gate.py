@@ -109,6 +109,18 @@ class TestNote:
         grade, _ = grade_route(stats(exposed_m=800.0, longest_exposed_m=300.0))
         assert grade == "C"
 
+    def test_six_cents_metres_a_70_sans_trottoir_ne_valent_pas_un_a(self):
+        # Route de Mulhouse, à Issenheim : 607 m, notés A et passés sous silence.
+        grade, notes = grade_route(stats(fast_m=607.0))
+        assert grade == "B"
+        assert any("607 m sur une route à 70" in n for n in notes)
+        assert not any("Aucune portion" in n for n in notes)
+
+    def test_cent_metres_a_70_gardent_le_a_mais_se_disent(self):
+        grade, notes = grade_route(stats(fast_m=100.0))
+        assert grade == "A"
+        assert any("100 m sur une route à 70" in n for n in notes)
+
     def test_avertissement_si_trop_estime(self):
         _, notes = grade_route(stats(inferred_m=6_000.0))
         assert any("estimée" in n for n in notes)

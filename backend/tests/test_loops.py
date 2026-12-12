@@ -312,3 +312,56 @@ class TestEpingles:
 
 def _lengths(graph):
     return [e.length_m for e in graph.edges]
+
+
+class TestPetitsRonds:
+    """Un rond qui ramène au même carrefour se coupe, tant que la distance tient."""
+
+    def _tour(self, square="residential"):
+        # Le départ A, la rue A—B, un carré de 220 m de tour accroché à B, puis B—C et C—A.
+        def at(x, y):
+            return {"lat": 48.8 + y * 0.0005, "lon": 2.3 + x * 0.0005}
+
+        way = lambda wid, ids, pts, kind="residential": {  # noqa: E731
+            "type": "way", "id": wid, "tags": {"highway": kind}, "nodes": ids,
+            "geometry": [at(*p) for p in pts],
+        }
+        graph = build_graph({"elements": [
+            way(1, [1, 2], [(0, 0), (4, 0)]),
+            way(2, [2, 3, 4, 5, 2], [(4, 0), (5, 0), (5, 1), (4, 1), (4, 0)], square),
+            way(3, [2, 6], [(4, 0), (4, -4)]),
+            way(4, [6, 1], [(4, -4), (0, 0)]),
+        ]})
+        start = graph.nearest_node(2.3, 48.8)
+        # Toutes les voies, dans l'ordre du parcours : A, B, le carré, B, C, A.
+        route = sorted(range(len(graph.edges)), key=lambda e: graph.edges[e].way_id)
+        return graph, start, route
+
+    def test_le_rond_est_coupe_quand_la_distance_tient(self):
+        from app.routing.loops import cut_knots, knot_share
+
+        graph, start, route = self._tour()
+        total = sum(graph.edges[e].length_m for e in route)
+        cut = cut_knots(graph, start, route, 0.0, 300.0)
+        assert [graph.edges[e].way_id for e in cut] == [1, 3, 4]
+        assert knot_share(graph, start, cut, total) == 0.0
+
+    def test_il_reste_quand_la_boucle_deviendrait_trop_courte(self):
+        from app.routing.loops import cut_knots
+
+        graph, start, route = self._tour()
+        total = sum(graph.edges[e].length_m for e in route)
+        assert cut_knots(graph, start, route, total - 50.0, 300.0) == route
+
+    def test_un_lobe_entier_de_la_boucle_n_est_pas_un_rond(self):
+        from app.routing.loops import cut_knots
+
+        graph, start, route = self._tour()
+        assert cut_knots(graph, start, route, 0.0, 100.0) == route
+
+    def test_le_tour_d_un_etang_se_garde(self):
+        from app.routing.loops import cut_knots
+
+        # Le carré en chemin, le reste en bitume : on l'a pris pour lui-même.
+        graph, start, route = self._tour(square="track")
+        assert cut_knots(graph, start, route, 0.0, 300.0) == route
