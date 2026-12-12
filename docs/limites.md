@@ -78,11 +78,10 @@ payer tant que l'app reste petite.
 | Photon (Komoot) | Recherche d'adresse | Rien d'écrit, « usage raisonnable » | 0 € | OK en bêta ; Mapbox à la vente |
 | Nominatim | Recherche, dernier recours | Toléré : 1 requête/s, pas d'autocomplétion | 0 € | Appelé seulement quand Photon ne trouve rien |
 | Overpass public | Rues hors archives | Usage commercial : instance propre conseillée | 0 € | Secours seulement : les archives couvrent la France |
-| GitHub (lacet-data) | Archives de rues | Toléré, coupé si « usage excessif » | 0 € | Passer sur Cloudflare R2 (10 Go et sortie gratuits) avant le lancement |
+| Cloudflare R2 | Archives de rues | Autorisé ; 10 Go et sortie gratuits, 4,9 Go occupés | 0 € | En service depuis le 12 décembre 2026 |
+| GitHub (lacet-data) | Archives de rues, en secours | Toléré, coupé si « usage excessif » | 0 € | Ne sert que si R2 ne répond pas |
 
-À faire avant de faire payer, dans l'ordre : les archives sur R2 (le compte
-Cloudflare demande une carte pour l'activer ; le vent n'en a pas besoin),
-l'altitude hors de France, le jeton Mapbox en secret GitHub.
+À faire avant de faire payer, dans l'ordre : l'altitude hors de France, le jeton Mapbox en secret GitHub.
 Rien de cela ne coûte d'argent au départ.
 
 - **Choix de la langue** : français, anglais, ou celle de l'iPhone (« Auto »).

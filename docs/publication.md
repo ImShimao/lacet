@@ -35,7 +35,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 |---|---|---|---|
 | 🟠 | En fabrication depuis le 11 décembre : il manque une partie de la zone dans les archives : le reste de l'Allemagne, de l'Italie et de l'Espagne | `zones.json` de `lacet-data` | Trois zones de plus dans `rues.yml` (§ 2) |
 | ✅ | ~~Hors des archives, l'app part sur Overpass~~ (fait le 11 décembre : `zone.js`, message et « Essayer à Annecy ») | `overpass.js` | Hors zone : un message clair, pas de recherche (§ 2) |
-| 🔴 | Le bucket R2 n'est pas en service (à toi : activer R2 dans Cloudflare, puis copier `packs/` ; le workflow `Rues` ne le fait pas encore) : `…workers.dev/packs/…` répond 404, tout passe par GitHub, qui peut couper un dépôt servi comme CDN | `cloudflare/worker.js` | Activer R2, y copier les archives, vérifier une plage `206` |
+| ✅ | (fait le 12 décembre) **Les rues sont servies par R2** : 1 225 fichiers, 4,9 Go, mêmes octets que GitHub, qui reste en secours. `r2.yml` les recopie le 3 de chaque mois ; après une zone fabriquée à la main, `gh workflow run r2.yml` | `.github/workflows/r2.yml`, `cloudflare/` | — |
 | ✅ | (fait le 11 décembre, `IMPLICIT_SPEED_KMH`) **La note de sécurité était calée sur la France** : seuls les codes `FR:urban/rural` sont compris. Or une route `DE:rural` roule à 100, une `ES:rural` ou `PT:rural` à 90, une `BE-WAL:rural` à 70 | `safety.js` l. 173 et 220, `risk.py` | Table des vitesses implicites des pays de la zone (une dizaine de codes), en Python **et** en JS, avec parité ; mesurer une ville et une campagne par pays |
 | ✅ | ~~Altitude hors de France demandée à Valhalla FOSSGIS~~ (fait le 11 décembre : tuiles AWS), dont l'usage commercial n'est écrit nulle part | `environment.js` | Tuiles d'altitude AWS, déjà utilisées pour le relief |
 | ✅ | Recherche d'adresse : sur l'iPhone, Plans d'Apple et Mapbox (jeton en secret GitHub) répondent déjà avec Photon | `geocode.js`, `api.js` | Rien à faire |
@@ -71,7 +71,8 @@ Toute la zone est prête dans `lacet-data` depuis le 12 décembre 2026 :
 1. **Archives préparées, sur R2.** L'app ne lit que les tuiles utiles, par
    plages d'octets : une boucle de 10 km dans une ville jamais vue, c'est trois
    ou quatre requêtes et environ une seconde. GitHub reste en secours, avec les
-   mêmes fichiers. Rafraîchies chaque mois par le workflow `Rues`.
+   mêmes fichiers. Rafraîchies chaque mois par le workflow `Rues`, puis copiées
+   dans R2 par `r2.yml`.
 2. **Hors ligne :** « Télécharger une zone » existe déjà (tuiles épinglées dans
    `tilestore.js`) et devient un avantage Lacet+. Ce qu'on a couru reste en cache
    de toute façon (250 Mo, les plus anciennes tuiles partent en premier) : le
@@ -229,7 +230,7 @@ l'adresse d'assistance à déclarer dans App Store Connect est
 
 | Phase | Contenu | Qui | Durée indicative |
 |---|---|---|---|
-| **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé (carte demandée) | Toi | 1 à 2 semaines (en parallèle) |
+| **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé ✅ | Toi | 1 à 2 semaines (en parallèle) |
 | **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
 | **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays ✅ ([résultat](securite.md#la-note-hors-de-france)) | Moi | 1 semaine environ |
 | **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
@@ -269,7 +270,7 @@ l'IPA reste sans signature, pour SideStore, comme avant.
 | Poste | Coût |
 |---|---|
 | Apple Developer | 99 $/an |
-| R2 (archives de la zone, 4,9 Go) | 0 € : 10 Go, 10 millions de lectures par mois et la sortie sont gratuits ; au-delà, 0,015 $ par Go et par mois |
+| R2 (archives de la zone, 4,9 Go) | 0 € : 10 Go, 10 millions de lectures par mois et la sortie sont gratuits ; au-delà, 0,0185 $ par Go et par mois à partir du 15 mars 2027 |
 | RevenueCat, Cloudflare Workers, Mapbox | 0 € aux volumes d'un lancement |
 | Domiciliation (facultatif, pour le DSA) | ≈ 10 à 25 €/mois |
 

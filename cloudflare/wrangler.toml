@@ -1,7 +1,10 @@
-# Le relais de Lacet : le vent (MET Norway). Les archives de rues (R2) sont
-# en attente : quand R2 sera activé, ajouter ici un bloc [[r2_buckets]]
-# (binding = "PACKS", bucket_name = "lacet-packs").
+# Le relais de Lacet : le vent (MET Norway) et les archives de rues, que
+# `.github/workflows/r2.yml` copie chaque mois dans le bucket R2.
 # Déployer : (cd cloudflare && npx wrangler@4 deploy)
 name = "lacet"
 main = "worker.js"
 compatibility_date = "2026-11-01"
+
+[[r2_buckets]]
+binding = "PACKS"
+bucket_name = "lacet-packs"
