@@ -21,6 +21,7 @@ import { ACCENTS, THEMES, setAppearance, useAppearance } from './appearance'
 import { SPORTS } from './FiltersSheet.jsx'
 import Icon from './Icon.jsx'
 import { LANGUAGES, setLang, t, useLang } from './i18n'
+import { PickRow, PrefsCard } from './Prefs.jsx'
 import { setUnits } from './units'
 
 const KEY = 'lacet.accueil'
@@ -143,38 +144,80 @@ const UNITS = [
   { key: 'mi', label: 'Miles' },
 ]
 
-/** Une rangée de choix, en pastilles qui passent à la ligne. */
-function Choices({ label, options, value, onChange, swatch = false }) {
+/** Une ligne de la carte des réglages, son choix posé à droite. */
+function Row({ icon, label, children }) {
   return (
-    <fieldset className="welcome__field">
-      <legend>{label}</legend>
-      <div className="welcome__chips">
-        {options.map((o) => (
-          <button key={o.key} type="button" className="welcome__chip" aria-pressed={value === o.key} onClick={() => onChange(o.key)}>
-            {swatch && <i data-accent={o.key} aria-hidden="true" />}
-            {o.icon && <Icon name={o.icon} size={17} />}
-            {o.native ? o.label : t(o.label)}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <div className="prow welcome__row" role="group" aria-label={label}>
+      <Icon name={icon} size={19} className="prow__icon" />
+      <span className="prow__text">
+        <b>{label}</b>
+      </span>
+      {children}
+    </div>
   )
 }
 
+function Seg({ options, value, onChange }) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={o.key} type="button" aria-pressed={value === o.key} onClick={() => onChange(o.key)}>
+          {t(o.label)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Tout tient sur un écran d'iPhone, sans défiler : le sport en deux grandes
+ * tuiles, le reste en lignes, comme dans « Mon compte ». En pastilles, les sept
+ * langues prenaient trois rangées et les couleurs disparaissaient sous le bouton.
+ */
 function SetupForm({ sport, onSport, unit, onUnit }) {
   const lang = useLang()
   const look = useAppearance()
   return (
     <div className="welcome__setup">
-      {/* Les langues s'écrivent dans leur propre langue : on cherche la sienne. */}
-      <Choices label={t('Langue')} options={LANGUAGES.map((l) => ({ ...l, native: true }))} value={lang} onChange={setLang} />
-      <Choices label={t('Tu fais surtout')} options={SPORTS} value={sport} onChange={onSport} />
-      <Choices label={t('Unités')} options={UNITS} value={unit} onChange={onUnit} />
-      <Choices label={t('Thème')} options={THEMES} value={look.theme} onChange={(theme) => setAppearance({ theme })} />
-      <Choices label={t('Couleur')} options={ACCENTS} value={look.accent} onChange={(accent) => setAppearance({ accent })} swatch />
+      <div className="welcome__sports" role="group" aria-label={t('Tu fais surtout')}>
+        {SPORTS.map((o) => (
+          <button key={o.key} type="button" className="welcome__sport" aria-pressed={sport === o.key} onClick={() => onSport(o.key)}>
+            <Icon name={o.icon} size={30} />
+            {t(o.label)}
+          </button>
+        ))}
+      </div>
+      <PrefsCard>
+        {/* Les langues s'écrivent dans leur propre langue : on cherche la sienne. */}
+        <PickRow icon="language" label={t('Langue')} options={LANGUAGES} value={lang} onChange={setLang} />
+        <Row icon="ruler" label={t('Unités')}>
+          <Seg options={UNITS} value={unit} onChange={onUnit} />
+        </Row>
+        <Row icon="appearance" label={t('Thème')}>
+          <Seg options={THEMES} value={look.theme} onChange={(theme) => setAppearance({ theme })} />
+        </Row>
+        <Row icon="palette" label={t('Couleur')}>
+          <div className="welcome__swatches">
+            {ACCENTS.map((o) => (
+              <button
+                key={o.key}
+                type="button"
+                aria-label={t(o.label)}
+                aria-pressed={look.accent === o.key}
+                onClick={() => setAppearance({ accent: o.key })}
+              >
+                <i data-accent={o.key} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </Row>
+      </PrefsCard>
     </div>
   )
 }
+
+// Un nom entre guillemets reste d'un bloc : « ». » se retrouvait seul à la ligne.
+const bound = (text) => text.replace(/« [^»]+ »/g, (name) => name.replace(/ /g, '\u00a0'))
 
 const ART = { loop: LoopArt, grades: GradesArt, voice: VoiceArt }
 
@@ -237,7 +280,7 @@ export default function Welcome({ onDone = () => {}, sport = 'run', onSport = ()
         <h2 id="welcome-title" className="welcome__title">
           {t(page.title)}
         </h2>
-        <p className="welcome__text">{t(page.text)}</p>
+        <p className="welcome__text">{bound(t(page.text))}</p>
         {page.art === 'setup' && <SetupForm sport={sport} onSport={onSport} unit={unit} onUnit={setUnit} />}
         {page.art === 'grades' && <GradeList />}
         {page.art === 'grades' && (

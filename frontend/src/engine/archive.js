@@ -61,7 +61,7 @@ const PER_BLOCK = Math.round(BLOCK_DEG / TILE_DEG)
 // **R2 d'abord, GitHub ensuite.** GitHub peut couper un dépôt servi comme CDN
 // en cas d'« usage excessif » ; R2, derrière le relais de Lacet, ne facture ni
 // la sortie ni les 10 premiers gigaoctets. GitHub reste en secours, avec les
-// mêmes fichiers (`rues.yml`, dans lacet-data, les copie dans R2).
+// mêmes fichiers (`r2.yml` les copie chaque mois dans R2).
 const SOURCES = [
   import.meta.env?.VITE_TILES_URL,
   `${RELAY_URL}/packs`,

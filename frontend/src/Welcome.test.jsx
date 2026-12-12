@@ -9,6 +9,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Welcome, { guessUnits } from './Welcome.jsx'
+import { setAppearance } from './appearance'
+import { setLang } from './i18n'
 import { units } from './units'
 
 const titre = () => screen.getByRole('heading').textContent
@@ -61,6 +63,19 @@ describe('Welcome', () => {
     expect(screen.getByRole('button', { name: 'Miles' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
     expect(units()).toBe('mi')
+  })
+
+  it('règle la langue, le thème et la couleur, qui s’appliquent au toucher', () => {
+    ouvrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Clair' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vert' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.accent).toBe('green')
+    fireEvent.click(screen.getByRole('button', { name: /Langue/ }))
+    fireEvent.click(screen.getByRole('option', { name: 'Deutsch' }))
+    expect(screen.queryByText('Langue')).toBeNull()
+    act(() => setLang('fr'))
+    act(() => setAppearance({ theme: 'auto', accent: 'blue' }))
   })
 
   it('devine les miles à la région de l’iPhone, pas à sa langue', () => {

@@ -246,7 +246,9 @@ poignée de la feuille se manœuvre aux flèches. Et une région annoncée dit c
 qui vient de se passer — « 5 itinéraires proposés, le premier : Boucle nord,
 10 km, note A » — parce que le reste de l'interface change en silence.
 
-À la première ouverture, trois pages disent ce que fait l'app (`Welcome.jsx`),
+À la première ouverture, une page règle Lacet (le sport en deux tuiles, puis la
+langue, les unités, le thème et la couleur en lignes, déjà remplis d'après
+l'iPhone, sans défiler), trois autres disent ce que fait l'app (`Welcome.jsx`),
 puis une **visite guidée** pose des bulles sur l'écran d'Explorer
 (`Tour.jsx`), dans l'ordre où l'œil lit l'écran : le départ, les filtres, les
 outils de la carte (une seule bulle pour les quatre : position, fond et calques,

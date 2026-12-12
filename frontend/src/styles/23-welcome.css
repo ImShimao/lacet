@@ -93,6 +93,7 @@
   flex-direction: column;
   align-items: center;
   gap: 18px;
+  padding-top: 12px;
   max-width: 400px;
   width: 100%;
   margin: 0 auto;
@@ -112,10 +113,16 @@
   width: 20px;
   background: var(--accent);
 }
+/* Plein, et non teinté comme ailleurs : seul bouton de l'écran, sur un fond
+   sombre, la teinte le faisait passer pour désactivé. */
 .welcome__next {
   width: 100%;
   min-height: 52px;
   justify-content: center;
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-size: calc(16px * var(--text-scale));
 }
 
 /* Page 1 : la boucle se trace depuis la porte. */
@@ -300,56 +307,88 @@
 .welcome__setup {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-top: 22px;
+  gap: 16px;
+  margin-top: 24px;
+  padding-bottom: 16px;
 }
-.welcome__field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
+/* Le sport d'abord, et en grand : c'est le seul choix qui change les boucles. */
+.welcome__sports {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
-.welcome__field legend {
-  padding: 0;
-  margin-bottom: 8px;
-  font-size: calc(13px * var(--text-scale));
-  font-weight: 600;
-  color: var(--text-2);
-}
-.welcome__chips {
+.welcome__sport {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.welcome__chip {
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  min-height: 104px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line-soft);
   background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: calc(15px * var(--text-scale));
+  color: var(--text-2);
+  font-size: calc(16px * var(--text-scale));
   font-weight: 600;
+  transition: transform 0.12s ease;
 }
-/* Le choix fait : l'accent plein, lisible même en plein soleil. */
-.welcome__chip[aria-pressed='true'] {
-  background: var(--accent);
+.welcome__sport:active {
+  transform: scale(0.98);
+}
+.welcome__sport[aria-pressed='true'] {
   border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-soft);
+  color: var(--text);
 }
-.welcome__chip i {
-  width: 18px;
-  height: 18px;
+.welcome__sport[aria-pressed='true'] .icon {
+  color: var(--accent-text);
+}
+.welcome__row {
+  display: flex;
+  /* En grand texte, le choix passe sous son nom au lieu de déborder. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 62px;
+  padding: 8px 10px 8px 18px;
+}
+.welcome__row .prow__text {
+  flex: 1 0 auto;
+}
+.welcome__row .seg {
+  flex: none;
+  margin-left: auto;
+  grid-auto-columns: auto;
+  background: var(--bg);
+}
+.welcome__row .seg button {
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: calc(14px * var(--text-scale));
+}
+.welcome__swatches {
+  display: flex;
+  margin-left: auto;
+}
+.welcome__swatches button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.welcome__swatches i {
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1.5px var(--surface-2);
 }
-/* Sur la pastille choisie, déjà de la couleur de l'accent, la pastille de
-   couleur se détache par un anneau clair. */
-.welcome__chip[aria-pressed='true'] i {
-  box-shadow: 0 0 0 2px var(--on-accent);
+.welcome__swatches button[aria-pressed='true'] i {
+  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 5px var(--accent);
+}
+/* iPhone SE : la page s'arrête au-dessus du bouton et coupait le menu des
+   langues. Quatre choix et demi, pour qu'on voie qu'il défile. */
+@media (max-height: 680px) {
+  .welcome .pop {
+    max-height: 240px !important;
+  }
 }
