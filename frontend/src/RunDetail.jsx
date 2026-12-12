@@ -9,7 +9,7 @@ import ShareSheet from './ShareSheet.jsx'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, tn, locale, dec, lang } from './i18n'
-import { stepText } from './stepText'
+import { stepText, routeName } from './stepText'
 /**
  * Une sortie déjà faite, rouverte.
  *
@@ -52,9 +52,9 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
           {/* Un champ, pas un bouton « renommer » : le nom se corrige là où on
               le lit. Il reprend sa forme de titre dès qu'on le quitte. */}
           {onRename ? (
-            <RenameField name={entry.name} label={t('Nom de la sortie')} onRename={(nom) => onRename(entry, nom)} />
+            <RenameField name={routeName(entry.name)} label={t('Nom de la sortie')} onRename={(nom) => onRename(entry, nom)} />
           ) : (
-            <b>{entry.name}</b>
+            <b>{routeName(entry.name)}</b>
           )}
           <em>{whenLabel(entry.ranAt)}</em>
         </div>

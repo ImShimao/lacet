@@ -12,6 +12,7 @@ import { paceBands } from './runTrace'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, tn, locale, dec } from './i18n'
+import { routeName } from './stepText'
 // Le format portrait des réseaux et des messageries : il occupe l'écran d'un
 // téléphone sans être rogné.
 const W = 1080
@@ -97,7 +98,7 @@ export function drawRunCard(canvas, entry, verdict = null) {
     write(label, 80 + i * 320, 1168, 30, muted)
   })
 
-  write(String(entry.name || t('Sortie')).slice(0, 44), 80, 1256, 38, text)
+  write(String(routeName(entry.name) || t('Sortie')).slice(0, 44), 80, 1256, 38, text)
   if (verdict) write(verdict.slice(0, 52), 80, 1308, 34, accent)
   return canvas
 }

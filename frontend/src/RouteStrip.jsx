@@ -85,7 +85,7 @@ export default function RouteStrip({ route, onScrub, weightKg = 70, sport = 'run
               // sert mieux au caractère du relief et au coût de la sortie.
               [
                 model.hasElevation ? reliefOf(route) : null,
-                model.hasElevation ? `D+ ${Math.round(route.ascent_m || 0)} m` : 'altitude indisponible',
+                model.hasElevation ? `D+ ${Math.round(route.ascent_m || 0)} m` : t('altitude indisponible'),
                 t('≈ {v1} kcal', { v1: Math.round(energy(route.distance_m || model.total, weightKg, sport)).toLocaleString(locale()) }),
               ]
                 .filter(Boolean)

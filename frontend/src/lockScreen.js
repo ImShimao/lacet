@@ -12,7 +12,7 @@ import { clock } from './runFormat'
 import { paceLabel } from './units'
 
 import { t, dec } from './i18n'
-import { stepText } from './stepText'
+import { stepText, routeName } from './stepText'
 // En dessous de cette distance parcourue, l'allure réelle ne dit encore rien :
 // le premier kilomètre part d'un feu rouge ou d'un lacet à renouer. On se fie à
 // l'allure prévue par le parcours jusque-là.
@@ -71,7 +71,7 @@ export function lockScreenState({ route, step, along, offRoute, paused = false, 
   const imminent = step ? step.imminent ?? step.remaining < 20 : false
 
   return {
-    name: route?.name || t('Sortie'),
+    name: routeName(route?.name) || t('Sortie'),
     instruction,
     distance: imminent ? 'maintenant' : shortDistance(step ? step.remaining : left),
     turn: step?.step?.turn || (left < 30 ? 'finish' : 'straight'),
@@ -100,7 +100,7 @@ export function finishedState({ name, distanceM, elapsedS, bike = false, now = D
       ? `${pace(perKm)}${paceLabel()}`
       : null
   return {
-    name: name || t('Sortie'),
+    name: routeName(name) || t('Sortie'),
     instruction: [t('Sortie terminée'), [clock(elapsedS), average].filter(Boolean).join(' · ')].join(' — '),
     distance: `${(distanceM / 1000).toFixed(1).replace('.', dec())} km`,
     turn: 'finish',

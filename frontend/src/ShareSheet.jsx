@@ -6,6 +6,7 @@ import { shareText } from './contact'
 import { shareDataUrl, figuresOf, templatesFor } from './shareCard'
 
 import { t } from './i18n'
+import { routeName } from './stepText'
 /**
  * Partager une sortie : choisir l'image, la voir en grand, puis l'envoyer.
  *
@@ -53,12 +54,12 @@ export default function ShareSheet({ entry, verdict = null, onClose }) {
   const share = async () => {
     try {
       if (!image) throw new Error('image absente')
-      await shareDataUrl(image, entry.name || t('Ma sortie'))
+      await shareDataUrl(image, routeName(entry.name) || t('Ma sortie'))
     } catch (error) {
       // Refermer la feuille d'iOS n'est pas une panne. Une image qui ne se
       // fait pas, si : le texte part à sa place, plutôt que rien.
       if (/cancel/i.test(error?.message || '')) return
-      shareText(t('{name} — {v2} — avec Lacet', { name: entry.name, v2: figuresOf(entry).map(([v]) => v).join(' · ') }), t('Ma sortie'))
+      shareText(t('{name} — {v2} — avec Lacet', { name: routeName(entry.name), v2: figuresOf(entry).map(([v]) => v).join(' · ') }), t('Ma sortie'))
     }
   }
 

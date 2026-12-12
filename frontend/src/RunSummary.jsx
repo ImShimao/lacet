@@ -13,6 +13,7 @@ import ShareSheet from './ShareSheet.jsx'
 import { paceLabel, speedIn, speedLabel, unitLabel, units } from './units'
 
 import { t, locale, dec } from './i18n'
+import { routeName } from './stepText'
 /**
  * Ce qu'on vient de faire, dit une fois la sortie terminée.
  *
@@ -97,7 +98,7 @@ export default function RunSummary({
         )}
         <b>{entry.arrived ? t('Boucle bouclée') : t('Sortie enregistrée')}</b>
         <em>
-          {entry.name} · {whenLabel(entry.ranAt)}
+          {routeName(entry.name)} · {whenLabel(entry.ranAt)}
         </em>
         {/* Un record sur ce chemin, la carte « Ton meilleur passage » le dit
             juste en dessous : la phrase ici le répétait mot pour mot. */}

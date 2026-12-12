@@ -14,6 +14,8 @@ vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn() }))
 
 const Account = (await import('./Account.jsx')).default
 const Countdown = (await import('./Countdown.jsx')).default
+const RunDetail = (await import('./RunDetail.jsx')).default
+const RunSummary = (await import('./RunSummary.jsx')).default
 const { DEFAULTS } = await import('./FiltersSheet.jsx')
 const { lang, setLang } = await import('./i18n')
 const { wipe, load } = await import('./storage')
@@ -85,5 +87,15 @@ describe('l’app en anglais', () => {
     setLang('en')
     render(<Countdown onDone={() => {}} onCancel={() => {}} />)
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+  })
+
+  it('nomme la boucle courue en anglais, au bilan comme dans le détail', () => {
+    setLang('en')
+    const entry = { name: 'Boucle sud-ouest · Rue Vaugelas', ranAt: '2026-06-13T09:41:00Z', actual_distance_m: 9400, actual_duration_s: 3200 }
+    const { unmount } = render(<RunSummary entry={entry} onClose={() => {}} />)
+    expect(screen.getByText(/^Southwest loop · Rue Vaugelas/)).toBeInTheDocument()
+    unmount()
+    render(<RunDetail entry={entry} onClose={() => {}} />)
+    expect(screen.getByText('Southwest loop · Rue Vaugelas')).toBeInTheDocument()
   })
 })
