@@ -131,6 +131,17 @@ qu'Apple regarde d'abord sur une app de sécurité.
 À régler en bêta : si trop peu passent à Lacet+, limiter le gratuit (par exemple
 trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.
 
+**Après la bêta : une pub, seulement si on le demande** (décidé le 12 décembre
+2026). Sans Lacet+, on peut regarder une pub pour débloquer une fonction Lacet+ le
+temps d'une recherche. Jamais de pub imposée, et aucune pendant la sortie, le
+recalcul ou le SOS. Rien n'est codé. Il faudra :
+- un compte AdMob et l'extension `@capacitor-community/admob` (pub « avec
+  récompense »), derrière `requirePlus()` ;
+- le consentement européen avant la première pub, des pubs non personnalisées
+  pour ne pas avoir à demander le suivi à l'iPhone ;
+- refaire `confidentialite.html`, qui promet « aucune publicité », et la fiche de
+  confidentialité de l'App Store.
+
 ### Technique
 
 - **RevenueCat** (gratuit jusqu'à 2 500 $ de revenus mensuels) avec son SDK
