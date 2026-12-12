@@ -4,6 +4,7 @@ import Icon from './Icon.jsx'
 import { cyclewaysOnDevice } from './engine/client'
 import { CYCLE_LAYERS, addCycleLayer, refreshCycleLinks, setEngineCycles, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
 import { rememberCamera } from './camera'
+import { DEM } from './mapPaint'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
@@ -1530,18 +1531,6 @@ function drawZones(m, zones, draft) {
     })
   }
   m.getSource('zones')?.setData({ type: 'FeatureCollection', features })
-}
-
-// Le relief du survol : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
-// Au-delà du zoom 12, elles n'apportent rien en France (mesuré le 19 octobre
-// 2026 : les zooms 13 et 14 ne font qu'agrandir les mêmes données).
-const DEM = {
-  type: 'raster-dem',
-  tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-  encoding: 'terrarium',
-  tileSize: 256,
-  maxzoom: 12,
-  attribution: 'Relief : Mapzen / Copernicus EU-DEM',
 }
 
 /**

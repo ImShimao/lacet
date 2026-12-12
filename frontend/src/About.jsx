@@ -154,7 +154,7 @@ function Coffee() {
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */
 const SOURCES = [
   ['Rues et chemins', '© contributeurs OpenStreetMap (ODbL)'],
-  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles, © OpenTopoMap (CC-BY-SA), © Mapbox'],
+  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles, © Mapbox'],
   ['Altitudes', 'IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne'],
   ['Recherche de lieux', 'Photon (Komoot) et Nominatim'],
   ['Vent', 'MET Norway (CC BY 4.0)'],

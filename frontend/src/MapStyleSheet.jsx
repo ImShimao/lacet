@@ -96,17 +96,22 @@ export default function MapStyleSheet({ value, cycleways = false, onSave, onClos
   })
   const { images, host } = useThumbnails(camera.center, camera.zoom - 1)
 
-  // Une carte figée : on la regarde, on ne s'y promène pas.
+  // On s'y promène du doigt, pour juger le fond ailleurs qu'ici. Sans rotation ni
+  // inclinaison : un geste à deux doigts ne doit que zoomer.
   useEffect(() => {
     const entry = styleByKey(value)
     const instance = new maplibregl.Map({
       container: preview.current,
       center: camera.center,
       zoom: camera.zoom,
-      interactive: false,
+      dragRotate: false,
+      touchPitch: false,
       attributionControl: false,
       fadeDuration: 0,
+      locale: { 'Map.Title': t('Style de carte') },
     })
+    instance.touchZoomRotate.disableRotation()
+    instance.keyboard.disableRotation()
     instance.setStyle(entry.style, loadOptions(entry))
     map.current = instance
     return () => {
@@ -143,7 +148,7 @@ export default function MapStyleSheet({ value, cycleways = false, onSave, onClos
           </button>
         </div>
 
-        <div className="mapsheet__preview" ref={preview} aria-hidden="true">
+        <div className="mapsheet__preview" ref={preview}>
           <span className="mapsheet__badge">{t(current.label)}</span>
         </div>
         <p className="mapsheet__desc" aria-live="polite">

@@ -59,7 +59,8 @@ export default function App() {
   // clair sur le thème clair, « Nuit » sur le sombre.
   const look = useAppearance()
   useLang() // Un changement de langue redessine toute l'app, sans la recharger.
-  const [chosenMap, setMapStyle] = useState(stored.mapStyle || null)
+  // Un fond retiré depuis ne compte plus comme un choix : le thème décide.
+  const [chosenMap, setMapStyle] = useState(styleByKey(stored.mapStyle).key === stored.mapStyle ? stored.mapStyle : null)
   // Un fond Lacet+ gardé après la fin de l'abonnement retombe sur le fond par défaut.
   const plus = usePlus()
   const kept = chosenMap && (plus.active || !styleByKey(chosenMap)?.plus) ? chosenMap : null

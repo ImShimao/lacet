@@ -183,6 +183,8 @@
   z-index: 2;
   left: 10px;
   bottom: 10px;
+  /* Le doigt qui part du nom déplace quand même la carte. */
+  pointer-events: none;
   padding: 5px 11px;
   border-radius: 999px;
   font-size: calc(13px * var(--text-scale));

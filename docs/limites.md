@@ -8,7 +8,7 @@
   d'après OpenStreetMap. Les données peuvent être incomplètes ou dépassées, un
   chantier peut apparaître. La formulation dans l'interface le dit, et elle doit
   y rester.
-- **Les fonds gratuits sont offerts par des tiers** (OpenFreeMap, OpenTopoMap),
+- **Les fonds gratuits sont offerts par des tiers** (OpenFreeMap, AWS),
   sans garantie de service. Le téléchargement hors ligne y va doucement — une
   tuile à la fois, jamais en rafale — et OpenFreeMap demande au plus 3 000
   tuiles ou 50 Mo par zone : le plafond de 40 Mo par parcours le tient.
@@ -65,12 +65,12 @@ payer tant que l'app reste petite.
 
 | Service | Sert à | Vente autorisée ? | Coût | État |
 |---|---|---|---|---|
-| OpenFreeMap | Fonds Nuit, Clair, Plan, Fjord, Rues | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
-| OpenTopoMap | Fond Nature | Oui (CC-BY-SA), usage léger | 0 € | Gardé, plus téléchargé hors ligne |
+| OpenFreeMap | Fonds Nuit, Clair, Plan, Fjord, Rues, Nature | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
+| OpenTopoMap | Ancien fond Nature | Oui (CC-BY-SA), usage léger | 0 € | **Retiré** le 12 décembre 2026 : Nature est dessiné par Lacet |
 | Mapbox (jeton) | Satellite, fonds Mapbox, recherche | Oui | 0 € jusqu'à 200 000 tuiles image et 100 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | Satellite seulement avec jeton |
 | CARTO, Esri, openstreetmap.org | Anciens fonds | Non sans clé ni compte | — | **Retirés** |
 | IGN (altitude, France) | D+ | Oui, 5 requêtes/s par appareil | 0 € | Gardé |
-| AWS Terrain Tiles | Relief 3D, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
+| AWS Terrain Tiles | Relief 3D, ombres du fond Nature, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
 | Valhalla FOSSGIS | Itinéraire de secours | Politique introuvable | — | **Retiré** |
 | Valhalla FOSSGIS | Altitude hors de France | Politique introuvable | — | **Retiré** : tuiles AWS à la place (11 décembre 2026) |
 | MET Norway (via relais Cloudflare) | Vent, température et pluie de l'heure (tenue conseillée) | Oui, avec un User-Agent identifié et le cache jusqu'à l'expiration | 0 € | **Fait** : le relais ne garde rien, il cache par kilomètre |
@@ -159,5 +159,5 @@ _(rien pour l'instant)_
 ---
 
 Données cartographiques © contributeurs OpenStreetMap (ODbL) ·
-Fonds de carte © OpenFreeMap, © OpenMapTiles, © OpenTopoMap, © Mapbox · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
+Fonds de carte © OpenFreeMap, © OpenMapTiles, © Mapbox · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
 OpenTopoData dans le moteur de référence

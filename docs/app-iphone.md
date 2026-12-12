@@ -188,11 +188,13 @@ les vingt secondes.
 
 ## Les fonds de carte
 
-Six fonds gratuits et sans clé : Nuit, Clair, Plan, Fjord et Rues
-(OpenFreeMap), et Nature (OpenTopoMap, qui ne se garde pas hors ligne). Le
-satellite et trois fonds Mapbox s'ajoutent avec un jeton Mapbox. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
+Six fonds gratuits et sans clé, tous d'OpenFreeMap : Nuit, Clair, Plan, Fjord,
+Rues et Nature. Les trois derniers partent du même style « Liberty », repeint par
+`mapPaint.js` ; Nature ajoute le relief ombré, absent hors ligne. Le
+satellite et Sentiers (Mapbox Outdoors, avec courbes de niveau) s'ajoutent avec un
+jeton Mapbox : huit fonds dans l'app, deux rangées pleines. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
 
-Les fonds **Mapbox** (nuit, nature, satellite, standard) s'ajoutent avec une clé
+Les fonds **Mapbox** (Satellite et Sentiers) s'ajoutent avec une clé
 publique Mapbox (`pk.…`, gratuite jusqu'à un large quota) : dans
 `frontend/.env` sous `VITE_MAPBOX_TOKEN=` pour le site, et en secret du dépôt
 GitHub du même nom pour l'app iPhone.

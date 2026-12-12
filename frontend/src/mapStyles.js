@@ -1,5 +1,5 @@
 // Fonds de carte disponibles. Ceux sans clé viennent d'OpenFreeMap (usage
-// commercial autorisé, sans quota) et d'OpenTopoMap (CC-BY-SA) ; ceux de
+// commercial autorisé, sans quota) ; trois sont repeints par `mapPaint.js`. Ceux de
 // Mapbox, satellite compris, s'ajoutent si VITE_MAPBOX_TOKEN est présent — dans
 // frontend/.env pour le site, en secret du dépôt GitHub pour l'app iPhone.
 //
@@ -18,11 +18,11 @@
 // et avant qu'elle ne s'affiche.
 //
 // `offline: false` : ce fond ne se garde pas hors ligne. C'est le cas des
-// tuiles d'OpenStreetMap, dont les conditions d'usage interdisent le
-// téléchargement en masse, et de celles de Mapbox, dont les conditions le
-// réservent à leurs propres kits — sans compter qu'une carte gardée
-// consommerait d'un coup des centaines de tuiles du quota gratuit. Les cartes
+// tuiles de Mapbox, dont les conditions d'usage le réservent à leurs propres
+// kits — sans compter qu'une carte gardée consommerait d'un coup des centaines de tuiles du quota gratuit. Les cartes
 // hors ligne prennent alors le fond par défaut, et le disent.
+
+import { paintMap, shadeRelief } from './mapPaint'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 
@@ -30,20 +30,6 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 // sans clé, usage commercial autorisé. Hors ligne, leur règle est d'au plus
 // 3 000 tuiles ou 50 Mo par zone : le plafond de 40 Mo par parcours la tient.
 const OPENFREEMAP = 'https://tiles.openfreemap.org/styles'
-
-const TOPO = {
-  version: 8,
-  sources: {
-    topo: {
-      type: 'raster',
-      tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      maxzoom: 17,
-      attribution: '© OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap',
-    },
-  },
-  layers: [{ id: 'topo', type: 'raster', source: 'topo' }],
-}
 
 /**
  * Les pistes cyclables, par-dessus n'importe quel fond : les tuiles d'OpenFreeMap
@@ -237,7 +223,7 @@ export function addCycleLayer(m, visible) {
     m.addSource(CYCLE_SOURCE, {
       type: 'vector',
       url: PLANET,
-      // Sur un fond d'une autre origine (Mapbox, Nature), la source se cite.
+      // Sur un fond d'une autre origine (Mapbox), la source se cite.
       attribution: '© OpenFreeMap © OpenMapTiles © contributeurs OpenStreetMap',
     })
   }
@@ -498,6 +484,8 @@ export function frenchLabels(style) {
 
 // -----------------------------------------------------------------------------
 
+// Huit fonds dans l'app, deux rangées pleines de quatre dans le sélecteur. Deux
+// fonds Mapbox sont partis le 12 décembre 2026 : ils refaisaient Nuit et Rues.
 export const MAP_STYLES = [
   {
     // La clé reste `dark` : c'est celle qu'ont mémorisée les réglages et les
@@ -513,18 +501,20 @@ export const MAP_STYLES = [
   {
     key: 'fiord',
     label: 'Fjord',
-    swatch: '#2b4250',
+    swatch: '#3d545b',
     contrast: 'dark',
     description: 'Sombre et bleuté, parcs et eau bien distincts : lisible de jour comme de nuit.',
-    style: `${OPENFREEMAP}/fiord`,
+    style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => paintMap(frenchLabels(style), 'fiord'),
   },
   {
     key: 'streets',
     label: 'Rues',
-    swatch: '#f2efe9',
+    swatch: '#e4ebde',
     contrast: 'light',
-    description: 'Rues détaillées avec leurs noms, commerces, numéros de route : idéal pour se repérer en ville.',
+    description: 'Rues et chemins bien dessinés, parcs et eau en couleur : idéal pour courir en ville.',
     style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => paintMap(frenchLabels(style), 'streets'),
   },
   {
     key: 'light',
@@ -550,12 +540,12 @@ export const MAP_STYLES = [
     key: 'topo',
     plus: true,
     label: 'Nature',
-    swatch: '#c9b99a',
+    swatch: '#d9dcca',
     contrast: 'light',
-    description: 'Relief, courbes de niveau, sentiers et chemins : pour les terrains mixtes et la montagne.',
-    style: TOPO,
-    // OpenTopoMap est offert par des bénévoles et demande qu'on ne l'aspire pas.
-    offline: false,
+    description: "Relief ombré, sentiers bien visibles, forêts et cours d'eau : pour les terrains mixtes et la montagne.",
+    // Gardé hors ligne sans ses ombres : `offlineMaps` lit le style d'origine.
+    style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => shadeRelief(paintMap(frenchLabels(style), 'nature')),
   },
   ...(MAPBOX_TOKEN
     ? [
@@ -571,35 +561,15 @@ export const MAP_STYLES = [
           offline: false,
         },
         {
-          key: 'mapbox',
-          plus: true,
-          label: 'Mapbox nuit',
-          swatch: '#1b2431',
-          contrast: 'dark',
-          description: 'Le fond sombre de navigation de Mapbox, avec ses numéros de route.',
-          style: mapboxRaster('navigation-night-v1'),
-          offline: false,
-        },
-        {
           // Sentiers, courbes de niveau, ombrage du relief : le fond le plus
           // utile dès qu'on court hors des villes.
           key: 'mapbox-outdoors',
           plus: true,
-          label: 'Mapbox nature',
+          label: 'Sentiers',
           swatch: '#d7e2c6',
           contrast: 'light',
           description: 'Relief ombré, sentiers de randonnée et courbes de niveau, par Mapbox.',
           style: mapboxRaster('outdoors-v12'),
-          offline: false,
-        },
-        {
-          key: 'mapbox-streets',
-          plus: true,
-          label: 'Mapbox standard',
-          swatch: '#eceae4',
-          contrast: 'light',
-          description: 'Le style classique de Mapbox, simple et clair.',
-          style: mapboxRaster('streets-v12'),
           offline: false,
         },
       ]
