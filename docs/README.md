@@ -18,4 +18,5 @@ souvent avec la mesure ou le bug qui a décidé du choix.
 | [Développer](developper.md) | installer les dépendances, lancer l'app, faire tourner les tests |
 | [Limites et suite](limites.md) | ce que Lacet ne sait pas faire, et ce qui vient |
 | [Publier sur l'App Store](publication.md) | ce qui bloque, les rues partout, l'abonnement Lacet+, la bêta |
+| [La fiche App Store](fiche-appstore.md) | les textes à copier, en français et en anglais, et les notes pour le relecteur d'Apple |
 | [Feuille de route](feuille-de-route.md) | ce que Lacet fait de plus que Roovr et RunnrZ, et les options qui viennent, dans l'ordre |

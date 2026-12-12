@@ -23,9 +23,10 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | 🔴 | Aucun compte Apple Developer : l'IPA sort **non signée**, pour SideStore | `ios.yml` (`CODE_SIGNING_ALLOWED=NO`) | Compte payant, signature de l'app **et** de l'extension widget, envoi à TestFlight depuis le workflow |
 | ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
 | ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
-| 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; restent les notes de relecture |
+| 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; les [notes de relecture](fiche-appstore.md#notes-pour-le-relecteur) le disent pas à pas |
 | 🟠 | GPS et audio en arrière-plan : Apple demande souvent une vidéo qui les justifie | `UIBackgroundModes` | Vidéo d'une sortie écran verrouillé, jointe aux notes de relecture |
-| 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | La phrase « estimation d'après OpenStreetMap, pas une garantie » dans la fiche, comme dans l'app |
+| 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | **Fait le 12 décembre** : la [fiche](fiche-appstore.md) le dit, comme l'app |
+| ✅ | (fait le 12 décembre) **Le relecteur n'aurait pas trouvé l'abonnement** : Apple relit avec un reçu « bac à sable », que l'app prend pour la bêta, où tout est débloqué | `plus.js`, `Account.jsx` | La bêta garde tout, et montre aussi l'offre, achetable à l'essai (`canBuy`) |
 | 🟠 | Le SOS envoie un SMS : ne doit jamais se présenter comme un service d'urgence | `contact.js` | Formulation « prévenir un proche », et appeler le 112/911 reste au système |
 | 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | **Fait le 12 décembre** : cinq visuels en français et cinq en anglais, en 6,9 et 6,3 pouces, par `node scripts/captures_store.mjs` dans `frontend/` (dev lancé) ; sortie dans `docs/appstore/`, hors de git |
 
@@ -230,8 +231,8 @@ l'adresse d'assistance à déclarer dans App Store Connect est
       survol 3D sait déjà la parcourir) pour que le relecteur entende la voix
       sans quitter son bureau.
 - [ ] Questionnaire d'âge (4+), export cryptographique (déjà déclaré « non »).
-- [ ] Fiche en français et en anglais : sous-titre, description qui ne promet
-      pas la sécurité, captures, mots-clés.
+- [x] [Fiche en français et en anglais](fiche-appstore.md) : sous-titre, description
+      qui ne promet pas la sécurité, captures, mots-clés.
 - [ ] Bonus du compte payant : **Apple Santé** devient possible (écarté jusqu'ici
       faute de compte). Candidat naturel pour Lacet+, après le lancement.
 

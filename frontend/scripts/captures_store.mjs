@@ -45,8 +45,8 @@ const SLIDES = {
   ],
 }
 const WORDS = {
-  fr: { find: 'Trouver ma boucle', details: /Détails/, start: 'Démarrer', leave: 'Partir sans télécharger', retry: 'Réessayer', turn: /^\D*([5-9]\d|1\d\d) m\s+Tourne à (gauche|droite)/ },
-  en: { find: 'Find my loop', details: /Details/, start: 'Start', leave: 'Go without downloading', retry: 'Retry', turn: /^\D*([5-9]\d|1\d\d) m\s+Turn (left|right)/ },
+  fr: { find: 'Trouver ma boucle', details: /Détails/, start: 'Démarrer', leave: 'Partir sans télécharger', turn: /^\D*([5-9]\d|1\d\d) m\s+Tourne à (gauche|droite)/ },
+  en: { find: 'Find my loop', details: /Details/, start: 'Start', leave: 'Go without downloading', turn: /^\D*([5-9]\d|1\d\d) m\s+Turn (left|right)/ },
 }
 
 const browser = await chromium.launch()
@@ -105,6 +105,8 @@ async function screens(lang) {
     ({ home, morning }) => {
       localStorage.setItem('lacet.accueil', 'oui')
       localStorage.setItem('lacet.visite', 'oui')
+      // Trois boucles, comme sans abonnement : Apple veut que le payant se voie.
+      localStorage.setItem('lacet.v1', JSON.stringify({ params: { count: 3 } }))
       // L'horloge de l'app, qu'on avance avec le faux GPS.
       const RealDate = Date
       window.__shift = morning - RealDate.now()
@@ -166,14 +168,13 @@ async function screens(lang) {
   await page.locator('.sportpill').click()
   await shot('filtres')
 
-  await open()
-  await page.getByRole('button', { name: w.find }).click()
-  await page.getByRole('button', { name: w.start, exact: true }).waitFor({ timeout: 120_000 })
   // Le relief arrive parfois trop tard : un visuel sans dénivelé ne vaut rien.
-  for (let tries = 0; await page.getByRole('button', { name: w.retry, exact: true }).count(); tries += 1) {
+  for (let tries = 0; ; tries += 1) {
     if (tries === 5) throw new Error('le relief ne répond pas : relance plus tard')
-    await page.getByRole('button', { name: w.retry, exact: true }).first().click()
-    await page.waitForTimeout(15_000)
+    await open()
+    await page.getByRole('button', { name: w.find }).click()
+    await page.getByRole('button', { name: w.start, exact: true }).waitFor({ timeout: 120_000 })
+    if (await page.evaluate(() => Boolean(window.__route?.elevation_profile))) break
   }
   await shot('boucles', 6000)
   await page.getByRole('button', { name: w.details }).first().click()
