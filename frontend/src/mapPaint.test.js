@@ -23,7 +23,7 @@ const LIBERTY = {
 }
 
 describe('les fonds repeints', () => {
-  for (const name of ['fiord', 'streets', 'nature']) {
+  for (const name of ['fiord', 'streets', 'forest', 'paper']) {
     it(`« ${name} » reste un style que MapLibre accepte, sans arrêts de bus ni parc régional`, () => {
       const style = shadeRelief(paintMap(LIBERTY, name))
       expect(validateStyleMin(style).map((e) => e.message)).toEqual([])
@@ -38,7 +38,7 @@ describe('les fonds repeints', () => {
 
   it('ne modifie pas le style reçu', () => {
     const before = JSON.stringify(LIBERTY)
-    paintMap(LIBERTY, 'nature')
+    paintMap(LIBERTY, 'forest')
     expect(JSON.stringify(LIBERTY)).toBe(before)
   })
 })

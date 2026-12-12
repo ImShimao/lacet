@@ -1,6 +1,6 @@
 /**
- * Trois fonds dessinés par Lacet sur les mêmes tuiles : « Fjord », « Rues » et
- * « Nature ».
+ * Quatre fonds dessinés par Lacet sur les mêmes tuiles : « Fjord », « Rues »,
+ * « Forêt » et « Papier ».
  *
  * Ils partent tous du style « Liberty » d'OpenFreeMap, qu'on repeint une fois
  * téléchargé. Tel quel, il cernait les rues d'orange, hachurait les bâtiments et
@@ -9,27 +9,27 @@
  * les chemins, le vert et l'eau ; le reste se tait.
  *
  * Des tuiles vectorielles gratuites plutôt que des images Mapbox : les mêmes
- * pour les trois, gardables hors ligne, et nettes à tous les zooms.
+ * pour les quatre, gardables hors ligne, et nettes à tous les zooms.
  */
 
 const PALETTES = {
   fiord: {
-    land: '#3d545b',
-    industry: '#4a5663',
-    school: '#4d5a5c',
-    wood: '#3f6457',
-    grass: '#436a5b',
-    water: '#6f8f9c',
-    sand: '#55635f',
-    building: '#465d64',
-    road: '#2b303b',
-    major: '#262a35',
-    casing: '#2b303b',
-    path: '#34434b',
-    rail: '#566a71',
-    text: '#eef3f4',
-    halo: '#2c3d43',
-    waterText: '#c4dbe4',
+    land: '#2f4a63',
+    industry: '#3a4f6e',
+    school: '#42566a',
+    wood: '#2c5a63',
+    grass: '#33666b',
+    water: '#6fb0d6',
+    sand: '#4d6070',
+    building: '#39566f',
+    road: '#1c2c3f',
+    major: '#14212f',
+    casing: '#1c2c3f',
+    path: '#8fb4cc',
+    rail: '#4d6a83',
+    text: '#f0f6fa',
+    halo: '#203449',
+    waterText: '#c9e8fa',
   },
   streets: {
     land: '#e4ebde',
@@ -50,24 +50,42 @@ const PALETTES = {
     halo: '#f4f8f1',
     waterText: '#2178ae',
   },
-  nature: {
-    land: '#d9dcca',
-    industry: '#cdd2df',
-    school: '#e5cfae',
-    wood: '#94cf7e',
-    grass: '#b5df96',
-    water: '#73bbf2',
-    sand: '#efe3b8',
-    building: '#cccfbe',
-    road: '#ffffff',
-    major: '#ffffff',
-    casing: '#b9bcae',
-    path: '#fffaf0',
-    pathEdge: '#df9a3c',
-    rail: '#a9aca3',
-    text: '#23281f',
-    halo: '#f3f5ea',
-    waterText: '#1d6ba3',
+  forest: {
+    land: '#24382f',
+    industry: '#2e3f3d',
+    school: '#3b4436',
+    wood: '#1a5237',
+    grass: '#2c6042',
+    water: '#4f9c9a',
+    sand: '#4d4f38',
+    building: '#2f463b',
+    road: '#5d7568',
+    major: '#80988a',
+    casing: '#1a2a23',
+    path: '#f0c987',
+    pathEdge: '#8f6a30',
+    rail: '#4a5f54',
+    text: '#f3f1e4',
+    halo: '#17261f',
+    waterText: '#d5f0ec',
+  },
+  paper: {
+    land: '#f4e8cf',
+    industry: '#e6d8c4',
+    school: '#eccfa9',
+    wood: '#c3c792',
+    grass: '#d5d5a3',
+    water: '#8dbab5',
+    sand: '#f0dca8',
+    building: '#e5d3b2',
+    road: '#d99a76',
+    major: '#bd6440',
+    casing: '#c98461',
+    path: '#7a5238',
+    rail: '#a8998a',
+    text: '#4a2f20',
+    halo: '#f9f1df',
+    waterText: '#2c605e',
   },
 }
 
@@ -110,7 +128,7 @@ const pathEdge = (layer, color) => ({
   paint: { 'line-color': color, 'line-width': ['interpolate', ['exponential', 1.3], ['zoom'], 13, 1.6, 16, 4, 20, 14] },
 })
 
-/** Le style « Liberty » repeint avec la palette `fiord`, `streets` ou `nature`. Rend une copie. */
+/** Le style « Liberty » repeint avec la palette `fiord`, `streets`, `forest` ou `paper`. Rend une copie. */
 export function paintMap(style, name) {
   const p = PALETTES[name]
   const layers = []
@@ -160,7 +178,7 @@ export function paintMap(style, name) {
   return { ...style, layers }
 }
 
-// Le relief du survol et de « Nature » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
+// Le relief du survol et de « Forêt » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
 // Au-delà du zoom 12, elles n'apportent rien en France (mesuré le 19 octobre
 // 2026 : les zooms 13 et 14 ne font qu'agrandir les mêmes données).
 export const DEM = {
@@ -172,7 +190,7 @@ export const DEM = {
   attribution: 'Relief : Mapzen / Copernicus EU-DEM',
 }
 
-/** Le relief ombré sous les routes, pour « Nature ». */
+/** Le relief ombré sous les routes, pour « Forêt ». */
 export function shadeRelief(style) {
   const at = style.layers.findIndex((layer) => ROAD.test(layer.id))
   const shade = {
@@ -180,10 +198,10 @@ export function shadeRelief(style) {
     type: 'hillshade',
     source: 'relief',
     paint: {
-      'hillshade-exaggeration': 0.45,
-      'hillshade-shadow-color': '#5b6b45',
-      'hillshade-highlight-color': '#ffffff',
-      'hillshade-accent-color': '#7c8a5f',
+      'hillshade-exaggeration': 0.5,
+      'hillshade-shadow-color': '#0c1a13',
+      'hillshade-highlight-color': '#7fa98c',
+      'hillshade-accent-color': '#14261c',
     },
   }
   return {

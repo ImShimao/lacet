@@ -1,5 +1,5 @@
 // Fonds de carte disponibles. Ceux sans clé viennent d'OpenFreeMap (usage
-// commercial autorisé, sans quota) ; trois sont repeints par `mapPaint.js`. Ceux de
+// commercial autorisé, sans quota) ; quatre sont repeints par `mapPaint.js`. Ceux de
 // Mapbox, satellite compris, s'ajoutent si VITE_MAPBOX_TOKEN est présent — dans
 // frontend/.env pour le site, en secret du dépôt GitHub pour l'app iPhone.
 //
@@ -490,12 +490,13 @@ export function frenchLabels(style) {
 
 // -----------------------------------------------------------------------------
 
-// Huit fonds dans l'app, deux rangées pleines de quatre dans le sélecteur. Deux
-// fonds Mapbox sont partis le 12 décembre 2026 : ils refaisaient Nuit et Rues.
+// Huit fonds dans l'app, deux rangées pleines de quatre dans le sélecteur : les
+// sombres, puis les clairs. Chacun a sa couleur dominante, pour se reconnaître à sa
+// vignette : deux fonds voisins ne sont pas un choix. Les clés, elles, ne changent
+// jamais : les réglages et les cartes gardées hors ligne les ont mémorisées.
+// `plus` : un fond Lacet+ (`plus.js`) ; ceux de Mapbox se paient à la tuile.
 export const MAP_STYLES = [
   {
-    // La clé reste `dark` : c'est celle qu'ont mémorisée les réglages et les
-    // cartes gardées hors ligne. Les tuiles sont les mêmes, seul le rendu change.
     key: 'dark',
     label: 'Nuit',
     swatch: '#15121d',
@@ -507,12 +508,36 @@ export const MAP_STYLES = [
   {
     key: 'fiord',
     label: 'Fjord',
-    swatch: '#3d545b',
+    swatch: '#2f4a63',
     contrast: 'dark',
     description: 'Sombre et bleuté, parcs et eau bien distincts : lisible de jour comme de nuit.',
     style: `${OPENFREEMAP}/liberty`,
     transform: (style) => paintMap(frenchLabels(style), 'fiord'),
   },
+  {
+    key: 'topo',
+    label: 'Forêt',
+    swatch: '#24382f',
+    contrast: 'dark',
+    description: 'Vert profond, relief ombré, sentiers en ambre : pour les bois et la montagne, le soir aussi.',
+    // Gardé hors ligne sans ses ombres : `offlineMaps` lit le style d'origine.
+    style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => shadeRelief(paintMap(frenchLabels(style), 'forest')),
+  },
+  ...(MAPBOX_TOKEN
+    ? [
+        {
+          key: 'satellite',
+          plus: true,
+          label: 'Satellite',
+          swatch: '#3d4a35',
+          contrast: 'dark',
+          description: "Photo aérienne avec le nom des rues : pour voir l'ombre d'une allée, un parc, un chemin de terre.",
+          style: mapboxRaster('satellite-streets-v12', '#3d4a35'),
+          offline: false,
+        },
+      ]
+    : []),
   {
     key: 'streets',
     label: 'Rues',
@@ -533,45 +558,19 @@ export const MAP_STYLES = [
   },
   {
     key: 'plan',
-    label: 'Plan',
-    swatch: '#cfd8c8',
+    label: 'Papier',
+    swatch: '#f4e8cf',
     contrast: 'light',
-    description: "Plan en couleurs, parcs, eau et bâtiments : le plus proche d'une carte routière.",
-    style: `${OPENFREEMAP}/bright`,
-    transform: frenchLabels,
-  },
-  {
-    // La clé reste `topo` pour la même raison que `dark` ci-dessus. `plus` :
-    // un fond Lacet+ (`plus.js`) ; ceux de Mapbox se paient aussi à la tuile.
-    key: 'topo',
-    plus: true,
-    label: 'Nature',
-    swatch: '#d9dcca',
-    contrast: 'light',
-    description: "Relief ombré, sentiers bien visibles, forêts et cours d'eau : pour les terrains mixtes et la montagne.",
-    // Gardé hors ligne sans ses ombres : `offlineMaps` lit le style d'origine.
+    description: "Une carte à l'ancienne, crème et terracotta : douce pour les yeux, les grands axes bien visibles.",
     style: `${OPENFREEMAP}/liberty`,
-    transform: (style) => shadeRelief(paintMap(frenchLabels(style), 'nature')),
+    transform: (style) => paintMap(frenchLabels(style), 'paper'),
   },
   ...(MAPBOX_TOKEN
     ? [
         {
-          // La clé reste `satellite` : celle que les réglages ont mémorisée.
-          key: 'satellite',
-          plus: true,
-          label: 'Satellite',
-          swatch: '#3d4a35',
-          contrast: 'dark',
-          description: "Photo aérienne avec le nom des rues : pour voir l'ombre d'une allée, un parc, un chemin de terre.",
-          style: mapboxRaster('satellite-streets-v12', '#3d4a35'),
-          offline: false,
-        },
-        {
-          // Sentiers, courbes de niveau, ombrage du relief : le fond le plus
-          // utile dès qu'on court hors des villes.
           key: 'mapbox-outdoors',
           plus: true,
-          label: 'Sentiers',
+          label: 'Nature',
           swatch: '#d7e2c6',
           contrast: 'light',
           description: 'Relief ombré, sentiers de randonnée et courbes de niveau, par Mapbox.',

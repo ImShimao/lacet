@@ -65,8 +65,8 @@ d'exposition ne sert à rien tant qu'on ignore *où*. En la parcourant du
 doigt, le point correspondant s'allume sur la carte.
 
 **Fonds de carte** — six styles sans clé d'API : Nuit (le sombre d'OpenFreeMap
-aux couleurs de l'app), Fjord, Rues, Clair, Plan et Nature, plus Satellite et
-Sentiers (Mapbox) avec un jeton. Le bouton « calques » de la colonne de droite
+aux couleurs de l'app), Fjord, Forêt, Rues, Clair et Papier, plus Satellite et
+Nature (Mapbox) avec un jeton. Le bouton « calques » de la colonne de droite
 ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque **Pistes cyclables** : les voies réservées aux
 vélos en trait bleu plein, et les chemins goudronnés où les vélos sont admis en
 bleu plus fin et plus pâle (sans eux, un itinéraire semblait coupé là où il
@@ -332,7 +332,7 @@ le jeton public par défaut (il commence par `pk.`) et crée `frontend/.env` :
 VITE_MAPBOX_TOKEN=pk.ton_jeton
 ```
 
-Relance `npm run dev` : deux fonds s'ajoutent au sélecteur — Sentiers,
+Relance `npm run dev` : deux fonds s'ajoutent au sélecteur — Nature,
 le style **Mapbox Outdoors** (sentiers, courbes de niveau, ombrage du relief : le plus
 utile pour courir hors des villes), et Satellite. Ils passent par les
 tuiles image de Mapbox (« Static Tiles »), prévues pour les bibliothèques
