@@ -38,5 +38,14 @@ describe('la page d’offre', () => {
     await act(async () => openPaywall())
     expect(await screen.findByText('Les offres ne sont pas disponibles pour l’instant.')).toBeTruthy()
     expect(screen.getByText('Restaurer mes achats')).toBeTruthy()
+    expect(screen.queryByText(/Version bêta/)).toBeNull()
+  })
+
+  it('en bêta, donc chez le relecteur d’Apple : l’offre s’ouvre, et dit que rien n’est débité', async () => {
+    setPlusState({ channel: 'beta' })
+    render(<Paywall />)
+    await act(async () => openPaywall())
+    expect(screen.getByText(/Version bêta/)).toBeTruthy()
+    expect(screen.getByText('Restaurer mes achats')).toBeTruthy()
   })
 })

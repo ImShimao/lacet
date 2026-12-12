@@ -12,6 +12,11 @@
 // - dans l'app de l'App Store, qui s'est abonné.
 // La version web montre Lacet+ sans le vendre : l'achat se fait dans l'app.
 //
+// **La bêta montre quand même l'offre.** Le relecteur d'Apple reçoit un reçu
+// « bac à sable », comme un testeur : l'app se croit en bêta chez lui. Sans
+// offre à ouvrir, il chercherait l'abonnement en vain et refuserait l'app
+// (règle 2.1). Un achat y est un essai, jamais débité.
+//
 // **Ce qui reste gratuit, toujours :** tout ce qui protège — la note A, B, C,
 // le SOS, la nuit qui tombe, le guidage vocal. Voir `docs/publication.md`.
 //
@@ -46,6 +51,9 @@ function set(patch) {
   listeners.forEach((listener) => listener())
 }
 
+/** Là où l'App Store répond aux achats : l'app publiée, et la bêta (achats d'essai). */
+export const canBuy = (channel) => channel === 'store' || channel === 'beta'
+
 /** La règle, à part pour être testée : qui a Lacet+ dans cet état. */
 export function hasPlus({ channel, subscribed }, dev = Boolean(import.meta.env?.DEV)) {
   if (dev) return true
@@ -62,7 +70,7 @@ export async function startPlus() {
   const native = await import('./native')
   const channel = await native.storeChannel()
   set({ channel })
-  if (channel !== 'store' || !API_KEY) return
+  if (!canBuy(channel) || !API_KEY) return
   try {
     await native.configurePurchases(API_KEY)
     applyInfo(await native.customerInfo())
@@ -89,7 +97,7 @@ export const closePaywall = () => set({ paywall: null })
 
 /** Les formules à vendre : `{ id, period, price, trial, raw }`, l'annuelle d'abord. */
 export async function packages() {
-  if (state.channel !== 'store' || !API_KEY) return []
+  if (!canBuy(state.channel) || !API_KEY) return []
   const native = await import('./native')
   const list = await native.currentPackages()
   const order = { ANNUAL: 0, MONTHLY: 1 }
@@ -106,13 +114,13 @@ export async function packages() {
     .sort((a, b) => (order[a.period] ?? 9) - (order[b.period] ?? 9))
 }
 
-/** Achète une formule. Rend vrai si Lacet+ est désormais actif. */
+/** Achète une formule. Rend vrai si l'abonnement est là — en bêta, tout est actif sans lui. */
 export async function buy(pack) {
   const native = await import('./native')
   const info = await native.purchase(pack.raw)
   if (info) applyInfo(info)
-  if (plusActive()) closePaywall()
-  return plusActive()
+  if (state.subscribed) closePaywall()
+  return state.subscribed
 }
 
 /**
@@ -121,7 +129,7 @@ export async function buy(pack) {
  * site de dons ferait refuser l'app. Rend `paid`, `cancelled` ou `unavailable`.
  */
 export async function tip() {
-  if (state.channel !== 'store' && state.channel !== 'beta') return 'unavailable'
+  if (!canBuy(state.channel)) return 'unavailable'
   if (!API_KEY) return 'unavailable'
   const native = await import('./native')
   const [pack] = await native.tipPackages()
@@ -133,8 +141,8 @@ export async function tip() {
 export async function restore() {
   const native = await import('./native')
   applyInfo(await native.restorePurchases())
-  if (plusActive()) closePaywall()
-  return plusActive()
+  if (state.subscribed) closePaywall()
+  return state.subscribed
 }
 
 const subscribe = (listener) => {

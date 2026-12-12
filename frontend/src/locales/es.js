@@ -1246,6 +1246,7 @@ export default {
   "L’abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton identifiant Apple. Le paiement est débité sur ton compte Apple.": "La suscripción se renueva automáticamente salvo que la canceles al menos 24 horas antes del final del periodo, en los ajustes de tu ID de Apple. El pago se carga en tu cuenta de Apple.",
   "Aucun abonnement trouvé sur cet identifiant Apple.": "No se ha encontrado ninguna suscripción con este ID de Apple.",
   "Restaurer mes achats": "Restaurar mis compras",
+  "Version bêta : un achat est un essai, rien n’est débité.": "Versión beta: una compra es solo una prueba, no se cobra nada.",
   "Conditions d’utilisation": "Condiciones de uso",
   "Bêta : tout est inclus": "Beta: todo incluido",
   "Abonnement actif": "Suscripción activa",

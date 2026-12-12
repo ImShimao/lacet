@@ -1246,6 +1246,7 @@ export default {
   "L’abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton identifiant Apple. Le paiement est débité sur ton compte Apple.": "Het abonnement wordt automatisch verlengd, tenzij je minstens 24 uur voor het einde van de periode opzegt, in de instellingen van je Apple-ID. De betaling wordt van je Apple-account afgeschreven.",
   "Aucun abonnement trouvé sur cet identifiant Apple.": "Geen abonnement gevonden voor deze Apple-ID.",
   "Restaurer mes achats": "Mijn aankopen herstellen",
+  "Version bêta : un achat est un essai, rien n’est débité.": "Bètaversie: een aankoop is alleen een test, er wordt niets afgeschreven.",
   "Conditions d’utilisation": "Gebruiksvoorwaarden",
   "Bêta : tout est inclus": "Beta: alles inbegrepen",
   "Abonnement actif": "Actief abonnement",

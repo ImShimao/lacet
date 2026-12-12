@@ -42,7 +42,7 @@ import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearanc
 import { GROUPS, SECTIONS, availableSections } from './accountSections.js'
 
 import { t, tn, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
-import { FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
+import { canBuy, FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
 import { loopCount } from './request'
 import { BENEFITS } from './Paywall.jsx'
 
@@ -1464,7 +1464,7 @@ const MANAGE_URL = 'https://apps.apple.com/account/subscriptions'
 function PlusSettings() {
   const plus = usePlus()
   const [note, setNote] = useState('')
-  const store = plus.channel === 'store'
+  const store = canBuy(plus.channel)
   const manage = () => import('./native').then((m) => m.openExternal(MANAGE_URL))
   const restoreNow = () =>
     restore()
@@ -1477,7 +1477,7 @@ function PlusSettings() {
         <span className="acct__plusmark">Lacet+</span>
         <b>{plusSummary(plus)}</b>
         {plus.active ? <span>{t('Tout ce qui est ci-dessous est à toi.')}</span> : null}
-        {!plus.active && (
+        {(!plus.active || (plus.channel === 'beta' && !plus.subscribed)) && (
           <button className="btn btn--primary" onClick={() => openPaywall()}>{t('Voir l\'offre')}</button>
         )}
       </div>

@@ -129,6 +129,7 @@ export default function Paywall() {
           </div>
         )}
 
+        {channel === 'beta' && <p className="notice">{t('Version bêta : un achat est un essai, rien n’est débité.')}</p>}
         {note && <p className="notice notice--warn">{note}</p>}
 
         <p className="muted small">
