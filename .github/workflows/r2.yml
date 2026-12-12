@@ -3,12 +3,12 @@ name: R2
 # Les archives, recopiées dans le bucket Cloudflare R2 que sert le relais de
 # Lacet. L'app y lit les rues en premier ; GitHub reste en secours.
 #
-# Le lendemain de « Rues » (lacet-data, le 2 du mois), qui frôle déjà les six
-# heures que GitHub accorde : une copie ratée se relance seule, sans rien
-# refabriquer. Après une zone fabriquée à la main : `gh workflow run r2.yml`.
+# Le lendemain de « Rues » (lacet-data, le 2 du mois), puis encore le 5 : GitHub
+# a lancé la fabrication de décembre avec vingt-deux heures de retard, et la copie
+# du 3 serait passée avant elle. Après une zone fabriquée à la main : `gh workflow run r2.yml`.
 on:
   schedule:
-    - cron: '0 3 3 * *'
+    - cron: '0 3 3,5 * *'
   workflow_dispatch:
 
 concurrency: r2

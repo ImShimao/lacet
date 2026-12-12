@@ -19,8 +19,9 @@ import useModal from './useModal'
 // Le contrat de licence standard d'Apple : c'est lui qui s'applique, faute d'un
 // contrat propre déclaré dans App Store Connect.
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
-// La page publiée par `web.yml`, la même que dans « À propos ».
-export const PRIVACY_URL = 'https://imshimao.github.io/lacet/confidentialite.html'
+// Servie par le relais (`cloudflare/public/`) et non par GitHub Pages, qui
+// s'éteint quand le dépôt devient privé : Apple exige qu'elle reste en ligne.
+export const PRIVACY_URL = 'https://lacet.lacet.workers.dev/confidentialite.html'
 
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
 export const BENEFITS = [

@@ -85,7 +85,7 @@ L'utilisation prolongée du GPS en arrière-plan peut réduire l'autonomie de la
 
 Données cartographiques © les contributeurs d'OpenStreetMap.
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Confidentialité : https://imshimao.github.io/lacet/confidentialite.html
+Confidentialité : https://lacet.lacet.workers.dev/confidentialite.html
 ```
 
 ## English
@@ -164,7 +164,7 @@ Continued use of GPS running in the background can decrease battery life.
 
 Map data © OpenStreetMap contributors.
 Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy policy: https://imshimao.github.io/lacet/confidentialite.html
+Privacy policy: https://lacet.lacet.workers.dev/confidentialite.html
 ```
 
 ## Notes pour le relecteur
@@ -211,8 +211,8 @@ Contact: contact.lacetapp@gmail.com
 | Langue principale | Français |
 | Catégories | Forme et santé, puis Navigation |
 | Classification par âge | 4+ : « non » à tout le questionnaire |
-| Assistance (URL) | `https://imshimao.github.io/lacet/confidentialite.html#contact` |
-| Confidentialité (URL) | `https://imshimao.github.io/lacet/confidentialite.html` |
+| Assistance (URL) | `https://lacet.lacet.workers.dev/confidentialite.html#contact` |
+| Confidentialité (URL) | `https://lacet.lacet.workers.dev/confidentialite.html` |
 | Copyright | `2026`, puis ton nom |
 | Connexion requise | Non |
 | Contact de relecture | Ton nom et ton téléphone : vus d'Apple seulement |

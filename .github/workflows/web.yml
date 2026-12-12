@@ -13,7 +13,7 @@ name: Web
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/web.yml']
+    paths: ['frontend/**', 'cloudflare/public/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -45,6 +45,9 @@ jobs:
       # domaine à soi (lacet.mondomaine.fr) remplace l'adresse github.io.
       - run: npx vite build --base=/lacet/
         working-directory: frontend
+      # La page vit chez Cloudflare (`cloudflare/public/`) ; l'ancienne adresse
+      # répond encore, les versions installées avant le 12 décembre 2026 y mènent.
+      - run: cp cloudflare/public/confidentialite.html frontend/dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist

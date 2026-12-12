@@ -158,7 +158,7 @@ recalcul ou le SOS. Rien n'est codé. Il faudra :
   lien vers l'App Store.
 
 ✅ **Fait** (`plus.js`, `Paywall.jsx`, `StorePlugin.swift`, page Lacet+ de
-« Mon compte », `public/confidentialite.html`). Qui a Lacet+ se lit au reçu
+« Mon compte », `cloudflare/public/confidentialite.html`). Qui a Lacet+ se lit au reçu
 (`StorePlugin.channel`) : `beta` (TestFlight) et `other` (SideStore, Xcode)
 ont tout ; `store` seulement avec le droit d'accès `lacet` de RevenueCat. Ce qui
 reste à faire, par toi :
@@ -179,12 +179,21 @@ reste à faire, par toi :
    **`cafe`** qui le contient. Un lien vers un site de dons est interdit par
    Apple (règle 3.1.1) : le don passe par un achat dans l'app.
 
-**Plus de lien vers GitHub dans l'app** : le dépôt passera en privé. Attention,
-la page de confidentialité (`public/confidentialite.html`) est servie par
-GitHub Pages, qui cesse de servir un dépôt privé sur le compte gratuit. Avant de
-fermer le dépôt, il faut lui trouver un autre hôte (Cloudflare Pages, avec R2),
-l'adresse d'assistance à déclarer dans App Store Connect est
+**Plus de lien vers GitHub dans l'app** : le dépôt passera en privé. La page de
+confidentialité (`cloudflare/public/confidentialite.html`) est servie par le
+relais Cloudflare depuis le 12 décembre 2026, à
+`https://lacet.lacet.workers.dev/confidentialite.html` : elle restera en ligne.
+Après l'avoir changée : `(cd cloudflare && npx wrangler@4 deploy)`. En fermant le
+dépôt, la version web et l'ancienne adresse de la page s'éteindront avec GitHub
+Pages ; ne le faire qu'une fois installée partout une version d'après cette date.
+`lacet-data`, lui, reste public : c'est le secours des rues.
+
+L'adresse d'assistance à déclarer dans App Store Connect est
 **contact.lacetapp@gmail.com** (aussi dans la page de confidentialité et dans « À propos »).
+
+**Les mentions légales** (Mon compte → À propos) nomment l'app et son adresse.
+Avant de vendre Lacet+, y mettre le nom, l'adresse et le numéro d'entreprise de
+l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
 
 ### La bêta : tout, gratuitement
 
