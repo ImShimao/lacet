@@ -122,8 +122,8 @@ export function Privacy() {
         <Point icon="lock" title={t('Reste sur cet appareil')}>
           {t('Favoris, sorties, réglages et contact d\'urgence.')}
         </Point>
-        <Point icon="navigation" title={t('Part sur le réseau, sans rien qui t\'identifie')}>
-          {t('La zone autour du départ (rues, altitudes, vent, fond de carte) et le lieu cherché par son nom.')}
+        <Point icon="navigation" title={t('Part sur le réseau, sans ton nom ni identifiant')}>
+          {t('La zone autour du départ (rues, altitudes, vent, fond de carte), le point de départ pour trouver sa rue, et ta position avec le lieu que tu cherches.')}
         </Point>
         <Point icon="share" title={t('Seulement si tu le décides')}>
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
