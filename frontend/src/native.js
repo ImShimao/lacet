@@ -341,6 +341,9 @@ export async function shareText(title, text) {
 
 // --- Lacet+ ---------------------------------------------------------------------
 
+/** Demande la fenêtre d'avis de l'App Store. Hors de l'App Store, iOS la montre sans rien envoyer. */
+export const askReview = () => Store.review()
+
 /** D'où vient l'app : `store`, `beta` (TestFlight) ou `other` — `StorePlugin.swift`. */
 export const storeChannel = () =>
   Store.channel()

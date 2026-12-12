@@ -22,6 +22,11 @@ export const SECTIONS = [
   { key: 'storage', group: 'L\'app', icon: 'layers', title: 'Stockage' },
   { key: 'backup', group: 'L\'app', icon: 'archive', title: 'Sauvegarde' },
   { key: 'about', group: 'Infos', icon: 'info', title: 'À propos' },
+  // Sans groupe : elles s'ouvrent depuis « À propos », et y ramènent (`parent`).
+  { key: 'legal', group: null, parent: 'about', icon: 'file', title: 'Mentions légales' },
+  { key: 'terms', group: null, parent: 'about', icon: 'list', title: 'Conditions d\'utilisation' },
+  { key: 'privacy', group: null, parent: 'about', icon: 'lock', title: 'Confidentialité' },
+  { key: 'sources', group: null, parent: 'about', icon: 'layers', title: 'Sources' },
 ]
 
 // Les intitulés du sommaire, dans l'ordre. Cinq blocs plutôt que six : une
@@ -34,6 +39,9 @@ export const GROUPS = ['Recherche', 'Course', 'Sécurité', 'L\'app', 'Infos']
  * (prévenu pendant la sortie) n'y régleraient rien.
  */
 export const availableSections = () => SECTIONS.filter((s) => !s.native || isNative())
+
+/** Où ramène le retour d'une page : celle qui l'a ouverte, ou le sommaire (`null`). */
+export const parentOf = (key) => SECTIONS.find((s) => s.key === key)?.parent ?? null
 
 /** Le titre d'une page, pour l'en-tête de l'app. */
 export const sectionTitle = (key) => t(SECTIONS.find((s) => s.key === key)?.title ?? 'Mon compte')

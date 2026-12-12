@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import StoreKit
 
 /// D'où vient l'app installée : l'App Store, TestFlight, ou ailleurs.
 ///
@@ -21,11 +22,25 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "Store"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "channel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
     ]
 
     /// `store`, `beta` ou `other`.
     @objc func channel(_ call: CAPPluginCall) {
         call.resolve(["channel": Self.channel()])
+    }
+
+    /// La fenêtre d'avis d'iOS, au plus trois fois par an : iOS décide.
+    ///
+    /// shortcut: après trois demandes le bouton ne montre plus rien ; une fois
+    /// l'app publiée, ouvrir sa page (`?action=write-review`) avec son numéro.
+    @objc func review(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let scene = self.bridge?.viewController?.view.window?.windowScene {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve()
+        }
     }
 
     // shortcut: `appStoreReceiptURL` est déprécié depuis iOS 18 mais répond

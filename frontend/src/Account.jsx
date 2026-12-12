@@ -20,7 +20,7 @@
 
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import About from './About.jsx'
+import About, { Legal, Privacy, Sources, Terms } from './About.jsx'
 import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
 import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, dropTracks, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
@@ -86,7 +86,7 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
 
   return (
     <div key={known ? page : 'summary'} className={`panel acct ${known ? 'acct--page' : ''} ${motion}`} ref={top}>
-      {known ? <SectionPage page={page} {...props} /> : <Summary onPage={open} {...props} />}
+      {known ? <SectionPage page={page} onPage={onPage} {...props} /> : <Summary onPage={open} {...props} />}
     </div>
   )
 }
@@ -251,7 +251,7 @@ function summaryOf(key, { params, poiPrefs }) {
 }
 
 /** Une page de « Mon compte ». */
-function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {} }) {
+function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {} }) {
   switch (page) {
     case 'profile':
       return <ProfileSettings params={params} onProfile={onProfile} />
@@ -299,8 +299,16 @@ function SectionPage({ page, mapStyle, onStyles = null, params, poiPrefs, onPoiP
       return <PlusSettings />
     case 'about':
       return (
-        <About version={<BuildStamp />} diagnostic={<LastSearch />} />
+        <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} />
       )
+    case 'legal':
+      return <Legal />
+    case 'terms':
+      return <Terms />
+    case 'privacy':
+      return <Privacy />
+    case 'sources':
+      return <Sources />
     default:
       return null
   }

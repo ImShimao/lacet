@@ -15,6 +15,7 @@ vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn(), hap
 
 const Account = (await import('./Account.jsx')).default
 const { DEFAULTS } = await import('./FiltersSheet.jsx')
+const { parentOf } = await import('./accountSections.js')
 const { voiceSettings } = await import('./voice')
 const { load } = await import('./storage')
 
@@ -63,14 +64,26 @@ describe('Mon compte', () => {
     // La page s'ouvre en haut…
     expect(corps.scrollTop).toBe(0)
     expect(screen.getByText('Sources')).toBeTruthy()
-    // La note n'est jamais présentée comme une garantie.
-    expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
 
     await act(async () => {
       screen.getByText('Retour au sommaire').click()
     })
     // … et le sommaire revient où l'on était.
     expect(corps.scrollTop).toBe(640)
+  })
+
+  it('ouvre les pages légales depuis « À propos »', () => {
+    const onPage = vi.fn()
+    const page = (key) => <Account page={key} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />
+    const { rerender } = render(page('about'))
+    for (const [title, key] of [['Mentions légales', 'legal'], ['Conditions d\'utilisation', 'terms'], ['Confidentialité', 'privacy'], ['Sources', 'sources']]) {
+      fireEvent.click(screen.getByRole('button', { name: title }))
+      expect(onPage).toHaveBeenLastCalledWith(key)
+      expect(parentOf(key)).toBe('about')
+    }
+    // La note n'est jamais présentée comme une garantie.
+    rerender(page('terms'))
+    expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
   })
 
   it('range le sommaire en une seule liste, le profil ouvert par la carte du haut', () => {

@@ -10,7 +10,7 @@ import PlaceSheet from './PlaceSheet.jsx'
 import Explore from './Explore.jsx'
 import Library from './Library.jsx'
 import RunDetail from './RunDetail.jsx'
-import { sectionTitle } from './accountSections.js'
+import { parentOf, sectionTitle } from './accountSections.js'
 import MapStyleSheet from './MapStyleSheet.jsx'
 import Launch from './Launch.jsx'
 import Welcome, { seen as welcomeSeen } from './Welcome.jsx'
@@ -817,8 +817,8 @@ export default function App() {
             <SheetGrabber open={sheetMode === 'full'} onSet={setSheet} />
             {!viewing && tab === 'account' && accountPage ? (
               <div className="side__nav">
-                <button className="side__back" onClick={() => setAccountPage(null)}>
-                  <Icon name="chevronLeft" size={19} />{t('Mon compte')}</button>
+                <button className="side__back" onClick={() => setAccountPage(parentOf(accountPage))}>
+                  <Icon name="chevronLeft" size={19} />{sectionTitle(parentOf(accountPage))}</button>
                 <h2 className="side__title">{sectionTitle(accountPage)}</h2>
               </div>
             ) : (

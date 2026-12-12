@@ -3,19 +3,20 @@ import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import { t } from './i18n'
 import { isNative } from './platform'
+import { TERMS_URL } from './Paywall.jsx'
+import { SECTIONS } from './accountSections.js'
 import { tip } from './plus'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
- * demandent, dans l'app même — sans compte ni serveur, il n'y a rien d'autre à
- * consulter ailleurs.
+ * demandent, dans l'app même, lisibles sans réseau.
  *
  * Une ligne par engagement plutôt qu'un paragraphe : les conditions et la
  * confidentialité tenaient en quatre blocs de gris serré, qu'on ne lisait pas.
  * L'essentiel (la note n'est pas une garantie, rien ne quitte le téléphone) se
  * lit maintenant d'un coup d'œil, le détail juste dessous.
  */
-export default function About({ version = null, diagnostic = null }) {
+export default function About({ version = null, diagnostic = null, onPage = () => {} }) {
   return (
     <>
       {/* La marque d'abord, centrée comme l'écran « À propos » d'iOS : le nom,
@@ -29,62 +30,15 @@ export default function About({ version = null, diagnostic = null }) {
         <div className="about__id">{version}</div>
       </div>
 
-      <section className="prefs" aria-label={t('Conditions d\'utilisation')}>
-        <h3 className="acct__label">{t('Conditions d\'utilisation')}</h3>
-        <div className="about__callout">
-          <Icon name="shield" size={20} />
-          <p>
-            <b>{t('La note A, B ou C est une estimation, pas une garantie.')}</b>{' '}
-            {t('Regarde la route, respecte le Code de la route et reste seul juge de ton parcours.')}
-          </p>
-        </div>
-        <ul className="menu about__list">
-          <Point icon="layers" title={t('Des données ouvertes, parfois incomplètes')}>
-            {t('OpenStreetMap peut manquer un trottoir, un chantier ou une rue mal éclairée.')}
-          </Point>
-          <Point icon="routes" title={t('Fourni tel quel')}>
-            {t('Boucles, distances, dénivelé et guidage peuvent être inexacts.')}
-          </Point>
-          <Point icon="sos" title={t('Le SOS ne remplace pas le 112')}>
-            {t('Il prépare un SMS : il n\'appelle pas les secours.')}
-          </Point>
-        </ul>
-      </section>
-
-      <section className="prefs" aria-label={t('Confidentialité')}>
-        <h3 className="acct__label">{t('Confidentialité')}</h3>
-        <div className="about__pillars">
-          <Pillar icon="user" label={t('Aucun compte')} />
-          <Pillar icon="chart" label={t('Aucune mesure d\'usage')} />
-          <Pillar icon="ban" label={t('Aucune publicité')} />
-        </div>
-        <ul className="menu about__list">
-          <Point icon="lock" title={t('Reste sur cet appareil')}>
-            {t('Favoris, sorties, réglages et contact d\'urgence.')}
-          </Point>
-          <Point icon="navigation" title={t('Part sur le réseau, sans rien qui t\'identifie')}>
-            {t('La zone autour du départ (rues, altitudes, vent, fond de carte) et le lieu cherché par son nom.')}
-          </Point>
-          <Point icon="share" title={t('Seulement si tu le décides')}>
-            {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
-          </Point>
-          <Point icon="archive" title={t('Tout effacer')}>
-            {t('Dans Sauvegarde, supprime tout ce que l\'app a gardé.')}
-          </Point>
-        </ul>
-      </section>
-
-      <section className="prefs" aria-label={t('Sources')}>
-        <h3 className="acct__label">{t('Sources')}</h3>
-        <dl className="menu about__sources">
-          {SOURCES.map(([what, who]) => (
-            <div key={what}>
-              <dt>{t(what)}</dt>
-              <dd>{t(who)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {/* Une ligne par page, comme les Réglages d'iOS : tout tenait sur un seul
+          écran qu'on faisait défiler sans le lire. */}
+      <div className="menu">
+        {/* iOS décide de montrer ou non sa fenêtre d'avis, hors de l'app il n'y en a pas. */}
+        {isNative() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
+        {SECTIONS.filter((s) => s.parent === 'about').map((s) => (
+          <Row key={s.key} icon={s.icon} label={t(s.title)} onClick={() => onPage(s.key)} />
+        ))}
+      </div>
 
       <div className="menu">
         <button className="menu__row" onClick={() => openLink(`mailto:${CONTACT}`)}>
@@ -106,6 +60,121 @@ export default function About({ version = null, diagnostic = null }) {
           technique — en pied de page, pas sous le nom de l'app. */}
       <div className="about__diag">{diagnostic}</div>
     </>
+  )
+}
+
+/**
+ * Qui édite l'app, et qui héberge ce qu'elle télécharge (loi pour la confiance
+ * dans l'économie numérique). L'identité complète de l'éditeur y entre avant la
+ * vente : voir `docs/publication.md`.
+ */
+export function Legal() {
+  return (
+    <section className="prefs" aria-label={t('Mentions légales')}>
+      <dl className="menu about__sources">
+        <div>
+          <dt>{t('Éditeur')}</dt>
+          <dd>Lacet · {CONTACT}</dd>
+        </div>
+        <div>
+          <dt>{t('Hébergeur')}</dt>
+          <dd>Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA</dd>
+        </div>
+        <div>
+          <dt>{t('Cartes et données')}</dt>
+          <dd>{t('Elles appartiennent à leurs auteurs, nommés dans Sources.')}</dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+/** Les conditions : ce que l'app ne garantit pas, puis celles de l'abonnement. */
+export function Terms() {
+  return (
+    <section className="prefs" aria-label={t('Conditions d\'utilisation')}>
+      <div className="about__callout">
+        <Icon name="shield" size={20} />
+        <p>
+          <b>{t('La note A, B ou C est une estimation, pas une garantie.')}</b>{' '}
+          {t('Regarde la route, respecte le Code de la route et reste seul juge de ton parcours.')}
+        </p>
+      </div>
+      <ul className="menu about__list">
+        <Point icon="layers" title={t('Des données ouvertes, parfois incomplètes')}>
+          {t('OpenStreetMap peut manquer un trottoir, un chantier ou une rue mal éclairée.')}
+        </Point>
+        <Point icon="routes" title={t('Fourni tel quel')}>
+          {t('Boucles, distances, dénivelé et guidage peuvent être inexacts.')}
+        </Point>
+        <Point icon="sos" title={t('Le SOS ne remplace pas le 112')}>
+          {t('Il prépare un SMS : il n\'appelle pas les secours.')}
+        </Point>
+      </ul>
+      <div className="menu">
+        <Row icon="heart" label={t('Le contrat d\'Apple, pour l\'app et Lacet+')} onClick={() => openLink(TERMS_URL)} />
+      </div>
+    </section>
+  )
+}
+
+/** La même chose que `cloudflare/public/confidentialite.html` : à changer ensemble. */
+export function Privacy() {
+  return (
+    <section className="prefs" aria-label={t('Confidentialité')}>
+      <div className="about__pillars">
+        <Pillar icon="user" label={t('Aucun compte')} />
+        <Pillar icon="chart" label={t('Aucune mesure d\'usage')} />
+        <Pillar icon="ban" label={t('Aucune publicité')} />
+      </div>
+      <ul className="menu about__list">
+        <Point icon="lock" title={t('Reste sur cet appareil')}>
+          {t('Favoris, sorties, réglages et contact d\'urgence.')}
+        </Point>
+        <Point icon="navigation" title={t('Part sur le réseau, sans rien qui t\'identifie')}>
+          {t('La zone autour du départ (rues, altitudes, vent, fond de carte) et le lieu cherché par son nom.')}
+        </Point>
+        <Point icon="share" title={t('Seulement si tu le décides')}>
+          {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
+        </Point>
+        <Point icon="archive" title={t('Tout effacer')}>
+          {t('Dans Sauvegarde, supprime tout ce que l\'app a gardé.')}
+        </Point>
+      </ul>
+    </section>
+  )
+}
+
+export function Sources() {
+  return (
+    <section className="prefs" aria-label={t('Sources')}>
+      <dl className="menu about__sources">
+        {SOURCES.map(([what, who]) => (
+          <div key={what}>
+            <dt>{t(what)}</dt>
+            <dd>{t(who)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+/** La fenêtre d'avis d'iOS. */
+const rate = () => import('./native').then((native) => native.askReview()).catch(() => {})
+
+/** Une ligne qui mène ailleurs : son icône, son titre, un chevron. */
+function Row({ icon, label, onClick }) {
+  return (
+    <button className="menu__row" onClick={onClick}>
+      <span className="menu__icon">
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="menu__text">
+        <b>{label}</b>
+      </span>
+      <Icon name="chevronRight" size={17} className="menu__chev" />
+    </button>
   )
 }
 
