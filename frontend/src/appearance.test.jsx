@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * avec « Tout effacer » comme le reste des réglages.
  */
 
-vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn() }))
+vi.mock('./platform', () => ({ isNative: () => false, haptic: vi.fn(), saveTextFile: vi.fn() }))
 
 // L'iPhone en mode clair, et de quoi le faire passer en sombre.
 let osLight = true
@@ -71,6 +71,7 @@ describe('Apparence', () => {
     expect(root.dataset.theme).toBe('light')
     expect(root.dataset.text).toBe('normal')
     page(null)
+    fireEvent.click(screen.getByRole('button', { name: "L'app" }))
     expect(screen.getByText('Bleu · Thème auto · Texte normal')).toBeTruthy()
   })
 

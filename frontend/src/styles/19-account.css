@@ -69,12 +69,6 @@
   letter-spacing: -0.02em;
 }
 
-/* Une famille : son nom en petites capitales, puis ses lignes d'un seul bloc. */
-.acct__group {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
 .acct__label {
   margin: 0 0 0 4px;
   font-size: calc(13px * var(--text-scale));

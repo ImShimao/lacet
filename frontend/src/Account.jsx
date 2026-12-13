@@ -22,7 +22,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
-import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, directionOf } from './FiltersSheet.jsx'
+import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, Segmented, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
 import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, dropTracks, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
 import { activeReports, kindLabel, removeReport } from './reports'
@@ -56,6 +56,8 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
   const top = useRef(null)
   // Où l'on en était dans le sommaire au moment d'ouvrir une page.
   const summaryAt = useRef(0)
+  // L'onglet du sommaire vit ici : gardé, on revient d'une page là d'où on venait.
+  const [tab, setTab] = useState(GROUPS[0])
   const scroller = () => top.current?.closest('.side__body') ?? null
   const known = SECTIONS.some((s) => s.key === page)
 
@@ -87,7 +89,7 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
 
   return (
     <div key={known ? page : 'summary'} className={`panel acct ${known ? 'acct--page' : ''} ${motion}`} ref={top}>
-      {known ? <SectionPage page={page} onPage={onPage} {...props} /> : <Summary onPage={open} {...props} />}
+      {known ? <SectionPage page={page} onPage={onPage} {...props} /> : <Summary onPage={open} tab={tab} onTab={setTab} {...props} />}
     </div>
   )
 }
@@ -99,14 +101,14 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
  * répétait. Les sorties et les kilomètres cumulés n'y sont plus — ils se
  * lisent dans « Mes parcours », avec leur graphique.
  */
-function Summary({ onPage, params, poiPrefs }) {
+function Summary({ onPage, tab, onTab, params, poiPrefs }) {
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Relu à chaque retour de la page Profil : le sommaire est recréé.
   const [me] = useIdentity()
   const plus = usePlus()
-  const rows = (group) => (
+  const rows = (
     <div className="menu">
-      {availableSections().filter((s) => s.group === group).map((s) => (
+      {availableSections().filter((s) => s.group === tab).map((s) => (
         <button key={s.key} className="menu__row" onClick={() => onPage(s.key)}>
           <span className="menu__icon">
             <Icon name={s.icon} size={18} />
@@ -153,16 +155,12 @@ function Summary({ onPage, params, poiPrefs }) {
         )}
       </button>
 
-      {/* Une seule liste, comme les Réglages d'iOS : deux onglets cachaient la
-          moitié des pages, et « À propos » ne se trouvait qu'en cherchant. */}
-      {GROUPS.map((group) => (
-        <section key={group} className="acct__group" aria-label={t(group)}>
-          <h3 className="acct__label">{t(group)}</h3>
-          {rows(group)}
-        </section>
-      ))}
+      {/* Deux onglets : ce qui règle une sortie, ce qui règle l'app. Toutes les
+          pages à la suite faisaient une liste trop longue. */}
+      <Segmented options={GROUPS.map((group) => ({ key: group, label: t(group) }))} value={tab} onChange={onTab} />
+      {rows}
       {/* Sous « À propos » : dans l'app seulement, le don passe par l'App Store. */}
-      {isNative() && <Coffee />}
+      {tab === 'L\'app' && isNative() && <Coffee />}
 
       <p className="muted small acct__foot">{t('Aucun compte. Favoris, sorties et réglages ne quittent pas cet appareil.')}</p>
     </>

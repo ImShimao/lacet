@@ -265,8 +265,8 @@ la rejoue (les propositions affichées sont refermées, pour montrer le généra
 **Mon compte** s'ouvre sur la carte du profil (photo, pseudo — « Ton profil »
 sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
 recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
-(l'état de l'abonnement, « Découvrir » s'il manque), puis la liste, comme
-les Réglages d'iOS, en deux sections : « Tes sorties » (Itinéraire, Accueil et filtres,
+(l'état de l'abonnement, « Découvrir » s'il manque), puis deux
+onglets : « Tes sorties » (Itinéraire, Accueil et filtres,
 Voix, Pendant la sortie, Contact d'urgence, Zones et signalements) et « L'app »
 (Apparence, Données, À propos), avec « M'offrir un café » juste dessous, dans
 l'app seulement. Données réunit le stockage et la sauvegarde. « À propos » mène à Revoir la visite, Noter

@@ -10,7 +10,7 @@ import '@testing-library/jest-dom/vitest'
  * (`voice.test.js`) lit la même langue.
  */
 
-vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn() }))
+vi.mock('./platform', () => ({ isNative: () => false, haptic: vi.fn(), saveTextFile: vi.fn() }))
 
 const Account = (await import('./Account.jsx')).default
 const Countdown = (await import('./Countdown.jsx')).default
@@ -76,6 +76,7 @@ describe('l’app en anglais', () => {
     for (const title of ['Your outings', 'Route', 'The app']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
+    fireEvent.click(screen.getByRole('button', { name: 'The app' }))
     for (const title of ['Appearance', 'Data', 'About']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }

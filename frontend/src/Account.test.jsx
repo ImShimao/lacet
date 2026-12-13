@@ -56,6 +56,7 @@ describe('Mon compte', () => {
     const corps = screen.getByTestId('corps')
     // jsdom ne fait pas défiler : le défilement est simulé par une valeur.
     Object.defineProperty(corps, 'scrollTop', { value: 0, writable: true, configurable: true })
+    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
     corps.scrollTop = 640
 
     await act(async () => {
@@ -70,6 +71,8 @@ describe('Mon compte', () => {
     })
     // … et le sommaire revient où l'on était.
     expect(corps.scrollTop).toBe(640)
+    // … sur l'onglet d'où l'on venait.
+    expect(screen.getByText('À propos')).toBeTruthy()
   })
 
   it('ouvre les pages légales depuis « À propos »', () => {
@@ -99,16 +102,21 @@ describe('Mon compte', () => {
     vi.unstubAllGlobals()
   })
 
-  it('range le sommaire en deux sections, le profil ouvert par la carte du haut', () => {
+  it('range le sommaire en deux onglets, le profil ouvert par la carte du haut', () => {
     const onPage = vi.fn()
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tes sorties', 'L\'app'])
-    for (const name of [/^Itinéraire/, /^Accueil et filtres/, /^Zones et signalements/, /^Apparence/, /^Données/, /^À propos/]) {
+    for (const name of [/^Itinéraire/, /^Accueil et filtres/, /^Zones et signalements/]) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
     // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
     expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()
-    expect(screen.queryByText('M\'offrir un café')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Apparence/ })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
+    for (const name of [/^Apparence/, /^Données/, /^À propos/]) {
+      expect(screen.getByRole('button', { name })).toBeTruthy()
+    }
+    expect(screen.queryByRole('button', { name: /^Itinéraire/ })).toBeNull()
 
     // Sans pseudo, la carte dit « Ton profil », et le toucher ouvre sa page.
     fireEvent.click(screen.getByRole('button', { name: /^Ton profil/ }))

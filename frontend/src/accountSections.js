@@ -5,7 +5,7 @@
 import { t } from './i18n'
 import { isNative } from './platform'
 
-// Deux sections : « Tes sorties », une page par sujet, et « L'app ». Les cinq
+// Deux onglets : « Tes sorties », une page par sujet, et « L'app ». Les cinq
 // intitulés d'avant hachaient la liste, et réunir les sujets dans trois pages les
 // rendait trop longues (essayé le 14 décembre 2026). Seules la sauvegarde et le
 // stockage, qui parlent des mêmes données, partagent la leur.
@@ -28,7 +28,7 @@ export const SECTIONS = [
   { key: 'sources', group: null, parent: 'about', icon: 'layers', title: 'Sources' },
 ]
 
-// Les intitulés du sommaire, dans l'ordre.
+// Les onglets du sommaire, dans l'ordre.
 export const GROUPS = ['Tes sorties', 'L\'app']
 
 /**
