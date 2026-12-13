@@ -236,6 +236,18 @@ class TestFusion:
         (pas,) = _merge_all(steps)
         assert pas.text == "Tourne à droite sur Passerelle du Collège"
 
+    def test_deux_virages_vers_une_autre_rue_ne_font_pas_un_demi_tour(self):
+        # Illzach, 13 décembre 2026 : un chemin, à gauche, puis encore à gauche
+        # dans la rue de Sausheim, en vingt mètres.
+        from app.navigation import _merge_all
+
+        (pas,) = _merge_all([
+            _pas(4510.6, -90.0, 178.0),
+            _pas(4531.1, -66.5, 88.0, road="Rue de Sausheim"),
+        ])
+        assert pas.turn == "sharp_left"
+        assert pas.text == "Tourne franchement à gauche dans la rue de Sausheim"
+
     def test_pas_de_demi_tour_que_le_virage_suivant_defait(self):
         # Quai Eustache Chappuis, à Annecy : à gauche (−57°), à gauche pour
         # traverser le quai (−108°), à droite dans la rue Saint-Maurice (+91°),

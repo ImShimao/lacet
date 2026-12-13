@@ -189,7 +189,7 @@ function rawSteps(graph, start, cand, quiet = null, sport = 'run') {
     } else if (outBearing !== null && came !== null && cursor !== quiet) {
       const inBearing = bearingFromStart(coords)
       const angle = pymod(inBearing - outBearing + 180, 360) - 180
-      let turn = classify(angle)
+      let turn = bend(angle, e === came)
 
       const roadChanged = name !== lastNamed
       const fresh =
@@ -427,7 +427,7 @@ function mergeClose(steps) {
       if (!tourne || !oppose) {
         // Un seul virage, coupé en deux par un point de forme — ou nommé par
         // le « tout droit » qui le suit.
-        const turn = classify(somme)
+        const turn = bend(somme, current.turn === 'uturn' || following.turn === 'uturn')
         const road = following.road || current.road
         current = merged(instruction(
           current.dist_m, turn, pyRound(somme, 1), road, phrase(turn, road),
@@ -449,6 +449,16 @@ function mergeClose(steps) {
     out.push(current)
   }
   return out
+}
+
+/**
+ * Comme `classify`, mais un demi-tour se garde pour qui revient sur ses pas
+ * (`back`) : deux virages à gauche vers une autre rue disaient « fais
+ * demi-tour ». Voir `_bend`, dans le moteur Python.
+ */
+function bend(angle, back) {
+  const turn = classify(angle)
+  return turn === 'uturn' && !back ? (angle > 0 ? 'sharp_right' : 'sharp_left') : turn
 }
 
 function classify(angle) {

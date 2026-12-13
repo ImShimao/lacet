@@ -289,7 +289,7 @@ def _raw_steps(graph: Graph, start: int, cand: Candidate, sport: str = "run") ->
         elif out_bearing is not None and came is not None:
             in_bearing = _bearing_from_start(coords)
             angle = (in_bearing - out_bearing + 180.0) % 360.0 - 180.0
-            turn = _classify(angle)
+            turn = _bend(angle, eidx == came)
 
             # Ce qui mérite d'être dit, et rien d'autre. Un vrai virage se dit
             # toujours. Une inflexion se dit seulement si elle fait changer de
@@ -607,7 +607,7 @@ def _merge_close(steps: list[Instruction]) -> list[Instruction]:
             if not tourne or not oppose:
                 # Un seul virage, coupé en deux par un point de forme — ou nommé
                 # par le « tout droit » qui le suit.
-                turn = _classify(somme)
+                turn = _bend(somme, "uturn" in (current.turn, following.turn))
                 current = Instruction(
                     dist_m=current.dist_m,
                     turn=turn,
@@ -653,6 +653,20 @@ def _classify(angle: float) -> str:
     if magnitude >= SLIGHT_DEG:
         return f"slight_{side}"
     return "straight"
+
+
+def _bend(angle: float, back: bool) -> str:
+    """Comme `_classify`, mais un demi-tour se garde pour qui revient sur ses pas (`back`).
+
+    À Illzach, deux virages à gauche en vingt mètres, d'un chemin à la rue de
+    Sausheim, disaient « fais demi-tour dans la rue de Sausheim » (−156°) : on
+    n'y revenait pas, on prenait une autre rue, à gauche (sortie du 13 décembre
+    2026). Le côté, lui, aide à choisir.
+    """
+    turn = _classify(angle)
+    if turn == "uturn" and not back:
+        return "sharp_right" if angle > 0 else "sharp_left"
+    return turn
 
 
 def _phrase(turn: str, road: str | None) -> str:

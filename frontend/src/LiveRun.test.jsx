@@ -711,11 +711,11 @@ describe('la distance et les kilomètres', () => {
     const onStop = vi.fn()
     now.mockReturnValue(relevés[0][1])
     render(<LiveRun route={null} request={null} sport="run" stage={null} onPosition={() => {}} onStop={onStop} />)
-    for (const [m, t] of relevés) {
+    for (const [m, t, nord = 0] of relevés) {
       // Le chrono suit l'horloge du téléphone : on la fait avancer avec les relevés.
       now.mockReturnValue(t)
       await act(async () => {
-        fixes({ coords: { longitude: est(m)[0], latitude: lat, accuracy: 5, altitude: null, speed: 3 }, timestamp: t })
+        fixes({ coords: { longitude: est(m)[0], latitude: lat + nord / 111_320, accuracy: 5, altitude: null, speed: 3 }, timestamp: t })
         await Promise.resolve()
       })
     }
@@ -727,6 +727,15 @@ describe('la distance et les kilomètres', () => {
     })
     return onStop.mock.calls[0][0]
   }
+
+  it('ne compte pas le tremblement de côté du GPS', async () => {
+    const t0 = 1_700_000_000_000
+    // Mille mètres tout droit, un relevé par seconde, qui tremble de 60 cm.
+    const droit = Array.from({ length: 401 }, (_, i) => [i * 2.5, t0 + i * 1000, i % 2 ? 0.3 : -0.3])
+    const { distance } = await courir(droit)
+    expect(distance).toBeGreaterThan(990)
+    expect(distance).toBeLessThan(1006)
+  })
 
   it('compte les mètres courus sous un tunnel, pas un saut du GPS', async () => {
     const t0 = 1_700_000_000_000

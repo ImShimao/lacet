@@ -106,6 +106,13 @@ const MOVE_FOR_HEADING_M = 8
 const JUMP_SLACK_M = 10
 const TOP_SPEED_MS = { run: 7, bike: 22 }
 
+// La distance se mesure en ligne droite depuis un point d'appui, qui n'avance
+// que tous les dix mètres. Additionner les relevés un à un, un par seconde,
+// comptait aussi le tremblement de côté du GPS : sur les lignes droites de la
+// sortie du 13 décembre 2026, 3 à 4 % de trop, soit 435 m de plus que le tracé
+// au bout de 14 km, et des kilomètres annoncés trop tôt et trop rapides.
+const DISTANCE_STEP_M = 10
+
 // Ce que le GPS peut faire bouger, en plus de ce qu'on a couru, entre deux
 // relevés : son tremblement, et la projection qui hésite entre les deux rues
 // d'un carrefour. Voir `locate`.
@@ -218,7 +225,11 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // voir `wrongWay`.
   const lastOnPoint = useRef(null)
 
+  // Le point d'appui de la distance, et ce qu'on avait couru en y passant
+  // (`DISTANCE_STEP_M`) ; `seen`, le relevé d'avant, sert à voir les sauts.
   const last = useRef(null)
+  const base = useRef(0)
+  const seen = useRef(null)
   // L'heure du relevé `last` : c'est elle qui dit si un saut est plausible.
   const lastAt = useRef(null)
   const here = useRef(null)
@@ -483,6 +494,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             // La distance reprend du point d'arrêt : les mètres faits pour
             // repartir comptent, le tremblement de l'arrêt non.
             last.current = anchor
+            base.current = covered.current
           }
         }
 
@@ -507,19 +519,32 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
         const at = position.timestamp ?? Date.now()
         if (last.current) {
-          const step = haversine(last.current, point)
+          const step = haversine(seen.current ?? last.current, point)
           // Voir `JUMP_SLACK_M` : un saut n'est compté que si le temps l'explique.
           const seconds = lastAt.current ? Math.max(0, (at - lastAt.current) / 1000) : 0
           if (step <= seconds * (TOP_SPEED_MS[sport] ?? TOP_SPEED_MS.run) + JUMP_SLACK_M) {
-            covered.current += step
+            const from = haversine(last.current, point)
+            // Le dernier bout compte tout de suite, sans jamais faire reculer
+            // la distance affichée.
+            covered.current = Math.max(covered.current, base.current + from)
+            if (from >= DISTANCE_STEP_M) {
+              base.current += from
+              last.current = point
+            }
             setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
             announceSplit(covered.current)
+          } else {
+            last.current = point
+            base.current = covered.current
           }
           const now = Date.now()
           trail.current.push({ t: now, covered: covered.current })
           while (trail.current.length && now - trail.current[0].t > 20_000) trail.current.shift()
+        } else {
+          last.current = point
+          base.current = covered.current
         }
-        last.current = point
+        seen.current = point
         lastAt.current = at
         trace.current.push(point, position.coords.altitude ?? null, position.coords.altitudeAccuracy ?? null, {
           t: Math.round((Date.now() - wallStart.current) / 1000),
