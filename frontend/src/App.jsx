@@ -72,8 +72,8 @@ export default function App() {
   const [tab, setTab] = useState('explore')
   // L'accueil fini (ou déjà vu), la visite guidée peut se poser.
   const [welcomed, setWelcomed] = useState(welcomeSeen)
-  // Rejouée depuis Mon compte : une nouvelle clé remonte la visite, qui se pose
-  // vite — on vient de la demander, pas d'animation de lancement à attendre.
+  // Rejoués depuis Mon compte : une nouvelle clé remonte l'accueil et la visite,
+  // qui se posent vite — on vient de la demander, pas d'animation de lancement à attendre.
   const [tourRun, setTourRun] = useState(0)
   // La page ouverte dans « Mon compte », ou `null` pour son sommaire. Tenue
   // ici parce que c'est l'en-tête de l'app qui porte le retour.
@@ -991,7 +991,8 @@ export default function App() {
                 onPage={setAccountPage}
                 onReplayTour={() => {
                   forgetTour()
-                  setWelcomed(true)
+                  // Les pages de la première ouverture d'abord ; les bulles suivent.
+                  setWelcomed(false)
                   // Les bulles montrent le générateur : des propositions
                   // affichées le cachaient, et la visite ne venait pas.
                   setDetail(false)
@@ -1185,6 +1186,8 @@ export default function App() {
       <Paywall />
       <Launch />
       <Welcome
+        key={`accueil-${tourRun}`}
+        replay={tourRun > 0}
         onDone={() => setWelcomed(true)}
         sport={params.sport}
         onSport={(sport) => {

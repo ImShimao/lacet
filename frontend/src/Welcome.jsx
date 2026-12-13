@@ -22,7 +22,7 @@ import { SPORTS } from './FiltersSheet.jsx'
 import Icon from './Icon.jsx'
 import { LANGUAGES, setLang, t, useLang } from './i18n'
 import { PickRow, PrefsCard } from './Prefs.jsx'
-import { setUnits } from './units'
+import { setUnits, units } from './units'
 
 const KEY = 'lacet.accueil'
 // Le lancement animé dure 1,5 s puis s'efface en 0,35 s (`Launch.jsx`).
@@ -221,12 +221,14 @@ const bound = (text) => text.replace(/« [^»]+ »/g, (name) => name.replace(/ /
 
 const ART = { loop: LoopArt, grades: GradesArt, voice: VoiceArt }
 
-export default function Welcome({ onDone = () => {}, sport = 'run', onSport = () => {} }) {
+export default function Welcome({ onDone = () => {}, sport = 'run', onSport = () => {}, replay = false }) {
   const [step, setStep] = useState(0)
-  const [unit, setUnit] = useState(guessUnits)
+  // `replay` (« Revoir la visite ») : déjà vu, il se rouvre sans attendre le
+  // lancement, et part des unités choisies — les deviner les aurait changées.
+  const [unit, setUnit] = useState(() => (replay ? units() : guessUnits()))
   const [dir, setDir] = useState('fwd')
-  const [open, setOpen] = useState(false)
-  const [done, setDone] = useState(seen)
+  const [open, setOpen] = useState(replay)
+  const [done, setDone] = useState(() => !replay && seen())
 
   // Pas pendant le lancement animé : l'accueil arrive une fois la marque partie.
   useEffect(() => {

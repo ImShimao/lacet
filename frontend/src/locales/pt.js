@@ -968,6 +968,7 @@ export default {
   "S’abonner": "Subscrever",
   "{n} {unit} gratuits, puis": "{n} {unit} grátis, depois",
   "Offrir": "Oferecer",
+  "Comme à la première ouverture": "Como na primeira abertura",
   "Tes sorties": "As tuas saídas",
   "Accueil et filtres": "Início e filtros",
   "Filtres masqués : {hidden}": "Filtros ocultos: {hidden}",

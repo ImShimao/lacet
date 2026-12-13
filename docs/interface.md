@@ -257,8 +257,8 @@ boucle ». La barre d'onglets, qui porte ses mots, n'a pas de bulle. L'éclairag
 glisse d'un élément au suivant ; des points disent où l'on en est, « Retour »
 revient d'un cran, « Passer » (en haut de la bulle) ou Échap arrête. Mesurée dans
 le cadre de l'app, la bulle tombe juste aussi sur grand écran. Un élément absent
-est sauté. Une seule fois ; **Mon compte › À propos › Revoir la visite**
-la rejoue (les propositions affichées sont refermées, pour montrer le générateur).
+est sauté. Une seule fois ; **Mon compte › L'app › Revoir la visite**
+la rejoue, précédée des pages de la première ouverture (les propositions affichées sont refermées, pour montrer le générateur).
 
 ## Réglages
 
@@ -268,8 +268,8 @@ recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
 (l'état de l'abonnement, « Découvrir » s'il manque), puis deux
 onglets : « Tes sorties » (Itinéraire, Accueil et filtres,
 Voix, Pendant la sortie, Contact d'urgence, Zones et signalements) et « L'app »
-(Apparence, Données, À propos), avec « M'offrir un café » juste dessous, dans
-l'app seulement. Données réunit le stockage et la sauvegarde. « À propos » mène à Revoir la visite, Noter
+(Apparence, Données, Revoir la visite, À propos), avec « M'offrir un café » juste dessous, dans
+l'app seulement. Données réunit le stockage et la sauvegarde. « À propos » mène à Noter
 l'application (la fenêtre d'avis d'iOS), Mentions légales, Conditions
 d'utilisation, Confidentialité et Sources, chacune sur sa page. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
 lignes à menu, interrupteurs, lignes d'information et lignes d'action, en

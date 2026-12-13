@@ -968,6 +968,7 @@ export default {
   "S’abonner": "Abonneren",
   "{n} {unit} gratuits, puis": "{n} {unit} gratis, daarna",
   "Offrir": "Trakteren",
+  "Comme à la première ouverture": "Zoals bij de eerste keer openen",
   "Tes sorties": "Jouw tochten",
   "Accueil et filtres": "Beginscherm en filters",
   "Filtres masqués : {hidden}": "Verborgen filters: {hidden}",

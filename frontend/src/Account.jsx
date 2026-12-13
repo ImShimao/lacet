@@ -18,7 +18,7 @@
  * qui porte le retour au sommaire, et l'onglet le referme quand on y revient.
  */
 
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
@@ -101,24 +101,40 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
  * répétait. Les sorties et les kilomètres cumulés n'y sont plus — ils se
  * lisent dans « Mes parcours », avec leur graphique.
  */
-function Summary({ onPage, tab, onTab, params, poiPrefs }) {
+function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) {
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Relu à chaque retour de la page Profil : le sommaire est recréé.
   const [me] = useIdentity()
   const plus = usePlus()
+  // Au-dessus d'« À propos », pour que le café reste juste dessous.
+  const tour = onReplayTour && (
+    <button className="menu__row" onClick={onReplayTour}>
+      <span className="menu__icon">
+        <Icon name="play" size={18} />
+      </span>
+      <span className="menu__text">
+        <b>{t('Revoir la visite')}</b>
+        <em>{t('Comme à la première ouverture')}</em>
+      </span>
+      <Icon name="chevronRight" size={17} className="menu__chev" />
+    </button>
+  )
   const rows = (
     <div className="menu">
       {availableSections().filter((s) => s.group === tab).map((s) => (
-        <button key={s.key} className="menu__row" onClick={() => onPage(s.key)}>
-          <span className="menu__icon">
-            <Icon name={s.icon} size={18} />
-          </span>
-          <span className="menu__text">
-            <b>{t(s.title)}</b>
-            <em>{summaryOf(s.key, { params, poiPrefs })}</em>
-          </span>
-          <Icon name="chevronRight" size={17} className="menu__chev" />
-        </button>
+        <Fragment key={s.key}>
+          {s.key === 'about' && tour}
+          <button className="menu__row" onClick={() => onPage(s.key)}>
+            <span className="menu__icon">
+              <Icon name={s.icon} size={18} />
+            </span>
+            <span className="menu__text">
+              <b>{t(s.title)}</b>
+              <em>{summaryOf(s.key, { params, poiPrefs })}</em>
+            </span>
+            <Icon name="chevronRight" size={17} className="menu__chev" />
+          </button>
+        </Fragment>
       ))}
     </div>
   )
@@ -246,7 +262,7 @@ function summaryOf(key, { params, poiPrefs }) {
 }
 
 /** Une page de « Mon compte ». */
-function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, onReplayTour = null, zones = [], onZones = () => {} }) {
+function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {} }) {
   switch (page) {
     case 'profile':
       return <ProfileSettings params={params} onProfile={onProfile} />
@@ -289,7 +305,7 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
       return <PlusSettings />
     case 'about':
       return (
-        <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} onReplayTour={onReplayTour} />
+        <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} />
       )
     case 'legal':
       return <Legal />

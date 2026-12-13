@@ -125,9 +125,10 @@ describe('Mon compte', () => {
     expect(onPage).toHaveBeenCalledWith('plus')
   })
 
-  it('rejoue la visite guidée depuis « À propos »', () => {
+  it('rejoue la visite depuis l’onglet « L’app »', () => {
     const onReplayTour = vi.fn()
-    render(<Account page="about" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
+    render(<Account page={null} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
+    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
     fireEvent.click(screen.getByRole('button', { name: /^Revoir la visite/ }))
     expect(onReplayTour).toHaveBeenCalled()
   })

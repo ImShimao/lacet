@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Welcome, { guessUnits } from './Welcome.jsx'
 import { setAppearance } from './appearance'
 import { setLang } from './i18n'
-import { units } from './units'
+import { setUnits, units } from './units'
 
 const titre = () => screen.getByRole('heading').textContent
 const ouvrir = () => {
@@ -103,6 +103,18 @@ describe('Welcome', () => {
     render(<Welcome />)
     act(() => vi.advanceTimersByTime(5000))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('se rejoue à la demande, aussitôt, sans changer les unités choisies', () => {
+    localStorage.setItem('lacet.accueil', 'oui')
+    setUnits('mi')
+    const onDone = vi.fn()
+    render(<Welcome replay onDone={onDone} />)
+    expect(titre()).toBe('Règle Lacet pour toi')
+    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
+    expect(units()).toBe('mi')
+    expect(onDone).toHaveBeenCalled()
+    setUnits('km')
   })
 
   it('reste utilisable quand le stockage refuse', () => {

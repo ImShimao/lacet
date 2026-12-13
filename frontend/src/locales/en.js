@@ -970,6 +970,7 @@ export default {
   "S’abonner": "Subscribe",
   "{n} {unit} gratuits, puis": "{n} {unit} free, then",
   "Offrir": "Give",
+  "Comme à la première ouverture": "Just like the first launch",
   "Tes sorties": "Your outings",
   "Accueil et filtres": "Home and filters",
   "Filtres masqués : {hidden}": "Hidden filters: {hidden}",

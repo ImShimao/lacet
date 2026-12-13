@@ -16,7 +16,7 @@ import { tip } from './plus'
  * L'essentiel (la note n'est pas une garantie, rien ne quitte le téléphone) se
  * lit maintenant d'un coup d'œil, le détail juste dessous.
  */
-export default function About({ version = null, diagnostic = null, onPage = () => {}, onReplayTour = null }) {
+export default function About({ version = null, diagnostic = null, onPage = () => {} }) {
   return (
     <>
       {/* La marque d'abord, centrée comme l'écran « À propos » d'iOS : le nom,
@@ -33,7 +33,6 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       {/* Une ligne par page, comme les Réglages d'iOS : tout tenait sur un seul
           écran qu'on faisait défiler sans le lire. */}
       <div className="menu">
-        {onReplayTour && <Row icon="play" label={t('Revoir la visite')} onClick={onReplayTour} />}
         {/* iOS décide de montrer ou non sa fenêtre d'avis, hors de l'app il n'y en a pas. */}
         {isNative() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
         {SECTIONS.filter((s) => s.parent === 'about').map((s) => (
