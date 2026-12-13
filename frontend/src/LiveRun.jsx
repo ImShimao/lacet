@@ -320,7 +320,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const autoPause = useRef(load().autoPause !== false)
   // Les cases choisies dans « Pendant la sortie », lues une fois au départ.
   const [tiles] = useState(() => load().liveTiles ?? null)
-  // Réglés dans « Mon compte › Guidage », lus au départ. Le recalcul coupé, on
+  // Réglés dans « Mon compte › Pendant la sortie », lus au départ. Le recalcul coupé, on
   // garde le bouton « Recalculer » ; l'arrêt coupé, l'arrivée propose de terminer.
   const autoReroute = useRef(load().autoReroute !== false)
   const autoFinish = useRef(load().autoFinish !== false)

@@ -187,7 +187,7 @@ croisent sont décroisés (`ringOf`, « 2-opt »), si bien qu'une forme en L res
 un L et que des points posés en désordre ne font pas une étoile. Le « i » de la
 carte se pose au-dessus de la carte de réglage (`--zone-cover`). Ses rues pèsent comme un signalement (`engine/blocked.js`) : un mur,
 sauf quand le départ est dedans, où la boucle en sort par le plus court. Les
-zones gardées se gèrent dans « Mon compte › Sécurité », hachurées sur la carte
+zones gardées se gèrent dans « Mon compte › Zones à éviter », hachurées sur la carte
 quand elles comptent, en pointillés quand elles sont désactivées.
 
 **Le sens de parcours** est marqué par des chevrons le long du tracé. Ce n'est
@@ -266,10 +266,13 @@ la rejoue, précédée des pages de la première ouverture (les propositions aff
 sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
 recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
 (l'état de l'abonnement, « Découvrir » s'il manque), puis deux
-onglets : « Tes sorties » (Itinéraire, Accueil et filtres,
-Voix, Pendant la sortie, Contact d'urgence, Zones et signalements) et « L'app »
-(Apparence, Données, Revoir la visite, À propos), avec « M'offrir un café » juste dessous, dans
-l'app seulement. Données réunit le stockage et la sauvegarde. « À propos » mène à Noter
+onglets : « Tes sorties » et « L'app », un seul sujet par page et
+des lignes en petits blocs sans titre. Tes sorties : Itinéraire, À éviter, Zones
+à éviter ; Recherche, Raccourcis de l'accueil, Filtres affichés ; Voix, Annonces,
+Écran de course, Pendant la sortie ; Contact d'urgence, Signalements (les six
+derniers dans l'app seulement). L'app : Apparence ; Cartes hors ligne, Stockage,
+Sauvegarde ; Revoir la visite, À propos, avec « M'offrir un café » juste dessous,
+dans l'app seulement. « À propos » mène à Noter
 l'application (la fenêtre d'avis d'iOS), Mentions légales, Conditions
 d'utilisation, Confidentialité et Sources, chacune sur sa page. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
 lignes à menu, interrupteurs, lignes d'information et lignes d'action, en
@@ -277,7 +280,7 @@ rouge quand elles effacent — et les réglages à peu de choix s'ouvrent en men
 posé sur la ligne. Aucune barre de
 défilement nulle part : sur l'iPhone, le contenu qui suit le doigt suffit.
 
-**Mon compte › Pendant la sortie › Chiffres en course** choisit les deux cases
+**Mon compte › Écran de course** choisit les deux cases
 à droite de la distance, comme sur une montre de sport : allure du moment,
 allure moyenne, vitesse moyenne, restant ou heure (`liveTile`, `RunPanel.jsx`).
 « Auto » garde l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il
@@ -299,7 +302,7 @@ attributs sur `<html>` avant le premier rendu (`appearance.js`, appelé par
 suit le thème. Il est gardé dans le magasin de l'app : « Tout effacer » le
 remet à zéro, une restauration le reprend.
 
-Dans l'app, **Mon compte › Recherche** choisit les **filtres affichés** : une
+**Mon compte › Filtres affichés** choisit les **filtres affichés** : une
 case par filtre (Activité, Forme, Terrain, Dénivelé, Direction, Sécurité, Éviter). La
 longueur et l'allure restent toujours. Un filtre masqué revient à sa valeur par
 défaut, écrite sous la case — sauf l'activité, qui garde la sienne. **Pendant la

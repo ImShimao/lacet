@@ -37,7 +37,7 @@ describe('les signalements de Mon compte', () => {
 
   it('montre un signalement sur sa carte, et le retire de là', async () => {
     addReport({ lon: 7.2105, lat: 47.9097, kind: 'danger' })
-    render(<Account page="zones" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
+    render(<Account page="reports" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^Danger.*voir sur la carte/ }))
     expect(await screen.findByRole('dialog', { name: 'Danger' })).toBeTruthy()

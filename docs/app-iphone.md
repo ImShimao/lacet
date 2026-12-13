@@ -80,7 +80,7 @@ Sources (guides tiers, novembre 2026) :
 [AltStore FAQ, fichier de couplage](https://faq.altstore.io/altstore-classic/no-computer-instructions.md).
 Officiel : [sidestore.io](https://sidestore.io).
 
-**Ce que le téléphone sait dire.** « Mon compte → Pendant la sortie » vérifie les
+**Ce que le téléphone sait dire.** « Mon compte → Écran de course » vérifie les
 cinq conditions d'une activité en direct — iOS 16.2, activités autorisées dans
 Réglages, extension dans le paquet, extension **rattachée** à l'app
 (`fr.lacet.app` → `fr.lacet.app.widgets`, sinon iOS refuse de la lancer), et

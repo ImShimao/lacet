@@ -195,7 +195,7 @@ export const DEFAULTS = {
 }
 
 /**
- * Les filtres qu'on peut retirer du panneau, depuis « Mon compte › Recherche ».
+ * Les filtres qu'on peut retirer du panneau, depuis « Mon compte › Filtres affichés ».
  *
  * Qui court toujours sur la route, sans jamais toucher au cap, fait défiler
  * Terrain et Direction à chaque sortie pour atteindre « Rechercher ». La
@@ -238,7 +238,7 @@ const KEPT_ON_RESET = [
   'side',
   'count',
   'hiddenFilters',
-  // Réglés dans « Mon compte › Parcours » depuis qu'ils ont quitté le panneau.
+  // Réglés dans « Mon compte » depuis qu'ils ont quitté le panneau.
   'safety',
   'direction',
   'form',

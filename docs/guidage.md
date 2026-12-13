@@ -75,7 +75,7 @@ de phrases : avec l'extension de synthèse d'avant, une seule fin de phrase
 perdue — une consigne qui en coupait une autre — la laissait en sourdine
 jusqu'au bout de la sortie.
 
-**La voix se règle** dans « Mon compte › Pendant la sortie » (`voice.js`,
+**La voix se règle** dans « Mon compte › Voix » et « Annonces » (`voice.js`,
 `voiceSettings`) : les kilomètres à chaque borne, une sur deux ou jamais ; ce
 qu'ils disent — temps du kilomètre, allure moyenne, temps couru ; et l'annonce
 d'un virage plus tôt (×1,5) ou plus tard (×0,6). Seul le confort se règle : le
@@ -261,7 +261,7 @@ c'est la personne qui appuie sur envoyer. Il s'arme par **appui maintenu** : un
 bouton d'alerte posé à côté de « Terminer », sur un écran qu'on touche en
 courant, part tout seul au premier frôlement. Le numéro reste sur l'appareil.
 
-**Prévenir au départ et au retour** (« Mon compte → Sécurité », coupé par
+**Prévenir au départ et au retour** (« Mon compte → Contact d'urgence », coupé par
 défaut) : au « Démarrer », Messages s'ouvre vers ce même numéro avec la
 distance, un lien vers le point de départ et l'heure prévue du retour — « Je
 pars courir 10,2 km depuis ici : … Retour prévu vers 19:40. » Le compte à
@@ -338,7 +338,7 @@ voir la carte.
   continuant pendant la sortie. C'est au départ qu'on a encore du réseau, et
   dehors qu'on le perd. Rien n'est proposé sans réseau ; « Partir sans
   télécharger » ne redemande plus pour cette boucle jusqu'à la fermeture de
-  l'app, et « Ne plus me le proposer » se défait dans « Données ».
+  l'app, et « Ne plus me le proposer » se défait dans « Cartes hors ligne ».
 - **Les carrés se reprennent tout seuls, au départ d'une sortie** : ceux que
   la boucle traverse, s'ils ont plus de deux mois ou ont été pris sous un autre
   fond, repartent en fond dans la file. Pas à chaque ouverture de l'app : qui

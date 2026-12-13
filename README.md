@@ -96,7 +96,7 @@ nouvelle version y apparaît quelques minutes après la fin de sa compilation.
 > [!IMPORTANT]
 > **SideStore, pas Sideloadly.** Sideloadly signe l'app mais pas son extension, qui
 > dessine l'écran de verrouillage : iOS l'ignore, et l'écran reste noir, sans un
-> message. **Mon compte → Pendant la sortie** vérifie les cinq conditions d'une
+> message. **Mon compte → Écran de course** vérifie les cinq conditions d'une
 > activité en direct et dit laquelle manque.
 
 Le détail : [L'app iPhone](docs/app-iphone.md).

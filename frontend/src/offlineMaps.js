@@ -611,7 +611,7 @@ export function staleZones(geometry, mapStyle, now = Date.now()) {
   return [...keys]
 }
 
-/** Proposer les carrés manquants au départ d'une sortie ? Réglable dans « Données ». */
+/** Proposer les carrés manquants au départ d'une sortie ? Réglable dans « Cartes hors ligne ». */
 export const offersZones = () => isAvailable() && load().zonePrompt !== false
 
 /** Toutes les tuiles de rues épinglées par des zones, pour tout rendre d'un coup. */

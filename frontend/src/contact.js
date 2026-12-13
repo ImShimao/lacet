@@ -18,7 +18,7 @@ import { unitLabel } from './units'
 import { t } from './i18n'
 export const contactOf = () => load().emergencyContact || null
 
-/** Le départ et le retour s'annoncent : réglé dans « Mon compte → Sécurité », et un numéro gardé. */
+/** Le départ et le retour s'annoncent : réglé dans « Mon compte → Contact d'urgence », et un numéro gardé. */
 export const announcing = () => Boolean(load().notifyContact && contactOf())
 
 /** Un lien vers le point, que n'importe quel téléphone ouvre sur une carte. */

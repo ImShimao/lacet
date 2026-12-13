@@ -161,7 +161,7 @@ repassent au même endroit des kilomètres plus loin, comptent toujours chacun.
 piéton, hors agglomération et sans trottoir ni accotement praticable, de
 marcher **sur le bord gauche**, face aux voitures : il voit venir ce qui
 arrive et peut s'écarter. C'est le côté par défaut de l'app (`side`, réglé dans
-« Mon compte › Recherche ») ; on peut choisir la droite, ou « indifférent ».
+« Mon compte › Itinéraire ») ; on peut choisir la droite, ou « indifférent ».
 Là où les données le permettent, le tracé en tient compte : il fait le tour
 des ronds-points de ce côté (voir [generation.md](generation.md)), et la voix
 le rappelle à l'entrée. Ailleurs, OpenStreetMap ne dit presque jamais de quel

@@ -35,7 +35,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 
 ## 5. Poids d'une sortie
 
-1. Après quelques sorties complètes, ouvre « Mon compte › Données ».
+1. Après quelques sorties complètes, ouvre « Mon compte › Stockage ».
 2. **Attendu** : le volume occupé reste raisonnable, et les sorties s'ouvrent vite.
 3. Relève le chiffre : c'est la mesure à comparer au plafond de vingt-cinq sorties complètes.
 

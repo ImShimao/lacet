@@ -104,8 +104,8 @@ describe('Mon compte', () => {
 
   it('range le sommaire en deux onglets, le profil ouvert par la carte du haut', () => {
     const onPage = vi.fn()
-    render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
-    for (const name of [/^Itinéraire/, /^Accueil et filtres/, /^Zones et signalements/]) {
+    render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={() => {}} />)
+    for (const name of [/^Itinéraire/, /^À éviter/, /^Zones à éviter/, /^Recherche/, /^Raccourcis de l'accueil/, /^Filtres affichés/]) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
     // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
@@ -113,7 +113,7 @@ describe('Mon compte', () => {
     expect(screen.queryByRole('button', { name: /^Apparence/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
-    for (const name of [/^Apparence/, /^Données/, /^À propos/]) {
+    for (const name of [/^Apparence/, /^Cartes hors ligne/, /^Stockage/, /^Sauvegarde/, /^Revoir la visite/, /^À propos/]) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
     expect(screen.queryByRole('button', { name: /^Itinéraire/ })).toBeNull()
@@ -169,10 +169,10 @@ describe('Mon compte', () => {
 
   it('garde les réglages de la voix pour la sortie suivante', () => {
     localStorage.clear()
-    const page = () =>
+    const page = (key) =>
       render(
         <Account
-          page="voice"
+          page={key}
           params={DEFAULTS}
           geo={{ status: 'idle' }}
           history={[]}
@@ -183,21 +183,25 @@ describe('Mon compte', () => {
           onRestored={() => {}}
         />,
       )
-    page()
+    page('announce')
     choisir('Kilomètres', 'Tous les 2 km')
     fireEvent.click(interrupteur('Temps du km'))
     fireEvent.click(interrupteur('Temps couru'))
+    cleanup()
+    page('voice')
     choisir('Anticipation des instructions', /^Tôt/)
     choisir('Débit', 'Rapide')
     expect(voiceSettings()).toMatchObject({ km: 2, lap: false, pace: true, total: true, target: true, lead: 'early', rate: 'fast' })
 
     // L'écart à l'allure visée se coupe à part, sans toucher aux kilomètres.
+    cleanup()
+    page('announce')
     fireEvent.click(interrupteur("Écart à l'allure"))
     expect(voiceSettings()).toMatchObject({ km: 2, target: false })
 
     // Rouverte, la page montre ce qui a été gardé.
     cleanup()
-    page()
+    page('announce')
     expect(screen.getByRole('button', { name: /^Kilomètres/ }).textContent).toContain('Tous les 2 km')
     expect(interrupteur('Temps du km').getAttribute('aria-checked')).toBe('false')
 
@@ -235,7 +239,7 @@ describe('Mon compte', () => {
     const page = (params) =>
       render(
         <Account
-          page="home"
+          page="filters"
           params={params}
           geo={{ status: 'idle' }}
           history={[]}
@@ -268,7 +272,7 @@ describe('Mon compte', () => {
     localStorage.clear()
     render(
       <Account
-        page="run"
+        page="screen"
         params={DEFAULTS}
         geo={{ status: 'idle' }}
         history={[]}
@@ -313,9 +317,9 @@ describe('Mon compte', () => {
 
   it('règle la direction, la forme et ce qu’on évite une fois pour toutes', () => {
     const onProfile = vi.fn()
-    render(
+    const page = (key) => (
       <Account
-        page="search"
+        page={key}
         params={DEFAULTS}
         geo={{ status: 'idle' }}
         history={[]}
@@ -324,13 +328,15 @@ describe('Mon compte', () => {
         onProfile={onProfile}
         onClearData={async () => {}}
         onRestored={() => {}}
-      />,
+      />
     )
+    const { rerender } = render(page('search'))
     // « NE » se lit « Nord-est » : deux lettres ne disent rien.
     choisir('Direction', 'Nord-est')
     expect(onProfile).toHaveBeenLastCalledWith({ direction: 'NE' })
     choisir('Forme', /^Deux boucles/)
     expect(onProfile).toHaveBeenLastCalledWith({ form: 'eight' })
+    rerender(page('avoid'))
     fireEvent.click(interrupteur('Boucles déjà courues'))
     expect(onProfile).toHaveBeenLastCalledWith({ avoid: ['known'] })
   })

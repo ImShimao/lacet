@@ -119,9 +119,10 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
       <Icon name="chevronRight" size={17} className="menu__chev" />
     </button>
   )
-  const rows = (
-    <div className="menu">
-      {availableSections().filter((s) => s.group === tab).map((s) => (
+  const sections = availableSections().filter((s) => s.group === tab)
+  const rows = [...new Set(sections.map((s) => s.block))].map((block) => (
+    <div className="menu" key={block}>
+      {sections.filter((s) => s.block === block).map((s) => (
         <Fragment key={s.key}>
           {s.key === 'about' && tour}
           <button className="menu__row" onClick={() => onPage(s.key)}>
@@ -137,7 +138,7 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
         </Fragment>
       ))}
     </div>
-  )
+  ))
   return (
     <>
       {/* Qui l'on est, en une ligne : l'avatar et l'état du profil. Le toucher
@@ -200,28 +201,33 @@ function summaryOf(key, { params, poiPrefs }) {
   switch (key) {
     case 'search':
       return [
-        t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() ?? t('sûre') }),
+        t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() }),
         directionOf(params.direction) ? t('Vers le {v1}', { v1: t(directionOf(params.direction).title).toLowerCase() }) : null,
-        `${loopCount(params)} boucles`,
-        params.avoid?.length ? tn('{length} évitement', '{length} évitements', params.avoid.length, { length: params.avoid.length }) : null,
       ]
         .filter(Boolean)
         .join(' · ')
-    case 'home': {
+    case 'avoid':
+      return AVOIDABLE.filter((a) => params.avoid?.includes(a.key)).map((a) => t(a.label)).join(', ') || t('Rien de particulier')
+    case 'zones': {
+      const zones = listZones().filter((z) => z.on !== false).length
+      return zones ? tn('{zones} zone évitée', '{zones} zones évitées', zones, { zones }) : t('Aucune zone')
+    }
+    case 'loops':
+      return t('{v1} boucles', { v1: loopCount(params) })
+    case 'home':
+      return `${presets(params.sport === 'bike' ? 'bike' : 'run').map((v) => String(v).replace('.', dec())).join(' · ')} ${unitLabel()}`
+    case 'filters': {
       const hidden = params.hiddenFilters?.length ?? 0
-      return [t('Raccourcis de l\'accueil'), hidden ? t('Filtres masqués : {hidden}', { hidden }) : null]
-        .filter(Boolean)
-        .join(' · ')
+      return hidden ? t('Filtres masqués : {hidden}', { hidden }) : t('Tous affichés')
     }
-    case 'voice': {
-      const { km, rate } = voiceSettings()
-      return [
-        km ? kmEvery().find((o) => o.key === km)?.label : t('Kilomètres tus'),
-        t('Débit {v1}', { v1: t(RATES.find((o) => o.key === (rate ?? 'normal'))?.label ?? 'Normal').toLowerCase() }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
+    case 'voice':
+      return t('Débit {v1}', { v1: t(RATES.find((o) => o.key === (voiceSettings().rate ?? 'normal'))?.label ?? 'Normal').toLowerCase() })
+    case 'announce': {
+      const { km } = voiceSettings()
+      return km ? kmEvery().find((o) => o.key === km)?.label : t('Kilomètres tus')
     }
+    case 'screen':
+      return saved.keepScreenOn !== false ? t('Toujours allumé') : t('Se met en veille')
     case 'run':
       return [
         t('Recalcul {v1}', { v1: t(saved.autoReroute !== false ? 'auto' : 'manuel') }),
@@ -231,21 +237,20 @@ function summaryOf(key, { params, poiPrefs }) {
       return saved.emergencyContact
         ? t('SOS vers {emergencyContact}{v2}', { emergencyContact: saved.emergencyContact, v2: saved.notifyContact ? t(' · départ et retour annoncés') : '' })
         : t('Pas de contact d\'urgence')
-    case 'zones': {
+    case 'reports': {
       const reports = activeReports().length
-      const zones = listZones().filter((z) => z.on !== false).length
-      if (!reports && !zones) return t('Aucune zone, aucun signalement')
-      return [
-        zones && tn('{zones} zone évitée', '{zones} zones évitées', zones, { zones }),
-        reports && tn('{reports} signalement', '{reports} signalements', reports, { reports }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
+      return reports ? tn('{reports} signalement', '{reports} signalements', reports, { reports }) : t('Aucun signalement')
     }
     case 'appearance': {
       const { accent, theme, text } = appearanceLabels()
       return t('{accent} · Thème {v2} · Texte {v3}', { accent, v2: theme.toLowerCase(), v3: t(text === 'large' ? 'agrandi' : 'normal') })
     }
+    case 'offline': {
+      const zones = offline.storedZones().length
+      return zones ? tn('{zones} zone téléchargée', '{zones} zones téléchargées', zones, { zones }) : t('Aucune zone téléchargée')
+    }
+    case 'backup':
+      return t('Exporter, restaurer ou tout effacer')
     case 'storage': {
       const info = usage()
       if (!info) return t('Sorties, cartes et rues gardées')
@@ -268,35 +273,47 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
       return <ProfileSettings params={params} onProfile={onProfile} />
     case 'search':
       return <SearchSettings params={params} onProfile={onProfile} />
+    case 'avoid':
+      return <AvoidSettings params={params} onProfile={onProfile} />
+    case 'zones':
+      return <MyZones zones={zones} onZones={onZones} mapStyle={mapStyle} />
+    case 'loops':
+      return <LoopSettings params={params} onProfile={onProfile} />
     case 'home':
-      return <HomeSettings params={params} onProfile={onProfile} />
+      return <HomeSettings params={params} />
+    case 'filters':
+      return <ShownFilters params={params} onProfile={onProfile} />
     case 'voice':
       return <VoiceSetting />
-    case 'run':
+    case 'announce':
+      return <AnnounceSettings />
+    case 'screen':
       return (
         <>
-          <RunSettings poiPrefs={poiPrefs} onPoiPrefs={onPoiPrefs} />
+          <ScreenSettings />
           <LockScreenSetting />
         </>
       )
+    case 'run':
+      return <RunSettings poiPrefs={poiPrefs} onPoiPrefs={onPoiPrefs} />
     case 'safety':
       return <EmergencyContact />
-    case 'zones':
-      return (
-        <>
-          <MyZones zones={zones} onZones={onZones} mapStyle={mapStyle} />
-          {/* On signale en courant : hors de l'app, la liste resterait vide. */}
-          {isNative() && <MyReports mapStyle={mapStyle} />}
-        </>
-      )
+    case 'reports':
+      return <MyReports mapStyle={mapStyle} />
     case 'appearance':
       return <AppearanceSettings mapStyle={mapStyle} onStyles={onStyles} />
+    case 'offline':
+      return <OfflineStorage mapStyle={mapStyle} />
     case 'storage':
       return (
         <>
           <StoredData />
-          <OfflineStorage mapStyle={mapStyle} />
           <KeptStreets />
+        </>
+      )
+    case 'backup':
+      return (
+        <>
           <BackupRows onRestored={onRestored} />
           <ClearData onClearData={onClearData} />
         </>
@@ -562,98 +579,105 @@ const LAP_OPTIONS = Array.from({ length: MAX_LAPS - 1 }, (_, i) => ({ key: i + 2
  * à l'autre.
  */
 function SearchSettings({ params, onProfile }) {
+  const sport = params.sport ?? 'run'
+  return (
+    <PrefsCard
+      foot={t('Sûr écarte les routes rapides sans trottoir. À gauche, on court face aux voitures (R412-36).')}
+    >
+      <PickRow
+        icon="shield"
+        label={t('Sécurité')}
+        value={params.safety ?? 'safe'}
+        options={SAFETY_OPTIONS}
+        onChange={(safety) => onProfile({ safety })}
+      />
+      <PickRow
+        icon="compass"
+        label={t('Direction')}
+        value={directionOf(params.direction)?.key ?? 'auto'}
+        shown={directionOf(params.direction)?.title ?? t('Auto')}
+        options={DIRECTIONS.map((d) => ({ key: d.key, label: d.title ?? t('Auto') }))}
+        onChange={(direction) => onProfile({ direction })}
+      />
+      <PickRow
+        icon="repeat"
+        label={t('Forme')}
+        value={params.form ?? 'auto'}
+        options={FORM_OPTIONS}
+        onChange={(form) => onProfile({ form })}
+      />
+      {params.form === 'laps' && (
+        <PickRow
+          icon="refresh"
+          label={t('Nombre de tours')}
+          value={params.laps ?? 2}
+          options={LAP_OPTIONS}
+          onChange={(laps) => onProfile({ laps })}
+        />
+      )}
+      <PickRow
+        icon="navigation"
+        label={t('Côté de la route')}
+        value={params.side ?? 'left'}
+        options={SIDES}
+        onChange={(side) => onProfile({ side })}
+      />
+      {sport === 'bike' && (
+        <PickRow
+          icon="trendUp"
+          label={t('Pente maximale')}
+          value={params.max_grade ?? 0}
+          options={GRADE_OPTIONS}
+          onChange={(max_grade) => onProfile({ max_grade })}
+        />
+      )}
+    </PrefsCard>
+  )
+}
+
+/** Les rues que les boucles contournent quand elles le peuvent. */
+function AvoidSettings({ params, onProfile }) {
   const avoid = params.avoid ?? []
   const sport = params.sport ?? 'run'
   return (
-    <>
-      <PrefsCard
-        title={t('Itinéraire')}
-        foot={t('Sûr écarte les routes rapides sans trottoir. À gauche, on court face aux voitures (R412-36).')}
-      >
-        <PickRow
-          icon="shield"
-          label={t('Sécurité')}
-          value={params.safety ?? 'safe'}
-          options={SAFETY_OPTIONS}
-          onChange={(safety) => onProfile({ safety })}
+    <PrefsCard>
+      {AVOIDABLE.filter((a) => !a.sport || a.sport === sport).map((a) => (
+        <ToggleRow
+          key={a.key}
+          icon={{ steps: 'stairs', lights: 'lights', unlit: 'moon', known: 'history' }[a.key]}
+          label={a.label}
+          on={avoid.includes(a.key)}
+          onChange={(on) => onProfile({ avoid: on ? [...avoid, a.key] : avoid.filter((k) => k !== a.key) })}
         />
-        <PickRow
-          icon="compass"
-          label={t('Direction')}
-          value={directionOf(params.direction)?.key ?? 'auto'}
-          shown={directionOf(params.direction)?.title ?? t('Auto')}
-          options={DIRECTIONS.map((d) => ({ key: d.key, label: d.title ?? t('Auto') }))}
-          onChange={(direction) => onProfile({ direction })}
-        />
-        <PickRow
-          icon="repeat"
-          label={t('Forme')}
-          value={params.form ?? 'auto'}
-          options={FORM_OPTIONS}
-          onChange={(form) => onProfile({ form })}
-        />
-        {params.form === 'laps' && (
-          <PickRow
-            icon="refresh"
-            label={t('Nombre de tours')}
-            value={params.laps ?? 2}
-            options={LAP_OPTIONS}
-            onChange={(laps) => onProfile({ laps })}
-          />
-        )}
-        <PickRow
-          icon="navigation"
-          label={t('Côté de la route')}
-          value={params.side ?? 'left'}
-          options={SIDES}
-          onChange={(side) => onProfile({ side })}
-        />
-        {sport === 'bike' && (
-          <PickRow
-            icon="trendUp"
-            label={t('Pente maximale')}
-            value={params.max_grade ?? 0}
-            options={GRADE_OPTIONS}
-            onChange={(max_grade) => onProfile({ max_grade })}
-          />
-        )}
-      </PrefsCard>
+      ))}
+    </PrefsCard>
+  )
+}
 
-      <PrefsCard title={t('Éviter')}>
-        {AVOIDABLE.filter((a) => !a.sport || a.sport === sport).map((a) => (
-          <ToggleRow
-            key={a.key}
-            icon={{ steps: 'stairs', lights: 'lights', unlit: 'moon', known: 'history' }[a.key]}
-            label={a.label}
-            on={avoid.includes(a.key)}
-            onChange={(on) => onProfile({ avoid: on ? [...avoid, a.key] : avoid.filter((k) => k !== a.key) })}
-          />
-        ))}
-      </PrefsCard>
-
-      <PrefsCard
-        title={t('Recherche')}
-        foot={t('La nuit, les rues éclairées passent devant. « Auto » suit le coucher du soleil.')}
-      >
-        <LaunchGoalRow />
-        <PickRow
-          icon="clock"
-          label={t('Moment')}
-          value={params.time_of_day ?? 'auto'}
-          options={MOMENTS}
-          onChange={(time_of_day) => onProfile({ time_of_day })}
-        />
-        <PickRow
-          icon="routes"
-          label={t('Propositions')}
-          value={loopCount(params)}
-          shown={t('{v1} boucles', { v1: loopCount(params) })}
-          // Au-delà de trois, Lacet+ : le choix reste visible, et ouvre l'offre.
-          options={COUNTS.map((c) => ({ key: c.key, label: t('{label} boucles', { label: c.label }) + (c.key > FREE_LOOPS && !plusActive() ? ' · Lacet+' : '') }))}
-          onChange={(count) => (count <= FREE_LOOPS || requirePlus('count')) && onProfile({ count })}
-        />
-      </PrefsCard>
-    </>
+/** Ce que fait une recherche : ce qu'elle propose à l'ouverture, pour quand, et combien de boucles. */
+function LoopSettings({ params, onProfile }) {
+  return (
+    <PrefsCard
+      foot={t('La nuit, les rues éclairées passent devant. « Auto » suit le coucher du soleil.')}
+    >
+      <LaunchGoalRow />
+      <PickRow
+        icon="clock"
+        label={t('Moment')}
+        value={params.time_of_day ?? 'auto'}
+        options={MOMENTS}
+        onChange={(time_of_day) => onProfile({ time_of_day })}
+      />
+      <PickRow
+        icon="routes"
+        label={t('Propositions')}
+        value={loopCount(params)}
+        shown={t('{v1} boucles', { v1: loopCount(params) })}
+        // Au-delà de trois, Lacet+ : le choix reste visible, et ouvre l'offre.
+        options={COUNTS.map((c) => ({ key: c.key, label: t('{label} boucles', { label: c.label }) + (c.key > FREE_LOOPS && !plusActive() ? ' · Lacet+' : '') }))}
+        onChange={(count) => (count <= FREE_LOOPS || requirePlus('count')) && onProfile({ count })}
+      />
+    </PrefsCard>
   )
 }
 
@@ -662,20 +686,16 @@ function SearchSettings({ params, onProfile }) {
  * Une liste tapée d'un trait (« 3 · 5 · 10 ») se lisait comme un texte, pas
  * comme des touches ; ici, on voit ce que l'accueil montrera.
  */
-/** Ce que montre l'accueil : ses raccourcis de distance, et les filtres du panneau. */
-function HomeSettings({ params, onProfile }) {
+/** Les raccourcis de distance et de durée de l'accueil. */
+function HomeSettings({ params }) {
   const sport = params.sport ?? 'run'
   return (
-    <>
-      <PrefsCard
-        title={t('Raccourcis de l\'accueil')}
-        foot={t('Les touches sous la règle de distance, six au plus.')}
-      >
-        <PresetRow kind={sport === 'bike' ? 'bike' : 'run'} label={t('Distances')} icon="routes" unit={unitLabel()} />
-        <PresetRow kind="duration" label={t('Durées')} icon="clock" unit="min" />
-      </PrefsCard>
-      <ShownFilters params={params} onProfile={onProfile} />
-    </>
+    <PrefsCard
+      foot={t('Les touches sous la règle de distance, six au plus.')}
+    >
+      <PresetRow kind={sport === 'bike' ? 'bike' : 'run'} label={t('Distances')} icon="routes" unit={unitLabel()} />
+      <PresetRow kind="duration" label={t('Durées')} icon="clock" unit="min" />
+    </PrefsCard>
   )
 }
 
@@ -746,7 +766,7 @@ function ShownFilters({ params, onProfile }) {
         : { hiddenFilters: [...hidden, f.key], ...f.reset },
     )
   return (
-    <PrefsCard title={t('Panneau Filtres')} foot={t('La longueur et l\'allure y restent toujours.')}>
+    <PrefsCard foot={t('La longueur et l\'allure y restent toujours.')}>
       {OPTIONAL_FILTERS.map((f) => {
         const on = !hidden.includes(f.key)
         return (
@@ -899,7 +919,6 @@ function MyReports({ mapStyle }) {
   const [shown, setShown] = useState(null)
   return (
     <PrefsCard
-      title={t('Mes signalements')}
       foot={
         items.length
           ? tn("{length} point écarté du routage, dans un rayon de vingt-cinq mètres. Il s'efface de lui-même au bout de six mois.", "{length} points écartés du routage, dans un rayon de vingt-cinq mètres chacun. Ils s'effacent d'eux-mêmes au bout de six mois.", items.length, { length: items.length })
@@ -952,7 +971,7 @@ function MyReports({ mapStyle }) {
 function MyZones({ zones, onZones, mapStyle }) {
   const [shown, setShown] = useState(null)
   return (
-    <PrefsCard title={t('Mes zones à éviter')}>
+    <PrefsCard>
       {zones.length ? (
         zones.map((z) => (
           <div className="prow" key={z.id}>
@@ -1021,14 +1040,14 @@ function OfflineStorage({ mapStyle }) {
 
   if (!offline.isAvailable()) {
     return (
-      <PrefsCard title={t('Cartes hors ligne')}>
+      <PrefsCard>
         <InfoRow icon="layers" sub={t('Le stockage de l\'appareil ne répond pas : les cartes ne peuvent pas être gardées. Les parcours, eux, restent accessibles.')} />
       </PrefsCard>
     )
   }
 
   return (
-    <PrefsCard title={t('Cartes hors ligne')} foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
+    <PrefsCard foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
       <InfoRow icon="layers" label={t('Parcours avec carte')} value={String(count)} />
       <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => requirePlus('offline') && setPicking(true)} />
       <ToggleRow
@@ -1104,25 +1123,8 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
   const [reroute, setReroute] = useStored('autoReroute')
   const [finish, setFinish] = useStored('autoFinish')
   const [pause, setPause] = useStored('autoPause')
-  const [screen, setScreen] = useStored('keepScreenOn')
-  const [tiles, setTiles] = useState(() => load().liveTiles ?? { mid: 'auto', right: 'auto' })
-  const pickTile = (slot) => (key) => {
-    const next = { ...tiles, [slot]: key }
-    setTiles(next)
-    save({ liveTiles: next })
-  }
-  const tileOptions = LIVE_TILES.map((o) => ({ key: o.key, label: t(o.label) }))
   return (
-    <>
     <PrefsCard
-      title={t('Chiffres en course')}
-      foot={t("À droite de la distance. « Auto » montre l'allure ou la vitesse, puis ce qu'il reste.")}
-    >
-      <PickRow icon="gauge" label={t('Case du milieu')} value={tiles.mid ?? 'auto'} options={tileOptions} onChange={pickTile('mid')} />
-      <PickRow icon="flag" label={t('Case de droite')} value={tiles.right ?? 'auto'} options={tileOptions} onChange={pickTile('right')} />
-    </PrefsCard>
-    <PrefsCard
-      title={t('Pendant la sortie')}
       foot={t('Éteints, « Recalculer » et « Terminer » restent à portée de main.')}
     >
       <ToggleRow
@@ -1143,12 +1145,6 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
         on={pause}
         onChange={setPause}
       />
-      <ToggleRow
-        icon="sun"
-        label={t('Écran toujours allumé')}
-        on={screen}
-        onChange={setScreen}
-      />
       {Object.entries(KINDS).map(([kind, k]) => (
         <ToggleRow
           key={kind}
@@ -1159,7 +1155,32 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
         />
       ))}
     </PrefsCard>
-    </>
+  )
+}
+
+/** Ce que montre l'écran en course : les deux cases de chiffres, et s'il reste allumé. */
+function ScreenSettings() {
+  const [screen, setScreen] = useStored('keepScreenOn')
+  const [tiles, setTiles] = useState(() => load().liveTiles ?? { mid: 'auto', right: 'auto' })
+  const pickTile = (slot) => (key) => {
+    const next = { ...tiles, [slot]: key }
+    setTiles(next)
+    save({ liveTiles: next })
+  }
+  const tileOptions = LIVE_TILES.map((o) => ({ key: o.key, label: t(o.label) }))
+  return (
+    <PrefsCard
+      foot={t("À droite de la distance. « Auto » montre l'allure ou la vitesse, puis ce qu'il reste.")}
+    >
+      <PickRow icon="gauge" label={t('Case du milieu')} value={tiles.mid ?? 'auto'} options={tileOptions} onChange={pickTile('mid')} />
+      <PickRow icon="flag" label={t('Case de droite')} value={tiles.right ?? 'auto'} options={tileOptions} onChange={pickTile('right')} />
+      <ToggleRow
+        icon="sun"
+        label={t('Écran toujours allumé')}
+        on={screen}
+        onChange={setScreen}
+      />
+    </PrefsCard>
   )
 }
 
@@ -1197,9 +1218,19 @@ const RATES = [
   { key: 'fast', label: 'Rapide' },
 ]
 
+/** Les réglages de la voix, gardés au toucher : deux pages les partagent. */
+function useVoicePrefs() {
+  const [prefs, setPrefs] = useState(voiceSettings)
+  const change = (patch) => {
+    const next = { ...prefs, ...patch }
+    setPrefs(next)
+    save({ voice: next })
+  }
+  return [prefs, change]
+}
+
 /**
- * La voix : laquelle, à quelle vitesse, quand elle annonce, et ce qu'elle dit
- * à chaque kilomètre.
+ * La voix : laquelle, à quelle vitesse, et quand elle annonce.
  *
  * La plainte n° 1 dans les avis des apps concurrentes, c'est la voix : trop
  * bavarde pour les uns, muette pour les autres. Seul le confort se règle : les
@@ -1207,14 +1238,9 @@ const RATES = [
  * disent toujours. Lu au départ d'une sortie (`LiveRun.jsx`).
  */
 function VoiceSetting() {
-  const [prefs, setPrefs] = useState(voiceSettings)
+  const [prefs, change] = useVoicePrefs()
   const [voices, setVoices] = useState([])
   const language = useLang()
-  const change = (patch) => {
-    const next = { ...prefs, ...patch }
-    setPrefs(next)
-    save({ voice: next })
-  }
 
   useEffect(() => {
     if (!isNative()) return
@@ -1248,60 +1274,63 @@ function VoiceSetting() {
   }, [voices])
 
   return (
-    <>
-      <PrefsCard title={t('Voix')}>
-        <PickRow
-          icon="volume"
-          label={t('Voix utilisée')}
-          value={prefs.voiceId ?? null}
-          sub={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}
-          shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
-          options={voiceOptions}
-          onChange={(voiceId) => change({ voiceId })}
-        />
-        <PickRow icon="volume" label={t('Volume de la voix')} value={prefs.volume ?? 'high'} options={VOLUMES} onChange={(volume) => change({ volume })} />
-        <PickRow
-          icon="volumeOff"
-          label={t('Musique')}
-          value={prefs.music ?? 'duck'}
-          options={MUSIC}
-          onChange={(music) => change({ music })}
-        />
-        <PickRow icon="gauge" label={t('Débit')} value={prefs.rate ?? 'normal'} options={RATES} onChange={(rate) => change({ rate })} />
-        <PickRow
-          icon="turnRight"
-          label={t('Anticipation des instructions')}
-          value={prefs.lead}
-          options={LEADS}
-          onChange={(lead) => change({ lead })}
-        />
-        <LinkRow icon="play" label={t('Écouter la voix')} onClick={() => preview()} />
-      </PrefsCard>
+    <PrefsCard>
+      <PickRow
+        icon="volume"
+        label={t('Voix utilisée')}
+        value={prefs.voiceId ?? null}
+        sub={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}
+        shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
+        options={voiceOptions}
+        onChange={(voiceId) => change({ voiceId })}
+      />
+      <PickRow icon="volume" label={t('Volume de la voix')} value={prefs.volume ?? 'high'} options={VOLUMES} onChange={(volume) => change({ volume })} />
+      <PickRow
+        icon="volumeOff"
+        label={t('Musique')}
+        value={prefs.music ?? 'duck'}
+        options={MUSIC}
+        onChange={(music) => change({ music })}
+      />
+      <PickRow icon="gauge" label={t('Débit')} value={prefs.rate ?? 'normal'} options={RATES} onChange={(rate) => change({ rate })} />
+      <PickRow
+        icon="turnRight"
+        label={t('Anticipation des instructions')}
+        value={prefs.lead}
+        options={LEADS}
+        onChange={(lead) => change({ lead })}
+      />
+      <LinkRow icon="play" label={t('Écouter la voix')} onClick={() => preview()} />
+    </PrefsCard>
+  )
+}
 
-      <PrefsCard
-        title={t('Annonces')}
-        foot={t('La distance est toujours dite. À vélo, tous les 5 ou 10 km.')}
-      >
-        <PickRow icon="flag" label={units() === 'mi' ? t('Miles') : t('Kilomètres')} value={prefs.km} options={kmEvery()} onChange={(km) => change({ km })} />
-        {prefs.km !== 0 &&
-          kmSays().map(([key, label, icon]) => (
-            <ToggleRow key={key} icon={icon} label={label} on={prefs[key]} onChange={(on) => change({ [key]: on })} />
-          ))}
-        <PickRow
-          icon="clock"
-          label={t('Rappel du temps couru')}
-          value={prefs.timeEvery ?? 0}
-          options={timeEvery()}
-          onChange={(timeEvery) => change({ timeEvery })}
-        />
-        <ToggleRow
-          icon="trendUp"
-          label={t('Écart à l\'allure visée')}
-          on={prefs.target}
-          onChange={(target) => change({ target })}
-        />
-      </PrefsCard>
-    </>
+/** Ce que la voix dit en chemin : les bornes, le temps couru, l'écart à l'allure. */
+function AnnounceSettings() {
+  const [prefs, change] = useVoicePrefs()
+  return (
+    <PrefsCard
+      foot={t('La distance est toujours dite. À vélo, tous les 5 ou 10 km.')}
+    >
+      <PickRow icon="flag" label={units() === 'mi' ? t('Miles') : t('Kilomètres')} value={prefs.km} options={kmEvery()} onChange={(km) => change({ km })} />
+      {prefs.km !== 0 &&
+        kmSays().map(([key, label, icon]) => (
+          <ToggleRow key={key} icon={icon} label={label} on={prefs[key]} onChange={(on) => change({ [key]: on })} />
+        ))}
+      <PickRow
+        icon="clock"
+        label={t('Rappel du temps couru')}
+        value={prefs.timeEvery ?? 0}
+        options={timeEvery()}
+        onChange={(timeEvery) => change({ timeEvery })}
+      />
+      <ToggleRow
+        icon="trendUp"
+        label={t('Écart à l\'allure visée')}
+        on={prefs.target}
+        onChange={(target) => change({ target })}
+      />
+    </PrefsCard>
   )
 }
 

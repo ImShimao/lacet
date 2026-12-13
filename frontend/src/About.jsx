@@ -126,7 +126,7 @@ export function Privacy() {
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
         </Point>
         <Point icon="archive" title={t('Tout effacer')}>
-          {t('Dans Données, supprime tout ce que l\'app a gardé.')}
+          {t('Dans Sauvegarde, supprime tout ce que l\'app a gardé.')}
         </Point>
       </ul>
     </section>

@@ -77,7 +77,7 @@ describe('l’app en anglais', () => {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     fireEvent.click(screen.getByRole('button', { name: 'The app' }))
-    for (const title of ['Appearance', 'Data', 'About']) {
+    for (const title of ['Appearance', 'Backup', 'About']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     expect(screen.queryByText('Itinéraire')).toBeNull()
