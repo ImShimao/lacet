@@ -73,10 +73,10 @@ describe('l’app en anglais', () => {
   it('montre le sommaire de Mon compte en anglais', () => {
     setLang('en')
     render(account(null))
-    for (const title of ['Route', 'Appearance', 'The app']) {
+    for (const title of ['Your outings', 'Route', 'The app']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    for (const title of ['Backup', 'About']) {
+    for (const title of ['Appearance', 'Data', 'About']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     expect(screen.queryByText('Itinéraire')).toBeNull()

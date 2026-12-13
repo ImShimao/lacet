@@ -5,23 +5,22 @@
 import { t } from './i18n'
 import { isNative } from './platform'
 
-// Huit pages de réglages plutôt que quatre fourre-tout : « Guidage et voix »
-// mêlait voix et comportement en course, « Parcours »
-// cachait les raccourcis de l'accueil sous trois cartes d'itinéraire. Le
-// groupe donne l'intitulé sous lequel la ligne se range dans le sommaire.
+// Deux sections : « Tes sorties », une page par sujet, et « L'app ». Les cinq
+// intitulés d'avant hachaient la liste, et réunir les sujets dans trois pages les
+// rendait trop longues (essayé le 14 décembre 2026). Seules la sauvegarde et le
+// stockage, qui parlent des mêmes données, partagent la leur.
 export const SECTIONS = [
   { key: 'profile', group: null, icon: 'user', title: 'Profil' },
   { key: 'plus', group: null, icon: 'heart', title: 'Lacet+' },
-  { key: 'search', group: 'Recherche', icon: 'routes', title: 'Itinéraire' },
-  { key: 'home', group: 'Recherche', icon: 'sliders', title: 'Accueil et filtres' },
-  { key: 'voice', group: 'Course', icon: 'volume', title: 'Voix', native: true },
-  { key: 'run', group: 'Course', icon: 'navigation', title: 'Pendant la sortie', native: true },
-  { key: 'safety', group: 'Sécurité', icon: 'sos', title: 'Contact d\'urgence', native: true },
-  { key: 'zones', group: 'Sécurité', icon: 'zone', title: 'Zones et signalements' },
+  { key: 'search', group: 'Tes sorties', icon: 'routes', title: 'Itinéraire' },
+  { key: 'home', group: 'Tes sorties', icon: 'sliders', title: 'Accueil et filtres' },
+  { key: 'voice', group: 'Tes sorties', icon: 'volume', title: 'Voix', native: true },
+  { key: 'run', group: 'Tes sorties', icon: 'navigation', title: 'Pendant la sortie', native: true },
+  { key: 'safety', group: 'Tes sorties', icon: 'sos', title: 'Contact d\'urgence', native: true },
+  { key: 'zones', group: 'Tes sorties', icon: 'zone', title: 'Zones et signalements' },
   { key: 'appearance', group: 'L\'app', icon: 'appearance', title: 'Apparence' },
-  { key: 'storage', group: 'L\'app', icon: 'layers', title: 'Stockage' },
-  { key: 'backup', group: 'L\'app', icon: 'archive', title: 'Sauvegarde' },
-  { key: 'about', group: 'Infos', icon: 'info', title: 'À propos' },
+  { key: 'storage', group: 'L\'app', icon: 'layers', title: 'Données' },
+  { key: 'about', group: 'L\'app', icon: 'info', title: 'À propos' },
   // Sans groupe : elles s'ouvrent depuis « À propos », et y ramènent (`parent`).
   { key: 'legal', group: null, parent: 'about', icon: 'file', title: 'Mentions légales' },
   { key: 'terms', group: null, parent: 'about', icon: 'list', title: 'Conditions d\'utilisation' },
@@ -29,9 +28,8 @@ export const SECTIONS = [
   { key: 'sources', group: null, parent: 'about', icon: 'layers', title: 'Sources' },
 ]
 
-// Les intitulés du sommaire, dans l'ordre. Cinq blocs plutôt que six : une
-// carte d'une seule ligne sous son propre titre (« Affichage ») hachait la page.
-export const GROUPS = ['Recherche', 'Course', 'Sécurité', 'L\'app', 'Infos']
+// Les intitulés du sommaire, dans l'ordre.
+export const GROUPS = ['Tes sorties', 'L\'app']
 
 /**
  * Les pages que l'on peut ouvrir ici. Hors de l'app, pas de sortie guidée :

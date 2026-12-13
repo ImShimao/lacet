@@ -21,7 +21,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
-import About, { Legal, Privacy, Sources, Terms } from './About.jsx'
+import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
 import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
 import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, dropTracks, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
@@ -99,15 +99,13 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
  * répétait. Les sorties et les kilomètres cumulés n'y sont plus — ils se
  * lisent dans « Mes parcours », avec leur graphique.
  */
-function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
+function Summary({ onPage, params, poiPrefs }) {
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Relu à chaque retour de la page Profil : le sommaire est recréé.
   const [me] = useIdentity()
   const plus = usePlus()
-  // `first` : une ligne qui n'est pas une page, posée en tête du groupe.
-  const rows = (group, first = null) => (
+  const rows = (group) => (
     <div className="menu">
-      {first}
       {availableSections().filter((s) => s.group === group).map((s) => (
         <button key={s.key} className="menu__row" onClick={() => onPage(s.key)}>
           <span className="menu__icon">
@@ -121,19 +119,6 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
         </button>
       ))}
     </div>
-  )
-  // La visite guidée se rejoue sur Explorer, où sont ses bulles.
-  const tour = onReplayTour && (
-    <button className="menu__row" onClick={onReplayTour}>
-      <span className="menu__icon">
-        <Icon name="play" size={18} />
-      </span>
-      <span className="menu__text">
-        <b>{t('Revoir la visite')}</b>
-        <em>{t('Les bulles sur l\'écran Explorer')}</em>
-      </span>
-      <Icon name="chevronRight" size={17} className="menu__chev" />
-    </button>
   )
   return (
     <>
@@ -170,12 +155,14 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
 
       {/* Une seule liste, comme les Réglages d'iOS : deux onglets cachaient la
           moitié des pages, et « À propos » ne se trouvait qu'en cherchant. */}
-      {GROUPS.filter((group) => group === 'Infos' || availableSections().some((s) => s.group === group)).map((group) => (
+      {GROUPS.map((group) => (
         <section key={group} className="acct__group" aria-label={t(group)}>
           <h3 className="acct__label">{t(group)}</h3>
-          {rows(group, group === 'Infos' ? tour : null)}
+          {rows(group)}
         </section>
       ))}
+      {/* Sous « À propos » : dans l'app seulement, le don passe par l'App Store. */}
+      {isNative() && <Coffee />}
 
       <p className="muted small acct__foot">{t('Aucun compte. Favoris, sorties et réglages ne quittent pas cet appareil.')}</p>
     </>
@@ -251,8 +238,6 @@ function summaryOf(key, { params, poiPrefs }) {
       const { history, favorites } = info.counts
       return t('{v1} · {runs}, {favs}', { v1: mo(info.bytes), runs: tn('{history} sortie', '{history} sorties', history, { history }), favs: tn('{favorites} favori', '{favorites} favoris', favorites, { favorites }) })
     }
-    case 'backup':
-      return t('Exporter, restaurer ou tout effacer')
     case 'about':
       return t('Version, conditions, confidentialité, sources')
     case 'plus':
@@ -263,7 +248,7 @@ function summaryOf(key, { params, poiPrefs }) {
 }
 
 /** Une page de « Mon compte ». */
-function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {} }) {
+function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, onReplayTour = null, zones = [], onZones = () => {} }) {
   switch (page) {
     case 'profile':
       return <ProfileSettings params={params} onProfile={onProfile} />
@@ -298,11 +283,6 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
           <StoredData />
           <OfflineStorage mapStyle={mapStyle} />
           <KeptStreets />
-        </>
-      )
-    case 'backup':
-      return (
-        <>
           <BackupRows onRestored={onRestored} />
           <ClearData onClearData={onClearData} />
         </>
@@ -311,7 +291,7 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
       return <PlusSettings />
     case 'about':
       return (
-        <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} />
+        <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} onReplayTour={onReplayTour} />
       )
     case 'legal':
       return <Legal />

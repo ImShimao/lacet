@@ -174,7 +174,7 @@ reste à faire, par toi :
    ignorée par l'app : RevenueCat ferait planter exprès toute version
    TestFlight ou App Store qui s'en sert. Sans elle, l'app de l'App Store affiche « Les
    offres ne sont pas disponibles » : ne pas l'envoyer à Apple ainsi.
-4. Pour « M'offrir un café » (À propos) : un produit **consommable** dans App
+4. Pour « M'offrir un café » (Mon compte) : un produit **consommable** dans App
    Store Connect (par exemple 2,99 €), et dans RevenueCat une offre
    **`cafe`** qui le contient. Un lien vers un site de dons est interdit par
    Apple (règle 3.1.1) : le don passe par un achat dans l'app.

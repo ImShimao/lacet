@@ -16,7 +16,7 @@ import { tip } from './plus'
  * L'essentiel (la note n'est pas une garantie, rien ne quitte le téléphone) se
  * lit maintenant d'un coup d'œil, le détail juste dessous.
  */
-export default function About({ version = null, diagnostic = null, onPage = () => {} }) {
+export default function About({ version = null, diagnostic = null, onPage = () => {}, onReplayTour = null }) {
   return (
     <>
       {/* La marque d'abord, centrée comme l'écran « À propos » d'iOS : le nom,
@@ -33,6 +33,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       {/* Une ligne par page, comme les Réglages d'iOS : tout tenait sur un seul
           écran qu'on faisait défiler sans le lire. */}
       <div className="menu">
+        {onReplayTour && <Row icon="play" label={t('Revoir la visite')} onClick={onReplayTour} />}
         {/* iOS décide de montrer ou non sa fenêtre d'avis, hors de l'app il n'y en a pas. */}
         {isNative() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
         {SECTIONS.filter((s) => s.parent === 'about').map((s) => (
@@ -43,9 +44,6 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       <div className="menu">
         <Contact />
       </div>
-
-      {/* Un don, sans rien débloquer : Lacet+ reste l'abonnement. */}
-      {isNative() && <Coffee />}
 
       {/* Le temps du dernier calcul : utile quand une recherche traîne, mais
           technique — en pied de page, pas sous le nom de l'app. */}
@@ -129,7 +127,7 @@ export function Privacy() {
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
         </Point>
         <Point icon="archive" title={t('Tout effacer')}>
-          {t('Dans Sauvegarde, supprime tout ce que l\'app a gardé.')}
+          {t('Dans Données, supprime tout ce que l\'app a gardé.')}
         </Point>
       </ul>
     </section>
@@ -207,8 +205,8 @@ async function openLink(url) {
   window.location.href = url
 }
 
-/** « M'offrir un café » : un achat dans l'app, et un merci. */
-function Coffee() {
+/** « M'offrir un café » : un don par achat dans l'app, qui ne débloque rien ; Lacet+ reste l'abonnement. */
+export function Coffee() {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const offer = async () => {

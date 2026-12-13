@@ -99,17 +99,16 @@ describe('Mon compte', () => {
     vi.unstubAllGlobals()
   })
 
-  it('range le sommaire en une seule liste, le profil ouvert par la carte du haut', () => {
+  it('range le sommaire en deux sections, le profil ouvert par la carte du haut', () => {
     const onPage = vi.fn()
     render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
-    expect(screen.queryByRole('tab')).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Recherche', 'Sécurité', 'L\'app', 'Infos'])
-    expect(screen.getByRole('button', { name: /^Itinéraire/ })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Tes sorties', 'L\'app'])
+    for (const name of [/^Itinéraire/, /^Accueil et filtres/, /^Zones et signalements/, /^Apparence/, /^Données/, /^À propos/]) {
+      expect(screen.getByRole('button', { name })).toBeTruthy()
+    }
     // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
     expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()
-    expect(screen.queryByText('Course')).toBeNull()
-    expect(screen.getByRole('button', { name: /^Zones et signalements/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /^Stockage/ })).toBeTruthy()
+    expect(screen.queryByText('M\'offrir un café')).toBeNull()
 
     // Sans pseudo, la carte dit « Ton profil », et le toucher ouvre sa page.
     fireEvent.click(screen.getByRole('button', { name: /^Ton profil/ }))
@@ -118,9 +117,9 @@ describe('Mon compte', () => {
     expect(onPage).toHaveBeenCalledWith('plus')
   })
 
-  it('rejoue la visite guidée depuis les infos', () => {
+  it('rejoue la visite guidée depuis « À propos »', () => {
     const onReplayTour = vi.fn()
-    render(<Account page={null} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
+    render(<Account page="about" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
     fireEvent.click(screen.getByRole('button', { name: /^Revoir la visite/ }))
     expect(onReplayTour).toHaveBeenCalled()
   })

@@ -338,7 +338,7 @@ voir la carte.
   continuant pendant la sortie. C'est au départ qu'on a encore du réseau, et
   dehors qu'on le perd. Rien n'est proposé sans réseau ; « Partir sans
   télécharger » ne redemande plus pour cette boucle jusqu'à la fermeture de
-  l'app, et « Ne plus me le proposer » se défait dans « Stockage ».
+  l'app, et « Ne plus me le proposer » se défait dans « Données ».
 - **Les carrés se reprennent tout seuls, au départ d'une sortie** : ceux que
   la boucle traverse, s'ils ont plus de deux mois ou ont été pris sous un autre
   fond, repartent en fond dans la file. Pas à chaque ouverture de l'app : qui
