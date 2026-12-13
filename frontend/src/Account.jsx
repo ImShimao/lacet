@@ -40,7 +40,8 @@ import { setUnits, unitLabel, units } from './units'
 import { parsePresets, presets, setPresets } from './presets'
 import { ACCENTS, TEXT_SIZES, THEMES, getAppearance, setAppearance, useAppearance } from './appearance'
 
-import { GROUPS, SECTIONS, availableSections } from './accountSections.js'
+import { GROUPS, SECTIONS, availableSections, parentOf } from './accountSections.js'
+import { useSwipeBack } from './useSwipeBack.js'
 
 import { t, tn, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
 import { canBuy, FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
@@ -60,6 +61,8 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
   const [tab, setTab] = useState(GROUPS[0])
   const scroller = () => top.current?.closest('.side__body') ?? null
   const known = SECTIONS.some((s) => s.key === page)
+  const intro = SECTIONS.find((s) => s.key === page)?.intro
+  useSwipeBack(top, page, known ? () => onPage(parentOf(page)) : null)
 
   // Une page s'ouvre en haut : sans ça, elle héritait du défilement du
   // sommaire, et « Sauvegarde » s'ouvrait sur son dernier paragraphe. Le
@@ -89,7 +92,12 @@ export default function Account({ page = null, onPage = () => {}, ...props }) {
 
   return (
     <div key={known ? page : 'summary'} className={`panel acct ${known ? 'acct--page' : ''} ${motion}`} ref={top}>
-      {known ? <SectionPage page={page} onPage={onPage} {...props} /> : <Summary onPage={open} tab={tab} onTab={setTab} {...props} />}
+      {known ? (
+        <>
+          {intro && <p className="acct__intro">{t(intro)}</p>}
+          <SectionPage page={page} onPage={onPage} {...props} />
+        </>
+      ) : <Summary onPage={open} tab={tab} onTab={setTab} {...props} />}
     </div>
   )
 }
@@ -106,6 +114,8 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
   // Relu à chaque retour de la page Profil : le sommaire est recréé.
   const [me] = useIdentity()
   const plus = usePlus()
+  // Le sens du dernier changement d'onglet : les lignes arrivent de ce côté-là.
+  const [slide, setSlide] = useState('')
   // Au-dessus d'« À propos », pour que le café reste juste dessous.
   const tour = onReplayTour && (
     <button className="menu__row" onClick={onReplayTour}>
@@ -174,10 +184,15 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
 
       {/* Deux onglets : ce qui règle une sortie, ce qui règle l'app. Toutes les
           pages à la suite faisaient une liste trop longue. */}
-      <Segmented options={GROUPS.map((group) => ({ key: group, label: t(group) }))} value={tab} onChange={onTab} />
-      {rows}
-      {/* Sous « À propos » : dans l'app seulement, le don passe par l'App Store. */}
-      {tab === 'L\'app' && isNative() && <Coffee />}
+      <Segmented options={GROUPS.map((group) => ({ key: group, label: t(group) }))} value={tab} onChange={(next) => {
+          setSlide(GROUPS.indexOf(next) > GROUPS.indexOf(tab) ? 'next' : 'prev')
+          onTab(next)
+        }} />
+      <div key={tab} className={`acct__tab ${slide && `acct__tab--${slide}`}`}>
+        {rows}
+        {/* Sous « À propos » : dans l'app seulement, le don passe par l'App Store. */}
+        {tab === 'L\'app' && isNative() && <Coffee />}
+      </div>
 
       <p className="muted small acct__foot">{t('Aucun compte. Favoris, sorties et réglages ne quittent pas cet appareil.')}</p>
     </>
@@ -218,7 +233,7 @@ function summaryOf(key, { params, poiPrefs }) {
       return `${presets(params.sport === 'bike' ? 'bike' : 'run').map((v) => String(v).replace('.', dec())).join(' · ')} ${unitLabel()}`
     case 'filters': {
       const hidden = params.hiddenFilters?.length ?? 0
-      return hidden ? t('Filtres masqués : {hidden}', { hidden }) : t('Tous affichés')
+      return hidden ? t('Masqués : {hidden}', { hidden }) : t('Tous affichés')
     }
     case 'voice':
       return t('Débit {v1}', { v1: t(RATES.find((o) => o.key === (voiceSettings().rate ?? 'normal'))?.label ?? 'Normal').toLowerCase() })
@@ -547,15 +562,17 @@ const SIDES = [
 ]
 
 const SAFETY_OPTIONS = [
-  { key: 'safe', label: 'Sûr' },
-  { key: 'standard', label: 'Standard' },
+  { key: 'safe', label: 'Sûr', hint: 'Écarte les routes rapides sans trottoir' },
+  { key: 'standard', label: 'Standard', hint: 'Plus de choix, avec plus de rues passantes' },
 ]
 
 const FORM_OPTIONS = [
-  { key: 'auto', label: 'Auto' },
-  { key: 'loop', label: 'Une boucle' },
-  { key: 'eight', label: 'Deux boucles' },
-  { key: 'laps', label: 'Des tours' },
+  { key: 'auto', label: 'Auto', hint: 'Lacet choisit ce qui marche le mieux d\'ici' },
+  { key: 'loop', label: 'Une boucle', hint: 'D\'une traite, sans repasser au départ' },
+  { key: 'stretched', label: 'Étirée', hint: 'Une boucle qui part plus loin avant de revenir' },
+  { key: 'eight', label: 'Deux boucles', hint: 'Différentes, en repassant une fois au départ' },
+  { key: 'clover', label: 'Trois boucles', hint: 'Différentes, en repassant deux fois au départ' },
+  { key: 'laps', label: 'Des tours', hint: 'La même boucle, plusieurs fois' },
 ]
 
 // La pente maximale, à vélo — `max_grade` dans le moteur, en pour cent ici :
@@ -646,6 +663,7 @@ function AvoidSettings({ params, onProfile }) {
           key={a.key}
           icon={{ steps: 'stairs', lights: 'lights', unlit: 'moon', known: 'history' }[a.key]}
           label={a.label}
+          sub={a.hint}
           on={avoid.includes(a.key)}
           onChange={(on) => onProfile({ avoid: on ? [...avoid, a.key] : avoid.filter((k) => k !== a.key) })}
         />
@@ -691,7 +709,7 @@ function HomeSettings({ params }) {
   const sport = params.sport ?? 'run'
   return (
     <PrefsCard
-      foot={t('Les touches sous la règle de distance, six au plus.')}
+      foot={t('Six au plus. Pour les cacher, va dans « Filtres affichés ».')}
     >
       <PresetRow kind={sport === 'bike' ? 'bike' : 'run'} label={t('Distances')} icon="routes" unit={unitLabel()} />
       <PresetRow kind="duration" label={t('Durées')} icon="clock" unit="min" />
@@ -766,7 +784,17 @@ function ShownFilters({ params, onProfile }) {
         : { hiddenFilters: [...hidden, f.key], ...f.reset },
     )
   return (
-    <PrefsCard foot={t('La longueur et l\'allure y restent toujours.')}>
+    <>
+    <PrefsCard title={t('Sur l\'accueil')}>
+      <ToggleRow
+        icon="ruler"
+        label={t('Raccourcis de l\'accueil')}
+        sub={t('Les distances toutes prêtes, sous la règle')}
+        on={!hidden.includes('presets')}
+        onChange={() => toggle({ key: 'presets' })}
+      />
+    </PrefsCard>
+    <PrefsCard title={t('Dans les filtres')} foot={t('La longueur et l\'allure y restent toujours.')}>
       {OPTIONAL_FILTERS.map((f) => {
         const on = !hidden.includes(f.key)
         return (
@@ -774,13 +802,14 @@ function ShownFilters({ params, onProfile }) {
             key={f.key}
             icon={FILTER_ICONS[f.key]}
             label={f.label}
-            sub={on ? null : t('Masqué. {fixed}', { fixed: f.fixed })}
+            sub={on ? f.hint : t('Masqué. {fixed}', { fixed: f.fixed })}
             on={on}
             onChange={() => toggle(f)}
           />
         )
       })}
     </PrefsCard>
+    </>
   )
 }
 

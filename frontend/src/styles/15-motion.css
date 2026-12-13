@@ -154,13 +154,13 @@
    compte », une page arrive de la droite et le sommaire revient de la gauche. */
 @keyframes push {
   from {
-    transform: translateX(26px);
+    transform: translateX(72px);
     opacity: 0;
   }
 }
 @keyframes pop {
   from {
-    transform: translateX(-26px);
+    transform: translateX(-44px);
     opacity: 0;
   }
 }
@@ -168,10 +168,27 @@
   animation: rise 0.28s var(--ease);
 }
 .shell[data-sheet='page'] .side__body > .acct--in {
-  animation: push 0.28s var(--ease);
+  animation: push 0.36s var(--ease);
 }
 .shell[data-sheet='page'] .side__body > .acct--back {
-  animation: pop 0.28s var(--ease);
+  animation: pop 0.36s var(--ease);
+}
+/* Les deux onglets de « Mon compte » : les lignes suivent le sens du geste. */
+.acct__tab--next {
+  animation: push 0.3s var(--ease);
+}
+.acct__tab--prev {
+  animation: pop 0.3s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .acct__tab,
+  .side__body > .acct--in,
+  .side__body > .acct--back {
+    animation: none !important;
+  }
+  .seg--slide::before {
+    transition: none;
+  }
 }
 /* L'onglet choisi : son icône fait un petit saut, on voit où l'on arrive. */
 .tab--on .icon {

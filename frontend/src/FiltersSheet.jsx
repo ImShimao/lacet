@@ -712,8 +712,10 @@ function Tile({ label, icon, on, onClick, focusFirst = false }) {
 }
 
 export function Segmented({ options, value, onChange }) {
+  const at = options.findIndex((o) => o.key === value)
   return (
-    <div className="seg">
+    // La pastille glisse d'un choix à l'autre (`seg--slide`) ; sans choix, rien.
+    <div className={at >= 0 ? 'seg seg--slide' : 'seg'} style={{ '--n': options.length, '--at': at }}>
       {options.map((o) => (
         <button
           key={String(o.key)}

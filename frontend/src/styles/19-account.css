@@ -76,6 +76,20 @@
   color: var(--text-3);
 }
 
+/* À quoi sert la page, en une phrase, avant ses réglages. */
+.acct__intro {
+  margin: 0 4px;
+  color: var(--text-2);
+  font-size: calc(14.5px * var(--text-scale));
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.acct__tab {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 /* Le profil en pastilles : trois faits courts se lisent mieux qu'une phrase. */
 .acct__facts {
   display: flex;

@@ -40,11 +40,33 @@
 .seg button {
   border-radius: 999px;
 }
+/* La pastille glisse jusqu'au choix touché, comme les sélecteurs d'iOS, au lieu
+   de s'éteindre d'un côté pour s'allumer de l'autre. */
+.seg--slide {
+  position: relative;
+}
+.seg--slide::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n));
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px var(--line);
+  transform: translateX(calc(var(--at) * (100% + 3px)));
+  transition: transform 0.3s var(--ease);
+}
 .seg button[aria-pressed='true'],
 .seg button[aria-checked='true'] {
   background: var(--surface-3);
   color: var(--accent-text);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px var(--line);
+}
+.seg--slide button[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
 }
 /* Boucle / Aller à : la première question, sans prendre la hauteur d'un bouton. */
 .panel > .seg button {

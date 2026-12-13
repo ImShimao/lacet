@@ -138,7 +138,7 @@ function QuickLength({ params, onQuickParams }) {
         </div>
         <span className="ruler__needle" aria-hidden="true" />
       </div>
-      <div className="presets">
+      {!params.hiddenFilters?.includes('presets') && <div className="presets">
         {presets(duration ? 'duration' : params.sport === 'bike' ? 'bike' : 'run').map((p) => {
           const target = duration ? p : toKm(p)
           return (
@@ -154,7 +154,7 @@ function QuickLength({ params, onQuickParams }) {
             </button>
           )
         })}
-      </div>
+      </div>}
     </div>
   )
 }
@@ -605,7 +605,7 @@ export default function Explore({
           <Icon name="repeat" size={15} />
           <span>
             {selected.figure_eight ? (
-              <>{t('Deux boucles différentes, de')}{' '}<b>{km(selected.lap_distances_m[0], 2)}</b>{' '}{t('puis')}{' '}<b>{km(selected.lap_distances_m[1], 2)} {unitLabel()}</b>{t(', enchaînées au départ')}</>
+              <>{selected.laps === 3 ? t('Trois boucles différentes, de') : t('Deux boucles différentes, de')}{' '}<b>{selected.lap_distances_m.map((m) => km(m, 2)).join(' + ')} {unitLabel()}</b>{t(', enchaînées au départ')}</>
             ) : (
               <>{t('Un tour de')}{' '}<b>{km(selected.lap_distance_m, 2)} {unitLabel()}</b>{t(', à parcourir')}{' '}<b>{t('{laps} fois', { laps: selected.laps })}</b>
               </>
@@ -945,10 +945,10 @@ function RouteCards({ routes, selected, onSelect, onOpenDetail, known, sport }) 
                 {/* La direction est ce qui distingue vraiment deux propositions :
                     à distance égale, c'est elle qu'on choisit. Sauf pour un
                     parcours à tours, où c'est le fait même d'en faire plusieurs —
-                    et pour un « 8 », ses deux boucles. */}
+                    et pour un « 8 » ou un trèfle, ses boucles. */}
                 <span className="rcard__dir">
                   {r.figure_eight
-                    ? `${km(r.lap_distances_m[0], 1)} + ${km(r.lap_distances_m[1], 1)} ${unitLabel()}`
+                    ? `${r.lap_distances_m.map((m) => km(m, 1)).join(' + ')} ${unitLabel()}`
                     : r.laps > 1
                       ? `${km(r.lap_distance_m, 1)} ${unitLabel()} × ${r.laps}`
                       : // « Boucle sud-est » le dit déjà dessous : pas deux fois.

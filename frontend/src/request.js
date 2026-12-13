@@ -83,7 +83,7 @@ export function toRequest(p, start) {
 }
 
 // La forme choisie, dite sur la pastille : « Auto » ne se dit pas.
-const FORM_WORDS = { loop: 'une boucle', eight: 'deux boucles' }
+const FORM_WORDS = { loop: 'une boucle', stretched: 'étirée', eight: 'deux boucles', clover: 'trois boucles' }
 
 /** « 10 km · 3 tours · 6:30/km » — ce que dit la pastille d'activité. */
 export function summarise(p) {

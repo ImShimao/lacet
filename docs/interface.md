@@ -267,7 +267,9 @@ sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
 recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
 (l'état de l'abonnement, « Découvrir » s'il manque), puis deux
 onglets : « Tes sorties » et « L'app », un seul sujet par page et
-des lignes en petits blocs sans titre. Tes sorties : Itinéraire, À éviter, Zones
+des lignes en petits blocs sans titre. Chaque page s'ouvre sur une phrase
+qui dit à quoi elle sert (`intro`), et se quitte en glissant vers la droite
+(`useSwipeBack.js`). Tes sorties : Itinéraire, À éviter, Zones
 à éviter ; Recherche, Raccourcis de l'accueil, Filtres affichés ; Voix, Annonces,
 Écran de course, Pendant la sortie ; Contact d'urgence, Signalements (les six
 derniers dans l'app seulement). L'app : Apparence ; Cartes hors ligne, Stockage,
@@ -302,13 +304,13 @@ attributs sur `<html>` avant le premier rendu (`appearance.js`, appelé par
 suit le thème. Il est gardé dans le magasin de l'app : « Tout effacer » le
 remet à zéro, une restauration le reprend.
 
-**Mon compte › Filtres affichés** choisit les **filtres affichés** : une
-case par filtre (Activité, Forme, Terrain, Dénivelé, Direction, Sécurité, Éviter). La
-longueur et l'allure restent toujours. Un filtre masqué revient à sa valeur par
-défaut, écrite sous la case — sauf l'activité, qui garde la sienne. **Pendant la
-sortie › Écran** laisse l'écran se mettre en veille (téléphone au brassard) au
-lieu de rester allumé. **Parcours › Au lancement** choisit ce que l'accueil
-propose à l'ouverture : Boucle, Aller à…, ou le dernier utilisé.
+**Mon compte › Filtres affichés** montre ou cache les raccourcis de distance de
+l'accueil, et trois filtres du panneau (Activité, Terrain, Relief). La longueur et
+l'allure restent toujours. Un filtre masqué revient à sa valeur par défaut, écrite
+sous la case — sauf l'activité, qui garde la sienne. **Écran de course** laisse
+l'écran se mettre en veille (téléphone au brassard) au lieu de rester allumé.
+**Recherche › Au lancement** choisit ce que l'accueil propose à l'ouverture :
+Boucle, Aller à…, ou le dernier utilisé.
 
 **L'interface**, refaite à la manière des apps récentes (Revolut) : boutons
 principaux et choix segmentés en gélule, gestes secondaires en ronds à côté de

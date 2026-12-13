@@ -219,8 +219,9 @@ label.prow__btn:active {
   padding: 8px;
   border-radius: 24px;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  /* Le verre dépoli des menus d'iOS : on devine la page dessous, sans la lire. */
-  background: color-mix(in srgb, var(--surface-3, var(--surface-2)) 72%, transparent);
+  /* Le verre dépoli des menus d'iOS : on devine la page dessous, sans la
+     lire. À 72 %, ses lignes se lisaient entre les explications des choix. */
+  background: color-mix(in srgb, var(--surface-3, var(--surface-2)) 95%, transparent);
   backdrop-filter: blur(28px) saturate(1.4);
   -webkit-backdrop-filter: blur(28px) saturate(1.4);
   box-shadow: 0 18px 40px var(--shadow-soft);
@@ -257,6 +258,7 @@ label.prow__btn:active {
   display: block;
   font-style: normal;
   font-size: calc(12px * var(--text-scale));
+  font-weight: 400;
   color: var(--text-2);
 }
 .pop__check {

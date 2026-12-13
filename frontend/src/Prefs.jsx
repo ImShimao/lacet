@@ -39,7 +39,7 @@ function Head({ icon, label, sub }) {
 }
 
 /**
- * Un choix parmi quelques-uns, en menu. `options` : `[{ key, label }]`. Le
+ * Un choix parmi quelques-uns, en menu. `options` : `[{ key, label, hint }]`. Le
  * menu se pose sur la ligne elle-même, comme ceux d'iOS, et s'ouvre vers le
  * haut quand la ligne est trop bas sur l'écran.
  */
@@ -52,10 +52,10 @@ export function PickRow({ icon, label, sub, value, options, onChange, shown = nu
   useLayoutEffect(() => {
     if (!open || !row.current) return
     const box = row.current.getBoundingClientRect()
-    // 50 px par choix. Le menu va du côté qui a le plus de place, et ne
+    // 50 px par choix, 66 quand il s'explique. Le menu va du côté qui a le plus de place, et ne
     // dépasse jamais cette place : la liste des voix d'iOS, longue, montait
     // sinon sous l'en-tête de la page (en haut) — ou sous la barre d'onglets.
-    const want = Math.min(options.length * 50 + 18, 380)
+    const want = Math.min(options.reduce((h, o) => h + (o.hint ? 66 : 50), 18), 430)
     const below = (window.innerHeight || 800) - 90 - box.top - 6
     const above = box.bottom - 6 - 120
     const up = below < want && above > below
@@ -85,7 +85,10 @@ export function PickRow({ icon, label, sub, value, options, onChange, shown = nu
                 }}
               >
                 <Icon name="check" size={16} className="pop__check" />
-                <span>{tx(o.label)}</span>
+                <span>
+                  {tx(o.label)}
+                  {o.hint && <em>{tx(o.hint)}</em>}
+                </span>
               </button>
             ))}
           </div>

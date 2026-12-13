@@ -699,6 +699,10 @@
 /* Les raccourcis sous la règle : la distance de tous les jours en un toucher. */
 /* Une seule rangée, parts égales : à 320 px, « 90 min » passait à la ligne
    et poussait « Trouver ma boucle » sous les onglets. */
+/* Raccourcis masqués : la règle garde son écart avec le bouton. */
+.dist > .ruler:last-child {
+  margin-bottom: 12px;
+}
 .presets {
   display: flex;
   justify-content: center;
