@@ -4,13 +4,49 @@
  * liens légaux) doit y être, et la version web ne vend rien.
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Paywall from './Paywall.jsx'
-import { closePaywall, openPaywall, setPlusState } from './plus'
+import { closePaywall, openPaywall, setPlusState, yearlySaving } from './plus'
 
 afterEach(() => {
   act(() => closePaywall())
   cleanup()
+})
+
+// Deux formules comme l'App Store les rend ; sans elles, la page n'a rien à vendre.
+const vente = vi.hoisted(() => ({ offres: [], buy: null }))
+vi.mock('./plus', async (original) => {
+  vente.buy = vi.fn().mockResolvedValue(true)
+  return { ...(await original()), packages: async () => vente.offres, buy: vente.buy }
+})
+const FORMULES = [
+  { id: 'a', period: 'ANNUAL', price: '19,99 €', amount: 19.99, trial: { count: 14, unit: 'DAY' } },
+  { id: 'm', period: 'MONTHLY', price: '2,99 €', amount: 2.99, trial: null },
+]
+
+describe('les formules', () => {
+  afterEach(() => {
+    vente.offres = []
+  })
+
+  it('achète celle qu’on a choisie, et dit ce qui sera débité', async () => {
+    vente.offres = FORMULES
+    setPlusState({ channel: 'store' })
+    render(<Paywall />)
+    await act(async () => openPaywall())
+    expect(screen.getByRole('radio', { name: /Annuel/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/14 jours gratuits, puis\s+19,99 € par an/)).toBeTruthy()
+    await act(async () => screen.getByRole('radio', { name: /Mensuel/ }).click())
+    expect(screen.queryByText(/gratuits, puis/)).toBeNull()
+    await act(async () => screen.getByText('S’abonner').click())
+    expect(vente.buy).toHaveBeenCalledWith(FORMULES[1])
+  })
+
+  it('n’annonce une économie qu’avec les deux prix, sans la gonfler', () => {
+    expect(yearlySaving(FORMULES)).toBe(44)
+    expect(yearlySaving(FORMULES.slice(0, 1))).toBe(0)
+    expect(yearlySaving([])).toBe(0)
+  })
 })
 
 describe('la page d’offre', () => {

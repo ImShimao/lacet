@@ -225,18 +225,19 @@ function Coffee() {
     }
   }
   return (
-    <div className="menu">
-      <button className="menu__row" onClick={offer} disabled={busy}>
-        <span className="menu__icon">
-          <Icon name="heart" size={18} />
-        </span>
-        <span className="menu__text">
-          <b>{t('M\'offrir un café')}</b>
-          <em>{note || t('Un don pour soutenir Lacet, sans rien débloquer.')}</em>
-        </span>
-        <Icon name="chevronRight" size={17} className="menu__chev" />
-      </button>
-    </div>
+    <button className="coffee" onClick={offer} disabled={busy}>
+      <svg className="coffee__cup" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <path className="coffee__steam" d="M20 17c-3-3 3-5 0-9M28 17c-3-3 3-5 0-9M36 17c-3-3 3-5 0-9" />
+        <path className="coffee__handle" d="M41 27h3.5a5.5 5.5 0 0 1 0 11H40" />
+        <path className="coffee__body" d="M12 22h31v12a11 11 0 0 1-11 11h-9a11 11 0 0 1-11-11z" />
+        <path className="coffee__steam" d="M10 50h35" />
+      </svg>
+      <span className="coffee__text">
+        <b>{t('M\'offrir un café')}</b>
+        <em role="status">{note || t('Un don pour soutenir Lacet, sans rien débloquer.')}</em>
+      </span>
+      <span className="coffee__cta">{t('Offrir')}</span>
+    </button>
   )
 }
 

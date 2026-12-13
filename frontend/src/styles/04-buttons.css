@@ -46,6 +46,18 @@
 .btn--primary:active:not(:disabled) {
   transform: scale(0.98);
 }
+/* Le seul bouton plein : celui qui mène à l'achat, seul sur son écran. */
+.btn--solid {
+  flex: none;
+  min-height: 52px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn--solid:active:not(:disabled) {
+  transform: scale(0.98);
+}
 .btn--big {
   font-size: calc(15.5px * var(--text-scale));
 }

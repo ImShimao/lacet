@@ -20,6 +20,7 @@
 
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
 import About, { Legal, Privacy, Sources, Terms } from './About.jsx'
 import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
@@ -44,7 +45,7 @@ import { GROUPS, SECTIONS, availableSections } from './accountSections.js'
 import { t, tn, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CHOICES } from './i18n'
 import { canBuy, FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
 import { loopCount } from './request'
-import { BENEFITS } from './Paywall.jsx'
+import { Benefits } from './Paywall.jsx'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
@@ -142,19 +143,29 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
         <Avatar photo={me.photo} icon={sport?.icon ?? 'user'} />
         <span className="menu__text">
           <b>{me.name.trim() || t('Ton profil')}</b>
-          <em>{summaryOf('profile', { params, poiPrefs })}</em>
+          <span className="acct__facts">
+            {profileFacts(params).map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </span>
         </span>
         <Icon name="chevronRight" size={17} className="menu__chev" />
       </button>
 
       {/* Lacet+ à part, en bandeau : ce n'est pas un réglage comme les autres. */}
       <button className="acct__plus" onClick={() => onPage('plus')}>
-        <span className="acct__plusmark">Lacet+</span>
+        <span className="plusmark">
+          <Logo size={28} />
+        </span>
         <span className="menu__text">
+          <b>Lacet+</b>
           <em>{summaryOf('plus', { params, poiPrefs })}</em>
         </span>
-        {!plus.active && <span className="acct__pluscta">{t('Découvrir')}</span>}
-        <Icon name="chevronRight" size={17} className="menu__chev" />
+        {plus.active ? (
+          <Icon name="chevronRight" size={17} className="menu__chev" />
+        ) : (
+          <span className="acct__pluscta">{t('Découvrir')}</span>
+        )}
       </button>
 
       {/* Une seule liste, comme les Réglages d'iOS : deux onglets cachaient la
@@ -171,6 +182,14 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
   )
 }
 
+/** Le profil en pastilles : taille, poids, objectif — ce qui est réglé, rien d'autre. */
+const profileFacts = ({ height_cm, weight_kg, weekly_km }) =>
+  [
+    height_cm && `${height_cm} cm`,
+    `${weight_kg || 70} kg`,
+    weekly_km && t('{weekly_km} km par semaine', { weekly_km }),
+  ].filter(Boolean)
+
 /**
  * Ce que dit une ligne du sommaire sous son titre : l'état du moment plutôt
  * qu'une description. « 70 kg » répond à la question avant qu'on ouvre.
@@ -178,13 +197,6 @@ function Summary({ onPage, params, poiPrefs, onProfile, onReplayTour = null }) {
 function summaryOf(key, { params, poiPrefs }) {
   const saved = load()
   switch (key) {
-    case 'profile':
-      return [
-        params.height_cm ? `${params.height_cm} cm` : null,
-        t('Poids {v1} kg{v2}', { v1: params.weight_kg || 70, v2: params.weekly_km ? t(' · {weekly_km} km par semaine', { weekly_km: params.weekly_km }) : '' }),
-      ]
-        .filter(Boolean)
-        .join(' · ')
     case 'search':
       return [
         t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() ?? t('sûre') }),
@@ -1481,19 +1493,22 @@ function PlusSettings() {
   return (
     <>
       {/* L'état d'abord, en grand : c'est la question qu'on se pose en ouvrant. */}
-      <div className={`plus__hero ${plus.active ? 'plus__hero--on' : ''}`}>
-        <span className="acct__plusmark">Lacet+</span>
-        <b>{plusSummary(plus)}</b>
-        {plus.active ? <span>{t('Tout ce qui est ci-dessous est à toi.')}</span> : null}
+      <div className="plus__hero">
+        <span className="plusmark plusmark--big">
+          <Logo size={44} />
+        </span>
+        <b>Lacet+</b>
+        <span className={plus.active ? 'plus__state' : ''}>
+          {plus.active && <Icon name="check" size={15} />}
+          {plus.active ? plusSummary(plus) : t('Plus de boucles, plus de cartes, plus loin.')}
+        </span>
         {(!plus.active || (plus.channel === 'beta' && !plus.subscribed)) && (
-          <button className="btn btn--primary" onClick={() => openPaywall()}>{t('Voir l\'offre')}</button>
+          <button className="btn btn--solid btn--big" onClick={() => openPaywall()}>{t('Voir les offres')}</button>
         )}
       </div>
 
       <PrefsCard title={plus.active ? t('Inclus avec Lacet+') : t('Ce que Lacet+ ajoute')} foot={t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}>
-        {BENEFITS.map(([icon, text]) => (
-          <InfoRow key={icon} icon={icon} label={t(text)} trailing={plus.active ? <Icon name="check" size={17} className="plus__check" /> : null} />
-        ))}
+        <Benefits owned={plus.active} />
       </PrefsCard>
 
       {store && (

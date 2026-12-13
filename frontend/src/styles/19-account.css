@@ -52,8 +52,8 @@
   background: var(--surface-3);
 }
 .acct__avatar {
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -82,42 +82,74 @@
   color: var(--text-3);
 }
 
-/* Lacet+ en bandeau, sous le profil : la marque en pastille, l'état à côté. */
+/* Le profil en pastilles : trois faits courts se lisent mieux qu'une phrase. */
+.acct__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.acct__facts span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 600;
+}
+
+/* Lacet+, sous le profil : la marque de l'app dans son cadre, l'état à côté.
+   Teintée d'accent, la carte se détache des réglages sans crier. */
 .acct__plus {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
-  min-height: 56px;
-  padding: 10px 14px;
-  border-radius: 18px;
+  padding: 14px 16px;
+  border-radius: 20px;
   border: 1px solid var(--accent-line);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   text-align: left;
 }
 .acct__plus:active {
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
 }
-.acct__plusmark {
+.plusmark {
   flex: none;
-  padding: 4px 9px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: calc(13px * var(--text-scale));
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  /* Le fond de l'icône de l'app, sombre dans les deux thèmes : sur du clair,
+     le point blanc du départ disparaissait. */
+  background: var(--map-dark-halo);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.plusmark--big {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+}
+.acct__plus .menu__text b {
+  font-size: calc(18px * var(--text-scale));
+  letter-spacing: -0.02em;
 }
 .acct__plus .menu__text em {
-  margin: 0;
-  font-size: calc(14px * var(--text-scale));
-  color: var(--text);
+  color: var(--text-2);
+  font-size: calc(13px * var(--text-scale));
+  white-space: normal;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 .acct__pluscta {
   flex: none;
-  font-size: calc(13px * var(--text-scale));
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: calc(14px * var(--text-scale));
   font-weight: 700;
-  color: var(--accent-text);
 }
 .menu {
   /* Le même bloc que les cartes de réglages des pages (18 px, filet discret) :

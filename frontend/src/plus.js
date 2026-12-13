@@ -95,7 +95,7 @@ export function requirePlus(feature) {
 export const openPaywall = (feature = null) => set({ paywall: feature ?? 'plus' })
 export const closePaywall = () => set({ paywall: null })
 
-/** Les formules à vendre : `{ id, period, price, trial, raw }`, l'annuelle d'abord. */
+/** Les formules à vendre : `{ id, period, price, amount, trial, raw }`, l'annuelle d'abord. */
 export async function packages() {
   if (!canBuy(state.channel) || !API_KEY) return []
   const native = await import('./native')
@@ -106,12 +106,21 @@ export async function packages() {
       id: p.identifier,
       period: p.packageType,
       price: p.product?.priceString ?? '',
+      amount: p.product?.price ?? 0,
       trial: p.product?.introPrice?.periodNumberOfUnits
         ? { count: p.product.introPrice.periodNumberOfUnits, unit: p.product.introPrice.periodUnit }
         : null,
       raw: p,
     }))
     .sort((a, b) => (order[a.period] ?? 9) - (order[b.period] ?? 9))
+}
+
+/** Ce que l'annuelle fait gagner sur douze mois, en pour cent entiers ; 0 sans les deux prix. */
+export function yearlySaving(offers) {
+  const amount = (period) => offers.find((o) => o.period === period)?.amount
+  const [year, month] = [amount('ANNUAL'), amount('MONTHLY')]
+  // Arrondi vers le bas : une économie ne s'annonce jamais plus grande qu'elle n'est.
+  return year && month ? Math.max(0, Math.floor((1 - year / (12 * month)) * 100)) : 0
 }
 
 /** Achète une formule. Rend vrai si l'abonnement est là — en bêta, tout est actif sans lui. */

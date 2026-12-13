@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
 import { t } from './i18n'
 import { isNative } from './platform'
-import { buy, closePaywall, packages, restore, usePlus } from './plus'
+import { buy, closePaywall, packages, restore, usePlus, yearlySaving } from './plus'
 import useModal from './useModal'
 
 /**
@@ -45,6 +46,7 @@ const HEADLINES = {
 }
 
 const PERIODS = { ANNUAL: 'par an', MONTHLY: 'par mois' }
+const NAMES = { ANNUAL: 'Annuel', MONTHLY: 'Mensuel' }
 const TRIAL_UNITS = { DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' }
 
 async function openLink(url) {
@@ -52,10 +54,28 @@ async function openLink(url) {
   window.open(url, '_blank', 'noopener')
 }
 
+/** Les avantages, une ligne chacun ; cochés quand on les a déjà. */
+export function Benefits({ owned = false }) {
+  return (
+    <ul className="benefits">
+      {BENEFITS.map(([icon, text]) => (
+        <li key={icon}>
+          <span className="menu__icon">
+            <Icon name={icon} size={18} />
+          </span>
+          <span>{t(text)}</span>
+          {owned && <Icon name="check" size={17} className="plus__check" />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function Paywall() {
   const { paywall, channel } = usePlus()
   const panel = useModal(closePaywall)
   const [offers, setOffers] = useState(null)
+  const [chosen, setChosen] = useState(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
 
@@ -68,6 +88,10 @@ export default function Paywall() {
   }, [paywall])
 
   if (!paywall) return null
+
+  // L'annuelle, en tête de liste, tant qu'on n'a rien touché.
+  const pick = offers?.find((o) => o.id === chosen) ?? offers?.[0]
+  const saving = yearlySaving(offers ?? [])
 
   const act = async (work, failed) => {
     setBusy(true)
@@ -87,16 +111,14 @@ export default function Paywall() {
         <button className="paywall__close" onClick={closePaywall} aria-label={t('Fermer')}>
           <Icon name="close" size={18} />
         </button>
-        <h3>Lacet+</h3>
-        {HEADLINES[paywall] && <p className="paywall__lead">{t(HEADLINES[paywall])}</p>}
-        <ul className="paywall__list">
-          {BENEFITS.map(([icon, text]) => (
-            <li key={icon}>
-              <Icon name={icon} size={18} />
-              <span>{t(text)}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="paywall__head">
+          <span className="plusmark plusmark--big">
+            <Logo size={44} />
+          </span>
+          <h3>Lacet+</h3>
+          <p>{t(HEADLINES[paywall] ?? 'Plus de boucles, plus de cartes, plus loin.')}</p>
+        </div>
+        <Benefits />
         <p className="muted small">{t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}</p>
 
         {channel === 'web' ? (
@@ -106,28 +128,39 @@ export default function Paywall() {
         ) : offers.length === 0 ? (
           <p className="notice">{t('Les offres ne sont pas disponibles pour l’instant.')}</p>
         ) : (
-          <div className="paywall__offers">
-            {offers.map((offer) => (
-              <button
-                key={offer.id}
-                className={`btn ${offer.period === 'ANNUAL' ? 'btn--primary' : ''}`}
-                disabled={busy}
-                onClick={() => act(() => buy(offer), '')}
-              >
-                <b>
-                  {offer.price} {t(PERIODS[offer.period] ?? '')}
-                </b>
-                {offer.trial && (
-                  <span className="paywall__trial">
-                    {t('{n} {unit} gratuits, puis renouvelé automatiquement', {
-                      n: offer.trial.count,
-                      unit: t(TRIAL_UNITS[offer.trial.unit] ?? ''),
-                    })}
+          <>
+            <div className="paywall__offers" role="radiogroup" aria-label={t('Formule')}>
+              {offers.map((offer) => (
+                <button
+                  key={offer.id}
+                  className="offer"
+                  role="radio"
+                  aria-checked={offer === pick}
+                  disabled={busy}
+                  onClick={() => setChosen(offer.id)}
+                >
+                  <span className="offer__dot">{offer === pick && <Icon name="check" size={13} />}</span>
+                  <span className="offer__name">
+                    {t(NAMES[offer.period] ?? 'Lacet+')}
+                    {offer.period === 'ANNUAL' && saving > 0 && <em>{t('{saving} % d’économie', { saving })}</em>}
                   </span>
-                )}
-              </button>
-            ))}
-          </div>
+                  <span className="offer__price">
+                    <b>{offer.price}</b> {t(PERIODS[offer.period] ?? '')}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn--solid btn--big" disabled={busy} onClick={() => act(() => buy(pick), '')}>
+              {pick.trial ? t('Essayer gratuitement') : t('S’abonner')}
+            </button>
+            {/* Ce qui sera débité, et quand, au pied du bouton : Apple le veut
+                lisible avant l'achat, pas dans le paragraphe du bas. */}
+            <p className="paywall__due">
+              {pick.trial &&
+                `${t('{n} {unit} gratuits, puis', { n: pick.trial.count, unit: t(TRIAL_UNITS[pick.trial.unit] ?? '') })} `}
+              {pick.price} {t(PERIODS[pick.period] ?? '')}
+            </p>
+          </>
         )}
 
         {channel === 'beta' && <p className="notice">{t('Version bêta : un achat est un essai, rien n’est débité.')}</p>}

@@ -89,7 +89,7 @@ describe('la langue', () => {
     expect(t('Mes parcours')).toBe('Mes parcours')
     setLang('en')
     expect(t('Mes parcours')).toBe('My routes')
-    expect(t('Poids {v1} kg{v2}', { v1: 70, v2: '' })).toBe('Weight 70 kg')
+    expect(t('{weekly_km} km par semaine', { weekly_km: 30 })).toBe('30 km a week')
     expect(t('Une phrase que personne n’a traduite')).toBe('Une phrase que personne n’a traduite')
     // Une variable absente reste visible, avec ses accolades : on la verra, on la corrigera.
     expect(t('{length} évitement{v2}', {})).toContain('{length}')
