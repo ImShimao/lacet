@@ -10,7 +10,7 @@
 // l'extrait figé que Python a lui aussi reçu.
 
 import { bearingDeg, resample, haversineM } from './geo'
-import { Candidate, GOLDEN, figureEight, generateLoops, measure, repeatLoop, reverseCandidate, similarity } from './loops'
+import { Candidate, GOLDEN, HEADING_WINDOW_DEG, bearingGap, figureEight, generateLoops, measure, passesBy, reachShare, repeatLoop, reverseCandidate, similarity } from './loops'
 import { blockedEdges, insideRing, withZones } from './blocked'
 import { carryBlocked, openDoor } from './door'
 import { buildInstructions } from './navigation'
@@ -95,6 +95,11 @@ const VIA_SNAP_M = 300
 const VIA_MAX_SHARE = 0.42
 // Écart de cap minimal entre les deux boucles d'un « 8 » — `EIGHT_MIN_GAP_DEG`.
 const EIGHT_MIN_GAP_DEG = 90
+const CLOVER_MIN_GAP_DEG = 60
+// Combien de boucles différentes enchaîne chaque forme à plusieurs boucles.
+const LOBES = { eight: 2, clover: 3 }
+// Ce qui fait une boucle « étirée » — voir `STRETCH_MIN_REACH` en Python.
+const STRETCH_MIN_REACH = 0.3
 const LAP_PENALTY = 0.12
 const MIN_ROUNDNESS = 0.12
 const GRADE_PENALTY = 0.9
@@ -148,7 +153,7 @@ const ENUMS = {
   safety: ['safe', 'standard'],
   time_of_day: ['day', 'night', 'auto'],
   side: ['left', 'right', 'any'],
-  form: ['auto', 'loop', 'eight', 'laps'],
+  form: ['auto', 'loop', 'stretched', 'eight', 'clover', 'laps'],
 }
 
 function bounded(value, name, { min = -Infinity, max = Infinity, gt = -Infinity, integer = false }) {
@@ -569,6 +574,7 @@ export async function planLoops(input, deps) {
       climbFit: climbFit(req),
       heading: req.heading,
       via,
+      stretched: req.form === 'stretched',
     })
     trace.raw?.(start, targetM, batch)
     return batch
@@ -792,6 +798,7 @@ function collect(
   const keep = (cands) => {
     for (const cand of cands) {
       if (entersZone(cand, zone)) continue
+      if (req.form === 'stretched' && reachShare(cand) < STRETCH_MIN_REACH) continue
       if (unique.some((kept) => similarity(cand, kept) > DUPLICATE_THRESHOLD)) {
         trace.duplicate?.(cand)
         continue
@@ -816,6 +823,7 @@ function collect(
       climbFit: climbFit(req),
       heading: req.heading,
       via,
+      stretched: req.form === 'stretched',
     })
     trace.raw?.(start, targetM, more)
     const [extra] = applyGate(more, lo, hi, mode, req.sport)
@@ -840,9 +848,9 @@ function collect(
     draw(req.variation + WIDEN_PHASES[round - 1] / GOLDEN)
   }
 
-  // « Une boucle » ne se complète jamais de tours — voir `_collect`.
-  if (unique.length < req.limit && req.form !== 'loop') {
-    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, req.limit - unique.length, trace, terrain, via))
+  // « Une boucle » et « Étirée » ne se complètent jamais de tours — voir `_collect`.
+  if (unique.length < req.limit && req.form !== 'loop' && req.form !== 'stretched') {
+    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, req.limit - unique.length, trace, terrain, via, deadline))
   }
   return [unique, rejected, offTarget]
 }
@@ -888,35 +896,57 @@ function freshFirst(unique, shown, limit) {
   return fresh.length >= limit ? fresh : [...fresh, ...seen.slice(0, limit - fresh.length)]
 }
 
-function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, terrain = null, via = null) {
+function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, terrain = null, via = null, deadline = Infinity) {
   const out = []
   for (const laps of lapDivisors(req)) {
     if (out.length >= needed) break
     const lapTarget = targetM / laps
     if (lapTarget < MIN_LAP_M) break
 
-    const raw = generateLoops(graph, start, lapTarget, profile, {
-      sectors: SETTINGS.sectors,
-      maxCandidates: SETTINGS.maxCandidates,
-      tolerance: req.tolerance,
-      variation: req.variation,
-      terrain,
-      climbFit: climbFit(req),
-      // Un tour garde le cap de sa boucle : lui aussi part du côté demandé, et
-      // passe par le point demandé.
-      heading: req.heading,
-      via,
-    })
-    trace.raw?.(start, lapTarget, raw)
-    const lo = lapTarget * (1 - req.tolerance)
-    const hi = lapTarget * (1 + req.tolerance)
-    const [passed] = applyGate(raw, lo, hi, mode, req.sport)
-    sortByKey(passed, (c) => -preliminaryScore(c, lapTarget, req.tolerance))
+    const reuse = {}
+    const draw = (variation, aimed = true) => {
+      const raw = generateLoops(graph, start, lapTarget, profile, {
+        sectors: SETTINGS.sectors,
+        maxCandidates: SETTINGS.maxCandidates,
+        tolerance: req.tolerance,
+        variation,
+        reuse,
+        terrain,
+        climbFit: climbFit(req),
+        // Un tour garde le cap de sa boucle : lui aussi part du côté demandé, et
+        // passe par le point demandé. Des boucles différentes partent chacune
+        // d'un côté : seule la première y est tenue (`figureEights`).
+        heading: aimed ? req.heading : null,
+        via: aimed ? via : null,
+      })
+      trace.raw?.(start, lapTarget, raw)
+      return applyGate(raw, lapTarget * (1 - req.tolerance), lapTarget * (1 + req.tolerance), mode, req.sport)[0]
+    }
+    const passed = draw(req.variation)
+    const free = LOBES[req.form] && (req.heading !== null || via)
+    if (free) passed.push(...draw(req.variation, false))
+    const rank = () => sortByKey(passed, (c) => -preliminaryScore(c, lapTarget, req.tolerance))
+    rank()
 
-    // Un « 8 » quand on veut deux boucles, ou que le moteur choisit seul ;
-    // jamais quand on a demandé deux tours de la même.
+    // Plusieurs boucles demandées : un seul tirage donnait deux ou trois
+    // sorties, faute de partenaires. Les polygones tournent tant qu'il en
+    // manque, comme pour les boucles entières (`WIDEN_ROUNDS`).
+    if (LOBES[req.form]) {
+      let found = figureEights(graph, start, passed, mode, req, needed, via)
+      for (let round = 1; req.widen && round <= WIDEN_ROUNDS && found.length < needed; round += 1) {
+        if (round > WIDEN_MIN_ROUNDS && performance.now() > deadline) break
+        const turned = req.variation + WIDEN_PHASES[round - 1] / GOLDEN
+        passed.push(...draw(turned))
+        if (free) passed.push(...draw(turned, false))
+        rank()
+        found = figureEights(graph, start, passed, mode, req, needed, via)
+      }
+      out.push(...found)
+      continue
+    }
+    // Un « 8 » quand le moteur choisit seul ; jamais quand on a demandé des
+    // tours de la même.
     if (laps === 2 && req.form !== 'laps') out.push(...figureEights(graph, start, passed, mode, req, needed - out.length))
-    if (req.form === 'eight') continue
 
     for (const cand of passed) {
       if (out.length >= needed) break
@@ -929,12 +959,12 @@ function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, te
   return out
 }
 
-/** Les boucles de toute la distance : en « Auto » et pour « Une boucle » seulement. */
-const wholeLoops = (req) => req.form === 'auto' || req.form === 'loop'
+/** Les boucles de toute la distance — voir `WHOLE_FORMS` en Python. */
+const wholeLoops = (req) => ['auto', 'loop', 'stretched'].includes(req.form)
 
 /** Les nombres de tours à essayer — voir `_lap_divisors`. */
 function lapDivisors(req) {
-  if (req.form === 'eight') return [2]
+  if (LOBES[req.form]) return [LOBES[req.form]]
   if (req.form === 'laps') return [req.laps]
   return LAP_DIVISORS
 }
@@ -948,6 +978,12 @@ function formRefusal(req, targetM) {
     return (
       `Deux boucles de ${kmText(targetM / 2)} km : sous ${floor} km, une boucle n'est plus qu'un tour ` +
       `de pâté de maisons. Vise au moins ${pyFixed((2 * MIN_LAP_M) / 1000, 0)} km, ou choisis une seule boucle.`
+    )
+  }
+  if (req.form === 'clover' && targetM / 3 < MIN_LAP_M) {
+    return (
+      `Trois boucles de ${kmText(targetM / 3)} km : sous ${floor} km, une boucle n'est plus qu'un tour ` +
+      `de pâté de maisons. Vise au moins ${kmText(3 * MIN_LAP_M)} km, ou choisis une autre forme.`
     )
   }
   if (req.form === 'laps' && targetM / req.laps < MIN_LAP_M) {
@@ -974,6 +1010,19 @@ function formMessage(req, targetM, fallback) {
       'seuils. Choisis « Auto », un autre nombre de tours ou une autre distance.'
     )
   }
+  if (req.form === 'clover') {
+    return (
+      `Pas de trois boucles pour ${kmText(targetM)} km d'ici : il en faut trois d'environ ${kmText(targetM / 3)} km, ` +
+      'de trois côtés du départ, qui tiennent chacune les seuils, et le réseau ne les offre pas. ' +
+      'Choisis « Deux boucles », « Auto », ou une autre distance.'
+    )
+  }
+  if (req.form === 'stretched') {
+    return (
+      `Pas de boucle étirée de ${kmText(targetM)} km d'ici qui tienne les seuils : les rues ne mènent pas assez ` +
+      'loin sans repasser au même endroit. Choisis « Une boucle », « Auto », ou une autre distance.'
+    )
+  }
   if (req.form === 'loop') {
     return `${fallback} En « Auto », Lacet peut proposer à la place une boucle plus courte, à faire plusieurs fois.`
   }
@@ -982,22 +1031,32 @@ function formMessage(req, targetM, fallback) {
 
 /**
  * Des « 8 » plutôt que deux fois la même boucle — voir `_figure_eights`. Une
- * boucle ne sert qu'à un seul 8, ni elle ni ses quasi-doublons.
+ * boucle ne sert qu'à un seul 8, ni elle ni ses quasi-doublons. « Trois
+ * boucles » suit la même règle, avec deux partenaires.
  */
-function figureEights(graph, start, passed, mode, req, needed) {
+function figureEights(graph, start, passed, mode, req, needed, via = null) {
   const out = []
   const lobes = []
   const fresh = (cand) => lobes.every((lobe) => similarity(cand, lobe) <= DUPLICATE_THRESHOLD)
+  const three = LOBES[req.form] === 3
+  const minGap = three ? CLOVER_MIN_GAP_DEG : EIGHT_MIN_GAP_DEG
+  const apart = (a, b) =>
+    Math.abs(pymod(a.bearing - b.bearing + 180, 360) - 180) >= minGap && similarity(a, b) <= DUPLICATE_THRESHOLD
   for (const first of passed) {
     if (out.length >= needed) break
     if (!fresh(first)) continue
-    for (const second of passed) {
-      if (second === first || !fresh(second)) continue
-      const gap = Math.abs(pymod(first.bearing - second.bearing + 180, 360) - 180)
-      if (gap < EIGHT_MIN_GAP_DEG || similarity(first, second) > DUPLICATE_THRESHOLD) continue
-      const eight = figureEight(graph, start, first, second)
+    // Demandée d'un côté, ou par un point (propres à l'app), la sortie commence
+    // par la boucle qui y va.
+    if (LOBES[req.form] && req.heading !== null && bearingGap(first.bearing, req.heading) > HEADING_WINDOW_DEG) continue
+    if (LOBES[req.form] && via && !passesBy(graph, first, via.node)) continue
+    const partners = passed.filter((c) => c !== first && fresh(c) && apart(first, c))
+    const others = three
+      ? partners.flatMap((a, i) => partners.slice(i + 1).filter((b) => apart(a, b)).map((b) => [a, b]))
+      : partners.map((c) => [c])
+    for (const rest of others) {
+      const eight = figureEight(graph, start, first, ...rest)
       if (!runGate(eight.stats, mode, req.sport).passed) continue
-      lobes.push(first, second)
+      lobes.push(first, ...rest)
       out.push(eight)
       break
     }

@@ -295,6 +295,16 @@ class TestFormeDemandee:
         assert routes
         assert all(r.figure_eight and r.laps == 2 for r in routes)
 
+    def test_trois_boucles_toutes_differentes(self, plan):
+        """Trois boucles de trois côtés, jamais la même deux fois."""
+        routes = plan(distance_km=6.0, form="clover").routes
+        for r in routes:
+            assert r.figure_eight and r.laps == 3 and len(r.lap_distances_m) == 3
+
+    def test_trois_boucles_trop_courtes_se_refusent(self, plan):
+        with pytest.raises(Exception, match="Trois boucles de 1,0 km"):
+            plan(distance_km=3.0, form="clover")
+
     def test_des_tours_rendent_ce_nombre_de_tours(self, plan):
         routes = plan(distance_km=6.0, form="laps", laps=3).routes
         assert routes

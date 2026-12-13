@@ -85,6 +85,13 @@ CASES = [
      "req": {"lat": 48.806, "lon": 2.306, "distance_km": 6.0, "limit": 6, "form": "laps", "laps": 3}},
     {"name": "damier-une-boucle", "extract": "grid9",
      "req": {"lat": 48.806, "lon": 2.306, "distance_km": 6.0, "limit": 6, "form": "loop"}},
+    # Trois boucles différentes, et une seule allongée, sur le damier et à Lyon.
+    {"name": "damier-trois-boucles", "extract": "grid15",
+     "req": {"lat": 48.8105, "lon": 2.3105, "distance_km": 6.0, "limit": 6, "form": "clover"}},
+    {"name": "damier-etiree", "extract": "grid15",
+     "req": {"lat": 48.8105, "lon": 2.3105, "distance_km": 3.0, "limit": 6, "form": "stretched"}},
+    {"name": "lyon-etiree", "extract": "lyon-centre",
+     "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "limit": 6, "form": "stretched"}},
     {"name": "beaune-course", "extract": "beaune",
      "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "with_elevation": True}, "wind": True},
     {"name": "beaune-sentier-nuit", "extract": "beaune",

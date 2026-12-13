@@ -452,9 +452,10 @@ restent derrière toutes les boucles entières.
 Le moteur choisissait seul : une boucle entière d'abord, des tours ou un « 8 »
 faute de mieux. Or on sait souvent ce qu'on veut faire — repasser à la porte
 pour boire au milieu de la sortie, tourner trois fois autour du parc qu'on
-connaît, ou au contraire ne jamais repasser au même endroit. Les filtres ont donc
-une ligne « Forme » : **Auto**, **1 boucle**, **2 boucles** (un « 8 » qui repasse
-au départ) ou **Tours**, avec le nombre de tours, de deux à dix
+connaît, ou au contraire ne jamais repasser au même endroit. « Mon compte ›
+Itinéraire » a donc une ligne « Forme » : **Auto**, **Une boucle**, **Étirée** (une
+boucle qui part plus loin), **Deux boucles** (un « 8 » qui repasse au départ),
+**Trois boucles** (il y repasse deux fois) ou **Des tours**, de deux à dix
 (`LoopRequest.form`, `laps`, `models.py`). Elle marche avec une distance comme
 avec une durée, convertie en distance avant tout le reste.
 
@@ -462,8 +463,8 @@ avec une durée, convertie en distance avant tout le reste.
 liste de tours ; « 2 boucles » ne rend que des 8, « 3 tours » que des boucles
 d'un tiers de la distance à faire trois fois — ni 8, ni deux tours. Les boucles de
 toute la distance ne sont alors même pas tracées (`_collect`, `_lap_divisors`,
-`service.py`), et l'app ne lance pas ses tirages supplémentaires (`widen`), qui
-en ajouteraient. Tout le reste ne change pas : mêmes seuils, même portail, même
+`service.py`). Pour deux ou trois boucles, l'app tourne ses polygones tant qu'il
+manque des propositions (`lapOptions`), comme pour les boucles entières. Tout le reste ne change pas : mêmes seuils, même portail, même
 repli annoncé sur le mode Standard.
 
 **Quand la forme est impossible, l'app le dit.** Un tour de moins de 1,5 km se
@@ -477,22 +478,31 @@ qu'un « rien ne tient les seuils » qui laisserait croire que c'est la sécurit
 (`_form_message`). Pour « 1 boucle », il rappelle que « Auto » proposerait des
 tours.
 
-Mesuré sur les douze mêmes recherches (`measure_loops.mjs --forms`), cinq
-propositions demandées :
+**Une boucle étirée** aplatit le triangle et le quadrilatère de part et d'autre
+de leur axe (`stretched_plan`, `STRETCH`), à périmètre égal. Ne reste que ce qui
+s'éloigne d'au moins 30 % de sa longueur à vol d'oiseau (`STRETCH_MIN_REACH`).
 
-| Forme | Recherches servies | Propositions | Hors de la forme |
-|---|---|---|---|
-| 1 boucle | 12 / 12 | 60 | 0 |
-| 2 boucles | 11 / 12, un refus annoncé | 27 | 0 |
-| 2 tours | 12 / 12 | 54 | 0 |
-| 3 tours | 12 / 12 | 53 | 0 |
+Mesuré sur les douze mêmes recherches (`measure_loops.mjs --forms`), huit
+propositions demandées. « Portée » : le point le plus loin, en part de la
+longueur.
 
-Les « 8 » sont rares par nature : une boucle ne sert qu'à un seul, et il faut
-la partenaire de l'autre côté du départ — deux ou trois par recherche.
+| Forme | Recherches servies | Propositions | Hors de la forme | Écart de distance | Portée |
+|---|---|---|---|---|---|
+| Une boucle | 12 / 12 | 96 | 0 | 4,1 % | 0,26 |
+| Étirée | 12 / 12 | 88 | 0 | 4,3 % | 0,33 |
+| Deux boucles | 12 / 12 | 66 | 0 | 2,1 % | 0,15 |
+| Trois boucles | 12 / 12 | 41 | 0 | 1,8 % | 0,10 |
+| 2 tours | 12 / 12 | 70 | 0 | 3,7 % | 0,13 |
+| 3 tours | 12 / 12 | 67 | 0 | 3,1 % | 0,09 |
+
+Deux propositions voisines partagent environ 41 % de leurs rues. Écarter plus
+tôt les ressemblantes (au-delà de 45 % au lieu de 55) descendait à 35 %, mais
+coûtait trois notes A sur 84 et s'éloignait du relief demandé : non retenu, les
+réglages passent avant la variété.
 
 « Auto », la forme par défaut, ne s'envoie pas : la recherche est celle d'avant.
-Les trois autres sont partagées avec Python, et la parité les compare sur le
-damier (`damier-deux-boucles`, `damier-trois-tours`, `damier-une-boucle`).
+Les autres sont partagées avec Python, et la parité les compare sur le damier et
+à Lyon (`damier-deux-boucles`, `damier-trois-boucles`, `damier-etiree`…).
 
 ## Le vent
 

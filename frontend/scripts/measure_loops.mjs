@@ -18,8 +18,9 @@
  * `--seed` mesure deux recherches identiques qui se suivent, comme dans l'app :
  * chacune sa graine, la seconde connaissant les boucles montrées par la première
  * (`familiar`). Combien de boucles neuves, la première changée ou non, et ce que
- * ça coûte en note. `--forms` demande chaque forme — 1 boucle, 2 boucles, 2 et 3
- * tours — et compte les propositions hors de la forme et les refus.
+ * ça coûte en note. `--forms` demande chaque forme et compte les
+ * propositions, celles hors de la forme, les refus, les rues que deux propositions
+ * partagent, et jusqu'où l'on s'éloigne du départ.
  *
  * `--climb` mesure plutôt le D+ visé (« environ 150 m ») : combien de boucles
  * tombent à ±20 % du D+ demandé, avec la préférence la plus proche (Plat,
@@ -43,6 +44,7 @@ import { fromRegionTile } from '../src/engine/region'
 import { Terrain, fetchMany } from '../src/engine/environment'
 import { SETTINGS, WIDEN_BUDGET_MS, graphRequest, planLoops } from '../src/engine/service'
 import { bearingGap, HEADING_WINDOW_DEG } from '../src/engine/loops'
+import { haversineM } from '../src/engine/geo'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -270,19 +272,40 @@ if (flag('seed')) {
 // --- la forme demandée -------------------------------------------------------------
 
 if (flag('forms')) {
-  const FORMS = [{ form: 'loop' }, { form: 'eight' }, { form: 'laps', laps: 2 }, { form: 'laps', laps: 3 }]
-  const fits = (r, f) => (f.form === 'loop' ? r.laps === 1 : f.form === 'eight' ? r.figure_eight : r.laps === f.laps && !r.figure_eight)
-  console.log('\n| Forme | Recherches servies | Propositions | Hors forme | Refus annoncés |')
-  console.log('|---|---|---|---|---|')
+  const FORMS = [{ form: 'auto' }, { form: 'loop' }, { form: 'stretched' }, { form: 'eight' }, { form: 'clover' }, { form: 'laps', laps: 2 }, { form: 'laps', laps: 3 }]
+  const LIMIT = Number(option('limit', 8))
+  const fits = (r, f) =>
+    f.form === 'auto' ? true
+    : f.form === 'loop' || f.form === 'stretched' ? r.laps === 1
+    : f.form === 'laps' ? r.laps === f.laps && !r.figure_eight
+    : r.figure_eight && r.laps === (f.form === 'clover' ? 3 : 2)
+  // La part d'une proposition déjà dans la plus ressemblante des autres : ce que
+  // l'on perd à choisir l'une plutôt que l'autre.
+  const shared = (routes) => {
+    const keys = routes.map((r) => new Set(r.geometry.map((p) => p.slice(0, 2).join())))
+    return routes.map((r, i) =>
+      Math.max(0, ...keys.map((k, j) => (j === i ? 0 : r.geometry.filter((p) => k.has(p.slice(0, 2).join())).length / r.geometry.length))),
+    )
+  }
+  const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+  console.log('\n| Forme | Recherches servies | Propositions | Hors forme | Refus annoncés | Rues communes | Écart de distance | Portée | A | Note | Plus lente |')
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|')
   for (const f of FORMS) {
-    let served = 0, routes = 0, outside = 0, refused = 0, total = 0
+    let served = 0, routes = 0, outside = 0, refused = 0, total = 0, slowest = 0, good = 0
+    const common = [], off = [], reach = [], score = []
     for (const name of option('only')?.split(',') ?? Object.keys(STARTS)) {
       for (const km of DISTANCES) {
         total += 1
         try {
-          const row = await run(name, km, 5, 'rolling', 'safe', f, true)
+          const row = await run(name, km, LIMIT, 'rolling', 'safe', f, true)
           routes += row.routes
           outside += row.full.filter((r) => !fits(r, f)).length
+          common.push(...shared(row.full))
+          off.push(...row.full.map((r) => Math.abs(r.distance_m / (km * 1000) - 1)))
+          reach.push(...row.full.map((r) => Math.max(...r.geometry.map((p) => haversineM(r.geometry[0], p))) / r.distance_m))
+          score.push(...row.full.map((r) => r.score))
+          good += row.full.filter((r) => r.safety.grade === 'A').length
+          slowest = Math.max(slowest, row.seconds)
           if (row.routes) served += 1
           else if (row.message) refused += 1
         } catch (err) {
@@ -292,7 +315,7 @@ if (flag('forms')) {
         }
       }
     }
-    console.log(`| ${f.form}${f.laps ? ` ×${f.laps}` : ''} | ${served} / ${total} | ${routes} | ${outside} | ${refused} |`)
+    console.log(`| ${f.form}${f.laps ? ` ×${f.laps}` : ''} | ${served} / ${total} | ${routes} | ${outside} | ${refused} | ${Math.round(mean(common) * 100)} % | ${(mean(off) * 100).toFixed(1)} % | ${mean(reach).toFixed(2)} | ${good} | ${mean(score).toFixed(2)} | ${slowest} s |`)
   }
   process.exit(0)
 }

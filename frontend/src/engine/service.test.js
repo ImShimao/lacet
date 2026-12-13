@@ -270,6 +270,16 @@ describe('la boucle', () => {
     for (const r of tours.routes) expect([r.laps, r.figure_eight]).toEqual([3, false])
     const une = await planLoops({ ...demande, form: 'loop', limit: 12 }, deps)
     for (const r of une.routes) expect(r.laps).toBe(1)
+    const trefles = await planLoops({ ...demande, form: 'clover' }, deps)
+    expect(trefles.routes.length).toBeGreaterThan(0)
+    for (const r of trefles.routes) expect([r.laps, r.figure_eight, r.lap_distances_m.length]).toEqual([3, true, 3])
+    const etirees = await planLoops({ ...demande, distance_km: 4, form: 'stretched' }, deps)
+    expect(etirees.routes.length).toBeGreaterThan(0)
+    for (const r of etirees.routes) {
+      expect(r.laps).toBe(1)
+      const loin = Math.max(...r.geometry.map((p) => haversineM(r.geometry[0], p)))
+      expect(loin / r.distance_m).toBeGreaterThanOrEqual(0.29)
+    }
   }, 60_000)
 
   it('varie d’une recherche à l’autre, et pas à graine égale', async () => {

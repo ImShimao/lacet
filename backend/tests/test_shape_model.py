@@ -22,6 +22,8 @@ from app.routing.loops import (
     generate_loops,
     node_sectors,
     sweep_gate,
+    STRETCH_SHAPES,
+    stretched_plan,
     waypoint_plan,
 )
 from app.routing.weights import build_profile
@@ -36,6 +38,19 @@ def _start(graph, center):
     node = graph.nearest_node(*center)
     assert node is not None
     return node
+
+
+class TestPlanEtire:
+    @pytest.mark.parametrize("m", STRETCH_SHAPES)
+    def test_va_plus_loin_a_longueur_egale(self, m):
+        """Même périmètre, éventail plus serré, point le plus loin reculé."""
+        rond, etire = waypoint_plan(m, 10_000.0), stretched_plan(m, 10_000.0)
+        assert etire[-1][0] < rond[-1][0]
+        assert max(d for _a, d in etire) > 1.15 * max(d for _a, d in rond)
+        ring = [(0.0, 0.0)] + [
+            (d * math.cos(math.radians(a)), d * math.sin(math.radians(a))) for a, d in etire
+        ] + [(0.0, 0.0)]
+        assert sum(math.dist(p, q) for p, q in zip(ring, ring[1:])) == pytest.approx(10_000.0)
 
 
 class TestPlanDesPointsDePassage:

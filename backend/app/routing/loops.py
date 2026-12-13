@@ -203,6 +203,47 @@ def sweep_gate(from_deg: float, to_deg: float, margin: float = SWEEP_MARGIN_DEG)
     return allowed
 
 
+# Ce qu'il reste de la largeur d'un polygone pour une boucle étirée, et ses
+# formes : le triangle et le quadrilatère seulement, dont les points de passage
+# restent espacés régulièrement une fois aplatis (`_pick_vertices` l'exige).
+STRETCH = 0.4
+STRETCH_SHAPES = (3, 4)
+
+
+def stretched_plan(m: int, perimeter_m: float) -> list[tuple[float, float]]:
+    """Le plan de `waypoint_plan`, aplati de part et d'autre de son axe.
+
+    L'axe va du départ au centre du polygone. Chaque sommet s'en rapproche
+    (`STRETCH`), puis tout grandit pour garder le périmètre : à longueur égale,
+    le point le plus loin recule d'un tiers. Même repère que `waypoint_plan` :
+    l'écart angulaire se compte depuis le premier sommet.
+    """
+    plan = waypoint_plan(m, perimeter_m)
+    axis = plan[-1][0] / 2.0
+    points = []
+    for offset, distance in plan:
+        a = math.radians(offset - axis)
+        points.append((distance * math.cos(a), distance * math.sin(a) * STRETCH))
+    ring = [(0.0, 0.0), *points, (0.0, 0.0)]
+    length = 0.0
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        length += math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+    grow = perimeter_m / length
+    angles = [math.degrees(math.atan2(y, x)) for x, y in points]
+    return [
+        (angle - angles[0], math.sqrt(x * x + y * y) * grow)
+        for angle, (x, y) in zip(angles, points)
+    ]
+
+
+def reach_share(cand: "Candidate") -> float:
+    """Jusqu'où l'on s'éloigne du départ, à vol d'oiseau, en part de la longueur."""
+    if not cand.geometry or cand.distance_m <= 0:
+        return 0.0
+    origin = cand.geometry[0]
+    return max(haversine_m(origin, p) for p in cand.geometry) / cand.distance_m
+
+
 def waypoint_plan(m: int, perimeter_m: float) -> list[tuple[float, float]]:
     """Positions idéales des points de passage d'un m-gone dont le départ est un sommet.
 
@@ -384,6 +425,7 @@ def generate_loops(
     tolerance: float = 0.10,
     terrain: Terrain | None = None,
     climb_fit: Callable[[float], float] | None = None,
+    stretched: bool = False,
 ) -> list[Candidate]:
     """Rend des boucles brutes, non filtrées. Le tri se fait ailleurs.
 
@@ -412,7 +454,7 @@ def generate_loops(
     for attempt in range(MAX_ATTEMPTS):
         batch = _generate_once(
             graph, start, target_m, profile, weights, tree, scale,
-            orientations, max_candidates, terrain, climb_fit,
+            orientations, max_candidates, terrain, climb_fit, stretched,
         )
         collected.extend(batch)
 
@@ -506,8 +548,11 @@ def _generate_once(
     max_candidates: int,
     terrain: Terrain | None = None,
     climb_fit: Callable[[float], float] | None = None,
+    stretched: bool = False,
 ) -> list[Candidate]:
-    plans = {m: waypoint_plan(m, target_m * scale) for m in SHAPES}
+    shapes = STRETCH_SHAPES if stretched else SHAPES
+    plan_of = stretched_plan if stretched else waypoint_plan
+    plans = {m: plan_of(m, target_m * scale) for m in shapes}
 
     # La portée du parcours aller est dictée par le point de passage le plus
     # éloigné, toutes formes confondues — soit le sommet opposé au départ.
@@ -543,9 +588,9 @@ def _generate_once(
     density = TERRAIN_DENSITY if terrain is not None and climb_fit is not None else 1
     z_start = terrain.at(*graph.nodes[start]) if density > 1 else 0.0
     polygons: list[tuple[float, bool, int, int, list[tuple[int, float, float]]]] = []
-    for shape_rank, m in enumerate(SHAPES):
+    for shape_rank, m in enumerate(shapes):
         plan = plans[m]
-        max_dev = (180.0 / m) * ANGLE_TOLERANCE
+        max_dev = (plan[1][0] if stretched else 180.0 / m) * ANGLE_TOLERANCE
         for k in range(orientations * density):
             theta = (k / density) * 360.0 / orientations
             vertices = _pick_vertices(index, plan, theta, max_dev)
@@ -573,7 +618,7 @@ def _generate_once(
             target_m, node_sector, core_memo,
         )
         if cand is not None:
-            cand.shape = SHAPES[shape_rank]
+            cand.shape = shapes[shape_rank]
             candidates.append(cand)
 
     # Repli : sur un réseau pauvre (village, littoral, impasse), aucun polygone
@@ -1304,33 +1349,35 @@ def repeat_loop(graph: Graph, start: int, cand: Candidate, laps: int) -> Candida
     return repeated
 
 
-def figure_eight(graph: Graph, start: int, first: Candidate, second: Candidate) -> Candidate:
+def figure_eight(graph: Graph, start: int, *lobes: Candidate) -> Candidate:
     """Deux boucles différentes de même longueur, enchaînées au départ : un « 8 ».
 
     Là où aucune boucle entière ne tient la distance, « 2 × 4,5 km » faisait
     courir deux fois les mêmes rues. Deux boucles de 4,5 km qui partent de deux
     côtés différents — le nord, puis le sud — font la même distance, passent
-    une seule fois au départ, et ne répètent rien.
+    une seule fois au départ, et ne répètent rien. Trois boucles font un trèfle,
+    de la même façon.
 
     Mesuré comme un tout, comme une boucle répétée (`repeat_loop`) : les
     traversées sont comptées sur la sortie entière, le profil aussi, et une
     portion exposée qui finirait la première boucle pour ouvrir la seconde
     est vue bout à bout. La rondeur est celle de la moins
-    ronde des deux — l'aire d'un 8 parcouru d'un trait ne dit rien de ses
+    ronde — l'aire d'un 8 parcouru d'un trait ne dit rien de ses
     boucles —, et le recouvrement, mesuré sur le tout, compte les rues que les
-    deux partagent.
+    boucles partagent.
     """
-    eight = Candidate(edges=first.edges + second.edges, nodes=[])
+    first = lobes[0]
+    eight = Candidate(edges=[e for lobe in lobes for e in lobe.edges], nodes=[])
     eight.nodes = node_sequence(graph, start, eight.edges)
     measure(graph, start, eight, night=first.stats.unlit_m is not None)
 
-    eight.roundness = min(first.roundness, second.roundness)
-    eight.backtrack = max(first.backtrack, second.backtrack)
-    eight.knots = max(first.knots, second.knots)
+    eight.roundness = min(lobe.roundness for lobe in lobes)
+    eight.backtrack = max(lobe.backtrack for lobe in lobes)
+    eight.knots = max(lobe.knots for lobe in lobes)
     eight.bearing = first.bearing
     eight.shape = first.shape
-    eight.laps = 2
-    eight.lap_breaks = [len(first.edges)]
+    eight.laps = len(lobes)
+    eight.lap_breaks = [sum(len(x.edges) for x in lobes[:k]) for k in range(1, len(lobes))]
     return eight
 
 

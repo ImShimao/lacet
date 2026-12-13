@@ -89,6 +89,37 @@ export function waypointPlan(m, perimeterM) {
   return out
 }
 
+// Une boucle étirée — voir `STRETCH` et `stretched_plan` en Python.
+const STRETCH = 0.4
+const STRETCH_SHAPES = [3, 4]
+
+export function stretchedPlan(m, perimeterM) {
+  const plan = waypointPlan(m, perimeterM)
+  const axis = plan[plan.length - 1][0] / 2
+  const points = plan.map(([offset, distance]) => {
+    const a = radians(offset - axis)
+    return [distance * Math.cos(a), distance * Math.sin(a) * STRETCH]
+  })
+  const ring = [[0, 0], ...points, [0, 0]]
+  let length = 0
+  for (let i = 1; i < ring.length; i += 1) {
+    const dx = ring[i][0] - ring[i - 1][0]
+    const dy = ring[i][1] - ring[i - 1][1]
+    length += Math.sqrt(dx * dx + dy * dy)
+  }
+  const grow = perimeterM / length
+  const angles = points.map(([x, y]) => degrees(Math.atan2(y, x)))
+  return points.map(([x, y], i) => [angles[i] - angles[0], Math.sqrt(x * x + y * y) * grow])
+}
+
+/** Jusqu'où l'on s'éloigne du départ, en part de la longueur — `reach_share`. */
+export function reachShare(cand) {
+  if (!cand.geometry.length || cand.distanceM <= 0) return 0
+  let far = 0
+  for (const p of cand.geometry) far = Math.max(far, haversineM(cand.geometry[0], p))
+  return far / cand.distanceM
+}
+
 export class Candidate {
   constructor(edges, nodes) {
     this.edges = edges
@@ -224,7 +255,7 @@ export function generateLoops(
   profile,
   {
     sectors = 12, maxCandidates = 24, tolerance = 0.1, variation = 0, terrain = null, climbFit = null, heading = null,
-    reuse = null, via = null,
+    reuse = null, via = null, stretched = false,
   } = {},
 ) {
   const phase = variation ? (variation * GOLDEN) % 1 : 0
@@ -243,7 +274,7 @@ export function generateLoops(
     // c'est de ce côté-là que la boucle a une chance de l'attraper.
     const batch = generateOnce(
       graph, start, targetM, profile, weights, tree, scale, orientations, maxCandidates, phase, terrain, climbFit,
-      via ? via.bearing : heading, reuse?.seen ?? null, traced, via,
+      via ? via.bearing : heading, reuse?.seen ?? null, traced, via, stretched,
     )
     if (via) collected.push(...batch.filter((c) => passesBy(graph, c, via.node)))
     else if (heading === null) collected.push(...batch)
@@ -310,9 +341,11 @@ class OutboundTree {
 
 function generateOnce(
   graph, start, targetM, profile, weights, tree, scale, orientations, maxCandidates, phase = 0, terrain = null, climbFit = null,
-  heading = null, seen = null, traced = null, via = null,
+  heading = null, seen = null, traced = null, via = null, stretched = false,
 ) {
-  const plans = new Map(SHAPES.map((m) => [m, waypointPlan(m, targetM * scale)]))
+  const shapes = stretched ? STRETCH_SHAPES : SHAPES
+  const planOf = stretched ? stretchedPlan : waypointPlan
+  const plans = new Map(shapes.map((m) => [m, planOf(m, targetM * scale)]))
   const allDistances = []
   for (const plan of plans.values()) for (const [, d] of plan) allDistances.push(d)
 
@@ -344,16 +377,17 @@ function generateOnce(
   const density = terrain !== null && climbFit !== null ? TERRAIN_DENSITY : 1
   const zStart = density > 1 ? terrain.at(graph.nodeLon[start], graph.nodeLat[start]) : 0
   const polygons = []
-  SHAPES.forEach((m, shapeRank) => {
+  shapes.forEach((m, shapeRank) => {
     const plan = plans.get(m)
-    const maxDev = (180 / m) * ANGLE_TOLERANCE
+    const step = stretched ? plan[1][0] : 180 / m
+    const maxDev = step * ANGLE_TOLERANCE
     for (let k = 0; k < orientations * density; k += 1) {
       const theta =
         heading === null
           ? ((k / density + phase) * 360) / orientations
-          : facingTheta(heading, m, (k / density + phase + 0.5) / orientations)
+          : facingTheta(heading, plan, (k / density + phase + 0.5) / orientations)
       const picked = pickVertices(index, plan, theta, maxDev)
-      const vertices = picked && viaVertex ? threadVia(picked, viaVertex, 180 / m) : picked
+      const vertices = picked && viaVertex ? threadVia(picked, viaVertex, step) : picked
       if (vertices === null) continue
       const fit = density > 1 ? climbFit(leastClimb(graph, terrain, zStart, vertices) / (targetM / 1000)) : 0
       polygons.push({ fit, extra: k % density !== 0 ? 1 : 0, shapeRank, k, vertices })
@@ -371,7 +405,7 @@ function generateOnce(
 
     const cand = buildPolygon(graph, start, vertices, outbound, weights, profile, targetM, nodeSector, coreMemo, via?.node)
     if (cand !== null) {
-      cand.shape = SHAPES[shapeRank]
+      cand.shape = shapes[shapeRank]
       candidates.push(cand)
     }
   }
@@ -386,12 +420,11 @@ function generateOnce(
  * L'orientation d'un polygone tourné vers `heading`, `share` (de 0 à 1) le
  * plaçant d'un bord à l'autre de la fenêtre de ±45°.
  *
- * `theta` est le cap du premier sommet ; le dernier est à `theta + 180 − 360/m`
- * (voir `waypointPlan`). L'axe du polygone — du départ au centre du cercle, là
- * où tombe son centre de gravité — est au milieu : `theta + 90 − 180/m`.
+ * `theta` est le cap du premier sommet ; l'axe du polygone — du départ à son
+ * centre de gravité — est à mi-chemin du dernier.
  */
-function facingTheta(heading, m, share) {
-  return heading - 90 + 180 / m + (pymod(share, 1) * 2 - 1) * HEADING_WINDOW_DEG
+function facingTheta(heading, plan, share) {
+  return heading - plan[plan.length - 1][0] / 2 + (pymod(share, 1) * 2 - 1) * HEADING_WINDOW_DEG
 }
 
 /** Ce qu'un polygone fera monter au moins — voir `_least_climb` en Python. */
@@ -956,19 +989,21 @@ export function repeatLoop(graph, start, cand, laps) {
   return repeated
 }
 
-/** Deux boucles différentes de même longueur, enchaînées au départ — `figure_eight`. */
-export function figureEight(graph, start, first, second) {
-  const edges = [...first.edges, ...second.edges]
+/** Deux boucles différentes de même longueur, ou trois, enchaînées au départ — `figure_eight`. */
+export function figureEight(graph, start, ...lobes) {
+  const [first] = lobes
+  const edges = lobes.flatMap((lobe) => lobe.edges)
   const eight = new Candidate(edges, nodeSequence(graph, start, edges))
   measure(graph, start, eight, { night: first.stats.unlitM !== null })
 
-  eight.roundness = Math.min(first.roundness, second.roundness)
-  eight.backtrack = Math.max(first.backtrack, second.backtrack)
-  eight.knots = Math.max(first.knots, second.knots)
+  eight.roundness = Math.min(...lobes.map((lobe) => lobe.roundness))
+  eight.backtrack = Math.max(...lobes.map((lobe) => lobe.backtrack))
+  eight.knots = Math.max(...lobes.map((lobe) => lobe.knots))
   eight.bearing = first.bearing
   eight.shape = first.shape
-  eight.laps = 2
-  eight.lapBreaks = [first.edges.length]
+  eight.laps = lobes.length
+  let at = 0
+  eight.lapBreaks = lobes.slice(0, -1).map((lobe) => (at += lobe.edges.length))
   return eight
 }
 

@@ -59,13 +59,15 @@ class LoopForm(str, Enum):
     """La forme de la sortie — voir `service._collect`.
 
     En « auto », le moteur choisit : une boucle entière d'abord, des tours
-    seulement faute de mieux. Les trois autres sont des demandes, tenues
+    seulement faute de mieux. Les autres sont des demandes, tenues
     strictement : plutôt rien, et le dire, qu'une autre forme que celle choisie.
     """
 
     auto = "auto"
     loop = "loop"  # une seule boucle, jamais de tours
+    stretched = "stretched"  # une seule boucle, allongée : on part loin avant de revenir
     eight = "eight"  # deux boucles différentes, enchaînées au départ — un « 8 »
+    clover = "clover"  # trois boucles différentes, enchaînées au départ — un trèfle
     laps = "laps"  # la même boucle, `laps` fois
 
 

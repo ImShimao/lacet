@@ -18,6 +18,7 @@ import math
 import time
 from collections import Counter
 from datetime import datetime, timezone
+from itertools import combinations
 
 import asyncio
 
@@ -46,7 +47,7 @@ from .models import (
 from .osm.cache import graph_cache
 from .osm.graph import build_graph
 from .osm.overpass import area_key, fetch_area
-from .routing.loops import Candidate, figure_eight, generate_loops, repeat_loop, similarity
+from .routing.loops import Candidate, figure_eight, generate_loops, reach_share, repeat_loop, similarity
 from .routing.weights import build_profile
 from .safety.gate import grade_route, run_gate
 from .solar import is_night
@@ -207,6 +208,20 @@ MIN_LAP_M = 1500.0
 # Guebwiller : 22 des 59 « 2 × la même boucle » trouvaient ainsi leur
 # partenaire, sans une note de moins.
 EIGHT_MIN_GAP_DEG = 90.0
+
+# Le même écart entre les trois boucles d'un trèfle : trois côtés à 90° l'un de
+# l'autre ne laisseraient qu'un quart de tour de jeu, introuvable dans une vallée.
+CLOVER_MIN_GAP_DEG = 60.0
+
+# Combien de boucles différentes enchaîne chaque forme à plusieurs boucles.
+LOBES = {LoopForm.eight: 2, LoopForm.clover: 3}
+
+# Les formes qui se courent d'une traite : une boucle de toute la distance.
+WHOLE_FORMS = (LoopForm.auto, LoopForm.loop, LoopForm.stretched)
+
+# Ce qui fait une boucle « étirée » : son point le plus loin, à vol d'oiseau, en
+# part de sa longueur — voir `reach_share`.
+STRETCH_MIN_REACH = 0.30
 
 # Retrait par tour supplémentaire : deux tours valent mieux que quatre. Il ne
 # départage plus que les tours entre eux. Une boucle entière passe toujours
@@ -406,7 +421,8 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         tolerance=req.tolerance,
         terrain=terrain,
         climb_fit=climb_fit,
-    ) if req.form in (LoopForm.auto, LoopForm.loop) else []
+        stretched=req.form is LoopForm.stretched,
+    ) if req.form in WHOLE_FORMS else []
     log.info("%d candidats bruts", len(raw))
     lap("routing")
 
@@ -602,12 +618,16 @@ def _collect(
     boucles plus courtes à parcourir plusieurs fois — à seuils **identiques**,
     jamais relâchés.
 
-    Une forme demandée se tient strictement : « une boucle » ne complète jamais
-    la liste de tours, et « deux boucles » ou « tours » ne reçoivent que ça —
+    Une forme demandée se tient strictement : « une boucle » et « étirée » ne
+    complètent jamais la liste de tours, et « deux boucles », « trois boucles » ou
+    « tours » ne reçoivent que ça —
     `raw` est alors vide.
     """
     passed, rejected, off_target, spurned = _apply_gate(raw, lo, hi, mode, req.sport.value)
     passed.sort(key=lambda c: -preliminary_score(c, target_m, req.tolerance))
+
+    if req.form is LoopForm.stretched:
+        passed = [c for c in passed if reach_share(c) >= STRETCH_MIN_REACH]
 
     unique: list[Candidate] = []
     for cand in passed:
@@ -615,7 +635,7 @@ def _collect(
             continue
         unique.append(cand)
 
-    if len(unique) < req.limit and req.form is not LoopForm.loop:
+    if len(unique) < req.limit and req.form not in (LoopForm.loop, LoopForm.stretched):
         looped = _lap_options(
             graph, start, req, profile, target_m, mode, req.limit - len(unique), terrain
         )
@@ -671,9 +691,9 @@ def _lap_options(
 
         # Un « 8 » quand on veut deux boucles, ou que le moteur choisit seul ;
         # jamais quand on a demandé deux tours de la même.
-        if laps == 2 and req.form is not LoopForm.laps:
+        if laps == 2 and req.form is not LoopForm.laps or req.form in LOBES:
             out.extend(_figure_eights(graph, start, passed, mode, req, needed - len(out)))
-        if req.form is LoopForm.eight:
+        if req.form in LOBES:
             continue
 
         for cand in passed:
@@ -695,8 +715,8 @@ def _lap_options(
 def _lap_divisors(req: LoopRequest) -> tuple[int, ...]:
     """Les nombres de tours à essayer : ceux que le moteur choisit seul, ou
     celui de la forme demandée."""
-    if req.form is LoopForm.eight:
-        return (2,)
+    if req.form in LOBES:
+        return (LOBES[req.form],)
     if req.form is LoopForm.laps:
         return (req.laps,)
     return LAP_DIVISORS
@@ -715,6 +735,13 @@ def _form_refusal(req: LoopRequest, target_m: float) -> str | None:
             f"Deux boucles de {half} km : sous {floor} km, une boucle n'est plus qu'un tour "
             f"de pâté de maisons. Vise au moins {2.0 * MIN_LAP_M / 1000.0:.0f} km, ou choisis "
             "une seule boucle."
+        )
+    if req.form is LoopForm.clover and target_m / 3.0 < MIN_LAP_M:
+        third = f"{target_m / 3000.0:.1f}".replace(".", ",")
+        least = f"{3.0 * MIN_LAP_M / 1000.0:.1f}".replace(".", ",")
+        return (
+            f"Trois boucles de {third} km : sous {floor} km, une boucle n'est plus qu'un tour "
+            f"de pâté de maisons. Vise au moins {least} km, ou choisis une autre forme."
         )
     if req.form is LoopForm.laps and target_m / req.laps < MIN_LAP_M:
         lap = f"{target_m / req.laps / 1000.0:.1f}".replace(".", ",")
@@ -745,6 +772,21 @@ def _form_message(req: LoopRequest, target_m: float, fallback: str) -> str:
             f"Pas de boucle d'environ {lap} km à faire {req.laps} fois d'ici qui tienne les "
             "seuils. Choisis « Auto », un autre nombre de tours ou une autre distance."
         )
+    if req.form is LoopForm.clover:
+        whole = f"{target_m / 1000.0:.1f}".replace(".", ",")
+        third = f"{target_m / 3000.0:.1f}".replace(".", ",")
+        return (
+            f"Pas de trois boucles pour {whole} km d'ici : il en faut trois d'environ {third} km, "
+            "de trois côtés du départ, qui tiennent chacune les seuils, et le réseau ne les "
+            "offre pas. Choisis « Deux boucles », « Auto », ou une autre distance."
+        )
+    if req.form is LoopForm.stretched:
+        whole = f"{target_m / 1000.0:.1f}".replace(".", ",")
+        return (
+            f"Pas de boucle étirée de {whole} km d'ici qui tienne les seuils : les rues ne "
+            "mènent pas assez loin sans repasser au même endroit. Choisis « Une boucle », "
+            "« Auto », ou une autre distance."
+        )
     if req.form is LoopForm.loop:
         return (
             f"{fallback} En « Auto », Lacet peut proposer à la place une boucle plus "
@@ -765,6 +807,8 @@ def _figure_eights(
     la moitié de la sortie. Sur le damier de la parité, trois 8 sortaient à
     l'identique — même longueur, même direction — faute de cette règle. Et le
     8 passe le portail en entier, comme une boucle répétée.
+
+    « Trois boucles » suit la même règle, avec deux partenaires.
     """
     out: list[Candidate] = []
     lobes: list[Candidate] = []
@@ -772,21 +816,26 @@ def _figure_eights(
     def fresh(cand: Candidate) -> bool:
         return all(similarity(cand, lobe) <= DUPLICATE_THRESHOLD for lobe in lobes)
 
+    lobe_count = LOBES.get(req.form, 2)
+    min_gap = CLOVER_MIN_GAP_DEG if lobe_count == 3 else EIGHT_MIN_GAP_DEG
+
+    def apart(a: Candidate, b: Candidate) -> bool:
+        gap = abs((a.bearing - b.bearing + 180.0) % 360.0 - 180.0)
+        return gap >= min_gap and similarity(a, b) <= DUPLICATE_THRESHOLD
+
     for first in passed:
         if len(out) >= needed:
             break
         if not fresh(first):
             continue
-        for second in passed:
-            if second is first or not fresh(second):
+        partners = [c for c in passed if c is not first and fresh(c) and apart(first, c)]
+        for others in combinations(partners, lobe_count - 1):
+            if not all(apart(a, b) for a, b in combinations(others, 2)):
                 continue
-            gap = abs((first.bearing - second.bearing + 180.0) % 360.0 - 180.0)
-            if gap < EIGHT_MIN_GAP_DEG or similarity(first, second) > DUPLICATE_THRESHOLD:
-                continue
-            eight = figure_eight(graph, start, first, second)
+            eight = figure_eight(graph, start, first, *others)
             if not run_gate(eight.stats, mode, req.sport.value).passed:
                 continue
-            lobes.extend((first, second))
+            lobes.extend((first, *others))
             out.append(eight)
             break
     return out
