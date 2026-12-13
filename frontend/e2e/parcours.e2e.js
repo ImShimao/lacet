@@ -41,6 +41,7 @@ test('un menu de réglage passe devant les lignes qui suivent', async ({ page })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
   // « Voix » n'existe plus hors de l'app : Thème, suivi de l'accent et de la
   // taille du texte, a lui aussi des lignes sous son menu.
+  await page.getByRole('button', { name: "L'app", exact: true }).click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
   await page.getByRole('button', { name: /^Thème/ }).click()
 
@@ -59,6 +60,7 @@ test("les fonds de carte tiennent sur l'écran, sans défilement latéral", asyn
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
+  await page.getByRole('button', { name: "L'app", exact: true }).click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
   await page.getByRole('button', { name: /^Style de carte/ }).click()
 
@@ -77,6 +79,7 @@ test("la langue se change dans Apparence, et tout l'écran suit sans recharger",
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
+  await page.getByRole('button', { name: "L'app", exact: true }).click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
   await page.getByRole('button', { name: /^Langue/ }).click()
   await page.getByRole('option', { name: 'English' }).click()
