@@ -1216,13 +1216,6 @@ function ScreenSettings() {
   )
 }
 
-const tones = () => [
-  { key: 'natural', label: t('Naturel') },
-  { key: 'deep', label: t('Grave') },
-  { key: 'warm', label: t('Posé') },
-  { key: 'bright', label: t('Vif') },
-  { key: 'high', label: t('Aigu') },
-]
 // Au mile quand l'app est en miles : la voix compte alors ses bornes au mile.
 const kmEvery = () => [
   { key: 1, label: t('Chaque {v1}', { v1: unitLabel() }) },
@@ -1313,27 +1306,18 @@ function VoiceSetting() {
   }, [voices])
 
   return (
-    // Au pied de la carte : dans la ligne, la marche à suivre tenait sur six lignes.
-    <PrefsCard foot={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}>
-      <PickRow
-        icon="volume"
-        label={t('Voix utilisée')}
-        value={prefs.voiceId ?? null}
-        shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
-        options={voiceOptions}
-        onChange={(voiceId) => change({ voiceId })}
-      />
-      {/* Choisi, il s'entend aussitôt : un timbre ne se juge pas à son nom. */}
-      <PickRow
-        icon="user"
-        label={t('Timbre')}
-        value={prefs.tone ?? 'natural'}
-        options={tones()}
-        onChange={(tone) => {
-          change({ tone })
-          preview()
-        }}
-      />
+    <PrefsCard>
+      {/* Rien à choisir tant qu'iOS n'a que la voix de base : la ligne ne s'affiche pas. */}
+      {natural.length > 0 && (
+        <PickRow
+          icon="volume"
+          label={t('Voix utilisée')}
+          value={prefs.voiceId ?? null}
+          shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
+          options={voiceOptions}
+          onChange={(voiceId) => change({ voiceId })}
+        />
+      )}
       <PickRow icon="volume" label={t('Volume de la voix')} value={prefs.volume ?? 'high'} options={VOLUMES} onChange={(volume) => change({ volume })} />
       <PickRow
         icon="volumeOff"

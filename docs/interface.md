@@ -310,8 +310,6 @@ l'allure restent toujours. Un filtre masqué revient à sa valeur par défaut, �
 sous la case — sauf l'activité, qui garde la sienne. **Écran de course** laisse
 l'écran se mettre en veille (téléphone au brassard) au lieu de rester allumé.
 Elle coupe aussi les infos de l'écran verrouillé et de la Dynamic Island.
-**Voix › Timbre** décline la voix choisie en cinq (naturel, grave, posé, vif, aigu) :
-iOS ne laisse pas une app installer d'autres voix.
 **Recherche › Au lancement** choisit ce que l'accueil propose à l'ouverture :
 Boucle, Aller à…, ou le dernier utilisé.
 

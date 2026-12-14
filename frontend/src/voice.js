@@ -41,8 +41,6 @@ export const VOICE_DEFAULTS = {
   // et son débit : `slow`, `normal`, `fast` (`RATE`).
   voiceId: null,
   rate: 'normal',
-  // Le timbre, appliqué à la voix choisie (`TONE`).
-  tone: 'natural',
   // Pendant une phrase, la musique baisse (`duck`) ou s'arrête (`pause`) ; et
   // le volume de la voix, relatif à celui de l'iPhone (`VOLUME`).
   music: 'duck',
@@ -75,13 +73,6 @@ export function naturalVoices(list = []) {
 
 /** Le débit de la voix, en multiple du débit d'origine. */
 export const RATE = { slow: 0.85, normal: 1, fast: 1.15 }
-
-/**
- * Le timbre : la hauteur de la voix. iOS ne laisse pas une app installer d'autres
- * voix ; celle du téléphone se décline donc en cinq, dans toutes les langues et
- * sans téléchargement. Au-delà de ces bornes, elle devient une caricature.
- */
-export const TONE = { natural: 1, deep: 0.78, warm: 0.9, bright: 1.12, high: 1.25 }
 
 /** Le volume de la voix : fort par défaut, comme avant ce réglage. */
 export const VOLUME = { low: 0.5, medium: 0.75, high: 1 }
@@ -123,10 +114,9 @@ export function preview(text = t('Dans deux cents mètres, tourne à gauche.')) 
 }
 
 /** Comment la voix parle, d'après les réglages : ce que reçoit le module natif. */
-export const spokenWith = ({ voiceId, rate, tone, music, volume }) => ({
+export const spokenWith = ({ voiceId, rate, music, volume }) => ({
   voice: voiceId,
   rate: RATE[rate] ?? 1,
-  pitch: TONE[tone] ?? 1,
   music: music === 'pause' ? 'pause' : 'duck',
   volume: VOLUME[volume] ?? 1,
   lang: locale(),

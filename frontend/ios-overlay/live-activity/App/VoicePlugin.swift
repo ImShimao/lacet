@@ -89,8 +89,6 @@ public class VoicePlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelega
             // des réglages (0,85 lent, 1 normal, 1,15 rapide).
             let rate = Float(call.getDouble("rate") ?? 1)
             utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * 1.01 * rate)
-            // Le timbre des réglages : 1 est la voix telle quelle ; iOS accepte 0,5 à 2.
-            utterance.pitchMultiplier = Float(min(2, max(0.5, call.getDouble("pitch") ?? 1)))
             utterance.preUtteranceDelay = VoicePlugin.leadIn
             self.synthesizer.speak(utterance)
             call.resolve()
