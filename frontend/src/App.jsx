@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import Icon from './Icon.jsx'
 import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
+import { haversineM } from './engine/geo'
 import FiltersSheet, { DEFAULTS, SPORTS, estimateKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
 import LiveRun from './LiveRun.jsx'
@@ -583,6 +584,15 @@ export default function App() {
     { canOpen: Boolean(selected) && tab === 'explore' },
   )
 
+  // Jusqu'où vont les ondes de l'attente : une boucle ronde qui part de la porte
+  // s'en éloigne au plus de son diamètre ; un trajet, jusqu'à l'arrivée.
+  const sweepM =
+    busy !== 'search' || !start
+      ? null
+      : journey && destination
+        ? haversineM([start.lon, start.lat], [destination.lon, destination.lat])
+        : ((params.mode === 'distance' ? params.distance_km : estimateKm(params)) * 1000) / Math.PI
+
   const announcement = busy
     ? t('Recherche des itinéraires en cours.')
     : error
@@ -651,6 +661,7 @@ export default function App() {
           placingDest={placingDest}
           onDestination={(p) => pickDestination(p)}
           covered={sheetMode === 'page'}
+          sweepM={sweepM}
           // En contour, chaque toucher ajoute un sommet ; en cercle, il pose le centre.
           onZoneCenter={(p) =>
             setZoneDraft(

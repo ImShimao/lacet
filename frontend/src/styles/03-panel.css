@@ -559,6 +559,30 @@
   font-weight: 600;
   color: var(--text);
 }
+/* Le tout premier passage : la boucle en grand, un titre qui se lit de loin. */
+.empty--first {
+  padding: 40px 12px 28px;
+}
+.empty--first b {
+  font-size: calc(21px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.empty--first p {
+  font-size: calc(14.5px * var(--text-scale));
+  text-wrap: balance;
+}
+.empty--first .btn {
+  margin-top: 8px;
+  padding-inline: 26px;
+}
+.empty .logo__ring {
+  fill: var(--surface);
+}
+/* Blanc sur la marque ; ici il suit le texte, sinon il disparaît en thème clair. */
+.empty .logo__dot {
+  fill: var(--text);
+}
 .empty__icon {
   width: 60px;
   height: 60px;
@@ -740,6 +764,40 @@
   .presets {
     margin-top: 4px;
   }
+}
+/* Le plus petit iPhone (568 px de haut) : avec un bandeau au-dessus, « Trouver
+   ma boucle » passait à moitié sous les onglets. On rend chaque marge, et la
+   ligne « départ de la boucle », que l'onglet « Boucle » dit déjà. */
+@media (max-height: 600px) {
+  .shell[data-sheet='peek'] .side:has(.panel--home) {
+    max-height: 80cqh;
+  }
+  .shell[data-sheet='peek'] .panel.panel--home:not(.panel--results) {
+    gap: 5px;
+    padding-block: 10px;
+  }
+  .panel--home .dist {
+    gap: 4px;
+  }
+  .panel--home > .btn--primary {
+    padding-block: 11px;
+  }
+  .panel--home .origin__text em {
+    display: none;
+  }
+  .panel--home .presets {
+    margin-top: 0;
+  }
+  .panel--home .ruler {
+    height: 28px;
+  }
+}
+/* Quoi qu'il s'ajoute — un texte agrandi, un trajet —, l'action reste visible :
+   c'est le reste du panneau qui défile derrière elle. */
+.panel--home > .btn--primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
 .ruler {
   position: relative;

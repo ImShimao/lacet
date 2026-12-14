@@ -216,6 +216,11 @@ bouge : de petits chevrons fixes, blancs cernés de sombre, prennent le relais
 (`arrowIcon`). Ils suivent la géométrie dans le sens où elle est écrite — celui
 du parcours — sans calcul.
 
+**Pendant la recherche**, des ondes partent de la porte jusqu'où la boucle peut
+aller (la distance divisée par π, ou l'arrivée d'un trajet), et la carte se cadre
+dessus. En bas, une ligne suffit : l'étape, « Annuler » et la barre. Si l'iPhone
+demande de réduire les animations, les ondes restent immobiles.
+
 **La boucle se dessine** depuis le départ, dans son sens, à chaque nouvelle
 proposition choisie : on voit d'un coup d'œil par où elle part et par où elle
 revient (`routeDraw.js`). Pas en course, où un détour doit apparaître tout de

@@ -9,6 +9,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
 import { duration, km, pace } from './format'
 import { offlineStyleFor } from './mapStyles'
 import * as offline from './offlineMaps'
@@ -71,6 +72,13 @@ export default function Library({ saved, history, runs = true, initialView, onOp
     )
   }
 
+  // Sans favori, chercher une boucle passe avant l'import, qui descend dessous.
+  // La même clé aux deux places : le premier fichier importé remplit la liste,
+  // et la ligne remonte sans perdre ce qu'elle affiche.
+  const importRow = view === 'saved' && onImport && <ImportRow key="import" onImport={onImport} progress={importProgress} />
+  // Un filtre qui ne rend rien n'est pas un premier passage : des sorties existent.
+  const filtered = view === 'history' && history.length > 0
+
   return (
     <div className="panel">
       {runs && <div className="seg">
@@ -98,7 +106,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       )}
 
-      {view === 'saved' && onImport && <ImportRow onImport={onImport} progress={importProgress} />}
+      {saved.length > 0 && importRow}
 
       {view === 'history' && history.length > 0 && (
         <div className="histfilter">
@@ -126,12 +134,18 @@ export default function Library({ saved, history, runs = true, initialView, onOp
       )}
 
       {rows.length === 0 ? (
-        <div className="empty">
-          <span className="empty__icon">
-            <Icon name={view === 'history' ? 'routes' : 'heart'} size={22} />
-          </span>
+        <div className={`empty ${filtered ? '' : 'empty--first'}`}>
+          {filtered ? (
+            <span className="empty__icon">
+              <Icon name="routes" size={22} />
+            </span>
+          ) : (
+            // La boucle de la marque se trace, comme à l'ouverture de l'app. La
+            // clé la redessine en passant des sorties aux favoris.
+            <Logo key={view} size={128} className="launch__mark" />
+          )}
           {/* Un titre court, puis une ligne : le bouton dessous dit déjà où aller. */}
-          {view === 'history' && history.length ? (
+          {filtered ? (
             <p>{t('Aucune sortie pour ce filtre.')}</p>
           ) : view === 'history' ? (
             <>
@@ -147,7 +161,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
           {/* Un écran vide qui dit « va ailleurs » sans y mener laisse chercher
               l'onglet du regard : le bouton y emmène. Pas pour un filtre qui ne
               rend rien — il y a déjà des sorties, et l'on veut changer de filtre. */}
-          {onExplore && !(view === 'history' && history.length) && (
+          {onExplore && !filtered && (
             <button className="btn btn--primary" onClick={onExplore}>
               <Icon name="search" size={17} />{t('Trouver une boucle')}</button>
           )}
@@ -191,6 +205,8 @@ export default function Library({ saved, history, runs = true, initialView, onOp
           )}
         </>
       )}
+
+      {saved.length === 0 && importRow}
     </div>
   )
 }

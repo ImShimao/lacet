@@ -87,9 +87,10 @@
 }
 /* « Courir libre » : un geste secondaire, sobre — les pointillés le faisaient
    passer pour une zone de dépôt. Un filet discret quand même : sans contour,
-   les deux tuiles se fondaient dans le panneau, à côté des distances cerclées. */
-.panel .row .btn,
-.panel .row .btn--ghost {
+   les deux tuiles se fondaient dans le panneau, à côté des distances cerclées.
+   L'action principale garde son aplat : reprise ici, « Retirer » s'écrivait en
+   blanc sur gris clair. */
+.panel .row .btn:not(.btn--primary) {
   border-style: solid;
   border-color: var(--line-soft);
   background: var(--surface-2);

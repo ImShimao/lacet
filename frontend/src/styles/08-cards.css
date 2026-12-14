@@ -434,11 +434,6 @@
   white-space: nowrap;
 }
 
-.skeleton--card {
-  height: 128px;
-  border-radius: 18px;
-}
-
 /* Les intitulés de réglage en phrase, pas en petites capitales : ils se lisent
    comme les questions qu'ils posent (« Terrain ? ») plutôt que comme les
    étiquettes d'un formulaire administratif. */

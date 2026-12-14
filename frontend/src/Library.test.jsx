@@ -182,6 +182,24 @@ describe('l’import d’un GPX', () => {
   })
 })
 
+/** Le premier passage : chercher une boucle d'abord, importer un fichier ensuite. */
+describe('sans aucun favori', () => {
+  afterEach(cleanup)
+  const ordre = () => screen.getAllByRole('button').map((b) => b.textContent)
+  const ecran = (saved) => <Library saved={saved} history={[]} initialView="saved" onImport={() => {}} onExplore={() => {}} />
+  const route = { id: 'a', name: 'Boucle nord', distance_m: 5000, duration_s: 1800, geometry: [[7.2, 47.9], [7.21, 47.91]] }
+
+  it('« Trouver une boucle » passe avant l’import, qui remonte avec le premier favori', () => {
+    const { rerender, container } = render(ecran([]))
+    expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
+    const ligne = container.querySelector('.import')
+    rerender(ecran([route]))
+    // La même ligne, déplacée et non recréée : elle garde ce qu'elle affichait.
+    expect(container.querySelector('.import')).toBe(ligne)
+    expect(ligne.compareDocumentPosition(container.querySelector('.list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 /** Hors de l'app, aucune sortie ne s'enregistre : « Mes parcours » montre les favoris, sans onglet « Sorties ». */
 describe('Mes parcours hors de l’app', () => {
   afterEach(() => cleanup())

@@ -297,14 +297,9 @@ export default function Explore({
   if (busy) {
     return (
       <div className="panel">
-        <div className="skeleton skeleton--card" />
-        <div className="skeleton skeleton--line" />
-        <SearchProgress progress={progress} />
         {/* Hors des archives, l'écran annonce lui-même jusqu'à une minute
             d'attente : il faut pouvoir en sortir sans fermer l'app. */}
-        {onCancel && (
-          <button className="btn btn--ghost" onClick={onCancel}>{t('Annuler')}</button>
-        )}
+        <SearchProgress progress={progress} onCancel={onCancel} />
       </div>
     )
   }
@@ -785,7 +780,7 @@ const STAGES = {
 // on la ferme juste avant qu'elle aboutisse.
 const PATIENCE_MS = 12_000
 
-function SearchProgress({ progress }) {
+function SearchProgress({ progress, onCancel }) {
   const stage = progress?.stage ?? 'data'
   // Le pourcentage suit les tuiles téléchargées ; lues sur l'appareil, elles
   // arrivent toutes d'un coup.
@@ -805,6 +800,9 @@ function SearchProgress({ progress }) {
       <div className="progress__label">
         <span>{t(STAGES[stage] ?? 'Calcul en cours')}…</span>
         {fraction !== null && fraction > 0 && <b>{Math.round(fraction * 100)} %</b>}
+        {onCancel && (
+          <button className="progress__cancel" onClick={onCancel}>{t('Annuler')}</button>
+        )}
       </div>
       {/* Tant qu'aucune tuile n'est arrivée, la barre défile au lieu de rester à
           zéro : une petite zone part en une seule requête, et vingt secondes de
@@ -813,19 +811,11 @@ function SearchProgress({ progress }) {
       <div className={`progress__bar ${fraction ? '' : 'progress__bar--busy'}`}>
         <i style={fraction ? { transform: `scaleX(${Math.max(0.04, fraction)})` } : undefined} />
       </div>
-      <p className="muted small">
-        {long && stage === 'download'
-          ? // Les archives couvrent la France et ses voisins ; ailleurs, il faut
-            // interroger OpenStreetMap en direct, et c'est là que ça traîne.
-            t('Hors des archives : OpenStreetMap répond lentement, moins d\'une minute en général.')
-          : stage === 'download'
-            ? t('Gardées sur l\'appareil : la prochaine fois, ce sera immédiat.')
-            : stage === 'elevation'
-              ? // La seule étape qui attend encore quelqu'un d'autre : autant le
-                // dire, plutôt que de promettre un calcul sans serveur.
-                t('Altitudes de l\'IGN, gardées pour les prochaines boucles.')
-              : t('Calculé sur ton téléphone, sans serveur.')}
-      </p>
+      {/* Les archives couvrent la France et ses voisins ; ailleurs, il faut
+          interroger OpenStreetMap en direct, et c'est là que ça traîne. */}
+      {long && stage === 'download' && (
+        <p className="muted small">{t('Hors des archives : OpenStreetMap répond lentement, moins d\'une minute en général.')}</p>
+      )}
     </div>
   )
 }

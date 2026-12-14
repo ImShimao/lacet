@@ -113,15 +113,10 @@
   width: 20px;
   background: var(--accent);
 }
-/* Plein, et non teinté comme ailleurs : seul bouton de l'écran, sur un fond
-   sombre, la teinte le faisait passer pour désactivé. */
 .welcome__next {
   width: 100%;
   min-height: 52px;
   justify-content: center;
-  background: var(--accent);
-  border-color: transparent;
-  color: var(--on-accent);
   font-size: calc(16px * var(--text-scale));
 }
 

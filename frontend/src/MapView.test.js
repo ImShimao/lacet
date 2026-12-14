@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
  * traits sautent au lieu de glisser — et avancer dans le sens du tracé.
  */
 vi.mock('maplibre-gl', () => ({ default: { addProtocol() {} } }))
-const { flowDashes, startArrowGeoJson } = await import('./MapView.jsx')
+const { flowDashes, startArrowGeoJson, sweepWaves } = await import('./MapView.jsx')
 
 const sum = (a) => a.reduce((x, y) => x + y, 0)
 
@@ -41,5 +41,23 @@ describe('la flèche du départ', () => {
   it('ne se pose pas sur un tracé trop court ou absent', () => {
     expect(startArrowGeoJson(null).features).toEqual([])
     expect(startArrowGeoJson({ geometry: [[7.2, 47.9], [7.2005, 47.9]] }).features).toEqual([])
+  })
+})
+
+/** Les ondes de l'attente : de la porte jusqu'à la distance demandée, jamais au-delà. */
+describe("les ondes de l'attente", () => {
+  const reach = (f) => (f.geometry.coordinates[0][24][1] - 47.9) * 111_320
+
+  it("partent de la porte, grandissent et s'effacent au bout", () => {
+    const at = (turns) => sweepWaves([7.2, 47.9], 3000, turns).features[0]
+    expect(reach(at(0))).toBeLessThan(10)
+    expect(reach(at(0.3))).toBeGreaterThan(reach(at(0.1)))
+    expect(reach(at(0.99))).toBeLessThanOrEqual(3000)
+    expect(at(0.99).properties.strength).toBeLessThan(0.05)
+  })
+
+  it('se suivent : la seconde attend que la première soit à mi-chemin', () => {
+    expect(sweepWaves([7.2, 47.9], 3000, 0.2).features).toHaveLength(1)
+    expect(sweepWaves([7.2, 47.9], 3000, 1.2).features).toHaveLength(2)
   })
 })

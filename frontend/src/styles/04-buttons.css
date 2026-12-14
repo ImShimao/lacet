@@ -1,4 +1,4 @@
-/* Les boutons, les choix segmentés, et le squelette qui tient la place pendant un calcul. */
+/* Les boutons, les choix segmentés, et l'avancement d'un calcul. */
 
 /* ══ boutons ═══════════════════════════════════════════════════════════ */
 
@@ -30,14 +30,14 @@
 /* L'action principale : un aplat de l'accent, sans lueur ni dégradé — une ombre
    colorée floue se lit en bandes sur l'écran (2026-11-26). Elle s'enfonce
    légèrement au toucher, comme un bouton iOS. */
-/* Teinté plutôt que plein (2026-11-27) : la grande gélule bleu vif écrasait
-   tout le bas de l'écran, à côté de boutons sombres. Un fond d'accent dilué
-   dans la surface, un filet et le texte en accent, comme les boutons
-   « tinted » d'iOS — et comme le rouge doux des actions qui effacent. */
+/* Plein de nouveau (2026-12-14), après un passage par une teinte douce : elle
+   était celle des choix allumés, et « Trouver ma boucle » ne ressortait plus
+   sous la pastille « 10 km ». Un seul par écran, sans quoi il n'est plus
+   principal. */
 .btn--primary {
-  background: color-mix(in srgb, var(--accent) 24%, var(--surface-2));
-  border-color: var(--accent-line);
-  color: var(--accent-text);
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
   /* En gélule, comme les apps bancaires récentes : l'action principale ne se
      confond plus avec les tuiles carrées des réglages posées à côté. */
   border-radius: 999px;
@@ -46,7 +46,18 @@
 .btn--primary:active:not(:disabled) {
   transform: scale(0.98);
 }
-/* Le seul bouton plein : celui qui mène à l'achat, seul sur son écran. */
+/* À côté de l'action principale, la même gélule : « Annuler » restait carré
+   contre « Rechercher » tout rond. */
+.btn:has(~ .btn--primary),
+.btn--primary ~ .btn {
+  border-radius: 999px;
+}
+/* Confirmer un effacement : en rouge, pas dans le bleu de « Démarrer ». */
+.list__confirm .btn--primary,
+.rundet__remove .btn--primary {
+  background: var(--risk-fill);
+}
+/* Celui qui mène à l'achat, seul sur son écran : plein lui aussi, plus haut. */
 .btn--solid {
   flex: none;
   min-height: 52px;
@@ -71,8 +82,8 @@
   width: 48px;
   padding: 13px 0;
 }
-/* Allumé, un bouton prend la même teinte que l'action principale : le filet
-   d'accent vif seul faisait un anneau criard à côté d'elle. */
+/* Allumé, un bouton prend une teinte douce : le filet d'accent vif seul
+   faisait un anneau criard à côté de l'action principale. */
 .btn--on {
   color: var(--accent-text);
   border-color: var(--accent-line);
@@ -112,19 +123,6 @@
   color: var(--text);
 }
 
-/* ══ squelette de chargement ═══════════════════════════════════════════ */
-
-.skeleton {
-  /* Un aplat qui respire par l'opacité : le reflet qui balayait était un
-     dégradé animé par `background-position`, repeint à chaque image. */
-  background: var(--surface-3);
-  border-radius: 10px;
-  animation: shimmer 1.4s ease-in-out infinite alternate;
-}
-.skeleton--line {
-  height: 16px;
-}
-
 /* L'avancement d'une recherche calculée sur l'appareil. La barre suit les
    tuiles téléchargées ; pour les étapes dont on ne connaît pas la durée, un
    reflet qui passe dit que ça avance sans promettre un pourcentage faux. */
@@ -150,14 +148,25 @@ html.native textarea {
 }
 .progress__label {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   font-size: calc(13.5px * var(--text-scale));
   color: var(--text-2);
 }
+.progress__label span {
+  margin-right: auto;
+}
 .progress__label b {
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
+}
+/* « Annuler » sur la ligne de l'étape, au bout du pouce : 44 px de haut. */
+.progress__cancel {
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  font-weight: 700;
+  color: var(--text);
 }
 .progress__bar {
   height: 4px;
@@ -188,19 +197,6 @@ html.native textarea {
   .progress__bar--busy i {
     width: 100%;
     opacity: 0.5;
-    animation: none;
-  }
-}
-@keyframes shimmer {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.55;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
     animation: none;
   }
 }

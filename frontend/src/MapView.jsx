@@ -31,6 +31,9 @@ const NAV_LOW = 0.22
 // pour que la carte et le tracé arrivent ensemble.
 const DRAW_MS = 750
 
+// Le temps que met une onde à aller de la porte au bout de la distance demandée.
+const SWEEP_MS = 2400
+
 // L'appui long qui pose un point de passage : celui d'iOS, à peu près.
 const LONG_PRESS_MS = 500
 
@@ -95,6 +98,7 @@ export default function MapView({
   placingDest = false,
   onDestination,
   covered = false,
+  sweepM = null,
 }) {
   const container = useRef(null)
   const map = useRef(null)
@@ -986,6 +990,36 @@ export default function MapView({
     }
   }, [cursor, revision])
 
+  // --- l'attente ------------------------------------------------------------------
+  // Pendant la recherche, des ondes partent de la porte jusqu'où la boucle peut
+  // aller : la carte montre où l'on cherche, au lieu d'attendre immobile sous un
+  // rectangle gris. Elles s'effacent quand la boucle se dessine.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !sweepM || !start || covered) return undefined
+    const center = [start.lon, start.lat]
+    const show = (data) => m.style && m.getSource('sweep')?.setData(data)
+    const ring = circlePolygon(center, sweepM).coordinates[0]
+    const bounds = ring.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(ring[0], ring[0]))
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    m.fitBounds(bounds, { padding: dockPadding(m), duration: still ? 0 : 700 })
+    let frame = 0
+    if (still) {
+      show(sweepWaves(center, sweepM, 0.5))
+    } else {
+      const t0 = performance.now()
+      const tick = (now) => {
+        show(sweepWaves(center, sweepM, Math.max(0, now - t0) / SWEEP_MS))
+        frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    return () => {
+      cancelAnimationFrame(frame)
+      show(empty())
+    }
+  }, [sweepM, start?.lat, start?.lon, covered, revision])
+
   // --- tracés -------------------------------------------------------------------
   const drawing = useRef(0)
   useEffect(() => {
@@ -1198,6 +1232,23 @@ export function flowDashes(step) {
 }
 
 /**
+ * Les deux ondes de l'attente après `turns` périodes : l'une part quand l'autre
+ * est à mi-chemin, et chacune s'efface en atteignant `radiusM`.
+ */
+export function sweepWaves(center, radiusM, turns) {
+  const waves = turns < 0.5 ? [turns] : [turns % 1, (turns + 0.5) % 1]
+  return {
+    type: 'FeatureCollection',
+    features: waves.map((t) => ({
+      type: 'Feature',
+      properties: { strength: 1 - t * t },
+      // Jamais tout à fait nul : un polygone sans surface n'est pas valide.
+      geometry: circlePolygon(center, Math.max(1, radiusM * (1 - (1 - t) ** 2)), 96),
+    })),
+  }
+}
+
+/**
  * La flèche de sens : un chevron blanc, cerné de sombre.
  *
  * Elle pointe vers la droite, et une icône posée sur la ligne
@@ -1286,6 +1337,8 @@ function paintLayers(m, contrast) {
   const accent = c.unknown
   const set = (layer, key, value) => m.getLayer(layer) && m.setPaintProperty(layer, key, value)
   set('accuracy-fill', 'fill-color', mapToken('--map-accuracy'))
+  set('sweep-fill', 'fill-color', accent)
+  set('sweep-line', 'line-color', accent)
   set('ghost-line', 'line-color', c.ghost)
   set('route-halo', 'line-color', c.halo)
   set('route-edge', 'line-color', c.edge)
@@ -1309,6 +1362,21 @@ function addLayers(m) {
     type: 'fill',
     source: 'accuracy',
     paint: { 'fill-opacity': 0.12 },
+  })
+
+  // Les ondes de l'attente (voir « l'attente »), sous tous les tracés.
+  m.addSource('sweep', { type: 'geojson', data: empty() })
+  m.addLayer({
+    id: 'sweep-fill',
+    type: 'fill',
+    source: 'sweep',
+    paint: { 'fill-opacity': ['*', 0.14, ['get', 'strength']] },
+  })
+  m.addLayer({
+    id: 'sweep-line',
+    type: 'line',
+    source: 'sweep',
+    paint: { 'line-width': 2.5, 'line-opacity': ['get', 'strength'] },
   })
 
   m.addSource('ghost', { type: 'geojson', data: empty() })
