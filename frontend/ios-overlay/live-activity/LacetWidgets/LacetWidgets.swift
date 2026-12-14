@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -35,10 +36,28 @@ struct LacetWidgetBundle: WidgetBundle {
 /// gratuit ne peut pas signer. Avec un compte payant, elle afficherait la
 /// dernière sortie et le total de la semaine ; en attendant, elle fait ce
 /// qu'elle peut faire honnêtement : ouvrir l'app, là où l'on cherche sa boucle.
+///
+/// Pour la même raison, elle ne peut pas lire l'accent choisi dans l'app : sa
+/// couleur et son thème se règlent sur elle, par un appui long puis « Modifier
+/// le widget ». iOS garde ce choix lui-même, sans aucune capacité à signer.
+/// Avant iOS 17, la vignette reste bleue et suit le thème de l'iPhone.
 struct LacetShortcut: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "LacetShortcut", provider: ShortcutProvider()) { _ in
-            ShortcutView()
+    var body: some WidgetConfiguration { shortcutConfiguration() }
+}
+
+/// Les deux branches gardent le même `kind` : une vignette déjà posée reste en
+/// place à la mise à jour.
+private func shortcutConfiguration() -> some WidgetConfiguration {
+    if #available(iOS 17.0, *) {
+        return AppIntentConfiguration(kind: "LacetShortcut", intent: ShortcutIntent.self, provider: ShortcutIntentProvider()) {
+            ShortcutView(entry: $0)
+        }
+        .configurationDisplayName("Lacet")
+        .description("Une boucle depuis ta porte, en une touche. Appui long pour changer sa couleur.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    } else {
+        return StaticConfiguration(kind: "LacetShortcut", provider: ShortcutProvider()) {
+            ShortcutView(entry: $0)
         }
         .configurationDisplayName("Lacet")
         .description("Une boucle depuis ta porte, en une touche.")
@@ -46,59 +65,123 @@ struct LacetShortcut: Widget {
     }
 }
 
+/// Les accents d'« Apparence », sous les mêmes clés que `ACCENTS` (`appearance.js`).
+enum ShortcutAccent: String, AppEnum {
+    case blue, violet, rose, green
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Couleur")
+    static let caseDisplayRepresentations: [ShortcutAccent: DisplayRepresentation] = [
+        .blue: DisplayRepresentation(title: "Bleu"),
+        .violet: DisplayRepresentation(title: "Violet"),
+        .rose: DisplayRepresentation(title: "Framboise"),
+        .green: DisplayRepresentation(title: "Vert"),
+    ]
+}
+
+/// Les thèmes de l'app, plus un fond plein à la couleur choisie.
+enum ShortcutTheme: String, AppEnum {
+    case auto, dark, light, full
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Thème")
+    static let caseDisplayRepresentations: [ShortcutTheme: DisplayRepresentation] = [
+        .auto: DisplayRepresentation(title: "Auto"),
+        .dark: DisplayRepresentation(title: "Sombre"),
+        .light: DisplayRepresentation(title: "Clair"),
+        .full: DisplayRepresentation(title: "Couleur pleine"),
+    ]
+}
+
+@available(iOS 17.0, *)
+struct ShortcutIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Apparence"
+    static let description = IntentDescription("La couleur et le thème de la vignette.")
+
+    @Parameter(title: "Couleur", default: ShortcutAccent.blue)
+    var accent: ShortcutAccent
+
+    @Parameter(title: "Thème", default: ShortcutTheme.auto)
+    var theme: ShortcutTheme
+}
+
 struct ShortcutEntry: TimelineEntry {
-    let date: Date
+    let date = Date()
+    var accent = ShortcutAccent.blue
+    var theme = ShortcutTheme.auto
+}
+
+@available(iOS 17.0, *)
+struct ShortcutIntentProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> ShortcutEntry { ShortcutEntry() }
+
+    func snapshot(for configuration: ShortcutIntent, in context: Context) async -> ShortcutEntry {
+        ShortcutEntry(accent: configuration.accent, theme: configuration.theme)
+    }
+
+    func timeline(for configuration: ShortcutIntent, in context: Context) async -> Timeline<ShortcutEntry> {
+        Timeline(entries: [await snapshot(for: configuration, in: context)], policy: .never)
+    }
 }
 
 struct ShortcutProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ShortcutEntry { ShortcutEntry(date: Date()) }
+    func placeholder(in context: Context) -> ShortcutEntry { ShortcutEntry() }
 
     func getSnapshot(in context: Context, completion: @escaping (ShortcutEntry) -> Void) {
-        completion(ShortcutEntry(date: Date()))
+        completion(ShortcutEntry())
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ShortcutEntry>) -> Void) {
-        completion(Timeline(entries: [ShortcutEntry(date: Date())], policy: .never))
+        completion(Timeline(entries: [ShortcutEntry()], policy: .never))
     }
 }
 
 struct ShortcutView: View {
+    let entry: ShortcutEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var system
+
+    private var light: Bool { entry.theme == .light || (entry.theme == .auto && system == .light) }
+    private var full: Bool { entry.theme == .full }
+    /// Le fond, le texte et l'accent : les jetons de `styles/01-base.css`. Sur
+    /// le fond plein, l'accent devient blanc, qui y tient 4,5:1.
+    private var ground: Color { full ? tint(entry.accent.rawValue) : light ? .white : backdrop }
+    private var ink: Color { light ? Color(red: 0.059, green: 0.078, blue: 0.098) : .white }
+    private var mark: Color { full ? .white : light ? lightTint(entry.accent) : tint(entry.accent.rawValue) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("LACET")
                     .font(.system(size: 15, weight: .black))
-                    .foregroundColor(accent)
+                    .foregroundColor(mark)
                 Text("Trouver ma boucle")
                     .font(.system(size: family == .systemMedium ? 20 : 15, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(ink)
                     .lineLimit(2)
                 if family == .systemMedium {
+                    // Sur le fond plein, un texte translucide passerait sous 4,5:1.
                     Text("Des boucles sûres depuis ta porte, sans longer la nationale.")
                         .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(ink.opacity(full ? 1 : 0.7))
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 Label("Ouvrir", systemImage: "figure.run")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(accent)
+                    .foregroundColor(mark)
             }
             if family == .systemMedium {
                 Spacer(minLength: 0)
                 // Le tracé d'une boucle, dessiné : la vignette dit ce que fait
                 // l'app sans avoir à lire.
                 LoopMark()
-                    .stroke(accent, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    .stroke(mark, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                     .frame(width: 96, height: 96)
                     .opacity(0.9)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
-        .lacetBackground()
+        .lacetBackground(ground)
         .widgetURL(URL(string: "lacet://explore"))
     }
 }
@@ -125,13 +208,11 @@ struct LoopMark: Shape {
 }
 
 // Les couleurs de l'app : le bleu de l'accent par défaut (#2f6df2) sur le noir
-// du fond (#0b0d10). Le violet d'origine est parti de l'app le 2026-10-30 ; la
-// vignette le gardait seule. Elle ne lit pas l'accent choisi : sans « app
-// group », elle n'a pas accès aux réglages de l'app.
+// du fond (#0b0d10).
 private let accent = Color(red: 0.184, green: 0.427, blue: 0.949)
 
-/// L'accent choisi dans l'app, pour l'activité en direct : l'app le lui passe au
-/// départ (`LacetRunAttributes.accent`), ce que la vignette ne peut pas recevoir.
+/// Un accent par sa clé : celui que l'app passe à l'activité en direct au départ
+/// (`LacetRunAttributes.accent`), ou celui réglé sur la vignette.
 /// Les teintes du thème sombre de `styles/01-base.css` : faites pour se
 /// détacher à 4:1 du fond noir, celui de l'écran verrouillé.
 private func tint(_ key: String?) -> Color {
@@ -142,6 +223,17 @@ private func tint(_ key: String?) -> Color {
     default: return accent
     }
 }
+
+/// Les mêmes accents, dans leur teinte du thème clair : 5:1 sur le blanc.
+private func lightTint(_ accent: ShortcutAccent) -> Color {
+    switch accent {
+    case .blue: return Color(red: 0.114, green: 0.373, blue: 0.878) // #1d5fe0
+    case .violet: return Color(red: 0.486, green: 0.227, blue: 0.929) // #7c3aed
+    case .rose: return Color(red: 0.761, green: 0.102, blue: 0.369) // #c21a5e
+    case .green: return Color(red: 0.082, green: 0.502, blue: 0.239) // #15803d
+    }
+}
+
 private let backdrop = Color(red: 0.043, green: 0.051, blue: 0.063)
 private let caution = Color(red: 1.0, green: 0.416, blue: 0.271)
 
@@ -152,11 +244,11 @@ private let caution = Color(red: 1.0, green: 0.416, blue: 0.271)
 /// `background`, peut se retrouver ignoré, et la vue rendue sur du vide.
 extension View {
     @ViewBuilder
-    func lacetBackground() -> some View {
+    func lacetBackground(_ color: Color) -> some View {
         if #available(iOS 17.0, *) {
-            containerBackground(backdrop, for: .widget)
+            containerBackground(color, for: .widget)
         } else {
-            background(backdrop)
+            background(color)
         }
     }
 }
@@ -268,7 +360,7 @@ struct LockScreenView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Le fond est posé ici, en plus de la teinte demandée au système : une
         // vue qui s'affiche doit se voir, quoi qu'il arrive au tint.
-        .lacetBackground()
+        .lacetBackground(backdrop)
     }
 }
 

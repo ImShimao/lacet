@@ -120,7 +120,10 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
   qui reste et l'heure d'arrivée — aussi dans la Dynamic Island, et sans
   toucher à l'audio : la musique continue. Elle prend l'accent choisi dans
   « Apparence », passé au départ de la sortie (`LacetRunAttributes.accent`) ;
-  la vignette d'écran d'accueil, elle, reste bleue. C'est une extension iOS à part
+  la vignette d'écran d'accueil ne peut pas le lire (il faudrait un « app
+  group »), et se règle sur elle : appui long › **Modifier le widget**, pour la
+  couleur et le thème (auto, sombre, clair, couleur pleine), à partir d'iOS 17.
+  C'est une extension iOS à part
   (`frontend/ios-overlay/live-activity/`), greffée au projet Xcode par
   `add_live_activity.rb` pendant la compilation, et son identifiant se **déduit**
   de celui de l'app pour que le lien ne puisse pas se rompre en silence.

@@ -301,6 +301,11 @@ jobs:
           if point != "com.apple.widgetkit-extension":
               problems.append(f"point d'extension inattendu : {point!r}")
 
+          # Sans ces métadonnées, la vignette s'affiche mais « Modifier le
+          # widget » n'apparaît pas : sa couleur ne se règle plus, sans erreur.
+          if not (app / "PlugIns/LacetWidgets.appex/Metadata.appintents").is_dir():
+              problems.append("réglages de la vignette absents (Metadata.appintents)")
+
           if problems:
               print("L'activité en direct ne pourra pas s'afficher :")
               for p in problems:
