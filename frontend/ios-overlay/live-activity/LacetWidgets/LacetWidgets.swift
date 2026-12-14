@@ -41,6 +41,9 @@ struct LacetWidgetBundle: WidgetBundle {
 /// couleur et son thème se règlent sur elle, par un appui long puis « Modifier
 /// le widget ». iOS garde ce choix lui-même, sans aucune capacité à signer.
 /// Avant iOS 17, la vignette reste bleue et suit le thème de l'iPhone.
+///
+/// Les marges d'iOS 17 sont coupées : elles s'ajoutaient à celles de la vue, et
+/// le titre finissait en « Trouver ma bou… » (retour du 2026-12-14).
 struct LacetShortcut: Widget {
     var body: some WidgetConfiguration { shortcutConfiguration() }
 }
@@ -55,6 +58,7 @@ private func shortcutConfiguration() -> some WidgetConfiguration {
         .configurationDisplayName("Lacet")
         .description("Une boucle depuis ta porte, en une touche. Appui long pour changer sa couleur.")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     } else {
         return StaticConfiguration(kind: "LacetShortcut", provider: ShortcutProvider()) {
             ShortcutView(entry: $0)
@@ -62,6 +66,7 @@ private func shortcutConfiguration() -> some WidgetConfiguration {
         .configurationDisplayName("Lacet")
         .description("Une boucle depuis ta porte, en une touche.")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -148,7 +153,7 @@ struct ShortcutView: View {
     private var mark: Color { full ? .white : light ? lightShade(entry.accent) : lacetShade(entry.accent.rawValue) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("LACET")
                     .font(.system(size: 15, weight: .black))
@@ -156,54 +161,66 @@ struct ShortcutView: View {
                 Text("Trouver ma boucle")
                     .font(.system(size: family == .systemMedium ? 20 : 15, weight: .bold))
                     .foregroundColor(ink)
-                    .lineLimit(2)
+                    .lineLimit(family == .systemMedium ? 1 : 2)
+                    .minimumScaleFactor(0.75)
                 if family == .systemMedium {
                     // Sur le fond plein, un texte translucide passerait sous 4,5:1.
-                    Text("Des boucles sûres depuis ta porte, sans longer la nationale.")
+                    Text("Des boucles sûres depuis ta porte.")
                         .font(.system(size: 13))
                         .foregroundColor(ink.opacity(full ? 1 : 0.7))
                         .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 Label("Ouvrir", systemImage: "figure.run")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(mark)
             }
+            // Tout ce que la boucle laisse libre, sans ressort qui en prenne la moitié.
+            .frame(maxWidth: .infinity, alignment: .leading)
             if family == .systemMedium {
-                Spacer(minLength: 0)
                 // Le tracé d'une boucle, dessiné : la vignette dit ce que fait
                 // l'app sans avoir à lire.
-                LoopMark()
-                    .stroke(mark, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                    .frame(width: 96, height: 96)
-                    .opacity(0.9)
+                LoopMark(line: mark, dot: ink)
+                    .frame(width: 104, height: 104)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(14)
+        .padding(16)
         .lacetBackground(ground)
         .widgetURL(URL(string: "lacet://explore"))
     }
 }
 
-/// Une boucle stylisée : on part d'un point, on tourne, on revient au même.
-struct LoopMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let w = rect.width
-        let h = rect.height
-        path.move(to: CGPoint(x: w * 0.2, y: h * 0.82))
-        path.addCurve(
-            to: CGPoint(x: w * 0.82, y: h * 0.3),
-            control1: CGPoint(x: w * 0.05, y: h * 0.35),
-            control2: CGPoint(x: w * 0.5, y: h * 0.02)
-        )
-        path.addCurve(
-            to: CGPoint(x: w * 0.2, y: h * 0.82),
-            control1: CGPoint(x: w * 1.05, y: h * 0.6),
-            control2: CGPoint(x: w * 0.6, y: h * 0.72)
-        )
-        return path
+/// La marque de Lacet : la boucle de `src/Logo.jsx` (`LOOP`) et son départ,
+/// cadrés au plus près, 48 unités sur les 64 du dessin d'origine.
+struct LoopMark: View {
+    let line: Color
+    let dot: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            let k = min(geo.size.width, geo.size.height) / 48
+            let at = { (x: CGFloat, y: CGFloat) in CGPoint(x: (x - 9) * k, y: (y - 8) * k) }
+            ZStack {
+                ZStack {
+                    Path { path in
+                        path.move(to: at(21, 46))
+                        path.addCurve(to: at(28, 12), control1: at(10, 34), control2: at(14, 15))
+                        path.addCurve(to: at(51, 31), control1: at(41, 9), control2: at(55, 18))
+                        path.addCurve(to: at(39, 47), control1: at(48, 41), control2: at(41, 40))
+                        path.addCurve(to: at(21, 46), control1: at(37, 55), control2: at(27, 55))
+                    }
+                    .stroke(line, style: StrokeStyle(lineWidth: 6 * k, lineCap: .round, lineJoin: .round))
+                    // Le liseré qui détache le départ, comme sur l'icône : découpé
+                    // dans le tracé, car iOS nuance le fond de la vignette et un
+                    // disque peint à sa couleur s'y verrait.
+                    Circle().frame(width: 17.2 * k, height: 17.2 * k).position(at(21, 46)).blendMode(.destinationOut)
+                }
+                .compositingGroup()
+                Circle().fill(dot).frame(width: 12.4 * k, height: 12.4 * k).position(at(21, 46))
+            }
+        }
     }
 }
 
