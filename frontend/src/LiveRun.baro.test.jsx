@@ -166,4 +166,26 @@ describe('le dénivelé mesuré', () => {
     expect(bilan.ascent).toBe(42)
     expect(bilan.ascentSource).toBe('baro')
   })
+
+  it('écran éteint : ne redessine rien, compte tout, et se remet à jour au réveil', async () => {
+    const eteint = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    const onPosition = vi.fn()
+    const t0 = 1_700_000_000_000
+    now.mockReturnValue(t0)
+    const { container } = render(<LiveRun route={null} request={null} sport="run" stage={null} onPosition={onPosition} onStop={() => {}} />)
+    for (let m = 0; m <= 500; m += 10) {
+      const t = t0 + m * 300
+      now.mockReturnValue(t)
+      await act(async () => {
+        fixes({ coords: { longitude: est(m)[0], latitude: lat, accuracy: 5, altitude: 200, altitudeAccuracy: 4, speed: 3 }, timestamp: t })
+      })
+    }
+    expect(onPosition).not.toHaveBeenCalled()
+    eteint.mockReturnValue(false)
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+    expect(onPosition).toHaveBeenCalledTimes(1)
+    expect(onPosition.mock.calls[0][0]).toEqual(est(500))
+    expect(container.textContent).toMatch(/0,50/)
+    eteint.mockRestore()
+  })
 })

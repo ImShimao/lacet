@@ -113,9 +113,10 @@
   }
 }
 
-/* En course, sous le bandeau de consigne. */
+/* En course, sous le bandeau de consigne — à sa plus grande hauteur, une rue sur
+   deux lignes et le virage suivant : il cachait sinon le bouton des cartes. */
 .stage__tools--run {
-  top: calc(env(safe-area-inset-top) + 112px);
+  top: calc(env(safe-area-inset-top) + 106px + 36px * var(--text-scale));
 }
 
 /* Le survol 3D : « 3D » en toutes lettres, plus parlant qu'un pictogramme. */
@@ -541,6 +542,14 @@
   border-radius: 50%;
   background: rgb(0 0 0 / 0.12);
   color: inherit;
+  position: relative;
+}
+/* La croix reste petite ; sa zone touchée, elle, est à la taille du doigt. */
+.presetrow__chip button::after,
+.search__clear::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 .presetrow__add {
   display: grid;

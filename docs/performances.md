@@ -239,3 +239,18 @@ motivé chaque mesure :
 - **Un extrait périmé vaut mieux qu'une erreur.** Si tout est muet et qu'une
   copie existe, on s'en sert : le réseau de rues n'a pas changé, et la personne
   voulait juste courir.
+
+## La batterie pendant la sortie
+
+Téléphone dans la poche, seuls le GPS, la voix, la trace et l'écran verrouillé
+travaillent :
+
+- **la boussole s'arrête écran éteint** (`watchCompass`, `native.js`) : le bras qui
+  balance la faisait réveiller la page plusieurs fois par seconde ;
+- **la carte et le panneau ne se redessinent plus** tant que la page est cachée
+  (`LiveRun.jsx`), et se remettent à jour au réveil ;
+- **l'écran verrouillé se met à jour** chaque seconde à moins de 100 m d'un virage,
+  toutes les 4 s à moins de 250 m, toutes les 15 s au-delà (`refreshEvery`).
+
+Écran allumé, la carte de course est dessinée à 2× au lieu de 3×. Le gain n'a pas
+encore été mesuré sur l'iPhone.

@@ -106,7 +106,7 @@ export default function Paywall() {
   }
 
   return createPortal(
-    <div className="sheet" role="dialog" aria-modal="true" aria-label="Lacet+">
+    <div className="sheet" role="dialog" aria-modal="true" aria-label="Lacet+" onClick={(e) => e.target === e.currentTarget && closePaywall()}>
       <div className="sheet__panel paywall" ref={panel} tabIndex={-1}>
         <button className="paywall__close" onClick={closePaywall} aria-label={t('Fermer')}>
           <Icon name="close" size={18} />

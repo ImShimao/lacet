@@ -627,6 +627,12 @@ export default function MapView({
     }
   }, [position, accuracy, follow, navigate, heading, orientation, locked, revision])
 
+  // En course, la carte glisse sans arrêt : dessinée à 2× au lieu de 3×, elle
+  // demande deux fois moins de calcul à l'écran, sans que ça se voie en courant.
+  useEffect(() => {
+    map.current?.setPixelRatio(Math.min(window.devicePixelRatio, navigate ? 2 : Infinity))
+  }, [Boolean(navigate)])
+
   // Changer d'orientation en course se voit tout de suite, avec une vraie
   // animation plutôt que le glissé linéaire du suivi.
   const lastOrientation = useRef(orientation)

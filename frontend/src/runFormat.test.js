@@ -38,6 +38,7 @@ describe('ce que l’écran de course écrit', () => {
     expect(targetSpeech(396, 390)).toBe('')
     expect(targetSpeech(405, 390)).toBe('Trop lent de 15 secondes.')
     expect(targetSpeech(370, 390)).toBe('En avance de 20 secondes.')
+    expect(targetSpeech(475, 390)).toBe('Trop lent de 1 minute 25.')
     expect(targetSpeech(402, 0)).toBe('')
   })
 })

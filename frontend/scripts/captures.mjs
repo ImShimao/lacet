@@ -66,12 +66,13 @@ await page.locator('.sportpill').click()
 await shot('5-filtres')
 await page.getByRole('button', { name: 'Annuler' }).click()
 
-// Les réglages : la carte du profil, puis l'onglet Paramètres rangé par familles.
+// Les réglages : le profil, puis les deux onglets.
 await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-await page.getByRole('tab', { name: 'Paramètres' }).waitFor()
+await page.getByRole('button', { name: /^Itinéraire/ }).waitFor()
 await shot('6-reglages')
 
 // Les fonds de carte.
+await page.getByRole('button', { name: "L'app", exact: true }).click()
 await page.getByRole('button', { name: /^Apparence/ }).click()
 await page.getByRole('button', { name: /^Style de carte/ }).click()
 await page.waitForTimeout(8000)

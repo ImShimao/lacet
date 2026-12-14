@@ -169,7 +169,7 @@ private func shown(_ value: String, fallback: String = "—") -> String {
 struct LacetRunActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LacetRunAttributes.self) { context in
-            LockScreenView(state: context.state, name: context.attributes.name, accent: tint(context.attributes.accent))
+            LockScreenView(state: context.state, run: context.attributes, accent: tint(context.attributes.accent))
                 .activityBackgroundTint(backdrop)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
@@ -191,13 +191,13 @@ struct LacetRunActivity: Widget {
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.offRoute ? "Hors parcours" : shown(context.state.distance))
+                    Text(context.state.offRoute ? context.attributes.word("offRoute", "Hors parcours") : shown(context.state.distance))
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(headline(context.state))
+                        Text(headline(context.state, context.attributes))
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.85))
                             .lineLimit(2)
@@ -225,7 +225,7 @@ struct LacetRunActivity: Widget {
 /// l'heure d'arrivée.
 struct LockScreenView: View {
     let state: LacetRunAttributes.ContentState
-    let name: String
+    let run: LacetRunAttributes
     let accent: Color
 
     var body: some View {
@@ -234,7 +234,7 @@ struct LockScreenView: View {
                 Text("LACET")
                     .font(.system(size: 11, weight: .black))
                     .foregroundColor(accent)
-                Text(shown(name, fallback: "Sortie"))
+                Text(shown(run.name, fallback: "Sortie"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.white.opacity(0.55))
                     .lineLimit(1)
@@ -245,10 +245,10 @@ struct LockScreenView: View {
                     .font(.system(size: 30, weight: .bold))
                     .frame(width: 42)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.offRoute ? "Hors parcours" : shown(state.distance))
+                    Text(state.offRoute ? run.word("offRoute", "Hors parcours") : shown(state.distance))
                         .font(.system(size: 24, weight: .bold))
                         .foregroundColor(.white)
-                    Text(headline(state))
+                    Text(headline(state, run))
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.8))
                         .lineLimit(2)
@@ -257,9 +257,9 @@ struct LockScreenView: View {
             }
             Bar(progress: state.progress, accent: accent)
             HStack {
-                Text("Reste \(shown(state.remaining))")
+                Text("\(run.word("left", "Reste")) \(shown(state.remaining))")
                 Spacer()
-                Text(state.paused ? "En pause" : "Arrivée \(arrivalText(state.arrival))")
+                Text(state.paused ? run.word("paused", "En pause") : "\(run.word("arrival", "Arrivée à")) \(arrivalText(state.arrival))")
             }
             .font(.footnote.weight(.semibold).monospacedDigit())
             .foregroundColor(.white.opacity(0.85))
@@ -291,15 +291,13 @@ struct Bar: View {
     }
 }
 
-/// L'heure d'arrivée, en clair — « 18h42 ».
+/// L'heure d'arrivée, écrite comme le téléphone écrit l'heure — « 18:42 ».
 ///
 /// Un compte à rebours qui défile serait plus vivant, mais `Text(timerInterval:)`
 /// exige un intervalle strictement futur : une arrivée dépassée d'une seconde
 /// fait échouer la vue, et une extension qui échoue n'affiche rien du tout.
 func arrivalText(_ date: Date) -> String {
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-    guard let hour = parts.hour, let minute = parts.minute else { return "—" }
-    return String(format: "%dh%02d", hour, minute)
+    date.formatted(date: .omitted, time: .shortened)
 }
 
 struct TurnIcon: View {
@@ -313,8 +311,8 @@ struct TurnIcon: View {
 }
 
 /// La consigne, ou ce qu'il faut faire quand on n'est plus sur le tracé.
-func headline(_ state: LacetRunAttributes.ContentState) -> String {
-    if state.offRoute { return "Reviens sur le tracé pour reprendre le guidage." }
+func headline(_ state: LacetRunAttributes.ContentState, _ run: LacetRunAttributes) -> String {
+    if state.offRoute { return run.word("back", "Reviens sur le tracé pour reprendre le guidage.") }
     return shown(state.instruction, fallback: "Sortie en cours")
 }
 

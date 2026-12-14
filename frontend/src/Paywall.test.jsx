@@ -84,4 +84,16 @@ describe('la page d’offre', () => {
     expect(screen.getByText(/Version bêta/)).toBeTruthy()
     expect(screen.getByText('Restaurer mes achats')).toBeTruthy()
   })
+
+  it('se ferme à la croix, et en touchant à côté de la feuille', () => {
+    setPlusState({ channel: 'web' })
+    render(<Paywall />)
+    act(() => openPaywall())
+    act(() => screen.getByRole('button', { name: 'Fermer' }).click())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => openPaywall())
+    act(() => screen.getByRole('heading', { name: 'Lacet+' }).click())
+    act(() => screen.getByRole('dialog').click())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })

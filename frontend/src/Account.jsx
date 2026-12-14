@@ -270,10 +270,10 @@ function summaryOf(key, { params, poiPrefs }) {
       const info = usage()
       if (!info) return t('Sorties, cartes et rues gardées')
       const { history, favorites } = info.counts
-      return t('{v1} · {runs}, {favs}', { v1: mo(info.bytes), runs: tn('{history} sortie', '{history} sorties', history, { history }), favs: tn('{favorites} favori', '{favorites} favoris', favorites, { favorites }) })
+      return t('{v1} · {runs}, {favs}', { v1: offline.formatBytes(info.bytes), runs: tn('{history} sortie', '{history} sorties', history, { history }), favs: tn('{favorites} favori', '{favorites} favoris', favorites, { favorites }) })
     }
     case 'about':
-      return t('Version, conditions, confidentialité, sources')
+      return t('Version, conditions, sources')
     case 'plus':
       return plusSummary(plusState())
     default:
@@ -896,14 +896,14 @@ function StoredData() {
         title={t('Sorties et favoris')}
         foot={
           freed !== null
-            ? t('{v1} libérés. Les chiffres des sorties n\'ont pas bougé.', { v1: mo(freed) })
+            ? t('{v1} libérés. Les chiffres des sorties n\'ont pas bougé.', { v1: offline.formatBytes(freed) })
             : t('Une trace est le dessin de ce qu\'on a réellement couru. La retirer garde la distance, le temps, l\'allure et les tours de kilomètre : seuls le tracé sur la carte et son export s\'en vont.')
         }
       >
         <InfoRow
           icon="archive"
-          label={mo(info.bytes)}
-          sub={t('sur environ {v1} — {runs} ({v4}), {favs} ({v7}).', { v1: mo(info.quota), runs: tn('{history} sortie', '{history} sorties', info.counts.history, { history: info.counts.history }), v4: mo(info.parts.history), favs: tn('{favorites} favori', '{favorites} favoris', info.counts.favorites, { favorites: info.counts.favorites }), v7: mo(info.parts.favorites) })}
+          label={offline.formatBytes(info.bytes)}
+          sub={t('sur environ {v1} — {runs} ({v4}), {favs} ({v7}).', { v1: offline.formatBytes(info.quota), runs: tn('{history} sortie', '{history} sorties', info.counts.history, { history: info.counts.history }), v4: offline.formatBytes(info.parts.history), favs: tn('{favorites} favori', '{favorites} favoris', info.counts.favorites, { favorites: info.counts.favorites }), v7: offline.formatBytes(info.parts.favorites) })}
         >
           <div className={`gauge ${serre ? 'gauge--tight' : ''}`}>
             <i style={{ transform: `scaleX(${part})` }} />
@@ -912,7 +912,7 @@ function StoredData() {
         {info.counts.traces > 0 && (
           <ActionRow
             icon="routes"
-            label={t('Retirer les {traces} traces gardées ({v2})', { traces: info.counts.traces, v2: mo(info.parts.traces) })}
+            label={t('Retirer les {traces} traces gardées ({v2})', { traces: info.counts.traces, v2: offline.formatBytes(info.parts.traces) })}
             onClick={() => {
               const libere = dropTracks()
               setFreed(libere)
@@ -923,12 +923,6 @@ function StoredData() {
       </PrefsCard>
     </>
   )
-}
-
-/** « 1,4 Mo », « 320 ko ». */
-function mo(octets) {
-  if (octets >= 1048576) return `${(octets / 1048576).toFixed(1).replace('.', dec())} Mo`
-  return `${Math.round(octets / 1024)} ko`
 }
 
 /** « 28 septembre » */
@@ -1190,6 +1184,7 @@ function RunSettings({ poiPrefs, onPoiPrefs }) {
 /** Ce que montre l'écran en course : les deux cases de chiffres, et s'il reste allumé. */
 function ScreenSettings() {
   const [screen, setScreen] = useStored('keepScreenOn')
+  const [locked, setLocked] = useStored('lockScreen')
   const [tiles, setTiles] = useState(() => load().liveTiles ?? { mid: 'auto', right: 'auto' })
   const pickTile = (slot) => (key) => {
     const next = { ...tiles, [slot]: key }
@@ -1206,13 +1201,28 @@ function ScreenSettings() {
       <ToggleRow
         icon="sun"
         label={t('Écran toujours allumé')}
+        sub={t('Coupé, il s\'éteint seul et la batterie dure plus longtemps')}
         on={screen}
         onChange={setScreen}
+      />
+      <ToggleRow
+        icon="lock"
+        label={t('Infos sur l\'écran verrouillé')}
+        sub={t('Virage, distance et arrivée, aussi dans la Dynamic Island')}
+        on={locked}
+        onChange={setLocked}
       />
     </PrefsCard>
   )
 }
 
+const tones = () => [
+  { key: 'natural', label: t('Naturel') },
+  { key: 'deep', label: t('Grave') },
+  { key: 'warm', label: t('Posé') },
+  { key: 'bright', label: t('Vif') },
+  { key: 'high', label: t('Aigu') },
+]
 // Au mile quand l'app est en miles : la voix compte alors ses bornes au mile.
 const kmEvery = () => [
   { key: 1, label: t('Chaque {v1}', { v1: unitLabel() }) },
@@ -1303,15 +1313,26 @@ function VoiceSetting() {
   }, [voices])
 
   return (
-    <PrefsCard>
+    // Au pied de la carte : dans la ligne, la marche à suivre tenait sur six lignes.
+    <PrefsCard foot={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}>
       <PickRow
         icon="volume"
         label={t('Voix utilisée')}
         value={prefs.voiceId ?? null}
-        sub={natural.length ? null : t('Ajoute une voix naturelle dans Réglages › Accessibilité › Contenu énoncé › Voix')}
         shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
         options={voiceOptions}
         onChange={(voiceId) => change({ voiceId })}
+      />
+      {/* Choisi, il s'entend aussitôt : un timbre ne se juge pas à son nom. */}
+      <PickRow
+        icon="user"
+        label={t('Timbre')}
+        value={prefs.tone ?? 'natural'}
+        options={tones()}
+        onChange={(tone) => {
+          change({ tone })
+          preview()
+        }}
       />
       <PickRow icon="volume" label={t('Volume de la voix')} value={prefs.volume ?? 'high'} options={VOLUMES} onChange={(volume) => change({ volume })} />
       <PickRow
@@ -1389,13 +1410,7 @@ function LockScreenSetting() {
   else if (!status.enabled) problem = t('Activités en direct coupées : Réglages › Lacet › Activités en direct.')
   else if (!status.extension) problem = t('L\'extension qui dessine l\'activité a été retirée à l\'installation.')
 
-  return (
-    <>
-      <p className="muted small">
-        <b>{t('Écran verrouillé.')}</b>{' '}{t('Pendant une sortie guidée, le prochain virage, sa distance, ce qui reste et l\'heure d\'arrivée s\'affichent sur l\'écran verrouillé et dans la Dynamic Island. La musique continue.')}</p>
-      {problem && <div className="notice notice--warn">{problem}</div>}
-    </>
-  )
+  return problem && <div className="notice notice--warn">{problem}</div>
 }
 
 /**

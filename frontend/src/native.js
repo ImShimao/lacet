@@ -152,9 +152,14 @@ export function watchCompass(onHeading) {
     },
     () => {},
   )
-  Compass.start().catch(() => {})
+  // Dans la poche, le téléphone balance à chaque foulée : la boussole réveillait
+  // la page plusieurs fois par seconde, écran éteint, pour un faisceau invisible.
+  const follow = () => (document.hidden ? Compass.stop() : Compass.start()).catch(() => {})
+  document.addEventListener('visibilitychange', follow)
+  follow()
   return () => {
     stopped = true
+    document.removeEventListener('visibilitychange', follow)
     listener?.remove()
     Compass.stop().catch(() => {})
   }
@@ -185,8 +190,8 @@ export function searchApplePlaces(query, near, limit) {
  * de la phrase et remonte dès que la voix s'est tue : c'est le module natif qui
  * s'en charge (`VoicePlugin.swift`), sur ce que la voix fait vraiment.
  */
-export const speakNative = (text, { priority = true, voice = null, rate = 1, lang = 'fr-FR', music = 'duck', volume = 1 } = {}) =>
-  Voice.speak({ text, flush: priority, ...(voice ? { voice } : {}), rate, lang, music, volume }).catch(() => {})
+export const speakNative = (text, { priority = true, voice = null, rate = 1, pitch = 1, lang = 'fr-FR', music = 'duck', volume = 1 } = {}) =>
+  Voice.speak({ text, flush: priority, ...(voice ? { voice } : {}), rate, pitch, lang, music, volume }).catch(() => {})
 
 /** Les voix de l'iPhone dans la langue (`fr` ou `en`) : `[{ id, name, enhanced }]`, vide si le module manque. */
 export const voicesNative = (lang = 'fr') =>

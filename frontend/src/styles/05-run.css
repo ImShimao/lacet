@@ -200,7 +200,8 @@
   justify-content: center;
   background: var(--scrim);
   backdrop-filter: blur(4px);
-  padding: 16px;
+  /* Sous l'îlot, iOS garde les touchers : la croix d'une feuille haute n'y répondait pas. */
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
 }
 .sheet__panel {
   background: var(--surface);

@@ -1,3 +1,4 @@
+import { roundedDistance } from './runFormat'
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
@@ -213,7 +214,7 @@ export function PlanGap({ entry, planned, gap }) {
         <span>{t('Écart')}</span>
         <b className={Math.abs(gap) > 300 ? 'rundet__off' : ''}>
           {gap >= 0 ? '+' : '−'}
-          {Math.abs(Math.round(gap))} m
+          {roundedDistance(Math.abs(gap))}
         </b>
       </div>
       {entry.ascent_m != null && (

@@ -8,7 +8,7 @@ import { NextStops } from './Stops.jsx'
 import useLiveActivity from './useLiveActivity'
 import { haversine, pace } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
-import { finishedState, lockScreenState } from './lockScreen'
+import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
 import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
@@ -430,8 +430,21 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   }, [])
 
   useEffect(() => {
+    // Écran éteint, la carte et le panneau ne se redessinent pas : personne ne les
+    // voit, et les refaire chaque seconde usait la batterie toute la sortie. La
+    // voix, la trace et l'écran verrouillé, eux, continuent.
+    const showPosition = (point) => {
+      if (!document.hidden) onPosition(point, heading.current)
+    }
+    const wake = () => {
+      if (document.hidden) return
+      setState((s) => ({ distance: covered.current, elapsed: movingSeconds(), points: s.points || (seen.current ? 1 : 0) }))
+      if (here.current) onPosition(here.current, heading.current)
+    }
+    document.addEventListener('visibilitychange', wake)
+
     const tick = setInterval(() => {
-      setState((s) => ({ ...s, elapsed: movingSeconds() }))
+      if (!document.hidden) setState((s) => ({ ...s, elapsed: movingSeconds() }))
       timeTick()
       keepRun()
       if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
@@ -463,7 +476,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         // réoriente pas la carte.
         if (accuracy > ACCURACY_LIMIT_M) {
           diag.current.rejected += 1
-          onPosition(point, heading.current)
+          showPosition(point)
           return
         }
 
@@ -513,7 +526,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             if (!quiet) warnCrossing(point)
           }
           heading.current = runHeading(point) ?? heading.current
-          onPosition(point, heading.current)
+          showPosition(point)
           return
         }
 
@@ -531,7 +544,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
               base.current += from
               last.current = point
             }
-            setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
+            if (!document.hidden) setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
             announceSplit(covered.current)
           } else {
             last.current = point
@@ -557,13 +570,14 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           watchHome(point)
         }
         heading.current = runHeading(point) ?? heading.current
-        onPosition(point, heading.current)
+        showPosition(point)
       },
       (err) => setError(t(err.message)),
       { background: true },
     )
 
     return () => {
+      document.removeEventListener('visibilitychange', wake)
       clearInterval(tick)
       stopWatching()
       // « Arrivée. Sortie terminée. » se dit jusqu'au bout : la sortie se
@@ -713,9 +727,6 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
   /** Met l'écran de verrouillage à jour, sans le réveiller pour rien. */
   function refreshLockScreen(upcoming, along) {
-    // Près d'un virage, la distance affichée doit suivre le pas : cinq secondes
-    // de retard, c'est quinze mètres à pied, et le virage déjà passé à vélo.
-    const minMs = upcoming && upcoming.remaining < 250 ? 1000 : 5000
     refreshLock(
       () =>
         lockScreenState({
@@ -728,7 +739,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           elapsedS: movingSeconds(),
           share: outingShare(along),
         }),
-      minMs,
+      refreshEvery(upcoming?.remaining),
     )
   }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { lockScreenState, shouldRefresh } from './lockScreen'
+import { lockScreenState, lockScreenWords, shouldRefresh } from './lockScreen'
 import { getAppearance } from './appearance'
 import { isNative } from './platform'
+import { load } from './storage'
 import { nextInstruction } from './routeTracker'
 
 /**
@@ -24,7 +25,8 @@ export default function useLiveActivity(route) {
   const farewell = useRef(null)
 
   useEffect(() => {
-    if (!isNative() || !route) return undefined
+    // Coupé dans « Mon compte › Écran de course ».
+    if (!isNative() || !route || load().lockScreen === false) return undefined
     let cancelled = false
     const native = import('./native')
     native.then(async (n) => {
@@ -37,7 +39,7 @@ export default function useLiveActivity(route) {
         elapsedS: 0,
       })
       // L'accent d'« Apparence » : l'écran verrouillé prend la couleur de l'app.
-      const { started } = await n.startLiveActivity({ ...first, accent: getAppearance().accent })
+      const { started } = await n.startLiveActivity({ ...first, accent: getAppearance().accent, words: lockScreenWords() })
       if (cancelled) {
         if (started) n.endLiveActivity()
         return

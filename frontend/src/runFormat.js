@@ -174,7 +174,9 @@ export function targetSpeech(secondsPerKm, planned) {
   if (!(planned > 0) || !(secondsPerKm > 0)) return ''
   const diff = Math.round(secondsPerKm - planned)
   if (Math.abs(diff) < 10) return ''
-  return diff > 0 ? t('Trop lent de {diff} secondes.', { diff }) : t('En avance de {v1} secondes.', { v1: -diff })
+  // « 5 minutes 1 », pas « 301 secondes » — et au mile quand l'app y est.
+  const ecart = spoken(Math.abs(diff))
+  return diff > 0 ? t('Trop lent de {ecart}.', { ecart }) : t('En avance de {ecart}.', { ecart })
 }
 
 /** « 24,5 kilomètres-heure ». */

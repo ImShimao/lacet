@@ -13,7 +13,7 @@ const speakNative = vi.fn()
 const stopSpeechNative = vi.fn()
 vi.mock('./native', () => ({ speakNative, stopSpeechNative }))
 
-const { LEAD, RATE, VOLUME, VOICE_DEFAULTS, naturalVoices, preview, setEnabled, speak, voiceSettings } = await import('./voice')
+const { LEAD, RATE, TONE, VOLUME, VOICE_DEFAULTS, naturalVoices, preview, setEnabled, speak, spokenWith, voiceSettings } = await import('./voice')
 const { save } = await import('./storage')
 const { setLang } = await import('./i18n')
 
@@ -70,7 +70,7 @@ describe('la voix', () => {
     setEnabled(true)
     expect(speak('Dans cent mètres, tourne à droite')).toBe(true)
     await flush()
-    expect(speakNative).toHaveBeenCalledWith('Dans cent mètres, tourne à droite', { priority: true, voice: 'fr-FR.Thomas', rate: RATE.fast, music: 'duck', volume: 1, lang: 'fr-FR' })
+    expect(speakNative).toHaveBeenCalledWith('Dans cent mètres, tourne à droite', { priority: true, voice: 'fr-FR.Thomas', rate: RATE.fast, pitch: 1, music: 'duck', volume: 1, lang: 'fr-FR' })
   })
 
   it('met la musique en pause et baisse la voix quand on l’a réglé ainsi', async () => {
@@ -99,7 +99,7 @@ describe('la voix', () => {
     save({ voice: { rate: 'slow' } })
     preview()
     await flush()
-    expect(speakNative).toHaveBeenCalledWith(expect.stringMatching(/tourne à gauche/), { voice: null, rate: RATE.slow, music: 'duck', volume: 1, lang: 'fr-FR' })
+    expect(speakNative).toHaveBeenCalledWith(expect.stringMatching(/tourne à gauche/), { voice: null, rate: RATE.slow, pitch: 1, music: 'duck', volume: 1, lang: 'fr-FR' })
   })
 
   it('retombe sur les réglages d’origine, et sur un débit normal s’il est inconnu', async () => {
@@ -127,4 +127,9 @@ describe('la voix', () => {
       setLang('fr')
     }
   })
+})
+
+it('applique le timbre choisi, et la voix telle quelle s’il est inconnu', () => {
+  expect(spokenWith({ tone: 'deep' }).pitch).toBe(TONE.deep)
+  expect(spokenWith({ tone: 'robot' }).pitch).toBe(1)
 })

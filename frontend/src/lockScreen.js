@@ -8,10 +8,10 @@
 // telles quelles, sans rien recalculer.
 
 import { pace } from './format'
-import { clock } from './runFormat'
-import { paceLabel } from './units'
+import { clock, roundedDistance, speed } from './runFormat'
+import { paceLabel, speedLabel } from './units'
 
-import { t, dec } from './i18n'
+import { t } from './i18n'
 import { stepText, routeName } from './stepText'
 // En dessous de cette distance parcourue, l'allure réelle ne dit encore rien :
 // le premier kilomètre part d'un feu rouge ou d'un lacet à renouer. On se fie à
@@ -23,20 +23,17 @@ const MEASURED_AFTER_S = 120
 // 6 min 30 au kilomètre.
 const DEFAULT_PACE = 0.39
 
-/** « 120 m », « 1,2 km » — arrondi à ce qu'on peut lire en courant. */
-export function shortDistance(meters) {
-  const m = Math.max(0, meters)
-  if (m < 10) return 'maintenant'
-  if (m < 1000) return `${Math.round(m / 10) * 10} m`
-  return `${(m / 1000).toFixed(1).replace('.', dec())} km`
-}
+/** « 120 m », « 1,2 km », ou « maintenant » : la distance au virage, en miles si l'app y est. */
+export const shortDistance = (meters) => (meters < 10 ? t('maintenant') : roundedDistance(meters))
 
-/** « 3,2 km » : ce qui reste jusqu'à l'arrivée. */
-export function remainingDistance(meters) {
-  const m = Math.max(0, meters)
-  if (m < 1000) return `${Math.round(m / 10) * 10} m`
-  return `${(m / 1000).toFixed(1).replace('.', dec())} km`
-}
+/** Les mots que l'extension écrit elle-même, dans la langue de l'app. */
+export const lockScreenWords = () => ({
+  offRoute: t('Hors parcours'),
+  paused: t('En pause'),
+  left: t('Reste'),
+  arrival: t('Arrivée à'),
+  back: t('Reviens sur le tracé pour reprendre le guidage.'),
+})
 
 /**
  * Secondes par mètre pour estimer l'arrivée.
@@ -73,9 +70,9 @@ export function lockScreenState({ route, step, along, offRoute, paused = false, 
   return {
     name: routeName(route?.name) || t('Sortie'),
     instruction,
-    distance: imminent ? 'maintenant' : shortDistance(step ? step.remaining : left),
+    distance: imminent ? t('maintenant') : shortDistance(step ? step.remaining : left),
     turn: step?.step?.turn || (left < 30 ? 'finish' : 'straight'),
-    remaining: remainingDistance(left),
+    remaining: roundedDistance(left),
     arrival: Math.round(now + left * pace * 1000),
     // `share` : l'avancée sur le parcours prévu, quand un détour a remplacé le
     // tracé — la barre ne doit pas repartir de zéro à chaque recalcul.
@@ -95,14 +92,14 @@ export function lockScreenState({ route, step, along, offRoute, paused = false, 
 export function finishedState({ name, distanceM, elapsedS, bike = false, now = Date.now() }) {
   const perKm = distanceM > 100 ? elapsedS / (distanceM / 1000) : 0
   const average = bike
-    ? `${((distanceM / Math.max(1, elapsedS)) * 3.6).toFixed(1).replace('.', dec())} km/h`
+    ? `${speed(distanceM, elapsedS)} ${speedLabel()}`
     : perKm
       ? `${pace(perKm)}${paceLabel()}`
       : null
   return {
     name: routeName(name) || t('Sortie'),
     instruction: [t('Sortie terminée'), [clock(elapsedS), average].filter(Boolean).join(' · ')].join(' — '),
-    distance: `${(distanceM / 1000).toFixed(1).replace('.', dec())} km`,
+    distance: roundedDistance(distanceM),
     turn: 'finish',
     remaining: '0 m',
     arrival: now,
@@ -110,6 +107,20 @@ export function finishedState({ name, distanceM, elapsedS, bike = false, now = D
     offRoute: false,
     paused: false,
   }
+}
+
+/**
+ * Le délai entre deux mises à jour, d'après la distance au virage.
+ *
+ * Tout près, la distance affichée suit le pas : cinq secondes de retard, c'est
+ * quinze mètres à pied, et le virage déjà passé à vélo. Plus loin, chaque mise à
+ * jour réveille l'écran verrouillé pour un chiffre que personne ne lit encore :
+ * en ville, il y a toujours un virage à moins de 250 m, et l'écran se
+ * redessinait presque à chaque relevé du GPS.
+ */
+export function refreshEvery(remaining) {
+  if (remaining < 100) return 1000
+  return remaining < 250 ? 4000 : 15_000
 }
 
 /**
@@ -128,7 +139,7 @@ export function shouldRefresh(previous, next, elapsedMs, minMs = 5000) {
     previous.instruction !== next.instruction ||
     previous.offRoute !== next.offRoute ||
     previous.paused !== next.paused ||
-    (next.distance === 'maintenant') !== (previous.distance === 'maintenant')
+    (next.distance === t('maintenant')) !== (previous.distance === t('maintenant'))
   ) {
     return true
   }

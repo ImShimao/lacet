@@ -70,7 +70,7 @@ export default function SosButton({ position, distance, elapsed, className = '' 
     const point = position?.current
     return (
       t('J\'ai besoin d\'aide pendant ma sortie. ') +
-      t('Je suis ici : {v1}. ', { v1: point ? mapLink(point) : 'position inconnue' }) +
+      t('Je suis ici : {v1}. ', { v1: point ? mapLink(point) : t('position inconnue') }) +
       t('Parcouru {v1} {v2} en {v3}.', { v1: km(distance, 1), v2: unitLabel(), v3: duration(elapsed) })
     )
   }

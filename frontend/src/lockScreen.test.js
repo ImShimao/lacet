@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { finishedState, lockScreenState, paceEstimate, shortDistance, shouldRefresh } from './lockScreen'
+import { describe, expect, it, vi } from 'vitest'
+import { setLang } from './i18n'
+import { finishedState, lockScreenState, lockScreenWords, paceEstimate, refreshEvery, shortDistance, shouldRefresh } from './lockScreen'
 import { bearing, buildTrack, headingAt } from './routeTracker'
 
 /**
@@ -24,6 +25,17 @@ describe('les distances affichées', () => {
     expect(shortDistance(124)).toBe('120 m')
     expect(shortDistance(1260)).toBe('1,3 km')
     expect(shortDistance(4)).toBe('maintenant')
+  })
+
+  it('suivent les unités et la langue de l’app', () => {
+    vi.stubGlobal('localStorage', { getItem: (k) => (k === 'lacet.units' ? 'mi' : null), setItem() {} })
+    expect(shortDistance(3219)).toBe('2,0 mi')
+    expect(finishedState({ name: 'Boucle', distanceM: 8047, elapsedS: 2700 }).distance).toBe('5,0 mi')
+    vi.unstubAllGlobals()
+    setLang('en')
+    expect(shortDistance(4)).toBe('now')
+    expect(lockScreenWords().offRoute).toBe('Off route')
+    setLang('fr')
   })
 
   it('disent « maintenant » en même temps que la voix', () => {
@@ -101,6 +113,14 @@ describe('l’heure d’arrivée', () => {
 })
 
 describe('la fréquence des mises à jour', () => {
+  it('suit le pas tout près du virage, et laisse dormir l’écran plus loin', () => {
+    expect(refreshEvery(40)).toBe(1000)
+    expect(refreshEvery(200)).toBe(4000)
+    expect(refreshEvery(900)).toBe(15_000)
+    // Plus de consigne à venir : rien ne presse.
+    expect(refreshEvery(undefined)).toBe(15_000)
+  })
+
   const base = { instruction: 'Tourne à gauche', distance: '120 m', remaining: '2,0 km', offRoute: false }
 
   it('suit tout de suite une nouvelle consigne', () => {

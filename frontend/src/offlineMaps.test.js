@@ -192,7 +192,9 @@ describe('keyOf', () => {
 describe('formatBytes', () => {
   it('reste lisible à toutes les échelles', () => {
     expect(formatBytes(512)).toBe('512 o')
-    expect(formatBytes(2048)).toBe('2 Ko')
-    expect(formatBytes(3_500_000)).toBe('3.3 Mo')
+    expect(formatBytes(2048)).toBe('2 ko')
+    expect(formatBytes(3_500_000)).toBe('3,3 Mo')
+    expect(formatBytes(15 * 1024 ** 2)).toBe('15 Mo')
+    expect(formatBytes(10 * 1024 ** 3)).toBe('10 Go')
   })
 })

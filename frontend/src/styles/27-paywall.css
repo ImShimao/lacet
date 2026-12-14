@@ -2,16 +2,19 @@
    avec ce qu'Apple exige de lisible — prix, durée, renouvellement, liens. */
 
 .paywall {
-  position: relative;
-  max-height: calc(100dvh - 32px);
+  max-height: 100%;
   overflow-y: auto;
 }
 .paywall__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 32px;
-  height: 32px;
+  /* Collée en haut : descendu dans les offres, on peut toujours fermer. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  align-self: flex-end;
+  margin: -6px -6px -50px 0;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;

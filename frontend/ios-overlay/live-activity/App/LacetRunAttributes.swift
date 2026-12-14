@@ -39,4 +39,14 @@ struct LacetRunAttributes: ActivityAttributes {
     /// Facultatif : une activité lancée par une version d'avant se décode encore,
     /// et retombe sur le bleu.
     var accent: String?
+    /// Les mots fixes de l'écran (« Hors parcours », « Reste »…) dans la langue
+    /// de l'app, que l'extension ne connaît pas. Facultatif, comme `accent`.
+    var words: [String: String]?
+}
+
+@available(iOS 16.1, *)
+extension LacetRunAttributes {
+    func word(_ key: String, _ fallback: String) -> String {
+        words?[key] ?? fallback
+    }
 }

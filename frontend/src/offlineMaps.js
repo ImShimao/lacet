@@ -34,7 +34,7 @@ import { TERRAIN_ZOOM, terrainTileUrl } from './engine/environment'
 import { store } from './engine/store'
 import { load, save } from './storage'
 
-import { t } from './i18n'
+import { locale, t } from './i18n'
 // Les tuiles de CARTO s'arrêtent là ; au-delà, le rendu agrandit. En deçà, on
 // descend jusqu'au zoom 10 pour que dézoomer ne fasse pas un trou : cela ne
 // coûte qu'une poignée de tuiles supplémentaires.
@@ -815,7 +815,10 @@ function decode(bytes, type) {
 }
 
 export function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} o`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`
+  if (bytes < 1024) return `${bytes} ${t('o')}`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ${t('ko')}`
+  const size = bytes < 1024 ** 3 ? bytes / 1024 ** 2 : bytes / 1024 ** 3
+  // « 15 Mo » et « 3,3 Mo », pas « 15.0 Mo » ni « 10240.0 Mo ».
+  const text = size.toLocaleString(locale(), { maximumFractionDigits: size < 10 ? 1 : 0, useGrouping: false })
+  return `${text} ${t(bytes < 1024 ** 3 ? 'Mo' : 'Go')}`
 }
