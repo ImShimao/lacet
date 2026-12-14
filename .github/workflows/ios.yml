@@ -103,7 +103,8 @@ jobs:
             PREV="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName' | grep -vx "$TAG" | head -n 1 || true)"
             CHANGES=""
             if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
-              CHANGES="$(git log --no-merges --format='- %s' "$PREV..$GITHUB_SHA")"
+              # Seulement ce qui change l'app : ni tests ni doc (`APP_PATHS`, altstore_source.py).
+              CHANGES="$(git log --no-merges --format='- %s' "$PREV..$GITHUB_SHA" -- frontend/src frontend/public frontend/ios-overlay ':(exclude)*.test.*' ':(exclude)*__fixtures__*')"
             fi
             [ -n "$CHANGES" ] || CHANGES="- Compilation relancée, sans changement."
             {

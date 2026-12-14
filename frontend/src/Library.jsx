@@ -242,7 +242,9 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
   const contenu = (
     <>
       <Thumb line={run ? route.track : route.geometry} sport={run ? route.sport : null} />
-      <span>
+      {/* Le nom d'abord, sur toute la largeur ; les chiffres dessous. Côte à côte,
+          ils le coupaient à « Boucle ouest · Boul… ». */}
+      <span className="list__text">
         {naming ? (
           <RenameField
             name={routeName(route.name)}
@@ -252,24 +254,26 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
             onDone={() => setNaming(false)}
           />
         ) : (
-          routeName(route.name)
+          <span className="list__name">{routeName(route.name)}</span>
         )}
-        <em>
-          {run
-            ? `${dayLabel(route.ranAt)} · ${duration(route.actual_duration_s)} · ${paceOf(route)}${paceLabel()}`
-            : `D+ ${Math.round(route.ascent_m || 0)} m`}
-        </em>
+        <span className="list__meta">
+          <em>
+            {run
+              ? `${dayLabel(route.ranAt)} · ${duration(route.actual_duration_s)} · ${paceOf(route)}${paceLabel()}`
+              : `D+ ${Math.round(route.ascent_m || 0)} m`}
+          </em>
+          {/* La distance à droite, en gras, comme un montant sur un relevé de
+              compte : c'est le chiffre qu'on cherche en parcourant la liste. */}
+          <span className="list__km">
+            <b>{km(run ? route.actual_distance_m : route.distance_m)}</b> {unitLabel()}
+          </span>
+          {route.grade ? (
+            <span className={`grade grade--${route.grade}`}>{route.grade}</span>
+          ) : (
+            <span className="grade grade--free">{t('libre')}</span>
+          )}
+        </span>
       </span>
-      {/* La distance à droite, en gras, comme un montant sur un relevé de
-          compte : c'est le chiffre qu'on cherche en parcourant la liste. */}
-      <span className="list__km">
-        <b>{km(run ? route.actual_distance_m : route.distance_m)}</b> {unitLabel()}
-      </span>
-      {route.grade ? (
-        <span className={`grade grade--${route.grade}`}>{route.grade}</span>
-      ) : (
-        <span className="grade grade--free">{t('libre')}</span>
-      )}
     </>
   )
 

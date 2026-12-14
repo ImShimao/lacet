@@ -484,6 +484,7 @@ const VOIES = new Map([
   ['piste', 'sur la piste'], ['promenade', 'sur la promenade'], ['esplanade', "sur l'esplanade"],
   ['cours', 'sur le cours'], ['digue', 'sur la digue'], ['mail', 'sur le mail'],
   ['parvis', 'sur le parvis'], ['rond-point', 'sur le rond-point'],
+  ['rampe', 'sur la rampe'], ['côte', 'dans la côte'], ['sente', 'sur la sente'],
 ])
 
 /** « dans la rue de l'Oberharth », « sur l'avenue Foch » — ou « sur Ladhof ». */

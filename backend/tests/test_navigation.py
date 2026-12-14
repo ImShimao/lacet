@@ -12,6 +12,7 @@ from collections import Counter
 
 import pytest
 
+from app import navigation
 from app.models import SafetyMode, SurfacePref
 from app.navigation import (
     LAP_ABSORB_M,
@@ -345,3 +346,10 @@ class TestReperesDeTour:
         graph, start, cand = self._repete(scene, profile, 3)
         distances = [s.dist_m for s in build_instructions(graph, start, cand)]
         assert distances == sorted(distances)
+
+
+def test_la_rampe_a_son_article():
+    """« Tourne à droite sur Rampe du Château », entendu à Annecy."""
+    assert navigation._on("Rampe du Château") == " sur la rampe du Château"
+    # Un nom sans type reconnu garde « sur » tout court.
+    assert navigation._on("Ladhof") == " sur Ladhof"

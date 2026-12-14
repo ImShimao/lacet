@@ -704,6 +704,9 @@ _VOIES = {
     "mail": "sur le mail",
     "parvis": "sur le parvis",
     "rond-point": "sur le rond-point",
+    "rampe": "sur la rampe",
+    "côte": "dans la côte",
+    "sente": "sur la sente",
 }
 
 

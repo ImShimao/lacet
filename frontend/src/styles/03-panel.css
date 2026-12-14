@@ -450,11 +450,23 @@
   text-align: left;
   font-size: calc(13.5px * var(--text-scale));
 }
-.list__row > span:not(.list__sport):not(.grade):not(.list__km) {
+.list__text {
+  flex: 1;
   min-width: 0;
+}
+/* Deux lignes au besoin : un nom de boucle finit par sa rue, ce qui la distingue. */
+.list__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+}
+.list__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
 }
 .list__row em {
   display: block;
@@ -462,13 +474,11 @@
   font-family: var(--mono);
   font-size: calc(12px * var(--text-scale));
   color: var(--text-3);
-  margin-top: 2px;
+  flex: 1;
+  min-width: 0;
   /* Les chiffres passent à la ligne plutôt que de finir en « 5:46/k… » : le
      nom, lui, peut se couper, pas l'allure. */
   white-space: normal;
-}
-.list__row .grade {
-  margin-left: auto;
 }
 /* Un parcours et son contrôle hors ligne, côte à côte. La ligne reste un
    bouton d'ouverture ; le second geste vit à côté, pas dedans — un bouton dans
