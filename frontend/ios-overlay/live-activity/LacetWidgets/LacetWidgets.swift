@@ -143,9 +143,9 @@ struct ShortcutView: View {
     private var full: Bool { entry.theme == .full }
     /// Le fond, le texte et l'accent : les jetons de `styles/01-base.css`. Sur
     /// le fond plein, l'accent devient blanc, qui y tient 4,5:1.
-    private var ground: Color { full ? accentColor(entry.accent.rawValue) : light ? .white : backdrop }
+    private var ground: Color { full ? lacetShade(entry.accent.rawValue) : light ? .white : backdrop }
     private var ink: Color { light ? Color(red: 0.059, green: 0.078, blue: 0.098) : .white }
-    private var mark: Color { full ? .white : light ? lightAccentColor(entry.accent) : accentColor(entry.accent.rawValue) }
+    private var mark: Color { full ? .white : light ? lightShade(entry.accent) : lacetShade(entry.accent.rawValue) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -215,7 +215,7 @@ private let accent = Color(red: 0.184, green: 0.427, blue: 0.949)
 /// (`LacetRunAttributes.accent`), ou celui réglé sur la vignette.
 /// Les teintes du thème sombre de `styles/01-base.css` : faites pour se
 /// détacher à 4:1 du fond noir, celui de l'écran verrouillé.
-private func accentColor(_ key: String?) -> Color {
+private func lacetShade(_ key: String?) -> Color {
     switch key {
     case "violet": return Color(red: 0.518, green: 0.278, blue: 0.941) // #8447f0
     case "rose": return Color(red: 0.859, green: 0.165, blue: 0.447) // #db2a72
@@ -225,7 +225,7 @@ private func accentColor(_ key: String?) -> Color {
 }
 
 /// Les mêmes accents, dans leur teinte du thème clair : 5:1 sur le blanc.
-private func lightAccentColor(_ accent: ShortcutAccent) -> Color {
+private func lightShade(_ accent: ShortcutAccent) -> Color {
     switch accent {
     case .blue: return Color(red: 0.114, green: 0.373, blue: 0.878) // #1d5fe0
     case .violet: return Color(red: 0.486, green: 0.227, blue: 0.929) // #7c3aed
@@ -261,18 +261,18 @@ private func shown(_ value: String, fallback: String = "—") -> String {
 struct LacetRunActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LacetRunAttributes.self) { context in
-            LockScreenView(state: context.state, run: context.attributes, accent: accentColor(context.attributes.accent))
+            LockScreenView(state: context.state, run: context.attributes, accent: lacetShade(context.attributes.accent))
                 .activityBackgroundTint(backdrop)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
-                        TurnIcon(state: context.state, accent: accentColor(context.attributes.accent))
+                        TurnIcon(state: context.state, accent: lacetShade(context.attributes.accent))
                             .font(.system(size: 24, weight: .bold))
                         Text("LACET")
                             .font(.system(size: 11, weight: .black))
-                            .foregroundColor(accentColor(context.attributes.accent))
+                            .foregroundColor(lacetShade(context.attributes.accent))
                     }
                     .padding(.leading, 4)
                 }
@@ -293,19 +293,19 @@ struct LacetRunActivity: Widget {
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.85))
                             .lineLimit(2)
-                        Bar(progress: context.state.progress, accent: accentColor(context.attributes.accent))
+                        Bar(progress: context.state.progress, accent: lacetShade(context.attributes.accent))
                     }
                 }
             } compactLeading: {
-                TurnIcon(state: context.state, accent: accentColor(context.attributes.accent))
+                TurnIcon(state: context.state, accent: lacetShade(context.attributes.accent))
             } compactTrailing: {
                 Text(context.state.offRoute ? "!" : shown(context.state.distance, fallback: "Lacet"))
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundColor(.white)
             } minimal: {
-                TurnIcon(state: context.state, accent: accentColor(context.attributes.accent))
+                TurnIcon(state: context.state, accent: lacetShade(context.attributes.accent))
             }
-            .keylineTint(accentColor(context.attributes.accent))
+            .keylineTint(lacetShade(context.attributes.accent))
         }
     }
 }
