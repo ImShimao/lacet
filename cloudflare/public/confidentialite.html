@@ -6,9 +6,10 @@
 <title>Confidentialité · Lacet</title>
 <meta name="description" content="Ce que Lacet garde sur ton iPhone, ce qui passe par le réseau, et qui le reçoit.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://lacet.lacet.workers.dev/confidentialite.html">
 <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <link rel="icon" href="/images/icone.png">
 <link rel="apple-touch-icon" href="/images/icone.png">
@@ -20,8 +21,10 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><path d="M21 46C10 34 14 15 28 12C41 9 55 18 51 31C48 41 41 40 39 47C37 55 27 55 21 46"/><circle cx="21" cy="46" r="6.5" fill="#fff"/></svg> Lacet</a>
-  <nav aria-label="Sections"><a href="/#pourquoi">Pourquoi</a><a href="/#app">L'app</a><a href="/#notes">Les notes</a><a href="/#prix">Gratuit et Lacet+</a><a href="/#questions">Questions</a></nav>
+  <a class="brand" href="/">Lacet.</a>
+  <button class="burger" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
+  <nav id="menu" popover aria-label="Sections"><a href="/#pourquoi">Pourquoi</a><a href="/#app">L'app</a><a href="/#notes">Les notes</a><a href="/#prix">Lacet+</a><a href="/#questions">Questions</a></nav>
+  <a class="btn" href="mailto:contact.lacetapp@gmail.com?subject=Pr%C3%A9viens-moi%20de%20la%20sortie%20de%20Lacet">Me prévenir<span class="wide"> de la sortie</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></a>
 </header>
 <main class="doc">
   <div class="lead">
@@ -63,12 +66,11 @@
     <li><h3>Prévenir un proche</h3><p>Lacet prépare le SMS avec ta position. Il ne part que si tu appuies sur « envoyer ».</p></li>
     <li><h3>Tout effacer, ou tout emporter</h3><p>Dans l'app : Mon compte, puis Sauvegarde. Tu supprimes tout, ou tu en exportes une copie.</p></li>
     <li><h3>S'abonner ou offrir un café</h3><p>Apple encaisse : Lacet ne voit jamais ta carte. RevenueCat vérifie l'achat avec un identifiant anonyme et le reçu d'Apple, sans ton nom ni ton e-mail (<a href='https://www.revenuecat.com/privacy'>sa politique</a>).</p></li>
-    <li><h3>Faire valoir tes droits</h3><p>Tes données sont sur ton téléphone, tu les contrôles déjà. Pour un message que tu m'as envoyé, demande-moi une copie ou son effacement. En cas de désaccord, tu peux saisir la <a href='https://www.cnil.fr/fr/plaintes'>CNIL</a>.</p></li>
     <li><h3>Visiter ce site</h3><p>Aucun cookie, aucune mesure des visites. Cloudflare, qui l'héberge, voit l'adresse IP de ta connexion.</p></li>
     </ul>
   </section>
-  <div class="cta" id="contact"><div><h2>Une question sur tes données ?</h2><p>Écris-moi, je te réponds.</p></div><a href="mailto:contact.lacetapp@gmail.com">contact.lacetapp@gmail.com</a></div>
+  <div class="cta" id="contact"><div><h2>Une question sur tes données ?</h2><p>Tu m'as écrit ? Tu peux demander à voir, corriger ou effacer tes données.</p></div><a href="mailto:contact.lacetapp@gmail.com">contact.lacetapp@gmail.com</a></div>
 </main>
-<footer><a href="/">Lacet</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions d'utilisation</a><span>Hébergé par Cloudflare</span><span>Données cartographiques © les contributeurs d'OpenStreetMap</span></footer>
+<footer><a href="/">Lacet</a><a href="/confidentialite.html">Confidentialité</a><a href="/conditions.html">Conditions d'utilisation</a><a href="mailto:contact.lacetapp@gmail.com">Contact</a><span>Hébergé par Cloudflare</span><span>Données cartographiques © les contributeurs d'OpenStreetMap</span></footer>
 </body>
 </html>
