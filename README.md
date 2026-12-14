@@ -6,20 +6,20 @@
 
 [![Télécharger l'IPA](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20IPA-2563eb?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ImShimao/lacet/releases/latest/download/Lacet.ipa)
 [![Installer avec SideStore](https://img.shields.io/badge/Installer-SideStore-1F1B2E?style=for-the-badge)](#installation-)
-[![Ouvrir sur le web](https://img.shields.io/badge/Ouvrir-sur%20le%20web-3ddc97?style=for-the-badge)](https://imshimao.github.io/lacet/)
 
 [![Tests](https://github.com/ImShimao/lacet/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/tests.yml)
 [![App iPhone (IPA)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml)
-[![1247 tests](https://img.shields.io/badge/tests-1247%20%E2%9C%93-4ade80)](#tests-)
+[![1640 tests](https://img.shields.io/badge/tests-1640%20%E2%9C%93-4ade80)](#tests-)
 [![Tous droits réservés](https://img.shields.io/badge/licence-tous%20droits%20r%C3%A9serv%C3%A9s-lightgrey)](LICENSE)
 [![Capacitor 8](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
 [![MapLibre 5](https://img.shields.io/badge/MapLibre_GL-5-396CB2)](https://maplibre.org/)
 [![iOS 15+](https://img.shields.io/badge/iPhone-iOS%2015%2B-1F1B2E?logo=apple&logoColor=white)](#limitations-connues-)
-[![Sans serveur](https://img.shields.io/badge/serveur-aucun-lightgrey)](#comment-ça-marche-)
+[![Calculé sur le téléphone](https://img.shields.io/badge/calcul-sur%20le%20t%C3%A9l%C3%A9phone-lightgrey)](#comment-ça-marche-)
 
-**Des boucles de course qui reviennent à ta porte — sans longer la nationale.**
-Tu donnes une distance, Lacet propose des boucles notées A, B ou C sur leur
-sécurité, puis te guide à la voix, écran verrouillé.
+**Des boucles de course et de vélo qui reviennent à ta porte, sans longer la nationale.**
+
+Tu donnes une distance. Lacet propose des boucles notées A, B ou C selon leur
+sécurité,<br>puis te guide à la voix, téléphone verrouillé dans la poche.
 
 [**⬇️ Télécharger**](https://github.com/ImShimao/lacet/releases/latest) ·
 [**📖 Documentation**](docs/README.md) ·
@@ -33,13 +33,19 @@ sécurité, puis te guide à la voix, écran verrouillé.
 
 <div align="center">
 
-| Les boucles proposées | Le détail |
-| :---: | :---: |
-| <img src="docs/images/1-boucles.png" width="300" alt="Une boucle de 10,4 km au départ de Guebwiller, notée A, tracée en vert sur la carte sombre avec ses flèches de sens, les autres propositions en pointillés, et le bouton Démarrer"> | <img src="docs/images/3-detail.png" width="300" alt="Le détail d'une boucle : la carte de la proposition, l'avis sur la nuit qui tombe, le profil de dénivelé coloré par revêtement et la part de voies protégées"> |
+| Choisir sa boucle | La courir | La regarder de près |
+| :---: | :---: | :---: |
+| <img src="docs/images/1-boucles.png" width="260" alt="Une boucle au départ d'Annecy, notée A, tracée en vert sur la carte sombre, les autres propositions en pointillés, et le bouton Démarrer"> | <img src="docs/images/2-course.png" width="260" alt="Pendant la sortie : la consigne en bandeau bleu, la carte inclinée, le chrono, la distance, l'allure et ce qu'il reste"> | <img src="docs/images/3-detail.png" width="260" alt="Le détail d'une boucle : l'heure du retour, la tenue conseillée et le profil de dénivelé, coloré par revêtement et par sécurité"> |
 
-| En course | Les filtres | Les réglages | Les fonds de carte |
+<details>
+<summary><b>Voir plus d'écrans</b></summary>
+<br>
+
+| Le survol 3D | Les filtres | Mon compte | Les fonds de carte |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/2-course.png" width="200" alt="Pendant la sortie : la consigne en bandeau bleu, la carte inclinée, le chrono, la distance restante et le bouton pause"> | <img src="docs/images/5-filtres.png" width="200" alt="Les filtres : course ou vélo, terrain route, mixte ou sentier, voies sans voitures d'abord, relief et distance"> | <img src="docs/images/6-reglages.png" width="200" alt="Mon compte : la carte du profil, les onglets Paramètres et Données, les réglages rangés en Recherche, Course, Sécurité et Affichage"> | <img src="docs/images/7-fonds.png" width="200" alt="La feuille Style de carte : un aperçu en grand et huit vignettes rendues sur l'endroit affiché"> |
+| <img src="docs/images/4-survol.png" width="200" alt="Le survol 3D : la boucle parcourue vue du ciel, la partie déjà passée en blanc, avec la distance et l'altitude"> | <img src="docs/images/5-filtres.png" width="200" alt="Les filtres : course ou vélo, terrain route, mixte ou sentier, voies sans voitures d'abord, relief et distance"> | <img src="docs/images/6-reglages.png" width="200" alt="Mon compte : le profil, Lacet+, et les réglages en deux onglets, Tes sorties et L'app"> | <img src="docs/images/7-fonds.png" width="200" alt="La feuille Style de carte : un aperçu en grand et huit fonds en vignettes"> |
+
+</details>
 
 </div>
 
@@ -105,33 +111,46 @@ Le détail : [L'app iPhone](docs/app-iphone.md).
 
 ## Fonctionnalités ✨
 
+**Trouver une boucle**
+
 | | |
 | --- | --- |
-| 🔁 **Des boucles** | Jusqu'à vingt propositions qui partent dans des directions différentes et reviennent à la porte : 10 km, un semi au mètre près, ou une durée. Chaque recherche en tire d'autres, dans un autre ordre |
-| ➰ **La forme au choix** | Une boucle entière, deux boucles en « 8 » qui repassent à la porte, ou plusieurs tours d'une même boucle — ou laisser Lacet choisir |
-| 🚸 **Le bon côté** | Au rond-point, on fait le tour du côté où l'on court : à gauche face aux voitures par défaut, comme le veut le code de la route ; la voix le dit en une phrase |
-| 🛡️ **Note A, B ou C** | Chaque tronçon est jugé : vitesse de la voie, trottoir ou piste séparée, éclairage la nuit, traversées protégées. Ce qui ne passe pas est écarté, et l'app dit pourquoi |
-| 📈 **Bande de parcours** | Profil et sécurité sur le même axe : savoir qu'il y a 200 m d'exposition ne sert à rien tant qu'on ignore *où* |
-| 🗣️ **Guidage vocal** | Chaque virage annoncé deux fois, à l'avance puis au moment d'agir, en baissant la musique le temps de parler — écran verrouillé aussi |
-| 🔒 **Écran de verrouillage** | Une activité en direct garde la consigne, sa distance et l'heure d'arrivée lisibles, Dynamic Island comprise |
-| 🧭 **Recalcul** | Vingt secondes hors du tracé, et un nouveau chemin part d'où tu es, calculé sur le téléphone, en tenant la distance prévue plutôt qu'en ramenant au plus près |
-| 📴 **Sans réseau** | Les rues se téléchargent une fois, en une seconde, et restent. Le fond de carte se garde parcours par parcours |
-| 🌳 **Parcs et bords de l'eau** | À sécurité égale, les boucles préfèrent les parcs, les bois, l'eau et les sentiers balisés — sans rien céder sur la note |
-| 🌬️ **Vent et relief** | Le dernier tiers se court vent dans le dos quand il souffle à plus de 12 km/h ; plat, vallonné, côtes ou un D+ précis se choisit dans les filtres, avec un badge qui dit d'avance si le terrain autour s'y prête |
-| 📍 **Passer par un point** | Un parc, une fontaine : toutes les boucles y passent, notées comme les autres |
-| 🚫 **Zone à éviter** | Un cercle de 100 m à 2 km que les boucles et le recalcul contournent, gardé d'une recherche à l'autre |
-| 🎥 **Survol 3D** | La boucle survolée sur le relief avant de partir, dix-sept secondes pour 10 km |
-| 🏁 **Ce que tu as couru** | Distance, allure, dénivelé, ta trace réelle, exportée en GPX horodaté pour une montre ou Strava |
-| 🤝 **Partager une boucle** | « Partager » l'envoie en GPX ; un ami qui a Lacet l'ouvre avec l'app. Tout GPX importé est analysé comme une boucle de Lacet : rues reconnues, note A, B ou C, types de voie, revêtement, traversées, dénivelé et consignes vocales |
-| 💧 **Points d'eau** | Ceux qui bordent la boucle s'affichent, et la voix prévient cent mètres avant |
-| 🆘 **SOS** | Un bouton prépare un SMS avec ta position ; un proche peut recevoir l'heure prévue du retour |
-| 🚴 **Course ou vélo** | Allure en min/km ou vitesse en km/h, pause automatique aux feux ; à vélo, la voix donne les kilomètres tous les 5 km |
-| 🎨 **Apparence** | Thème sombre, clair ou celui de l'iPhone, quatre couleurs d'accent, texte agrandi, huit fonds de carte en vignettes |
-| ⚙️ **Réglages en lignes** | Une ligne par réglage, sa valeur et un menu : voix, débit, anticipation des consignes, recalcul et arrivée automatiques, sécurité, direction, forme, voies à éviter |
-| 📝 **Rapport de sortie** | Depuis le bilan, un fichier JSON — trace, voix, précision du GPS, recalculs, réglages — pour comprendre une sortie qui s'est mal passée |
-| 🙈 **Rien ne part** | Pas de compte, pas de serveur, pas de suivi : favoris, sorties et réglages restent sur le téléphone |
+| 🔁 **Des boucles, pas des allers-retours** | Jusqu'à vingt propositions, dans des directions différentes, pour une distance ou une durée : 10 km, un semi au mètre près, 45 minutes |
+| 🛡️ **Une note A, B ou C** | Chaque tronçon est jugé : vitesse de la voie, trottoir ou piste, éclairage la nuit, traversées. Ce qui ne passe pas est écarté, et l'app dit pourquoi |
+| ➰ **La forme au choix** | Une boucle, une boucle étirée, deux ou trois boucles différentes, des tours, ou laisser Lacet choisir |
+| 🧭 **Aller quelque part** | De A à B, avec le retour par d'autres rues si tu veux |
+| 📍 **Ton parcours, tes règles** | Passer par un parc ou une fontaine, éviter un quartier, choisir plat, vallonné ou un dénivelé précis |
+| 🌳 **Les bons chemins d'abord** | À sécurité égale : parcs, bois, bords de l'eau, et le vent dans le dos pour finir |
+| 🎥 **Avant de partir** | Profil de dénivelé, survol 3D, comparaison de deux boucles, météo et tenue conseillée |
 
-### Les gestes sur la carte 👆
+**Courir**
+
+| | |
+| --- | --- |
+| 🗣️ **Guidé à la voix** | Chaque virage est annoncé à l'avance, puis au moment de tourner, en baissant la musique, même écran verrouillé |
+| 🔒 **Écran verrouillé et Dynamic Island** | La consigne, sa distance et l'heure d'arrivée d'un coup d'œil ; un réglage les coupe |
+| ↩️ **Recalcul** | Tu t'écartes : un nouveau chemin part d'où tu es et tient la distance prévue |
+| 🚸 **Le bon côté** | Au rond-point, la voix dit par quel côté passer, face aux voitures par défaut |
+| 📴 **Sans réseau** | Les rues déjà chargées restent sur le téléphone, et le fond de carte se garde par parcours ou par zone |
+| 🆘 **SOS** | Un SMS prêt avec ta position ; un proche peut recevoir l'heure prévue du retour |
+
+**Après**
+
+| | |
+| --- | --- |
+| 🏁 **Ton bilan** | Distance, allure, dénivelé, temps au kilomètre et trace réelle, à partager en image ou en GPX pour une montre ou Strava |
+| 📥 **Importer un GPX** | Le tracé d'un ami ou d'une course est noté et guidé comme une boucle de Lacet |
+| 🔥 **Tenir dans la durée** | Objectifs, série de semaines et défi du mois |
+| 📝 **Rapport de sortie** | Un fichier avec la trace, la batterie, le GPS, les pauses et la voix, pour comprendre ce qui s'est passé. Il contient ton point de départ : choisis à qui tu l'envoies |
+
+**Et aussi** : course ou vélo, sept langues, kilomètres ou miles, thème clair ou
+sombre, quatre couleurs, texte agrandi, huit fonds de carte. Tes sorties, tes
+favoris et tes réglages restent sur le téléphone, sans compte à créer.
+
+Tout ce que fait l'app, en détail : [Ce que fait Lacet](docs/fonctionnalites.md).
+
+<details>
+<summary><b>Les gestes sur la carte</b></summary>
 
 La carte occupe tout l'écran ; presque tout se fait au doigt, dessus.
 
@@ -150,14 +169,17 @@ La carte occupe tout l'écran ; presque tout se fait au doigt, dessus.
 
 **Terminer** n'apparaît qu'en pause : un doigt qui glisse n'arrête pas la sortie.
 
+</details>
+
 ---
 
 ## Comment ça marche 🔧
 
 **Tout tourne sur le téléphone.** L'interface est une page React et MapLibre
 emballée par Capacitor ; le moteur, en JavaScript, s'exécute dans un *worker*
-pour ne pas figer la carte. Il va chercher lui-même les rues, l'altitude à
-l'IGN et le vent chez Open-Meteo. Rien à héberger, aucune clé d'API.
+pour ne pas figer la carte. Il va chercher lui-même les rues (OpenStreetMap),
+l'altitude (IGN en France, tuiles de relief ailleurs) et la météo (MET Norway). Aucun
+serveur ne calcule ni ne garde tes parcours.
 
 ```mermaid
 flowchart LR
@@ -209,7 +231,7 @@ frontend/
 backend/
 ├── app/                     Le moteur de référence : osm/, routing/, safety/,
 │                            elevation.py, wind.py, solar.py, service.py (plan_loops)
-├── tests/                   395 tests sur des damiers synthétiques
+├── tests/                   438 tests sur des damiers synthétiques
 └── scripts/                 parity_dump.py (l'oracle), smoke.py (essai réel)
 scripts/altstore_source.py   Prépare et fait servir la source de l'app (SideStore)
 docs/                        La documentation, un fichier par thème
@@ -282,10 +304,10 @@ le build et les parcours Playwright à chaque envoi (`.github/workflows/tests.ym
 
 | Commande | Couverture |
 | --- | --- |
-| `(cd frontend && npm test)` | 848 tests, 71 fichiers : le moteur JavaScript, l'interface sous jsdom, et des sorties entières écoutées consigne par consigne (`LiveRun.voice.test.jsx`) |
+| `(cd frontend && npm test)` | 1197 tests, 99 fichiers : le moteur JavaScript, l'interface sous jsdom, et des sorties entières écoutées consigne par consigne (`LiveRun.voice.test.jsx`) |
 | `(cd frontend && npx vitest run src/engine/parity.test.js)` | Le JavaScript face à Python sur 19 cas figés : même graphe, mêmes candidats, même réponse à 1e-9 près |
-| `(cd backend && .venv/Scripts/python.exe -m pytest)` | 395 tests, 16 fichiers, hors ligne et déterministes |
-| `(cd frontend && npm run test:e2e)` | 4 parcours dans Chromium à taille d'iPhone : ce que jsdom ne voit pas (un menu passé sous une ligne, une feuille qui déborde) |
+| `(cd backend && .venv/Scripts/python.exe -m pytest)` | 438 tests, 17 fichiers, hors ligne et déterministes |
+| `(cd frontend && npm run test:e2e)` | 5 parcours dans Chromium à taille d'iPhone : ce que jsdom ne voit pas (un menu passé sous une ligne, une feuille qui déborde) |
 | `(cd backend && .venv/Scripts/python.exe scripts/parity_dump.py --check)` | Dit, sans rien écrire, si l'oracle de parité est à jour |
 | `(cd backend && .venv/Scripts/python.exe -X utf8 scripts/smoke.py annecy 8)` | Essai réel : appelle OpenStreetMap, montre les boucles retenues **et** celles écartées, avec leur motif |
 
@@ -365,6 +387,6 @@ Code lisible, pas réutilisable : [tous droits réservés](LICENSE) · Fait avec
 servies par Overpass et [lacet-data](https://github.com/ImShimao/lacet-data) ·
 fonds de carte © OpenFreeMap, © OpenMapTiles, © Mapbox · altitudes IGN RGE ALTI
 · relief Mapzen / Copernicus EU-DEM · recherche de lieux Photon
-(Komoot) et Nominatim · vent Open-Meteo</sub>
+(Komoot) et Nominatim · météo MET Norway</sub>
 
 </div>

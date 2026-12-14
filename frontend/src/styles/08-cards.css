@@ -383,6 +383,7 @@
   bottom: 0;
   z-index: 3;
   display: flex;
+  align-items: center;
   gap: 8px;
   /* Déborde du rembourrage du panneau pour se poser à ras de son bord. */
   margin: 0 -18px -22px;
@@ -397,6 +398,9 @@
   /* Déjà grand : agrandi avec le texte, il ne tenait plus à côté des quatre
      boutons sur un petit écran. */
   font-size: 15.5px;
+  /* La hauteur exacte des ronds à côté : son texte la poussait à 50,5 px. */
+  min-height: 48px;
+  padding-block: 0;
 }
 /* La barre fait déjà office de fin de zone : le fondu du bas la voilerait. */
 .side__body:has(.actionbar) {
@@ -457,14 +461,6 @@
   font-weight: 700;
   color: var(--accent-text);
   white-space: nowrap;
-}
-
-/* L'icône et son mot dessous, dans la barre d'action. Le mot reste court
-   (« GPX », « Sens ») : à 320 px de large, « Démarrer » doit encore tenir. */
-.actionbar .btn--icon {
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 0 5px;
 }
 
 /* Petit écran (SE) : quatre boutons et « Démarrer » sur 296 px. Les boutons

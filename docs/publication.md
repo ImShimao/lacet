@@ -154,8 +154,6 @@ recalcul ou le SOS. Rien n'est codé. Il faudra :
   prix et durée écrits en clair, conditions de l'essai, « Restaurer mes
   achats », liens vers les conditions d'utilisation (contrat standard d'Apple)
   et la confidentialité, « Gérer mon abonnement » dans « Mon compte ».
-- La version web reste une vitrine : Lacet+ y est montré, pas vendu, avec le
-  lien vers l'App Store.
 
 ✅ **Fait** (`plus.js`, `Paywall.jsx`, `StorePlugin.swift`, page Lacet+ de
 « Mon compte », `cloudflare/public/confidentialite.html`). Qui a Lacet+ se lit au reçu
@@ -183,9 +181,8 @@ reste à faire, par toi :
 confidentialité (`cloudflare/public/confidentialite.html`) est servie par le
 relais Cloudflare depuis le 12 décembre 2026, à
 `https://lacet.lacet.workers.dev/confidentialite.html` : elle restera en ligne.
-Après l'avoir changée : `(cd cloudflare && npx wrangler@4 deploy)`. En fermant le
-dépôt, la version web et l'ancienne adresse de la page s'éteindront avec GitHub
-Pages ; ne le faire qu'une fois installée partout une version d'après cette date.
+Après l'avoir changée : `(cd cloudflare && npx wrangler@4 deploy)`. La version
+web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
 L'adresse d'assistance à déclarer dans App Store Connect est
