@@ -9,6 +9,7 @@ import useLiveActivity from './useLiveActivity'
 import { haversine, pace } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
+import { logEvent, logPhone, logSample } from './runLog'
 import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
@@ -147,6 +148,8 @@ const SPLIT_EVERY_KM = { run: 1, bike: 5 }
 // monté avant « Terminer » n'est pas une affaire. Et il ne fait foi qu'après
 // une demi-minute de relevés — un par seconde environ.
 const BARO_READ_MS = 5000
+// La batterie se relève chaque minute : assez pour une courbe, trop peu pour la vider.
+const PHONE_READ_MS = 60_000
 const BARO_MIN_SAMPLES = 30
 
 // Course libre : repassé à ce point de son départ, au moins un kilomètre plus
@@ -412,8 +415,17 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           if (reading) baro.current.reading = reading
         })
     }, BARO_READ_MS)
+    // La batterie et l'état du téléphone, pour le rapport (`runLog.js`).
+    const readPhone = () =>
+      native
+        .then((n) => n.phoneStatus())
+        .then((status) => logPhone(diag.current, status, wallSeconds(), !document.hidden))
+        .catch(() => {})
+    readPhone()
+    const phonePoll = setInterval(readPhone, PHONE_READ_MS)
     return () => {
       clearInterval(poll)
+      clearInterval(phonePoll)
       native.then((n) => n.stopAltimeter())
     }
   }, [])
@@ -436,7 +448,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     const showPosition = (point) => {
       if (!document.hidden) onPosition(point, heading.current)
     }
+    mark(resuming ? 'restart' : 'start')
     const wake = () => {
+      mark(document.hidden ? 'screen_off' : 'screen_on')
       if (document.hidden) return
       setState((s) => ({ distance: covered.current, elapsed: movingSeconds(), points: s.points || (seen.current ? 1 : 0) }))
       if (here.current) onPosition(here.current, heading.current)
@@ -449,6 +463,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       keepRun()
       if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
         gpsLost.current = true
+        mark('gps_lost')
         setLostSignal(true)
         talk(t('Signal GPS perdu. Je reprends dès qu’il revient.'), { priority: false, keep: true })
       }
@@ -471,6 +486,17 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         // À l'arrêt, il ne vaut rien.
         const { heading: cap, speed: vitesse } = position.coords
         const course = Number.isFinite(cap) && cap >= 0 && vitesse > 1 ? cap : null
+        logSample(diag.current, {
+          t: wallSeconds(),
+          m: covered.current,
+          accuracy,
+          speed: vitesse,
+          alt: position.coords.altitude,
+          baro: baroAltitude(),
+          along: fix.current?.along,
+          screenOn: !document.hidden,
+          paused: Boolean(pausedKind.current),
+        })
 
         // Un point trop imprécis déplace le repère, mais ne compte pas et ne
         // réoriente pas la carte.
@@ -483,6 +509,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         lastGoodAt.current = Date.now()
         if (gpsLost.current) {
           gpsLost.current = false
+          mark('gps_back')
           setLostSignal(false)
           talk(t('Signal GPS retrouvé.'), { priority: false, keep: true })
         }
@@ -618,6 +645,12 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     })
   }
 
+  /** Les secondes depuis le départ, à l'horloge : la même heure que la trace. */
+  const wallSeconds = () => Math.round((Date.now() - wallStart.current) / 1000)
+
+  /** Un moment de la sortie, pour le rapport. */
+  const mark = (type) => logEvent(diag.current, type, wallSeconds(), covered.current)
+
   /** Le temps passé à l'arrêt depuis le départ — reprises et pause en cours comprises. */
   function pausedSeconds(now = Date.now()) {
     const current = pausedAt.current ? now - pausedAt.current : 0
@@ -680,6 +713,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       }
       return
     }
+    mark(`pause_${kind}`)
     pausedKind.current = kind
     pausedAt.current = Math.min(Date.now(), Math.max(since, resumedAt.current))
     // La distance revient, elle aussi, au moment de l'arrêt.
@@ -696,6 +730,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
   function resume({ spoken = true } = {}) {
     if (!pausedKind.current) return
+    mark('resume')
     pausedMs.current += Date.now() - pausedAt.current
     pausedAt.current = null
     pausedKind.current = null
@@ -940,6 +975,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       }
       if (!overRef.current && strayCount.current === OFF_ROUTE_FIXES) {
         setOffRoute(true)
+        mark('off_route')
         // Un nouvel écart : qu'il n'y ait pas de chemin se dit de nouveau. Le
         // retour sur le tracé et le recalcul remettent tous deux `strayCount` à
         // zéro, et repassent donc par ici.
@@ -1483,6 +1519,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // reprendre, et un point tous les huit mètres y suffit. L'heure et
     // l'altitude de chaque point gardé suivent, rang pour rang.
     const kept = keptIndices(trace.current.points)
+    mark(at?.arrived ? 'arrived' : 'stopped')
     onStop({
       distance,
       elapsed,

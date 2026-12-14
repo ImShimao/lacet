@@ -1022,6 +1022,8 @@ export default {
   "Mo": "MB",
   "Go": "GB",
   "position inconnue": "posición desconocida",
+  "Batterie : {from} % au départ, {to} % à l'arrivée.": "Batería: {from} % al salir, {to} % al llegar.",
+  "Le téléphone a chargé en route.": "El teléfono se cargó por el camino.",
   "Tes sorties": "Tus salidas",
   "Débit {v1}": "Velocidad {v1}",
   "Arrêt {v1} à l'arrivée": "Parada {v1} en la llegada",

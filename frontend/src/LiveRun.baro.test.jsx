@@ -41,6 +41,7 @@ vi.mock('./native', () => ({
     altimeter.stopped += 1
     return altimeter.reading
   },
+  phoneStatus: async () => ({ battery: 80, charging: false }),
   keepScreenOn: async () => {},
   allowScreenOff: async () => {},
   startLiveActivity: async () => null,
@@ -118,6 +119,10 @@ describe('le dénivelé mesuré', () => {
     const bilan = await courir()
     expect(altimeter.started).toBe(1)
     expect(bilan.ascent).toBe(42)
+    // Ce que le rapport emporte de la sortie.
+    expect(bilan.diag.battery[0].slice(0, 2)).toEqual([0, 80])
+    expect(bilan.diag.samples.length).toBeGreaterThan(15)
+    expect(bilan.diag.events.map((e) => e.type)).toEqual(['start', 'pause_manual', 'stopped'])
     expect(bilan.ascentSource).toBe('baro')
   })
 

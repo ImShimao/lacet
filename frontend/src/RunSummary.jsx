@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon, { SolidIcon } from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
+import { batteryUse } from './runLog'
 import { duration, km, pace } from './format'
 import AscentNote from './AscentNote.jsx'
 import { Climb, Feeling, PlanGap, SlopePace, Splits, Standing, whenLabel } from './RunDetail.jsx'
@@ -76,6 +77,7 @@ export default function RunSummary({
 
   const [sharing, setSharing] = useState(false)
 
+  const battery = batteryUse(entry.diag)
   return (
     <div className="panel summary">
       {sharing && <ShareSheet entry={entry} verdict={verdict} onClose={() => setSharing(false)} />}
@@ -215,6 +217,12 @@ export default function RunSummary({
         <summary>{t('Comment c\'est mesuré')}</summary>
         {entry.paused_s > 0 && (
           <p className="muted small">{t('Chrono arrêté {v1} — feux, pauses : le temps ci-dessus est celui en mouvement.', { v1: duration(entry.paused_s) })}</p>
+        )}
+        {battery && (
+          <p className="muted small">
+            {t('Batterie : {from} % au départ, {to} % à l\'arrivée.', battery)}
+            {battery.charged && ` ${t('Le téléphone a chargé en route.')}`}
+          </p>
         )}
         {entry.rerouted && <p className="muted small">{t('Un nouveau chemin a été calculé en route.')}</p>}
         {entry.actual_ascent_m == null ? (

@@ -1022,6 +1022,8 @@ export default {
   "Mo": "MB",
   "Go": "GB",
   "position inconnue": "positie onbekend",
+  "Batterie : {from} % au départ, {to} % à l'arrivée.": "Batterij: {from}% bij de start, {to}% bij aankomst.",
+  "Le téléphone a chargé en route.": "De telefoon is onderweg opgeladen.",
   "Tes sorties": "Jouw tochten",
   "Débit {v1}": "Snelheid {v1}",
   "Arrêt {v1} à l'arrivée": "Auto-stop {v1} bij de aankomst",

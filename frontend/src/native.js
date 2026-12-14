@@ -32,13 +32,14 @@ const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 // Ceux-ci sont écrits pour Lacet, dans l'app elle-même
 // (`ios-overlay/live-activity/App/` : `LiveActivityPlugin.swift`,
 // `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`,
-// `PlacesPlugin.swift`, `StorePlugin.swift`).
+// `PlacesPlugin.swift`, `StorePlugin.swift`, `PhonePlugin.swift`).
 const LiveActivity = registerPlugin('LiveActivity')
 const Altimeter = registerPlugin('Altimeter')
 const Voice = registerPlugin('Voice')
 const Compass = registerPlugin('Compass')
 const Places = registerPlugin('Places')
 const Store = registerPlugin('Store')
+const Phone = registerPlugin('Phone')
 
 // --- démarrage ----------------------------------------------------------------
 
@@ -279,6 +280,14 @@ export const appVersion = () => App.getInfo().catch(() => null)
 export const startAltimeter = () => Altimeter.start().catch(() => null)
 export const readAltimeter = () => Altimeter.read().catch(() => null)
 export const stopAltimeter = () => Altimeter.stop().catch(() => null)
+
+// --- batterie --------------------------------------------------------------------
+
+/**
+ * L'état du téléphone, pour le rapport de sortie : `{ battery, charging, lowPower,
+ * thermal, brightness, model, ios }`, ou `null` sans le module.
+ */
+export const phoneStatus = () => Phone.status().catch(() => null)
 
 // --- fichiers, liens ----------------------------------------------------------
 

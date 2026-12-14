@@ -19,13 +19,14 @@ describe('runReport', () => {
       navigator: { userAgent: 'iPhone', language: 'fr-FR' },
       screen: { width: 390, height: 844 },
       devicePixelRatio: 3,
-      localStorage: storageOf({ 'lacet.v1': '{"history":[]}', 'lacet.voice': '{"rate":"normal"}' }),
+      localStorage: storageOf({ 'lacet.v1': '{"history":[{}],"emergencyContact":"06","keepScreenOn":false}', 'lacet.voice': '{"rate":"normal"}' }),
     }
     const report = JSON.parse(runReport(entry, { app: { version: '1.1.9' }, now: new Date(0), env }))
     expect(report.run.diag.fixes).toBe(12)
     expect(report.app.version).toBe('1.1.9')
     expect(report.device.screen).toEqual([390, 844])
-    expect(report.settings).toEqual({ 'lacet.voice': '{"rate":"normal"}' })
+    expect(report.settings).toEqual({ 'lacet.voice': '{"rate":"normal"}', keepScreenOn: false })
+    expect(JSON.stringify(report)).not.toContain('emergencyContact')
   })
 
   it('un stockage refusé n’empêche pas le rapport', () => {

@@ -202,6 +202,13 @@ pouce, « Partager » et « Terminer » ; au-dessus, une rangée nommée — GPX
 Rapport, Favori, Autre sens. L'image partagée pose la trace sur une lueur de
 l'accent, d'un trait auréolé, et suit l'unité choisie (km ou miles).
 
+**Le rapport** (`runReport.js`, `runLog.js`) est un fichier JSON à envoyer au PC :
+la sortie entière, les réglages du moment, la batterie chaque minute
+(`PhonePlugin.swift` : niveau, charge, mode économie, chaleur, luminosité), un
+relevé toutes les dix secondes (précision du GPS, vitesse, altitudes, avancée sur
+le tracé, écran allumé ou non) et les moments de la sortie (pauses, écran, GPS
+perdu, écarts). Il contient la trace, donc le départ ; jamais le contact d'urgence.
+
 **En course**, le panneau du bas (`RunPanel.jsx`) donne le chrono en grand,
 puis distance, allure et restant, l'unité en petit collée au chiffre et un mot
 dessous ; « Signaler un problème ici » n'est plus qu'une ligne discrète sous
