@@ -173,7 +173,7 @@
 }
 
 /* Ce qu'on fait d'une boucle, dans son détail : trois boutons nommés. */
-/* « Envoyer cette boucle » : une ligne par destination, son logo, son chemin.
+/* « Envoyer ce parcours » : une ligne par destination, son logo, son chemin.
    Puis, pour Strava et Komoot, les étapes numérotées à leur couleur. */
 .sendsheet {
   display: grid;

@@ -658,7 +658,7 @@ export default function Explore({
 
       {/* Ce qu'on fait de la boucle, avec leur nom, dans le détail : sous les
           cartes, trois ronds sans libellé se devinaient mal. */}
-      <div className="loopacts" role="group" aria-label={t('Cette boucle')}>
+      <div className="loopacts" role="group" aria-label={t('Ce parcours')}>
         {/* Le sens n'est pas décoratif : il décide des côtes qu'on prend
             en montant, du vent qu'on a dans le dos à la fin, et de chaque
             consigne de virage. La même boucle à l'envers est une autre sortie. */}
@@ -682,8 +682,8 @@ export default function Explore({
           className={`loopact ${sharing ? 'loopact--on' : ''}`}
           onClick={() => setSharing((s) => !s)}
           aria-expanded={sharing}
-          title={t('Envoyer cette boucle')}
-          aria-label={t('Envoyer cette boucle')}
+          title={t('Envoyer ce parcours')}
+          aria-label={t('Envoyer ce parcours')}
         >
           <Icon name="share" size={18} />
           <span>{t('Partager')}</span>

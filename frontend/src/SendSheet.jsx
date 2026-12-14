@@ -1,5 +1,5 @@
 /**
- * « Envoyer cette boucle » : où l'envoyer, et comment l'y faire entrer.
+ * « Envoyer ce parcours » : où l'envoyer, et comment l'y faire entrer.
  *
  * Le fichier est le même GPX partout ; ce qui manquait, c'était le chemin de
  * chaque app. Garmin Connect, COROS et Suunto le prennent par le partage d'iOS ;
@@ -147,11 +147,11 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
   }
 
   return (
-    <section className="sendsheet" aria-label={t('Envoyer cette boucle')}>
+    <section className="sendsheet" aria-label={t('Envoyer ce parcours')}>
       <header className="sendsheet__head">
         <span>
           <em>{t('Partage')}</em>
-          <b>{t('Envoyer cette boucle')}</b>
+          <b>{t('Envoyer ce parcours')}</b>
         </span>
         {onClose && (
           <button className="sendsheet__close" onClick={onClose} aria-label={t('Fermer')}>
@@ -201,7 +201,7 @@ export function SendModal({ onSend, busy, onClose }) {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={t('Envoyer cette boucle')}
+        aria-label={t('Envoyer ce parcours')}
         onClick={(e) => e.stopPropagation()}
       >
         <SendSheet onSend={onSend} busy={busy} onClose={onClose} />

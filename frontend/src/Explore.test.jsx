@@ -132,7 +132,7 @@ describe('les avertissements de l’écran', () => {
 
   it('« Partager » dit où envoyer la boucle, et comment', () => {
     afficher()
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer cette boucle' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer ce parcours' }))
     expect(screen.getByText('Garmin Connect')).toBeInTheDocument()
     // Komoot ne lit pas le partage d'iOS : la ligne ouvre un guide pas à pas.
     fireEvent.click(screen.getByRole('button', { name: /Komoot/ }))
