@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /packs/
+Disallow: /wind
+
+Sitemap: https://lacet.lacet.workers.dev/sitemap.xml

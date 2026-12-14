@@ -181,7 +181,12 @@ reste à faire, par toi :
 confidentialité (`cloudflare/public/confidentialite.html`) est servie par le
 relais Cloudflare depuis le 12 décembre 2026, à
 `https://lacet.lacet.workers.dev/confidentialite.html` : elle restera en ligne.
-Après l'avoir changée : `(cd cloudflare && npx wrangler@4 deploy)`. La version
+La vitrine (`/`) et les conditions (`/conditions.html`) y sont depuis le
+14 décembre 2026, dans le même dossier `cloudflare/public/`, avec un style commun
+(`site.css`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
+puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
+« Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
+le lien. La version
 web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
@@ -229,8 +234,8 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
 - [ ] `PrivacyInfo.xcprivacy` ; fiche « Confidentialité » : aucune donnée
       collectée par Lacet, achats via RevenueCat (identifiant anonyme, historique
       d'achat — leur documentation dit quoi cocher).
-- [ ] Pages publiques : confidentialité, conditions, assistance (GitHub Pages
-      suffit, les textes existent dans « Mon compte › À propos »).
+- [x] Pages publiques : vitrine, confidentialité, conditions, assistance
+      (14 décembre 2026, <https://lacet.lacet.workers.dev/>).
 - [ ] Notes de relecture : à quoi servent le GPS et la voix en arrière-plan,
       vidéo d'une sortie, et comment essayer sans courir.
 - [ ] **Mode démonstration** : simuler une sortie le long d'une boucle (le

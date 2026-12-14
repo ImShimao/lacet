@@ -1,6 +1,6 @@
 # Le relais de Lacet : le vent (MET Norway) et les archives de rues, que
-# `.github/workflows/r2.yml` copie chaque mois dans le bucket R2, et la page de
-# confidentialité (`public/`) qu'Apple exige en ligne, dépôt privé ou non.
+# `.github/workflows/r2.yml` copie chaque mois dans le bucket R2, la page
+# vitrine et celle de confidentialité (`public/`), en ligne dépôt privé ou non.
 # Déployer : (cd cloudflare && npx wrangler@4 deploy)
 name = "lacet"
 main = "worker.js"
@@ -10,6 +10,7 @@ compatibility_date = "2026-11-01"
 # donnée à Apple répond telle quelle, sans redirection vers un nom sans `.html`.
 [assets]
 directory = "public"
+binding = "ASSETS"
 html_handling = "none"
 
 [[r2_buckets]]

@@ -1,0 +1,9 @@
+# Les navigateurs ne reviennent plus en HTTP, et les images ne se rechargent pas à chaque page.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/images/*
+  Cache-Control: public, max-age=86400
+/inter.woff2
+  Cache-Control: public, max-age=2592000

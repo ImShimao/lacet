@@ -38,6 +38,14 @@ export default {
     const url = new URL(request.url)
     if (url.pathname.startsWith('/packs/')) return pack(decodeURIComponent(url.pathname.slice(7)), request, env)
     if (url.pathname === '/wind') return wind(url, ctx, env.CACHE ?? caches.default, env.FETCH ?? fetch)
+    // `html_handling = "none"` ne sert que les adresses exactes : la racine,
+    // c'est ici qu'elle trouve la page vitrine.
+    if (url.pathname === '/' && env.ASSETS) return env.ASSETS.fetch(new URL('/index.html', url))
+    // Un navigateur perdu reçoit une page ; l'app, une simple ligne.
+    if (env.ASSETS && request.headers.get('Accept')?.includes('text/html')) {
+      const page = await env.ASSETS.fetch(new URL('/404.html', url))
+      return new Response(page.body, { status: 404, headers: page.headers })
+    }
     return text('Introuvable', 404)
   },
 }

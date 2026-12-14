@@ -72,3 +72,13 @@ test('refuse une position absurde', async () => {
   const res = await worker.fetch(new Request('https://x/wind?lat=abc&lon=7'), { PACKS: packs, CACHE: memoryCache() }, ctx)
   assert.equal(res.status, 400)
 })
+
+test('la racine sert la page vitrine, une adresse inconnue reste introuvable', async () => {
+  const ASSETS = { fetch: async (url) => new Response(new URL(url).pathname) }
+  const home = await worker.fetch(new Request('https://x/'), { ASSETS }, ctx)
+  assert.equal(await home.text(), '/index.html')
+  assert.equal((await worker.fetch(new Request('https://x/rien'), { ASSETS }, ctx)).status, 404)
+  const lost = await worker.fetch(new Request('https://x/rien', { headers: { Accept: 'text/html' } }), { ASSETS }, ctx)
+  assert.equal(lost.status, 404)
+  assert.equal(await lost.text(), '/404.html')
+})
