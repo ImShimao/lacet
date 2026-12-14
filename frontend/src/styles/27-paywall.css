@@ -173,7 +173,8 @@
   font-size: calc(15px * var(--text-scale));
   text-wrap: balance;
 }
-.plus__hero > .plus__state {
+.plus__hero > span.plus__state,
+.acct__plus .menu__text .plus__state {
   display: inline-flex;
   align-items: center;
   gap: 5px;

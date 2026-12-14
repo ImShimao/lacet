@@ -173,7 +173,10 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
         </span>
         <span className="menu__text">
           <b>Lacet+</b>
-          <em>{summaryOf('plus', { params, poiPrefs })}</em>
+          <em className={plus.active ? 'plus__state' : undefined}>
+            {plus.active && <Icon name="check" size={14} />}
+            {summaryOf('plus', { params, poiPrefs })}
+          </em>
         </span>
         {plus.active ? (
           <Icon name="chevronRight" size={17} className="menu__chev" />
@@ -1519,10 +1522,9 @@ function BackupRows({ onRestored }) {
 
 /** Ce que dit la ligne Lacet+ : d'où vient l'accès, ou qu'il n'y en a pas. */
 function plusSummary({ channel, subscribed }) {
-  if (channel === 'beta') return t('Bêta : tout est inclus')
+  if (channel === 'beta') return t('Activé, offert pendant la bêta')
   if (channel === 'store') return subscribed ? t('Abonnement actif') : t('Cartes hors ligne, A à B, survol 3D…')
-  if (channel === 'web') return t('Dans l\'app iPhone')
-  return t('Tout est inclus')
+  return t('Activé, tout est inclus')
 }
 
 // La page d'Apple où se gèrent et se résilient les abonnements.
@@ -1553,7 +1555,7 @@ function PlusSettings() {
           {plus.active && <Icon name="check" size={15} />}
           {plus.active ? plusSummary(plus) : t('Plus de boucles, plus de cartes, plus loin.')}
         </span>
-        {(!plus.active || (plus.channel === 'beta' && !plus.subscribed)) && (
+        {!plus.active && (
           <button className="btn btn--solid btn--big" onClick={() => openPaywall()}>{t('Voir les offres')}</button>
         )}
       </div>
@@ -1564,6 +1566,9 @@ function PlusSettings() {
 
       {store && (
         <PrefsCard title={t('Abonnement')}>
+          {/* Un testeur a déjà tout : l'offre reste une simple ligne, là pour le
+              relecteur d'Apple, que son reçu fait passer pour un testeur. */}
+          {plus.active && !plus.subscribed && <ActionRow icon="info" label={t('Voir les offres')} onClick={() => openPaywall()} />}
           {plus.subscribed && <ActionRow icon="sliders" label={t('Gérer l\'abonnement')} onClick={manage} />}
           <ActionRow icon="refresh" label={t('Restaurer mes achats')} sub={note || undefined} onClick={restoreNow} />
         </PrefsCard>

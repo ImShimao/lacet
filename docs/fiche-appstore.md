@@ -190,8 +190,8 @@ BACKGROUND MODES
 - Motion & Fitness: the barometer measures the climb. Optional.
 
 SUBSCRIPTION (LACET+)
-- Where to find it: My account tab > Lacet+ > "See the offer". Prices, duration, terms, privacy policy and "Restore purchases" are on that screen.
-- Our beta testers get every Lacet+ feature for free. The app recognises them by the sandbox receipt, which the review environment also uses, so you may see Lacet+ features already unlocked and the label "Beta: everything included". The offer stays available and can be purchased in the sandbox. App Store users do not have these features until they subscribe.
+- Where to find it: My account tab > Lacet+ > "See the plans". Prices, duration, terms, privacy policy and "Restore purchases" are on that screen.
+- Our beta testers get every Lacet+ feature for free. The app recognises them by the sandbox receipt, which the review environment also uses, so you may see Lacet+ features already unlocked and the label "On, free during the beta". The offer stays available and can be purchased in the sandbox. App Store users do not have these features until they subscribe.
 - "Buy me a coffee" (My account > About) is an optional tip. It unlocks nothing.
 
 SAFETY

@@ -10,9 +10,9 @@
 // - une app installée hors App Store (SideStore, Xcode) : celle du développeur ;
 // - l'aperçu de développement et les tests ;
 // - dans l'app de l'App Store, qui s'est abonné.
-// La version web montre Lacet+ sans le vendre : l'achat se fait dans l'app.
+// Ceux qui l'ont sans payer le voient « Activé », sans offre mise en avant.
 //
-// **La bêta montre quand même l'offre.** Le relecteur d'Apple reçoit un reçu
+// **La bêta garde quand même l'offre, en simple ligne.** Le relecteur d'Apple reçoit un reçu
 // « bac à sable », comme un testeur : l'app se croit en bêta chez lui. Sans
 // offre à ouvrir, il chercherait l'abonnement en vain et refuserait l'app
 // (règle 2.1). Un achat y est un essai, jamais débité.
@@ -42,7 +42,7 @@ export function keyFor(key) {
 }
 
 // `channel` : null tant que l'iPhone n'a pas répondu, puis `store`, `beta`,
-// `other`, ou `web` hors de l'app.
+// `other` — l'aperçu de développement compris.
 let state = { channel: null, subscribed: Boolean(load().plus), paywall: null }
 const listeners = new Set()
 
@@ -66,7 +66,7 @@ export const plusState = () => state
 
 /** Au lancement : d'où vient l'app, et, depuis l'App Store, l'abonnement. */
 export async function startPlus() {
-  if (!isNative()) return set({ channel: 'web' })
+  if (!isNative()) return set({ channel: 'other' })
   const native = await import('./native')
   const channel = await native.storeChannel()
   set({ channel })

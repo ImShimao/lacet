@@ -75,6 +75,22 @@ describe('Mon compte', () => {
     expect(screen.getByText('À propos')).toBeTruthy()
   })
 
+  it('dit Lacet+ activé sans le vendre : rien à acheter hors App Store, une simple ligne en bêta', async () => {
+    const { setPlusState } = await import('./plus')
+    const page = (key) => <Account page={key} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />
+    act(() => setPlusState({ channel: 'other' }))
+    const { rerender } = render(page('plus'))
+    expect(screen.getByText('Activé, tout est inclus')).toBeTruthy()
+    expect(screen.queryByText('Voir les offres')).toBeNull()
+    act(() => setPlusState({ channel: 'beta' }))
+    expect(screen.getByText('Activé, offert pendant la bêta')).toBeTruthy()
+    // Le relecteur d'Apple doit trouver l'abonnement — sans gros bouton.
+    expect(screen.getByText('Voir les offres').closest('.prow')).toBeTruthy()
+    rerender(page(null))
+    expect(screen.getByText('Activé, offert pendant la bêta')).toBeTruthy()
+    act(() => setPlusState({ channel: null }))
+  })
+
   it('ouvre les pages légales depuis « À propos »', () => {
     const onPage = vi.fn()
     const page = (key) => <Account page={key} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />

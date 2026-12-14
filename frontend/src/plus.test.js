@@ -12,7 +12,6 @@ describe('hasPlus', () => {
     ['other', false, true],
     ['store', false, false],
     ['store', true, true],
-    ['web', false, false],
     [null, false, false],
   ])('canal %s, abonné %s → %s', (channel, subscribed, expected) => {
     expect(hasPlus({ channel, subscribed }, false)).toBe(expected)
@@ -47,8 +46,6 @@ describe('tip', () => {
   it('hors App Store et TestFlight, le café n’est pas proposé à l’achat', async () => {
     const { tip } = await import('./plus')
     setPlusState({ channel: 'other' })
-    expect(await tip()).toBe('unavailable')
-    setPlusState({ channel: 'web' })
     expect(await tip()).toBe('unavailable')
   })
 })

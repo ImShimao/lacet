@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
  * La page d'offre : ce qu'Apple vérifie (prix, renouvellement, restauration,
- * liens légaux) doit y être, et la version web ne vend rien.
+ * liens légaux) doit y être.
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -55,14 +55,12 @@ describe('la page d’offre', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('sur le web : dit où acheter, sans bouton d’achat ni de restauration', () => {
-    setPlusState({ channel: 'web' })
+  it('s’ouvre sur la fonction demandée, avec les liens légaux', async () => {
+    setPlusState({ channel: 'store' })
     render(<Paywall />)
-    act(() => openPaywall('journey'))
+    await act(async () => openPaywall('journey'))
     expect(screen.getByRole('dialog', { name: 'Lacet+' })).toBeTruthy()
     expect(screen.getByText('Aller d’un point à un autre')).toBeTruthy()
-    expect(screen.getByText('Lacet+ s’achète dans l’app iPhone.')).toBeTruthy()
-    expect(screen.queryByText('Restaurer mes achats')).toBeNull()
     expect(screen.getByText('Conditions d’utilisation')).toBeTruthy()
     expect(screen.getByText('Confidentialité')).toBeTruthy()
     expect(screen.getByText(/se renouvelle automatiquement/)).toBeTruthy()
@@ -86,7 +84,7 @@ describe('la page d’offre', () => {
   })
 
   it('se ferme à la croix, et en touchant à côté de la feuille', () => {
-    setPlusState({ channel: 'web' })
+    setPlusState({ channel: 'store' })
     render(<Paywall />)
     act(() => openPaywall())
     act(() => screen.getByRole('button', { name: 'Fermer' }).click())

@@ -121,9 +121,7 @@ export default function Paywall() {
         <Benefits />
         <p className="muted small">{t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}</p>
 
-        {channel === 'web' ? (
-          <p className="notice">{t('Lacet+ s’achète dans l’app iPhone.')}</p>
-        ) : offers === null ? (
+        {offers === null ? (
           <p className="muted">{t('Chargement des offres…')}</p>
         ) : offers.length === 0 ? (
           <p className="notice">{t('Les offres ne sont pas disponibles pour l’instant.')}</p>
@@ -170,11 +168,9 @@ export default function Paywall() {
           {t('L’abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton identifiant Apple. Le paiement est débité sur ton compte Apple.')}
         </p>
         <div className="paywall__links">
-          {channel !== 'web' && (
-            <button className="linkbtn" disabled={busy} onClick={() => act(restore, t('Aucun abonnement trouvé sur cet identifiant Apple.'))}>
-              {t('Restaurer mes achats')}
-            </button>
-          )}
+          <button className="linkbtn" disabled={busy} onClick={() => act(restore, t('Aucun abonnement trouvé sur cet identifiant Apple.'))}>
+            {t('Restaurer mes achats')}
+          </button>
           <button className="linkbtn" onClick={() => openLink(TERMS_URL)}>{t('Conditions d’utilisation')}</button>
           <button className="linkbtn" onClick={() => openLink(PRIVACY_URL)}>{t('Confidentialité')}</button>
         </div>

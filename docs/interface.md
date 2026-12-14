@@ -265,7 +265,7 @@ la rejoue, précédée des pages de la première ouverture (les propositions aff
 **Mon compte** s'ouvre sur la carte du profil (photo, pseudo — « Ton profil »
 sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
 recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
-(l'état de l'abonnement, « Découvrir » s'il manque), puis deux
+(« Activé » en bêta et hors App Store, l'état de l'abonnement sinon, « Découvrir » s'il manque), puis deux
 onglets : « Tes sorties » et « L'app », un seul sujet par page et
 des lignes en petits blocs sans titre. Chaque page s'ouvre sur une phrase
 qui dit à quoi elle sert (`intro`), et se quitte en glissant vers la droite
