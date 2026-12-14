@@ -80,3 +80,10 @@ export function haversine(a, b) {
     Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)))
 }
+
+/**
+ * Ce tracé finit-il ailleurs qu'à son départ ? Un trajet, ou un fichier importé
+ * qui va d'un point à un autre : on ne lui parle pas de boucle. Même seuil que
+ * la consigne d'arrivée du moteur (`ELSEWHERE_M`, `engine/service.js`).
+ */
+export const endsElsewhere = (line) => line?.length > 1 && haversine(line[0], line[line.length - 1]) > 100

@@ -158,6 +158,20 @@ describe('la sortie guidée', () => {
     expect(onStop.mock.calls[0][0].arrived).toBe(true)
   })
 
+  it("au bout d'un parcours ouvert, dit « à destination », pas « au départ »", async () => {
+    ;(await import('./storage')).save({ autoFinish: false })
+    // Deux côtés du carré : l'arrivée est à cent quarante mètres du départ.
+    const ouvert = geometry.slice(0, 11)
+    render(<LiveRun route={{ ...boucle, geometry: ouvert, distance_m: 200 }} request={null} sport="run" stage={null} onPosition={() => {}} onStop={vi.fn()} />)
+    let t = Date.now()
+    for (const point of [...ouvert, geometry[12]]) {
+      t += 2000
+      await relever(point, t)
+    }
+    expect(screen.getByText('Arrivé à destination')).toBeTruthy()
+    expect(screen.queryByText('De retour au départ')).toBeNull()
+  })
+
   it('en course libre, propose de terminer en repassant au départ', async () => {
     const onStop = vi.fn()
     render(<LiveRun route={null} request={null} sport="run" stage={null} onPosition={() => {}} onStop={onStop} />)

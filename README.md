@@ -9,7 +9,7 @@
 
 [![Tests](https://github.com/ImShimao/lacet/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/tests.yml)
 [![App iPhone (IPA)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/ImShimao/lacet/actions/workflows/ios.yml)
-[![1643 tests](https://img.shields.io/badge/tests-1643%20%E2%9C%93-4ade80)](#tests-)
+[![1645 tests](https://img.shields.io/badge/tests-1645%20%E2%9C%93-4ade80)](#tests-)
 [![Tous droits réservés](https://img.shields.io/badge/licence-tous%20droits%20r%C3%A9serv%C3%A9s-lightgrey)](LICENSE)
 [![Capacitor 8](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
 [![MapLibre 5](https://img.shields.io/badge/MapLibre_GL-5-396CB2)](https://maplibre.org/)
@@ -304,7 +304,7 @@ le build et les parcours Playwright à chaque envoi (`.github/workflows/tests.ym
 
 | Commande | Couverture |
 | --- | --- |
-| `(cd frontend && npm test)` | 1200 tests, 99 fichiers : le moteur JavaScript, l'interface sous jsdom, et des sorties entières écoutées consigne par consigne (`LiveRun.voice.test.jsx`) |
+| `(cd frontend && npm test)` | 1202 tests, 99 fichiers : le moteur JavaScript, l'interface sous jsdom, et des sorties entières écoutées consigne par consigne (`LiveRun.voice.test.jsx`) |
 | `(cd frontend && npx vitest run src/engine/parity.test.js)` | Le JavaScript face à Python sur 19 cas figés : même graphe, mêmes candidats, même réponse à 1e-9 près |
 | `(cd backend && .venv/Scripts/python.exe -m pytest)` | 438 tests, 17 fichiers, hors ligne et déterministes |
 | `(cd frontend && npm run test:e2e)` | 5 parcours dans Chromium à taille d'iPhone : ce que jsdom ne voit pas (un menu passé sous une ligne, une feuille qui déborde) |

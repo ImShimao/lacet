@@ -6,7 +6,7 @@ import RunBanner from './RunBanner.jsx'
 import { ReportButton, RunControls, RunStats } from './RunPanel.jsx'
 import { NextStops } from './Stops.jsx'
 import useLiveActivity from './useLiveActivity'
-import { haversine, pace } from './format'
+import { endsElsewhere, haversine, pace } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
 import { logEvent, logPhone, logSample } from './runLog'
@@ -1608,7 +1608,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         <div className="live__paused" role="status">
           <Icon name="flag" size={17} />
           <div>
-            <b>{over === 'passed' ? t('Arrivée dépassée') : route?.destination && !route.roundtrip ? t('Arrivé à destination') : t('De retour au départ')}</b>
+            <b>{over === 'passed' ? t('Arrivée dépassée') : endsElsewhere(route?.geometry) && !goingHome ? t('Arrivé à destination') : t('De retour au départ')}</b>
             <span>{t('Termine ici, ou continue : la sortie suit.')}</span>
           </div>
           <button className="live__home" onClick={() => finish(arrivedShown.current ? { arrived: true } : null)}>{t('Terminer')}</button>

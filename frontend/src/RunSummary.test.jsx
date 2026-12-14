@@ -62,13 +62,19 @@ describe('l’écran de fin', () => {
   it('fête une boucle bouclée, et laisse repartir si l’arrivée venait trop tôt', () => {
     const onContinue = vi.fn()
     const avant = sortie({ ranAt: '2026-10-01T08:00:00.000Z', actual_distance_m: 1500, actual_duration_s: 600, geometry: [], track: [] })
-    const maintenant = sortie({ arrived: true, ranAt: '2026-10-19T08:00:00.000Z' })
+    const maintenant = sortie({ arrived: true, ranAt: '2026-10-19T08:00:00.000Z', track: [...trace, ...[...trace].reverse()] })
     render(<RunSummary entry={maintenant} history={[maintenant, avant]} onClose={vi.fn()} onContinue={onContinue} />)
     expect(screen.getByText('Boucle bouclée')).toBeTruthy()
     expect(screen.getByText(/Ta plus longue sortie à pied/)).toBeTruthy()
     expect(screen.getByText(/2ᵉ sortie du mois/)).toBeTruthy()
     fireEvent.click(screen.getByText('Pas fini ? Reprendre la sortie'))
     expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
+  it('ne parle pas de boucle quand le parcours finit ailleurs qu’à son départ', () => {
+    render(<RunSummary entry={sortie({ arrived: true })} onClose={vi.fn()} />)
+    expect(screen.getByText('Arrivé à destination')).toBeTruthy()
+    expect(screen.queryByText('Boucle bouclée')).toBeNull()
   })
 
   it('ne propose pas de reprendre une sortie terminée au bouton', () => {

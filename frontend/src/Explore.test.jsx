@@ -252,7 +252,7 @@ describe('une boucle importée', () => {
     // revenir à « Trouver ma boucle » demandait de deviner un autre chemin.
     const onBack = vi.fn()
     afficher({ routes: [boucle({ imported: true, matched: true })], freshImport: true, onBack })
-    expect(screen.getByRole('status')).toHaveTextContent('importée et analysée')
+    expect(screen.getByRole('status')).toHaveTextContent('importé et analysé')
     fireEvent.click(screen.getByRole('button', { name: 'Revenir au générateur' }))
     expect(onBack).toHaveBeenCalledOnce()
   })

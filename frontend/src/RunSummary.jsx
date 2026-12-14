@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Icon, { SolidIcon } from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
 import { batteryUse } from './runLog'
-import { duration, km, pace } from './format'
+import { duration, endsElsewhere, km, pace } from './format'
 import AscentNote from './AscentNote.jsx'
 import { Climb, Feeling, PlanGap, SlopePace, Splits, Standing, whenLabel } from './RunDetail.jsx'
 import { distanceRecords, records, standing } from './knownRoutes'
@@ -98,7 +98,7 @@ export default function RunSummary({
         {drawn?.parts.length > 0 && (
           <span className="sketch__legend" aria-hidden="true">{t('plus vite')}{' '}<i />{' '}{t('plus lent')}</span>
         )}
-        <b>{entry.arrived ? t('Boucle bouclée') : t('Sortie enregistrée')}</b>
+        <b>{!entry.arrived ? t('Sortie enregistrée') : endsElsewhere(entry.track) ? t('Arrivé à destination') : t('Boucle bouclée')}</b>
         <em>
           {routeName(entry.name)} · {whenLabel(entry.ranAt)}
         </em>

@@ -504,8 +504,8 @@ export default function Explore({
             <Icon name="check" size={16} />
           </span>
           {selected.matched
-            ? t('Boucle importée et analysée : note, voies, traversées et dénivelé.')
-            : t('Boucle importée. Ses points ne suivent aucune rue connue : elle reste sans note.')}
+            ? t('Parcours importé et analysé : note, voies, traversées et dénivelé.')
+            : t('Parcours importé. Ses points ne suivent aucune rue connue : il reste sans note.')}
         </div>
       )}
       <RouteCards
