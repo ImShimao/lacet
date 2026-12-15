@@ -170,7 +170,7 @@ export function thenLabel(following, speed) {
   if (step.turn === 'finish') return gap <= RIGHT_AFTER_M ? t('puis arrivée') : t('puis arrivée à {v1}', { v1: metres(gap) })
   const move = t(SHORT[step.turn] ?? 'tout droit')
   const where = gap <= RIGHT_AFTER_M ? t('tout de suite') : t('à {v1}', { v1: metres(gap) })
-  return `puis ${move} ${where}${step.road ? ` · ${step.road}` : ''}`
+  return `${t('puis {move}', { move })} ${where}${step.road ? ` · ${step.road}` : ''}`
 }
 
 // Les virages en deux ou trois mots — ce qu'on garde de la seconde manœuvre

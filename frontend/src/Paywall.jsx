@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
-import { t } from './i18n'
+import { lang, t } from './i18n'
 import { isNative } from './platform'
 import { buy, closePaywall, packages, restore, usePlus, yearlySaving } from './plus'
 import useModal from './useModal'
@@ -22,7 +22,8 @@ import useModal from './useModal'
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 // Servie par le relais (`cloudflare/public/`) et non par GitHub Pages, qui
 // s'éteint quand le dépôt devient privé : Apple exige qu'elle reste en ligne.
-export const PRIVACY_URL = 'https://lacet.lacet.workers.dev/confidentialite.html'
+// Dans la langue de l'app ; la page française est à la racine du site.
+export const privacyUrl = () => `https://lacet.lacet.workers.dev/${lang() === 'fr' ? '' : `${lang()}/`}confidentialite.html`
 
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
 export const BENEFITS = [
@@ -172,7 +173,7 @@ export default function Paywall() {
             {t('Restaurer mes achats')}
           </button>
           <button className="linkbtn" onClick={() => openLink(TERMS_URL)}>{t('Conditions d’utilisation')}</button>
-          <button className="linkbtn" onClick={() => openLink(PRIVACY_URL)}>{t('Confidentialité')}</button>
+          <button className="linkbtn" onClick={() => openLink(privacyUrl())}>{t('Confidentialité')}</button>
         </div>
       </div>
     </div>,

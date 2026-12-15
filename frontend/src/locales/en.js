@@ -865,6 +865,7 @@ export default {
   ", puis arrivée dans {v1}": ", then finish in {v1}",
   ", puis tout de suite {move}": ", then right away {move}",
   ", puis dans {v1}, {move}": ", then in {v1}, {move}",
+  "puis {move}": "then {move}",
   "puis arrivée": "then finish",
   "puis arrivée à {v1}": "then finish in {v1}",
   "tout de suite": "right away",

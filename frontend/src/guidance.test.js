@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setLang } from './i18n'
 import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
 
 /**
@@ -139,6 +140,16 @@ describe('deux virages rapprochés', () => {
     expect(thenLabel(followingStep(liste, 1), PIED)).toBe('puis à gauche à 60 m · Rue Pasteur')
     expect(thenLabel(followingStep(liste, 2), PIED)).toBe('puis à droite tout de suite')
     expect(thenLabel(followingStep(liste, 3), PIED)).toBe(null)
+  })
+
+  it("l'écrit en entier dans la langue de l'app", () => {
+    // « puis » restait en français : « puis right in 60 m » sur un iPhone anglais.
+    setLang('en')
+    try {
+      expect(thenLabel(followingStep(liste, 2), PIED)).toBe('then right right away')
+    } finally {
+      setLang('fr')
+    }
   })
 })
 
