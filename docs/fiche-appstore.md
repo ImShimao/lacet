@@ -164,7 +164,7 @@ Continued use of GPS running in the background can decrease battery life.
 
 Map data © OpenStreetMap contributors.
 Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy policy: https://lacet.lacet.workers.dev/confidentialite.html
+Privacy policy: https://lacet.lacet.workers.dev/en/confidentialite.html
 ```
 
 ## Notes pour le relecteur

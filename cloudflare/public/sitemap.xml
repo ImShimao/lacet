@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://lacet.lacet.workers.dev/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/en/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/de/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/es/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/it/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/pt/</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/nl/</loc></url>
   <url><loc>https://lacet.lacet.workers.dev/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/en/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/de/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/es/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/it/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/pt/confidentialite.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/nl/confidentialite.html</loc></url>
   <url><loc>https://lacet.lacet.workers.dev/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/en/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/de/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/es/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/it/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/pt/conditions.html</loc></url>
+  <url><loc>https://lacet.lacet.workers.dev/nl/conditions.html</loc></url>
 </urlset>

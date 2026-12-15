@@ -61,6 +61,13 @@ jobs:
         working-directory: backend
         run: python scripts/parity_dump.py --check
 
+      # Une phrase changée en français et oubliée ailleurs laisserait six langues
+      # avec l'ancien texte : voir `cloudflare/traduire.py`.
+      - name: Site (sept langues à jour, et relais)
+        run: |
+          python cloudflare/traduire.py --check
+          node --test cloudflare/worker.test.mjs
+
       - name: App (moteur JavaScript et interface)
         working-directory: frontend
         run: npm test

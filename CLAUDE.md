@@ -81,7 +81,7 @@ règles relatives de `.claude/settings.json` cessent alors de protéger les doss
 - iPhone portrait uniquement. Champs de saisie ≥ 16 px et `maximum-scale=1` dans `index.html`, sinon
   iOS zoome toute l'app au toucher.
 - Générés, à ne pas éditer à la main : `frontend/ios/`, `frontend/dist/`, `frontend/public/region/`,
-  `*.ipa`, `altstore/`, `expected.json.gz` et `numbers.json` (refaits par leurs scripts).
+  `cloudflare/public/{en,de,es,it,pt,nl}/` (par `cloudflare/traduire.py`), `*.ipa`, `altstore/`, `expected.json.gz` et `numbers.json` (refaits par leurs scripts).
 
 ## Règles de travail
 

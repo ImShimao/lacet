@@ -3,6 +3,7 @@
  *
  *   (cd frontend && npm run dev)                       # dans un autre terminal
  *   (cd frontend && node scripts/captures_store.mjs)   # ou : … fr, pour une langue
+ *   (cd frontend && node scripts/captures_store.mjs site)   # ou : … site de
  *
  * De vrais écrans de l'app (règle 2.3.3 d'Apple), à taille d'iPhone 16 Pro Max,
  * posés dans un cadre sous une phrase. Deux tailles : 1320 × 2868 (6,9 pouces)
@@ -11,9 +12,10 @@
  *
  * Tout se passe à Annecy, la ville d'essai de l'app. La sortie est jouée : un
  * faux GPS suit la boucle proposée, et l'horloge avance avec lui.
- * Sortie dans `docs/appstore/`, ignoré par git.
+ * Sortie dans `docs/appstore/`, ignoré par git. Avec `site`, les mêmes écrans
+ * nus, dans les sept langues, pour `cloudflare/traduire.py --images`.
  */
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
@@ -44,9 +46,23 @@ const SLIDES = {
     ['bilan', 'Your runs stay yours', 'No account, kept on your iPhone'],
   ],
 }
-const WORDS = {
-  fr: { find: 'Trouver ma boucle', details: /Détails/, start: 'Démarrer', leave: 'Partir sans télécharger', turn: /^\D*([5-9]\d|1\d\d) m\s+Tourne à (gauche|droite)/ },
-  en: { find: 'Find my loop', details: /Details/, start: 'Start', leave: 'Go without downloading', turn: /^\D*([5-9]\d|1\d\d) m\s+Turn (left|right)/ },
+const LOCALES = { fr: 'fr-FR', en: 'en-IE', de: 'de-DE', es: 'es-ES', it: 'it-IT', pt: 'pt-PT', nl: 'nl-NL' }
+// Le français sert de clé dans l'app : il n'a pas de dictionnaire (`src/i18n.js`).
+const DICTIONARIES = { fr: {} }
+for (const lang of Object.keys(LOCALES).slice(1)) DICTIONARIES[lang] = (await import(`../src/locales/${lang}.js`)).default
+
+/** Les boutons et l'annonce d'un virage, tels que l'app les dit dans cette langue. */
+const wordsOf = (lang) => {
+  const t = (key) => DICTIONARIES[lang][key] ?? key
+  // Avec le nom de la rue derrière : « Tourne à droite » tout court montre moins bien l'app.
+  const turn = t('Tourne à {1}').replace('{1}', `(${t('gauche')}|${t('droite')})`)
+  return {
+    find: t('Trouver ma boucle'),
+    details: new RegExp(t('Détails')),
+    start: t('Démarrer'),
+    leave: t('Partir sans télécharger'),
+    turn: new RegExp(`^\\D*([5-9]\\d|1\\d\\d) m\\s+${turn} \\S`),
+  }
 }
 
 const browser = await chromium.launch()
@@ -90,14 +106,14 @@ const run = (page, from, to) =>
   )
 
 /** Les écrans de l'app dans une langue : `{ nom: PNG }`. */
-async function screens(lang) {
-  const w = WORDS[lang]
+async function screens(lang, { width = 440, height = 956, insets = { top: 62, bottom: 34 } } = {}) {
+  const w = wordsOf(lang)
   const context = await browser.newContext({
-    viewport: { width: 440, height: 956 },
+    viewport: { width, height },
     deviceScaleFactor: 3,
     isMobile: true,
     hasTouch: true,
-    locale: lang === 'fr' ? 'fr-FR' : 'en-IE',
+    locale: LOCALES[lang],
     timezoneId: 'Europe/Paris',
     colorScheme: 'dark',
   })
@@ -150,7 +166,7 @@ async function screens(lang) {
   await page.route('**/wind?*', (route) => route.fulfill({ json: WEATHER, headers: { 'Access-Control-Allow-Origin': '*' } }))
   // La place de l'îlot et de la barre du bas, qu'un navigateur ne réserve pas.
   const cdp = await context.newCDPSession(page)
-  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, bottom: 34 } })
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets })
 
   const shots = {}
   const shot = async (name, wait = 3000) => {
@@ -228,6 +244,17 @@ const SIZES = [
   ['6.9-pouces', 440, 956],
   ['6.3-pouces', 402, 874],
 ]
+
+if (process.argv[2] === 'site') {
+  const dir = join(OUT, 'site')
+  mkdirSync(dir, { recursive: true })
+  for (const lang of process.argv[3] ? [process.argv[3]] : Object.keys(DICTIONARIES)) {
+    const shots = await screens(lang, { width: 390, height: 844, insets: { top: 0, bottom: 0 } })
+    for (const [name, png] of Object.entries(shots)) writeFileSync(join(dir, `${lang}-${name}.png`), png)
+  }
+  await browser.close()
+  process.exit()
+}
 
 for (const lang of process.argv[2] ? [process.argv[2]] : Object.keys(SLIDES)) {
   const shots = await screens(lang)

@@ -82,3 +82,27 @@ test('la racine sert la page vitrine, une adresse inconnue reste introuvable', a
   assert.equal(lost.status, 404)
   assert.equal(await lost.text(), '/404.html')
 })
+
+/** Un faux dossier `public/` : rend l'adresse demandée. */
+const assets = { fetch: async (u) => new Response(new URL(u).pathname) }
+const visit = (path, headers = {}) => worker.fetch(new Request(`https://x${path}`, { headers }), { ASSETS: assets }, ctx)
+
+test("l'accueil suit la langue du téléphone, et le français reste à qui le choisit", async () => {
+  const to = async (headers) => (await visit('/', headers)).headers.get('Location') ?? 'fr'
+  assert.equal(await to({ 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' }), 'fr')
+  assert.equal(await to({ 'Accept-Language': 'de-AT,de;q=0.9' }), '/de/')
+  assert.equal(await to({ 'Accept-Language': 'sv,it;q=0.5,nl;q=0.8' }), '/nl/')
+  assert.equal(await to({ 'Accept-Language': 'sv-SE' }), '/en/')
+  assert.equal(await to({}), 'fr')
+  assert.equal(await to({ 'Accept-Language': 'en', Referer: 'https://x/en/' }), 'fr')
+  assert.equal(await to({ 'Accept-Language': 'en', Referer: 'https://ailleurs/' }), '/en/')
+})
+
+test('chaque langue a son accueil et sa page introuvable', async () => {
+  assert.equal(await (await visit('/de/')).text(), '/de/index.html')
+  assert.equal((await visit('/de')).headers.get('Location'), 'https://x/de/')
+  const lost = await visit('/it/rien', { Accept: 'text/html' })
+  assert.equal(lost.status, 404)
+  assert.equal(await lost.text(), '/it/404.html')
+  assert.equal(await (await visit('/rien', { Accept: 'text/html' })).text(), '/404.html')
+})

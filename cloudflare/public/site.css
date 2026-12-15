@@ -46,6 +46,16 @@ section { padding: 130px var(--side) 0; }
 .top nav [aria-current] { background: var(--ink); color: #fff; }
 .top .btn { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22); border-radius: 12px; }
 .burger { display: none; }
+/* Le choix de langue : un menu sous le code sur ordinateur, une ligne du menu sur téléphone. */
+.langs { position: relative; font-size: 14px; }
+.langs summary { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 12px; border-radius: 9px; color: var(--ink); cursor: pointer; list-style: none; transition: background 0.25s; }
+.langs summary::-webkit-details-marker { display: none; }
+.langs summary:hover, .langs[open] summary { background: #e6e6e6; }
+.langs summary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.langs summary b { font-weight: 600; }
+.langs summary span { display: none; }
+.langs > div { position: absolute; top: calc(100% + 10px); right: 0; display: grid; gap: 2px; min-width: 168px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
+.langs > div a { min-height: 40px; }
 
 /* L'ouverture : tout est dans l'axe, et la vraie boucle fait le tour de l'iPhone. */
 .hero { padding: 108px var(--side) 0; background: var(--paper); color: var(--ink); text-align: center; overflow: hidden; }
@@ -239,6 +249,7 @@ footer { text-align: center; display: flex; flex-wrap: wrap; justify-content: ce
 }
 
 @media (min-width: 600px) and (max-width: 759px) {
+  .cost { min-height: 106px; } .plan li { min-height: 60px; }
   .top nav a { padding: 0 8px; font-size: 13px; }
   .top .go { display: none; }
 }
@@ -263,6 +274,13 @@ footer { text-align: center; display: flex; flex-wrap: wrap; justify-content: ce
   .top nav:not(:popover-open) { display: none; }
   .top nav a { min-height: 52px; padding: 0 16px; font-size: 18px; }
   .top nav::backdrop { background: rgb(0 0 0 / 0.4); }
+  .langs { margin-top: 6px; padding-top: 6px; border-top: 1px solid #e0e0e0; font-size: 18px; }
+  .langs summary { height: auto; min-height: 52px; padding: 0 16px; gap: 10px; }
+  .langs summary svg { width: 22px; height: 22px; }
+  .langs summary b { display: none; }
+  .langs summary span { display: inline; font-weight: 550; }
+  .langs > div { position: static; grid-template-columns: 1fr 1fr; padding: 6px 0 0; box-shadow: none; }
+  .langs > div a { min-height: 46px; font-size: 16px; }
 
   .top { display: flex; }
   .hero { padding-top: 104px; }
@@ -272,7 +290,7 @@ footer { text-align: center; display: flex; flex-wrap: wrap; justify-content: ce
   .scene { grid-template-columns: 1fr; justify-items: center; height: 128vw; margin-top: 40px; }
   .phone { width: 74vw; border-width: 7px; border-radius: 11vw; }
   .side { display: none; }
-  .soon { text-align: center; }
+  .soon { flex-direction: column; text-align: center; }
   .loop { width: 122vw; top: 6vw; } .loop .way { stroke-width: 8; }
   .bar { display: flex; justify-content: center; } .bar span { display: none; }
   .manifesto { padding-top: 96px; }
@@ -339,7 +357,8 @@ footer { text-align: center; display: flex; flex-wrap: wrap; justify-content: ce
 /* Même départ (la bordure en plus) et même hauteur de rang : chaque pointillé tombe en face de sa ligne. */
 .flow .out { --dash: clamp(26px, 5.4vw, 72px); padding-top: 50px; }
 .flow small { display: block; height: 22px; margin-bottom: 6px; color: var(--a); font-size: 14px; font-weight: 700; line-height: 22px; }
-.flow .out small { margin-left: var(--dash); color: var(--text); }
+/* Deux lignes possibles (l'allemand, l'italien) : elles montent, sans passer sous la première case. */
+.flow .out small { display: grid; align-content: end; height: 40px; margin: -18px 0 6px var(--dash); color: var(--text); line-height: 18px; }
 .flow li { display: flex; align-items: center; height: var(--row); font-weight: 600; font-size: 15px; line-height: 1.25; }
 .flow .in li { gap: 10px; }
 .flow .in li + li { box-shadow: 0 -1px var(--line); }
@@ -472,3 +491,15 @@ footer { text-align: center; display: flex; flex-wrap: wrap; justify-content: ce
 }
 /* Un dernier bloc seul sur sa rangée se met au milieu, pas à gauche. */
 @media (min-width: 700px) { [aria-labelledby="t-toi"] .rows > li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Le plus petit iPhone (320 px) : « Einstellungen » ou « d'emergenza » sortaient de leur case. */
+@media (max-width: 374px) {
+  .flow .in { padding-inline: 8px; }
+  .flow .in li { gap: 5px; }
+  .flow .in .ico { width: 16px; height: 16px; }
+  .flow .in li, .flow .out li { font-size: 12.5px; }
+  .flow .out li span { padding: 0 9px; }
+}
+
+/* Un mot plus long que « Envoyé » dépasse un peu à gauche du dessin. */
+.spot svg { overflow: visible; }

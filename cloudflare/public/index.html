@@ -18,6 +18,14 @@
 <meta property="og:image:alt" content="Ta boucle, sans la quatre-voies : l'iPhone annonce le prochain virage, une boucle verte derrière lui">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lacet.lacet.workers.dev/">
+<link rel="alternate" hreflang="fr" href="https://lacet.lacet.workers.dev/">
+<link rel="alternate" hreflang="en" href="https://lacet.lacet.workers.dev/en/">
+<link rel="alternate" hreflang="de" href="https://lacet.lacet.workers.dev/de/">
+<link rel="alternate" hreflang="es" href="https://lacet.lacet.workers.dev/es/">
+<link rel="alternate" hreflang="it" href="https://lacet.lacet.workers.dev/it/">
+<link rel="alternate" hreflang="pt" href="https://lacet.lacet.workers.dev/pt/">
+<link rel="alternate" hreflang="nl" href="https://lacet.lacet.workers.dev/nl/">
+<link rel="alternate" hreflang="x-default" href="https://lacet.lacet.workers.dev/en/">
 <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
@@ -35,7 +43,7 @@
 <header class="top start">
   <a class="brand" href="#haut">Lacet.</a>
   <button class="burger" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
-  <nav id="menu" popover aria-label="Sections"><a href="#pourquoi">Pourquoi</a><a href="#app">L'app</a><a href="#notes">Les notes</a><a href="#prix">Lacet+</a><a href="#questions">Questions</a></nav>
+  <nav id="menu" popover aria-label="Sections"><a href="#pourquoi">Pourquoi</a><a href="#app">L'app</a><a href="#notes">Les notes</a><a href="#prix">Lacet+</a><a href="#questions">Questions</a><details class="langs"><summary aria-label="Langue : Français"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg><b>FR</b><span>Français</span></summary><div><a href="/" lang="fr" hreflang="fr" aria-current="true">Français</a><a href="/en/" lang="en" hreflang="en">English</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/es/" lang="es" hreflang="es">Español</a><a href="/it/" lang="it" hreflang="it">Italiano</a><a href="/pt/" lang="pt" hreflang="pt">Português</a><a href="/nl/" lang="nl" hreflang="nl">Nederlands</a></div><script>{const d=document.currentScript.parentElement;addEventListener('click',e=>{if(!d.contains(e.target))d.open=false});d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){e.preventDefault();d.open=false;d.firstElementChild.focus()}})}</script></details></nav>
   <a class="btn" href="mailto:contact.lacetapp@gmail.com?subject=Pr%C3%A9viens-moi%20de%20la%20sortie%20de%20Lacet">Me prévenir<span class="wide"> de la sortie</span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></a>
 </header>
 <main id="haut">
@@ -77,7 +85,7 @@
 
   <section id="app" aria-labelledby="t-app">
     <h2 id="t-app">Trois écrans, et tu pars</h2>
-    <ul class="steps" tabindex="0" aria-label="Les étapes, en images">
+    <ul class="steps" tabindex="0" aria-label="Les étapes, en images" data-photo="Photo {n} sur {total}">
       <li><img loading="lazy" src="/images/filtres.webp" width="960" height="2078" alt="Les filtres : course ou vélo, terrain, relief et distance"><h3>Dis ce que tu veux</h3><p>Distance ou durée, plat ou vallonné, route ou sentier.</p></li>
       <li><img loading="lazy" src="/images/boucles.webp" width="960" height="2078" alt="Une boucle de 9,3 km notée A sur la carte d'Annecy, avec les autres propositions en pointillés"><h3>Choisis ta boucle</h3><p>La note, le temps et le dénivelé de chacune.</p></li>
       <li><img loading="lazy" src="/images/detail.webp" width="960" height="2078" alt="Le détail d'une boucle : heure du retour, température et profil de dénivelé"><h3>Regarde de près</h3><p>Le profil, l'heure du retour et la tenue conseillée.</p></li>
@@ -149,7 +157,7 @@
   dots.className = 'dots-nav'
   const buttons = [...steps.children].map((li, i) => {
     const b = document.createElement('button')
-    b.ariaLabel = `Photo ${i + 1} sur ${steps.children.length}`
+    b.ariaLabel = steps.dataset.photo.replace('{n}', i + 1).replace('{total}', steps.children.length)
     b.onclick = () => steps.scrollTo({ left: li.offsetLeft - steps.firstElementChild.offsetLeft, behavior: 'smooth' })
     dots.append(b)
     return b
@@ -165,7 +173,7 @@
 
   // Le menu du téléphone se referme quand on a choisi.
   const nav = document.getElementById('menu')
-  nav.addEventListener('click', () => { if (nav.matches(':popover-open')) nav.hidePopover() })
+  nav.addEventListener('click', (e) => { if (e.target.closest('a') && nav.matches(':popover-open')) nav.hidePopover() })
 
   // L'en-tête s'efface quand on descend, pour laisser lire, et revient dès qu'on remonte.
   let last = scrollY
@@ -179,7 +187,7 @@
   }, { passive: true })
 
   // Le lien de la section à l'écran porte la pastille noire.
-  const links = [...nav.children]
+  const links = [...nav.querySelectorAll(':scope > a')]
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const link = links.find((a) => a.hash === `#${e.target.id}`)

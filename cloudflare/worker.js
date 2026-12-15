@@ -11,6 +11,8 @@
  *   interdit son offre gratuite à une app commerciale ; MET Norway l'autorise
  *   mais demande qu'une app passe par un relais qui s'identifie et garde les
  *   réponses en cache jusqu'à leur expiration. C'est ce que fait celui-ci.
+ * - `/` : le site, dans la langue du téléphone (voir `langOf`). Les autres pages
+ *   sont des fichiers de `public/`, servis sans passer par ici.
  *
  * Rien n'est journalisé : la position n'est arrondie qu'au centième de degré
  * (un kilomètre), ce qui sert aussi de clé de cache.
@@ -27,6 +29,8 @@ const USER_AGENT = 'Lacet/1.0 https://github.com/ImShimao/Lacet'
 const MET_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact'
 const PACK_NAME = /^[A-Za-z0-9_.-]+$/
 
+const LANGS = ['fr', 'en', 'de', 'es', 'it', 'pt', 'nl']
+
 const text = (body, status) => new Response(body, { status, headers: CORS })
 
 export default {
@@ -40,14 +44,43 @@ export default {
     if (url.pathname === '/wind') return wind(url, ctx, env.CACHE ?? caches.default, env.FETCH ?? fetch)
     // `html_handling = "none"` ne sert que les adresses exactes : la racine,
     // c'est ici qu'elle trouve la page vitrine.
-    if (url.pathname === '/' && env.ASSETS) return env.ASSETS.fetch(new URL('/index.html', url))
+    const [, folder, rest] = /^\/(en|de|es|it|pt|nl)(\/.*)?$/.exec(url.pathname) ?? []
+    if (url.pathname === '/' && env.ASSETS) {
+      const lang = langOf(request, url)
+      if (lang !== 'fr') {
+        return new Response(null, { status: 302, headers: { Location: `/${lang}/${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language, Referer' } })
+      }
+      return env.ASSETS.fetch(new URL('/index.html', url))
+    }
+    if (folder && env.ASSETS && !rest) return Response.redirect(new URL(`/${folder}/${url.search}`, url), 301)
+    if (rest === '/' && env.ASSETS) return env.ASSETS.fetch(new URL(`/${folder}/index.html`, url))
     // Un navigateur perdu reçoit une page ; l'app, une simple ligne.
     if (env.ASSETS && request.headers.get('Accept')?.includes('text/html')) {
-      const page = await env.ASSETS.fetch(new URL('/404.html', url))
+      const page = await env.ASSETS.fetch(new URL(folder ? `/${folder}/404.html` : '/404.html', url))
       return new Response(page.body, { status: 404, headers: page.headers })
     }
     return text('Introuvable', 404)
   },
+}
+
+/**
+ * La langue de l'accueil : la première du navigateur que le site parle, sinon
+ * l'anglais, comme dans l'app (`systemLang`). Le français reste à qui ne dit rien
+ * (les moteurs de recherche) et à qui vient d'une page du site : choisir
+ * « Français » dans le menu mène à `/`, et ne doit pas renvoyer à l'anglais.
+ */
+function langOf(request, url) {
+  if (request.headers.get('Referer')?.startsWith(`${url.origin}/`)) return 'fr'
+  const wanted = (request.headers.get('Accept-Language') ?? '')
+    .split(',')
+    .map((part) => {
+      const [tag, q] = part.trim().split(/\s*;\s*q=/)
+      return { lang: tag.slice(0, 2).toLowerCase(), q: q === undefined ? 1 : Number(q) }
+    })
+    .filter(({ lang, q }) => /^[a-z]{2}$/.test(lang) && q > 0)
+    .sort((a, b) => b.q - a.q)
+  if (!wanted.length) return 'fr'
+  return wanted.find(({ lang }) => LANGS.includes(lang))?.lang ?? 'en'
 }
 
 /** Une archive, entière ou par plage d'octets. */

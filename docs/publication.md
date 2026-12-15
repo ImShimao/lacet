@@ -183,7 +183,12 @@ relais Cloudflare depuis le 12 décembre 2026, à
 `https://lacet.lacet.workers.dev/confidentialite.html` : elle restera en ligne.
 La vitrine (`/`) et les conditions (`/conditions.html`) y sont depuis le
 14 décembre 2026, dans le même dossier `cloudflare/public/`, avec un style commun
-(`site.css`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
+(`site.css`). Le site parle les sept langues de l'app : les pages françaises sont la
+référence, `cloudflare/textes.py` porte les traductions, et `python cloudflare/traduire.py`
+refait `public/en/`, `public/de/`… (à ne pas éditer à la main). Les captures de chaque
+langue viennent de `node scripts/captures_store.mjs site` (dans `frontend/`, dev lancé),
+rangées par `traduire.py --images`. L'accueil s'ouvre dans la langue du téléphone
+(`worker.js`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
 puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 « Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
 le lien. La version
