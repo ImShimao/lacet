@@ -69,6 +69,8 @@ h1 { font-weight: 640; }
 .name { margin-top: -0.06em; padding-bottom: 0.04em; font-size: clamp(150px, 23vw, 400px); line-height: 0.86; letter-spacing: -0.05em; text-indent: -0.049em; }
 .line { padding: 0.08em 0 0.2em; font-size: clamp(30px, 3.9vw, 66px); line-height: 1.04; letter-spacing: -0.045em; }
 h1 i { display: block; font-style: normal; }
+/* Le grand titre est un logo : ni curseur de texte, ni surlignage bleu au clic. */
+.hero h1 { -webkit-user-select: none; user-select: none; cursor: default; }
 .hero > p { max-width: 33em; margin: 12px auto 0; font-size: 19px; font-weight: 500; line-height: 1.45; }
 .soon { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; margin-top: 26px; text-align: left; }
 .soon span { color: #4a4a4a; font-size: 14px; line-height: 1.35; }
