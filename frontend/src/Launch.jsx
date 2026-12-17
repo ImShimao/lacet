@@ -11,18 +11,29 @@ import { useEffect, useState } from 'react'
 import { getLogo, Mark } from './Logo.jsx'
 
 import { t } from './i18n'
-const SHOWN_MS = 1500
-const FADE_MS = 350
+// Le fil se dessine en 1,8 s, puis reste un instant à l'écran : à 1,5 s en tout,
+// le dessin était à peine fini qu'il s'effaçait.
+const SHOWN_MS = 2900
+const FADE_MS = 450
 
 export default function Launch() {
-  const [stage, setStage] = useState('in')
+  const [stage, setStage] = useState('wait')
   const [logo] = useState(getLogo)
 
+  // Le dessin attend la première image vraiment affichée : il commençait sous
+  // l'écran de lancement d'iOS, qui s'efface encore, pendant que la carte se
+  // charge.
   useEffect(() => {
+    let id = requestAnimationFrame(() => (id = requestAnimationFrame(() => setStage((s) => (s === 'wait' ? 'in' : s)))))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  useEffect(() => {
+    if (stage !== 'in') return undefined
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const out = setTimeout(() => setStage('out'), reduced ? 300 : SHOWN_MS)
     return () => clearTimeout(out)
-  }, [])
+  }, [stage])
 
   useEffect(() => {
     if (stage !== 'out') return undefined

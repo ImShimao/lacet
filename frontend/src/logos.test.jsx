@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { existsSync, readdirSync } from 'node:fs'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -54,6 +54,22 @@ describe('logos au choix', () => {
     cleanup()
     const { container } = render(<Launch />)
     expect(container.querySelector('.launch').style.background).toBe('rgb(243, 241, 234)')
+  })
+
+  it("attend la première image, puis laisse le temps de voir le fil", () => {
+    vi.useFakeTimers()
+    const { container } = render(<Launch />)
+    const stage = () => container.querySelector('.launch')?.className
+    expect(stage()).toContain('launch--wait')
+    act(() => vi.advanceTimersByTime(50))
+    expect(stage()).toContain('launch--in')
+    act(() => vi.advanceTimersByTime(2800))
+    expect(stage()).toContain('launch--in')
+    act(() => vi.advanceTimersByTime(150))
+    expect(stage()).toContain('launch--out')
+    act(() => vi.advanceTimersByTime(500))
+    expect(stage()).toBeUndefined()
+    vi.useRealTimers()
   })
 
   it("rend l'icône d'origine après « Tout effacer »", async () => {

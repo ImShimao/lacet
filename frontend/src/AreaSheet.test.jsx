@@ -35,12 +35,14 @@ describe('les signalements de Mon compte', () => {
     localStorage.clear()
   })
 
+  // La carte se charge à part (`lazy`) : sous la charge de toute la suite, elle
+  // dépassait parfois la seconde que `findByRole` attend par défaut.
   it('montre un signalement sur sa carte, et le retire de là', async () => {
     addReport({ lon: 7.2105, lat: 47.9097, kind: 'danger' })
     render(<Account page="reports" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
 
     fireEvent.click(screen.getByRole('button', { name: /^Danger.*voir sur la carte/ }))
-    expect(await screen.findByRole('dialog', { name: 'Danger' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Danger' }, { timeout: 5000 })).toBeTruthy()
     // Le cadre entoure le point : le cercle de vingt-cinq mètres, pas le monde.
     const [[w, s], [e, n]] = cadres.at(-1)
     expect(w < 7.2105 && 7.2105 < e && s < 47.9097 && 47.9097 < n).toBe(true)
@@ -59,7 +61,7 @@ describe('les signalements de Mon compte', () => {
     render(<Account page="zones" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} zones={zones} onZones={onZones} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir Zone dangereuse sur la carte' }))
-    expect(await screen.findByRole('dialog', { name: 'Zone dangereuse' })).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Zone dangereuse' }, { timeout: 5000 })).toBeTruthy()
     const [[w], [e]] = cadres.at(-1)
     expect(w).toBeLessThan(7.2)
     expect(e).toBeGreaterThan(7.2)

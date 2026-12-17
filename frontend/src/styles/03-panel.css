@@ -577,6 +577,9 @@
   font-size: calc(14.5px * var(--text-scale));
   text-wrap: balance;
 }
+.empty--more {
+  padding: 14px 12px 6px;
+}
 .empty--first .btn {
   margin-top: 8px;
   padding-inline: 26px;

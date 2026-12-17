@@ -21,7 +21,13 @@
   overflow: hidden;
   color: #fff;
   animation: launch-ink 0.25s ease-out;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.45s ease;
+}
+/* Tout attend la première image affichée (`Launch.jsx`) : en pause, chaque
+   animation reste sur sa première image, le fil encore invisible. */
+.launch--wait,
+.launch--wait * {
+  animation-play-state: paused !important;
 }
 .launch--out {
   opacity: 0;
@@ -35,32 +41,32 @@
 }
 .launch__mark path {
   stroke-dasharray: 1 2;
-  animation: launch-draw 0.5s backwards;
+  animation: launch-draw 0.8s backwards;
 }
 .launch__mark .mark__in {
   animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
-  animation-delay: 0.1s;
+  animation-delay: 0.15s;
 }
 .launch__mark .mark__out {
   animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
-  animation-delay: 0.6s;
+  animation-delay: 0.95s;
 }
 .launch__mark .mark__loop {
-  animation-duration: 0.9s;
+  animation-duration: 1.4s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  animation-delay: 0.1s;
+  animation-delay: 0.15s;
 }
 .launch__mark .mark__dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: launch-pop 0.45s var(--ease) 0.85s backwards;
+  animation: launch-pop 0.5s var(--ease) 1.4s backwards;
 }
 .launch__name {
   margin-top: 10px;
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  animation: launch-rise 0.5s var(--ease) 0.7s backwards;
+  animation: launch-rise 0.6s var(--ease) 1.45s backwards;
 }
 .launch__tag {
   font-family: var(--eyebrow);
@@ -68,7 +74,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.7;
-  animation: launch-rise 0.5s var(--ease) 0.85s backwards;
+  animation: launch-rise 0.6s var(--ease) 1.65s backwards;
 }
 
 @keyframes launch-draw {

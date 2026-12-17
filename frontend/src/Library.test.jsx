@@ -189,14 +189,22 @@ describe('sans aucun favori', () => {
   const ecran = (saved) => <Library saved={saved} history={[]} initialView="saved" onImport={() => {}} onExplore={() => {}} />
   const route = { id: 'a', name: 'Boucle nord', distance_m: 5000, duration_s: 1800, geometry: [[7.2, 47.9], [7.21, 47.91]] }
 
-  it('« Trouver une boucle » passe avant l’import, qui remonte avec le premier favori', () => {
+  it('« Trouver une boucle » passe avant l’import, qui reste sous les premiers favoris', () => {
     const { rerender, container } = render(ecran([]))
     expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
     const ligne = container.querySelector('.import')
+    const apres = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    // Peu de favoris : la liste, puis de quoi en garder d'autres, puis l'import.
     rerender(ecran([route]))
     // La même ligne, déplacée et non recréée : elle garde ce qu'elle affichait.
     expect(container.querySelector('.import')).toBe(ligne)
-    expect(ligne.compareDocumentPosition(container.querySelector('.list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(apres(container.querySelector('.list'), ligne)).toBe(true)
+    expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
+    // Une vraie liste : l'import remonte en tête, l'invitation s'efface.
+    const quatre = ['a', 'b', 'c', 'd'].map((id) => ({ ...route, id, geometry: [[7.2, 47.9], [7.2 + id.charCodeAt(0) / 1e4, 47.91]] }))
+    rerender(ecran(quatre))
+    expect(apres(container.querySelector('.import'), container.querySelector('.list'))).toBe(true)
+    expect(screen.queryByText('Trouver une boucle')).toBeNull()
   })
 })
 

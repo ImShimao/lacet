@@ -78,6 +78,9 @@ export default function Library({ saved, history, runs = true, initialView, onOp
   const importRow = view === 'saved' && onImport && <ImportRow key="import" onImport={onImport} progress={importProgress} />
   // Un filtre qui ne rend rien n'est pas un premier passage : des sorties existent.
   const filtered = view === 'history' && history.length > 0
+  // Peu de favoris : la liste d'abord, puis de quoi en garder d'autres. L'import
+  // passait devant et deux lignes laissaient les deux tiers de l'écran vides.
+  const few = view === 'saved' && saved.length > 0 && saved.length < FEW
 
   return (
     <div className="panel">
@@ -106,7 +109,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       )}
 
-      {saved.length > 0 && importRow}
+      {saved.length > 0 && !few && importRow}
 
       {view === 'history' && history.length > 0 && (
         <div className="histfilter">
@@ -208,12 +211,27 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </>
       )}
 
-      {saved.length === 0 && importRow}
+      {few && (
+        <div className="empty empty--first empty--more">
+          <svg className="launch__mark" viewBox="-60 0 184 64" aria-hidden="true">
+            <Mark logo={{ ink: 'var(--surface)', line: 'var(--accent)' }} />
+          </svg>
+          <p>{t('Le cœur, sous une proposition, la garde ici.')}</p>
+          {onExplore && (
+            <button className="btn btn--primary" onClick={onExplore}>
+              <Icon name="search" size={17} />{t('Trouver une boucle')}</button>
+          )}
+        </div>
+      )}
+
+      {(saved.length === 0 || few) && importRow}
     </div>
   )
 }
 
 const PAGE = 60
+// En dessous, la liste tient en haut de l'écran : la place restante invite à en garder d'autres.
+const FEW = 4
 
 /**
  * Une ligne de la liste, qu'on glisse vers la gauche pour la renommer ou la

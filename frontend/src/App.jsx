@@ -53,6 +53,9 @@ const Account = lazy(() => import('./Account.jsx'))
 // Chargé seulement quand une boucle traverse des carrés pas encore gardés.
 const ZoneSheet = lazy(() => import('./ZoneSheet.jsx'))
 
+// L'écran d'attente d'un import, au moins le temps d'un dessin et d'une lueur.
+const IMPORT_SHOWN_MS = 2600
+
 export default function App() {
   const stored = useMemo(() => load(), [])
 
@@ -487,6 +490,7 @@ export default function App() {
     // Le dessin du fichier, tout de suite : l'écran d'attente le trace pendant
     // que les rues se reconnaissent.
     onTrace?.(lu.coords, lu.name)
+    const traced = Date.now()
     const brut = toRoute(lu, {
       sport: params.sport,
       secondsPerKm:
@@ -509,6 +513,11 @@ export default function App() {
         /* pas de réseau, ou rues introuvables : le tracé brut fera l'affaire */
       }
     })
+
+    // Le tracé se dessine, puis une lueur le parcourt une fois (`Library.jsx`) :
+    // les rues déjà sur le téléphone se reconnaissent en un éclair, et l'écran
+    // d'attente disparaissait avant la fin du dessin.
+    if (onTrace) await new Promise((done) => setTimeout(done, IMPORT_SHOWN_MS - (Date.now() - traced)))
 
     library.keepRoute(route)
     // On l'ouvre tout de suite sur la carte : importer sans voir ce qui est
