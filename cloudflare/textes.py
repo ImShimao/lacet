@@ -12,9 +12,8 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
     # --- l'en-tête et le pied, communs aux quatre pages ---
     "Sections": ("Sections", "Abschnitte", "Secciones", "Sezioni", "Secções", "Onderdelen"),
     "Menu": ("Menu", "Menü", "Menú", "Menu", "Menu", "Menu"),
-    "Pourquoi": ("Why", "Warum", "Por qué", "Perché", "Porquê", "Waarom"),
     "L'app": ("The app", "Die App", "La app", "L'app", "A app", "De app"),
-    "Les notes": ("Grades", "Noten", "Las notas", "I voti", "As notas", "De scores"),
+    "Tarifs": ("Pricing", "Preise", "Precios", "Prezzi", "Preços", "Prijzen"),
     "Questions": ("Questions", "Fragen", "Preguntas", "Domande", "Perguntas", "Vragen"),
     'Me prévenir<span class="wide"> de la sortie</span>': (
         'Notify me<span class="wide"> at launch</span>',
@@ -43,14 +42,7 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
         "Laat me weten wanneer Lacet uitkomt",
     ),
     "Confidentialité": ("Privacy", "Datenschutz", "Privacidad", "Privacy", "Privacidade", "Privacy"),
-    "Conditions d'utilisation": (
-        "Terms of use",
-        "Nutzungsbedingungen",
-        "Condiciones de uso",
-        "Condizioni d'uso",
-        "Condições de utilização",
-        "Gebruiksvoorwaarden",
-    ),
+    "Conditions": ("Terms", "Bedingungen", "Condiciones", "Condizioni", "Condições", "Voorwaarden"),
     "Contact": ("Contact", "Kontakt", "Contacto", "Contatti", "Contacto", "Contact"),
     "Hébergé par Cloudflare": (
         "Hosted by Cloudflare",
@@ -60,14 +52,7 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
         "Alojado pela Cloudflare",
         "Gehost door Cloudflare",
     ),
-    "Données cartographiques © les contributeurs d'OpenStreetMap": (
-        "Map data © OpenStreetMap contributors",
-        "Kartendaten © OpenStreetMap-Mitwirkende",
-        "Datos del mapa © colaboradores de OpenStreetMap",
-        "Dati cartografici © i collaboratori di OpenStreetMap",
-        "Dados do mapa © colaboradores do OpenStreetMap",
-        "Kaartgegevens © OpenStreetMap-bijdragers",
-    ),
+    "Cartes © OpenStreetMap": ("Maps © OpenStreetMap", "Karten © OpenStreetMap", "Mapas © OpenStreetMap", "Mappe © OpenStreetMap", "Mapas © OpenStreetMap", "Kaarten © OpenStreetMap"),
     # --- l'accueil : ce que lisent les moteurs et les aperçus de lien ---
     "Lacet, des boucles de course qui reviennent à ta porte": (
         "Lacet, running loops that bring you back to your door",
@@ -160,7 +145,7 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
         "Regresso<b>à tua porta</b>",
         "Finish<b>bij je deur</b>",
     ),
-    "Pendant la sortie, l'app annonce : tourne à droite dans 110 mètres. Dessous, le chrono, l'allure et la distance restante": (
+    "Pendant la sortie, l'app annonce le prochain virage. Dessous, le chrono, l'allure et la distance restante": (
         "During the run, the app announces the next turn. Below it, the timer, the pace and the distance left",
         "Beim Laufen sagt die App die nächste Abzweigung an. Darunter: Zeit, Pace und verbleibende Distanz",
         "Durante la salida, la app anuncia el próximo giro. Debajo, el tiempo, el ritmo y la distancia restante",
@@ -332,7 +317,7 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
         "Distância ou duração, plano ou ondulado, estrada ou trilho.",
         "Afstand of tijd, vlak of heuvelachtig, weg of pad.",
     ),
-    "Une boucle de 9,3 km notée A sur la carte d'Annecy, avec les autres propositions en pointillés": (
+    "Une boucle notée A sur la carte d'Annecy, avec les autres propositions en pointillés": (
         "A loop graded A on the map of Annecy, with the other suggestions dotted",
         "Eine Runde mit Note A auf der Karte von Annecy, die anderen Vorschläge gestrichelt",
         "Un circuito con nota A en el mapa de Annecy, con las otras propuestas en línea discontinua",

@@ -128,8 +128,8 @@ def plan() -> str:
 def images() -> None:
     from PIL import Image
 
-    for langue in LANGUES:
-        dossier = PUBLIC / langue / "images"
+    for langue in NOMS:
+        dossier = PUBLIC / ("" if langue == "fr" else langue) / "images"
         dossier.mkdir(parents=True, exist_ok=True)
         for nom, (capture, largeur) in IMAGES.items():
             image = Image.open(CAPTURES / f"{langue}-{capture}.png").convert("RGB")
