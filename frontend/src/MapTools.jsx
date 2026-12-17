@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { Segmented } from './FiltersSheet.jsx'
+import PlusTag from './PlusTag.jsx'
 import { ZONE_RADIUS, ZONE_REASONS } from './zones'
 
 import { t, dec } from './i18n'
@@ -113,12 +114,13 @@ export function MapTools({
                 connaît pas encore. */}
             {onPlacingVia && (
               <button role="menuitem" onClick={pick(onPlacingVia)}>
-                <Icon name="flag" size={17} />{t('Passer par un point')}</button>
+                <Icon name="flag" size={17} />{t('Passer par un point')}<PlusTag /></button>
             )}
             {onZone && (
               <button role="menuitem" onClick={pick(onZone)}>
                 <Icon name="zone" size={17} />
                 {drawingZone ? t('Annuler la zone à éviter') : t('Éviter une zone')}
+                {!drawingZone && <PlusTag />}
               </button>
             )}
           </div>

@@ -141,9 +141,11 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.mapsheet__plus {
-  margin-left: 4px;
+/* L'étiquette des options réservées (`PlusTag.jsx`). */
+.plustag {
+  margin-left: 6px;
   padding: 1px 5px;
+  white-space: nowrap;
   border-radius: 6px;
   background: var(--accent-soft);
   color: var(--accent-text);

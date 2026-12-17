@@ -28,6 +28,7 @@ import { presets } from './presets'
 import { t, locale, dec } from './i18n'
 import { stepText, routeName, compass, engineText } from './stepText'
 import { requirePlus } from './plus'
+import PlusTag from './PlusTag.jsx'
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
 // et une grande graduation tous les `major` pas.
 const QUICK = {
@@ -369,7 +370,7 @@ export default function Explore({
           <Segmented
             options={[
               { key: 'loop', label: t('Boucle') },
-              { key: 'journey', label: t('Aller à…') },
+              { key: 'journey', label: <>{t('Aller à…')}<PlusTag /></> },
             ]}
             value={journey ? 'journey' : 'loop'}
             onChange={(goal) => (goal === 'journey' && !requirePlus('journey') ? null : onGoal(goal))}
@@ -520,7 +521,7 @@ export default function Explore({
           ne se trouvait qu'une fois le choix déjà fait. */}
       {routes.length > 1 && !comparing && (
         <button className="comparelink" onClick={() => requirePlus('compare') && setComparing(true)} aria-expanded={false}>
-          <Icon name="chart" size={15} />{t('Comparer les {length} propositions', { length: routes.length })}</button>
+          <Icon name="chart" size={15} />{t('Comparer les {length} propositions', { length: routes.length })}<PlusTag /></button>
       )}
       {comparing && routes.length > 1 && (
         <Compare routes={routes} selected={selected} onSelect={onSelect} onClose={() => setComparing(false)} />

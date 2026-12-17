@@ -48,6 +48,7 @@ import { t, tn, locale, dec, lang, useLang, setLang, languageChoice, LANGUAGE_CH
 import { canBuy, FREE_LOOPS, openPaywall, plusActive, plusState, requirePlus, restore, usePlus } from './plus'
 import { loopCount } from './request'
 import { Benefits } from './Paywall.jsx'
+import PlusTag from './PlusTag.jsx'
 
 // Chargée au toucher : MapLibre n'a pas à peser sur l'ouverture de Mon compte.
 const AreaSheet = lazy(() => import('./AreaSheet.jsx'))
@@ -1109,7 +1110,7 @@ function OfflineStorage({ mapStyle }) {
   return (
     <PrefsCard foot={t('Les cinq dernières sorties gardent leur carte, au cas où le réseau tombe. Hors ligne, c\'est le fond Nuit qui sert.')}>
       <InfoRow icon="layers" label={t('Parcours avec carte')} value={String(count)} />
-      <LinkRow icon="zone" label={t('Zones téléchargées')} value={String(zones)} onClick={() => requirePlus('offline') && setPicking(true)} />
+      <LinkRow icon="zone" label={<>{t('Zones téléchargées')}<PlusTag /></>} value={String(zones)} onClick={() => requirePlus('offline') && setPicking(true)} />
       <ToggleRow
         icon="download"
         label={t('Proposer la zone au départ')}

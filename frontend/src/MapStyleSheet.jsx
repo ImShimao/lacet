@@ -4,7 +4,8 @@ import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { lastCamera } from './camera'
 import { MAP_STYLES, loadOptions, styleByKey } from './mapStyles'
-import { requirePlus, usePlus } from './plus'
+import { requirePlus } from './plus'
+import PlusTag from './PlusTag.jsx'
 import { ToggleRow } from './Prefs.jsx'
 
 import { t } from './i18n'
@@ -82,7 +83,6 @@ function useThumbnails(center, zoom) {
  * on ne savait pas qu'il y en avait d'autres.
  */
 export default function MapStyleSheet({ value, cycleways = false, onSave, onClose }) {
-  const plus = usePlus()
   const [choice, setChoice] = useState(value)
   const [cycles, setCycles] = useState(cycleways)
   const panel = useModal(onClose)
@@ -174,7 +174,7 @@ export default function MapStyleSheet({ value, cycleways = false, onSave, onClos
               </span>
               <span className="mapsheet__name">
                 {t(s.label)}
-                {s.plus && !plus.active && <span className="mapsheet__plus">Lacet+</span>}
+                {s.plus && <PlusTag />}
               </span>
             </button>
           ))}

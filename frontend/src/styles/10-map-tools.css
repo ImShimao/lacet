@@ -70,6 +70,10 @@
   top: 0;
   right: calc(100% + 8px);
   min-width: 222px;
+  /* Sur une ligne tant que l'écran le permet : les étiquettes « Lacet+ »
+     coupaient « Éviter une zone » en deux. */
+  width: max-content;
+  max-width: calc(100vw - 80px);
   display: flex;
   flex-direction: column;
   padding: 6px;
