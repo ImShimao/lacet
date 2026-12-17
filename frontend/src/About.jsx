@@ -22,9 +22,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       {/* La marque d'abord, centrée comme l'écran « À propos » d'iOS : le nom,
           ce que fait l'app, puis la version, lue en cas de souci. */}
       <div className="about__head">
-        <span className="about__mark">
-          <Logo size={48} />
-        </span>
+        <Logo size={76} />
         <b className="about__name">Lacet</b>
         <span className="about__tagline">{t('Des boucles qui reviennent à ta porte')}</span>
         <div className="about__id">{version}</div>

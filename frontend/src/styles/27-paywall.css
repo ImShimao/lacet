@@ -168,7 +168,7 @@
   font-size: calc(26px * var(--text-scale));
   letter-spacing: -0.03em;
 }
-.plus__hero > span:not(.plusmark) {
+.plus__hero > span {
   color: var(--text-2);
   font-size: calc(15px * var(--text-scale));
   text-wrap: balance;

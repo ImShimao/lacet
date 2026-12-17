@@ -74,6 +74,7 @@ LACET+ (ABONNEMENT FACULTATIF)
 • Cartes hors ligne de zones entières
 • Survol 3D et comparaison de deux boucles
 • Fonds de carte Satellite et Nature
+• Douze logos au choix pour l'app
 La note A, B, C, le guidage à la voix et le SMS à un proche restent gratuits.
 
 Abonnement mensuel ou annuel ; le prix s'affiche dans l'app avant l'achat. Le paiement est débité sur ton compte Apple. L'abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton compte Apple.

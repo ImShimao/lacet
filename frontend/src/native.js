@@ -32,7 +32,8 @@ const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 // Ceux-ci sont écrits pour Lacet, dans l'app elle-même
 // (`ios-overlay/live-activity/App/` : `LiveActivityPlugin.swift`,
 // `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`,
-// `PlacesPlugin.swift`, `StorePlugin.swift`, `PhonePlugin.swift`).
+// `PlacesPlugin.swift`, `StorePlugin.swift`, `PhonePlugin.swift`,
+// `AppIconPlugin.swift`).
 const LiveActivity = registerPlugin('LiveActivity')
 const Altimeter = registerPlugin('Altimeter')
 const Voice = registerPlugin('Voice')
@@ -40,6 +41,7 @@ const Compass = registerPlugin('Compass')
 const Places = registerPlugin('Places')
 const Store = registerPlugin('Store')
 const Phone = registerPlugin('Phone')
+const AppIcon = registerPlugin('AppIcon')
 
 // --- démarrage ----------------------------------------------------------------
 
@@ -65,6 +67,12 @@ export async function bootNative() {
   // l'app plutôt qu'un logo figé qui a l'air d'un téléphone planté.
   requestAnimationFrame(() => SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {}))
 }
+
+/** L'icône de l'app sur l'écran d'accueil ; `null` pour celle d'origine. iOS l'annonce lui-même. */
+export const setAppIcon = (name) =>
+  AppIcon.set({ name }).catch(() => {
+    /* une version d'avant ce réglage : l'ouverture change, pas l'icône */
+  })
 
 // --- position -----------------------------------------------------------------
 

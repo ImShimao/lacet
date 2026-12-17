@@ -54,13 +54,13 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
     ),
     "Cartes © OpenStreetMap": ("Maps © OpenStreetMap", "Karten © OpenStreetMap", "Mapas © OpenStreetMap", "Mappe © OpenStreetMap", "Mapas © OpenStreetMap", "Kaarten © OpenStreetMap"),
     # --- l'accueil : ce que lisent les moteurs et les aperçus de lien ---
-    "Lacet, des boucles de course qui reviennent à ta porte": (
-        "Lacet, running loops that bring you back to your door",
-        "Lacet, Laufrunden, die vor deiner Tür enden",
-        "Lacet, circuitos para correr que vuelven a tu puerta",
-        "Lacet, anelli di corsa che riportano alla tua porta",
-        "Lacet, circuitos de corrida que voltam à tua porta",
-        "Lacet, hardlooprondjes die bij je deur eindigen",
+    "Lacet · Boucles de course": (
+        "Lacet · Running loops",
+        "Lacet · Laufrunden",
+        "Lacet · Circuitos para correr",
+        "Lacet · Anelli di corsa",
+        "Lacet · Circuitos de corrida",
+        "Lacet · Hardlooprondjes",
     ),
     "L'app iPhone qui trouve des boucles de course et de vélo au départ de chez toi, les note selon le trafic et te guide à la voix.": (
         "The iPhone app that finds running and cycling loops from your home, grades them by traffic and guides you by voice.",

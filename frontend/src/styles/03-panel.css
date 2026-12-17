@@ -563,6 +563,11 @@
 .empty--first {
   padding: 40px 12px 28px;
 }
+/* D'un bord à l'autre du panneau, sans l'élargir. */
+.empty--first .launch__mark {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
 .empty--first b {
   font-size: calc(21px * var(--text-scale));
   font-weight: 700;
@@ -575,13 +580,6 @@
 .empty--first .btn {
   margin-top: 8px;
   padding-inline: 26px;
-}
-.empty .logo__ring {
-  fill: var(--surface);
-}
-/* Blanc sur la marque ; ici il suit le texte, sinon il disparaît en thème clair. */
-.empty .logo__dot {
-  fill: var(--text);
 }
 .empty__icon {
   width: 60px;

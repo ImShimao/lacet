@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "icons": "python scripts/make-icons.py",
+    "icons": "node scripts/make-icons.mjs",
     "build": "vite build",
     "test": "vitest run",
     "test:watch": "vitest",

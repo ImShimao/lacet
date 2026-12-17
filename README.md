@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icone.png" width="104" alt="Icône de Lacet : une boucle bleue qui revient à son départ, marqué d'un point blanc">
+<img src="docs/images/icone.png" width="104" alt="Icône de Lacet : un lacet bleu qui fait une boucle, sur fond noir">
 
 # Lacet
 

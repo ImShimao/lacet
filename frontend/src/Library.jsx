@@ -9,7 +9,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import Logo from './Logo.jsx'
+import { Mark } from './Logo.jsx'
 import { duration, km, pace } from './format'
 import { offlineStyleFor } from './mapStyles'
 import * as offline from './offlineMaps'
@@ -140,9 +140,11 @@ export default function Library({ saved, history, runs = true, initialView, onOp
               <Icon name="routes" size={22} />
             </span>
           ) : (
-            // La boucle de la marque se trace, comme à l'ouverture de l'app. La
-            // clé la redessine en passant des sorties aux favoris.
-            <Logo key={view} size={128} className="launch__mark" />
+            // Le fil de la marque traverse l'écran, comme à l'ouverture de l'app. La
+            // clé le redessine en passant des sorties aux favoris.
+            <svg key={view} className="launch__mark" viewBox="-60 0 184 64" aria-hidden="true">
+              <Mark logo={{ ink: 'var(--surface)', line: 'var(--accent)' }} />
+            </svg>
           )}
           {/* Un titre court, puis une ligne : le bouton dessous dit déjà où aller. */}
           {filtered ? (

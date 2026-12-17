@@ -214,8 +214,9 @@ h1 i { display: block; font-style: normal; }
 
 /* Le mot de la fin, sur le papier de l'ouverture. */
 .last { position: relative; margin: 130px var(--side) 0; padding: clamp(56px, 7vw, 110px) 24px; border-radius: 18px; overflow: hidden; background: var(--paper); color: var(--ink); text-align: center; }
-.last > svg { position: absolute; left: 50%; top: 50%; height: 170%; translate: -50% -48%; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; opacity: 0.07; }
-.last > svg circle { fill: var(--ink); stroke: none; }
+.last > svg { position: absolute; left: 50%; top: 50%; height: 100%; translate: -50% -50%; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 8; opacity: 0.07; }
+/* Le filet qui sépare les deux brins au croisement. */
+.last > svg .gap { stroke: var(--paper); stroke-width: 13; }
 .last > :not(svg) { position: relative; }
 .last h2 { max-width: 10em; margin: 0 auto; font-size: clamp(38px, 5.6vw, 84px); line-height: 0.96; letter-spacing: -0.055em; }
 .last p { margin-top: 18px; font-size: 18px; }

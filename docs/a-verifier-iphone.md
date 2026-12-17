@@ -48,5 +48,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 ## 7. Icône, écran de lancement, feuille des fonds de carte
 
 1. Supprime l'ancienne app, réinstalle la dernière IPA.
-2. **Attendu** : l'icône est la boucle bleue, l'écran de lancement reprend la même marque, puis la boucle se trace.
+2. **Attendu** : l'icône est le lacet bleu sur fond noir, l'écran de lancement est noir, puis le fil traverse l'écran et fait sa boucle.
+   Dans « Mon compte › Apparence », choisir un autre logo : iOS l'annonce, l'icône change sur l'écran d'accueil, et
+   l'ouverture suivante prend ses couleurs.
 3. « Mon compte › Apparence › Style de carte » : les huit fonds apparaissent en vignettes sur l'endroit affiché.

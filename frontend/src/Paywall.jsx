@@ -32,6 +32,7 @@ export const BENEFITS = [
   ['download', 'Cartes hors ligne : des zones entières, sans réseau'],
   ['mountain', 'Survol 3D et comparaison de deux boucles'],
   ['layers', 'Fonds Satellite et Nature'],
+  ['palette', 'Douze logos pour l’app et son ouverture'],
 ]
 
 // Le titre selon la fonction qui a ouvert la page : on sait ce qu'on voulait.
@@ -44,6 +45,7 @@ const HEADLINES = {
   flyover: 'Le survol 3D',
   compare: 'Comparer deux boucles',
   styles: 'Les fonds Satellite et Nature',
+  logos: 'Choisir le logo de l’app',
 }
 
 const PERIODS = { ANNUAL: 'par an', MONTHLY: 'par mois' }
@@ -113,9 +115,7 @@ export default function Paywall() {
           <Icon name="close" size={18} />
         </button>
         <div className="paywall__head">
-          <span className="plusmark plusmark--big">
-            <Logo size={44} />
-          </span>
+          <Logo size={76} />
           <h3>Lacet+</h3>
           <p>{t(HEADLINES[paywall] ?? 'Plus de boucles, plus de cartes, plus loin.')}</p>
         </div>

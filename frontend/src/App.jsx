@@ -31,6 +31,7 @@ import { blockedPoints } from './reports'
 import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
 import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
 import { startAppearance, useAppearance } from './appearance'
+import { syncIcon } from './Logo.jsx'
 import { startLang, t, useLang } from './i18n'
 import { km } from './format'
 import { load, rememberShown, save, shownFrom } from './storage'
@@ -1041,6 +1042,7 @@ export default function App() {
                   // L'apparence aussi revient à celle du premier jour.
                   startAppearance()
                   startLang()
+                  syncIcon()
                   // Et les réglages que tient l'écran : laissés tels quels, le
                   // prochain `save` les aurait réécrits dans le magasin vidé.
                   setParams({ ...DEFAULTS })
@@ -1054,6 +1056,7 @@ export default function App() {
                   library.reload()
                   startAppearance()
                   startLang()
+                  syncIcon()
                   const restored = load().params
                   if (restored) setParams({ ...DEFAULTS, ...restored })
                 }}

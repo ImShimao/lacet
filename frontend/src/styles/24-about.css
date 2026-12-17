@@ -10,19 +10,6 @@
   padding: 8px 16px 4px;
   text-align: center;
 }
-.about__mark {
-  width: 76px;
-  height: 76px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  margin-bottom: 8px;
-  border-radius: 22px;
-  /* Le fond de l'écran de lancement, sombre dans les deux thèmes : la marque y
-     retrouve son cadre, et son point blanc se voit. */
-  background: var(--map-dark-halo);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
 .about__name {
   font-size: calc(24px * var(--text-scale));
   font-weight: 750;

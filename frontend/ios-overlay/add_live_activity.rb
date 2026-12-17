@@ -10,7 +10,7 @@
 # perdue à la génération suivante.
 #
 # Les fichiers source ont déjà été copiés par `customize.py` :
-#   ios/App/App/{LacetRunAttributes,LiveActivityPlugin,AltimeterPlugin,VoicePlugin,CompassPlugin,PlacesPlugin,StorePlugin,PhonePlugin,LacetBridgeViewController}.swift
+#   ios/App/App/{LacetRunAttributes,LiveActivityPlugin,AltimeterPlugin,VoicePlugin,CompassPlugin,PlacesPlugin,StorePlugin,PhonePlugin,AppIconPlugin,LacetBridgeViewController}.swift
 #   ios/App/LacetWidgets/{LacetWidgets.swift,Info.plist}
 #   ios/App/App/PrivacyInfo.xcprivacy
 
@@ -32,7 +32,7 @@ app_group = project.main_group.children.find { |g| g.isa == 'PBXGroup' && g.path
   abort("Groupe « App » introuvable : le modèle de Capacitor a changé.")
 
 # --- côté app : le module natif et la structure partagée ------------------------
-app_sources = %w[LacetRunAttributes.swift LiveActivityPlugin.swift AltimeterPlugin.swift VoicePlugin.swift CompassPlugin.swift PlacesPlugin.swift StorePlugin.swift PhonePlugin.swift LacetBridgeViewController.swift]
+app_sources = %w[LacetRunAttributes.swift LiveActivityPlugin.swift AltimeterPlugin.swift VoicePlugin.swift CompassPlugin.swift PlacesPlugin.swift StorePlugin.swift PhonePlugin.swift AppIconPlugin.swift LacetBridgeViewController.swift]
 app_refs = app_sources.map { |name| app_group.new_reference(name) }
 app.add_file_references(app_refs)
 shared = app_refs.first
@@ -40,6 +40,12 @@ shared = app_refs.first
 # Le manifeste de confidentialité, écrit par `customize.py` : une ressource de
 # l'app, sans quoi App Store Connect refuse l'envoi.
 app.add_resources([app_group.new_reference('PrivacyInfo.xcprivacy')])
+
+# Les logos au choix (`customize.py` les a posés dans le catalogue) : sans ce
+# réglage, Xcode les écarte, et iOS refuse une icône qu'il ne connaît pas.
+logos = Dir[File.join(File.dirname(project_path), 'App/Assets.xcassets/Logo-*.appiconset')].map { |d| File.basename(d, '.appiconset') }.sort
+abort('Logos au choix introuvables dans Assets.xcassets.') if logos.empty?
+app.build_configurations.each { |config| config.build_settings['ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES'] = logos.join(' ') }
 
 # ActivityKit n'existe qu'à partir d'iOS 16.1, et l'app démarre dès iOS 15 : liée
 # normalement, elle refuserait de s'ouvrir sur un iPhone plus ancien. Liée

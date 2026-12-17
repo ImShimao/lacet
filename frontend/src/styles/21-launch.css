@@ -1,21 +1,15 @@
 /* La marque, et l'ouverture de l'app (`Logo.jsx`, `Launch.jsx`). */
 
-.logo__loop {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.logo__ring {
-  fill: var(--bg);
-}
-.logo__dot {
-  fill: #fff;
+/* L'arrondi des icônes d'iOS. Le liseré détache les logos noirs d'un fond sombre. */
+.logo {
+  flex: none;
+  border-radius: 23.4%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
-/* Le fond est celui de l'écran de lancement d'iOS (`capacitor.config.json`),
-   pas celui du thème : c'est lui qu'on vient de quitter. */
+/* Le fond est celui du logo choisi (`logos.js`). Il vient du noir de l'écran de
+   lancement d'iOS, qu'on vient de quitter : sans ce passage, un logo clair
+   s'allumait d'un coup. */
 .launch {
   position: fixed;
   inset: 0;
@@ -24,28 +18,39 @@
   place-content: center;
   justify-items: center;
   gap: 6px;
-  background: #0a0910;
+  overflow: hidden;
   color: #fff;
+  animation: launch-ink 0.25s ease-out;
   transition: opacity 0.35s ease;
-}
-.launch .logo__ring {
-  fill: #0a0910;
-}
-.launch .logo__loop {
-  stroke: #3d7bff;
 }
 .launch--out {
   opacity: 0;
   pointer-events: none;
 }
 
-/* La boucle se trace depuis son départ, le point bat, puis le nom monte. */
-.launch__mark .logo__loop {
-  stroke-dasharray: 1;
-  animation: launch-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s backwards;
+/* Le fil traverse l'écran en deux moitiés qui se suivent : la première accélère,
+   la seconde ralentit. Le nom monte quand la boucle se referme. */
+.launch__mark {
+  width: 506px;
 }
-.launch__mark .logo__dot,
-.launch__mark .logo__ring {
+.launch__mark path {
+  stroke-dasharray: 1 2;
+  animation: launch-draw 0.5s backwards;
+}
+.launch__mark .mark__in {
+  animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+  animation-delay: 0.1s;
+}
+.launch__mark .mark__out {
+  animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+  animation-delay: 0.6s;
+}
+.launch__mark .mark__loop {
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-delay: 0.1s;
+}
+.launch__mark .mark__dot {
   transform-box: fill-box;
   transform-origin: center;
   animation: launch-pop 0.45s var(--ease) 0.85s backwards;
@@ -62,13 +67,18 @@
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  opacity: 0.7;
   animation: launch-rise 0.5s var(--ease) 0.85s backwards;
 }
 
 @keyframes launch-draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 1.01;
+  }
+}
+@keyframes launch-ink {
+  from {
+    background: #0a0910;
   }
 }
 @keyframes launch-pop {
@@ -87,9 +97,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launch__mark .logo__loop,
-  .launch__mark .logo__dot,
-  .launch__mark .logo__ring,
+  .launch,
+  .launch__mark path,
+  .launch__mark .mark__dot,
   .launch__name,
   .launch__tag {
     animation: none;

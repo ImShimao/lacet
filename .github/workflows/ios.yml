@@ -272,7 +272,7 @@ jobs:
       # verrouillage pourra s'afficher. Quatre conditions se vérifient ici, sur
       # le paquet réellement construit — chacune a déjà coûté une soirée à
       # chercher, téléphone en main, pourquoi l'écran restait noir.
-      - name: Vérifier l'activité en direct
+      - name: Vérifier l'activité en direct et les logos
         run: |
           python3 - "$RUNNER_TEMP/Lacet.xcarchive/Products/Applications/App.app" <<'PY'
           import plistlib, sys
@@ -306,8 +306,14 @@ jobs:
           if not (app / "PlugIns/LacetWidgets.appex/Metadata.appintents").is_dir():
               problems.append("réglages de la vignette absents (Metadata.appintents)")
 
+          # Les logos au choix : absents d'ici, iOS refuserait d'en changer, sans bruit.
+          wanted = {f"Logo-{p.stem}" for p in Path("resources/logos").glob("*.png")}
+          missing = wanted - set(host.get("CFBundleIcons", {}).get("CFBundleAlternateIcons", {}))
+          if not wanted or missing:
+              problems.append(f"logos au choix absents de l'app : {sorted(missing)}")
+
           if problems:
-              print("L'activité en direct ne pourra pas s'afficher :")
+              print("L'app compilée est incomplète :")
               for p in problems:
                   print(f"  - {p}")
               sys.exit(1)

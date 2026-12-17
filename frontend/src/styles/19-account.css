@@ -122,23 +122,6 @@
 .acct__plus:active {
   background: color-mix(in srgb, var(--accent) 20%, var(--surface));
 }
-.plusmark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
-  /* Le fond de l'icône de l'app, sombre dans les deux thèmes : sur du clair,
-     le point blanc du départ disparaissait. */
-  background: var(--map-dark-halo);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.plusmark--big {
-  width: 76px;
-  height: 76px;
-  border-radius: 22px;
-}
 .acct__plus .menu__text b {
   font-size: calc(18px * var(--text-scale));
   letter-spacing: -0.02em;
@@ -546,4 +529,33 @@
 .zonesheet__danger {
   background: var(--risk);
   color: #fff;
+}
+
+/* Les logos au choix, dans « Apparence » : l'icône telle qu'elle sera, son nom dessous. */
+.logos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 6px;
+  padding: 18px 10px;
+}
+.logos button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1.2;
+}
+.logos button[aria-checked='true'] {
+  color: var(--text);
+  font-weight: 600;
+}
+.logos button[aria-checked='true'] .logo {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 3px;
 }

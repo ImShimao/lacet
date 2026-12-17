@@ -15,6 +15,7 @@ verrouillé sans que rien ne l'ait signalé.
 
 from __future__ import annotations
 
+import json
 import os
 import plistlib
 import re
@@ -190,6 +191,27 @@ def live_activity() -> None:
     print(f"Activité en direct posée ({APP.parent / 'LacetWidgets'})")
 
 
+def logos() -> None:
+    """Pose les logos au choix dans le catalogue, une icône `Logo-<clé>` chacun.
+
+    Dessinés par `npm run icons` d'après `src/logos.js`. `add_live_activity.rb`
+    les déclare ensuite à Xcode.
+    """
+    images = sorted((OVERLAY.parent / "resources" / "logos").glob("*.png"))
+    if not images:
+        sys.exit("resources/logos est vide — lance « npm run icons ».")
+    for image in images:
+        folder = APP / "Assets.xcassets" / f"Logo-{image.stem}.appiconset"
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy(image, folder / "icon.png")
+        contents = {
+            "images": [{"filename": "icon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+            "info": {"author": "xcode", "version": 1},
+        }
+        (folder / "Contents.json").write_text(json.dumps(contents), encoding="utf-8")
+    print(f"{len(images)} logos au choix posés")
+
+
 def privacy_manifest() -> None:
     """Écrit le manifeste de confidentialité que l'App Store exige depuis 2024.
 
@@ -223,4 +245,5 @@ if __name__ == "__main__":
     info_plist()
     app_delegate()
     live_activity()
+    logos()
     privacy_manifest()

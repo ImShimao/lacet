@@ -128,6 +128,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 | SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
 | Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
 | | Défis, séries, records détaillés, trace coloriée par allure |
+| | Douze logos pour l'app et son ouverture |
 
 À régler en bêta : si trop peu passent à Lacet+, limiter le gratuit (par exemple
 trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.

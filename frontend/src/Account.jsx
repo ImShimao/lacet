@@ -20,7 +20,8 @@
 
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import Logo from './Logo.jsx'
+import Logo, { getLogo, setLogo } from './Logo.jsx'
+import { LOGOS } from './logos'
 import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
 import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, Segmented, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
@@ -168,9 +169,7 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
 
       {/* Lacet+ à part, en bandeau : ce n'est pas un réglage comme les autres. */}
       <button className="acct__plus" onClick={() => onPage('plus')}>
-        <span className="plusmark">
-          <Logo size={28} />
-        </span>
+        <Logo size={52} />
         <span className="menu__text">
           <b>Lacet+</b>
           <em className={plus.active ? 'plus__state' : undefined}>
@@ -319,7 +318,12 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
     case 'reports':
       return <MyReports mapStyle={mapStyle} />
     case 'appearance':
-      return <AppearanceSettings mapStyle={mapStyle} onStyles={onStyles} />
+      return (
+        <>
+          <AppearanceSettings mapStyle={mapStyle} onStyles={onStyles} />
+          <LogoSettings />
+        </>
+      )
     case 'offline':
       return <OfflineStorage mapStyle={mapStyle} />
     case 'storage':
@@ -524,6 +528,36 @@ function AppearanceSettings({ mapStyle, onStyles }) {
         }}
       />
       {onStyles && <LinkRow icon="layers" label={t('Style de carte')} value={styleByKey(mapStyle).label} onClick={onStyles} />}
+    </PrefsCard>
+  )
+}
+
+/** Le logo de l'app : son icône sur l'écran d'accueil, et celui qui se trace à l'ouverture. */
+function LogoSettings() {
+  const plus = usePlus()
+  const [chosen, setChosen] = useState(() => getLogo().key)
+  return (
+    <PrefsCard
+      title={t('Logo de l\'app') + (plus.active ? '' : ' · Lacet+')}
+      foot={t('Il change sur ton écran d\'accueil et à l\'ouverture de l\'app.')}
+    >
+      <div className="logos" role="radiogroup" aria-label={t('Logo de l\'app')}>
+        {LOGOS.map((logo, i) => (
+          <button
+            key={logo.key}
+            role="radio"
+            aria-checked={logo.key === chosen}
+            onClick={() => {
+              if (logo.key === chosen || (i > 0 && !requirePlus('logos'))) return
+              setChosen(logo.key)
+              setLogo(logo.key)
+            }}
+          >
+            <Logo logo={logo} size={60} />
+            <span>{t(logo.label)}</span>
+          </button>
+        ))}
+      </div>
     </PrefsCard>
   )
 }
@@ -1547,9 +1581,7 @@ function PlusSettings() {
     <>
       {/* L'état d'abord, en grand : c'est la question qu'on se pose en ouvrant. */}
       <div className="plus__hero">
-        <span className="plusmark plusmark--big">
-          <Logo size={44} />
-        </span>
+        <Logo size={76} />
         <b>Lacet+</b>
         <span className={plus.active ? 'plus__state' : ''}>
           {plus.active && <Icon name="check" size={15} />}
