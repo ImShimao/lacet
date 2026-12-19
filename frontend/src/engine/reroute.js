@@ -10,7 +10,8 @@
 // chacun, on estime la sortie complète — déjà couru, plus le raccord, plus la
 // fin de la boucle depuis ce point — et on retient celui qui tombe le plus
 // près de la distance prévue, le raccord comptant un peu en plus : entre deux
-// solutions aussi justes, la plus directe.
+// solutions aussi justes, la plus directe. Trois cents mètres d'écart ne
+// comptent presque pas : on ne fait pas demi-tour pour si peu (`FREE_GAP_M`).
 //
 // Ce qui en découle, sans règle particulière :
 // - après un simple écart dans une rue parallèle, on rejoint la boucle au plus
@@ -40,8 +41,18 @@ const SAMPLE_M = 25
 // Un point de la boucle doit tomber sur un carrefour du réseau pour qu'on y
 // arrive : les points intermédiaires d'une rue courbe n'en sont pas.
 const SNAP_M = 15
-// Le poids du raccord lui-même, en plus de l'écart à la distance prévue.
+// Le poids du raccord lui-même, en plus de l'écart à la distance prévue. Compté
+// au coût du profil, pas en mètres : un raccord par une route passante ne vaut
+// pas le même détour par des rues calmes.
 const CONNECT_WEIGHT = 0.5
+// L'écart à la distance prévue qu'on accepte sans chercher à le rattraper. Tenue
+// au mètre près, elle faisait dire « Fais demi-tour » à qui courait dans une rue
+// qui retombait sur la boucle trente mètres plus loin, pour 180 m de moins à
+// l'arrivée (sortie du 19 décembre 2026). Rejoué autour de Guebwiller, Soultz et
+// Colmar, en ratant chaque virage : 109 demi-tours sur 173. Il garde un petit
+// poids, pour départager deux raccords aussi directs.
+const FREE_GAP_M = 300
+const FREE_GAP_WEIGHT = 0.1
 // Au-delà, on ne cherche plus : c'est qu'on est parti ailleurs, pas perdu.
 const MAX_CONNECT_M = 5000
 // Un raccord qui passe par la boucle un peu plus loin puis revient en arrière
@@ -66,6 +77,7 @@ const CARDINALS = ['le nord', 'le nord-est', "l'est", 'le sud-est', 'le sud', 'l
  * @param sport    pour qualifier le raccord jusqu'à la rue
  * @param home     [lon, lat] du départ pour y rentrer au plus court sûr, la
  *   distance prévue oubliée ; ou null pour finir la boucle
+ * @param onward   on vient d'ignorer un « fais demi-tour » : chercher plus loin devant
  * @returns `{ coords, connectM, joinIndex, steps }` ou `null` s'il n'y a pas de chemin.
  *   `coords` va de la position au point de jonction, `geometry[joinIndex]` —
  *   avec `home`, au départ, et `joinIndex` est la fin du tracé : rien ne suit ;
@@ -74,7 +86,7 @@ const CARDINALS = ['le nord', 'le nord-est', "l'est", 'le sud-est', 'le sud', 'l
 export function planRejoin(
   area,
   areaWeights,
-  { position, heading = null, geometry, fromAlong = 0, travelledM = 0, plannedM = null, blocked = [], sport = 'run', home = null },
+  { position, heading = null, geometry, fromAlong = 0, travelledM = 0, plannedM = null, blocked = [], sport = 'run', home = null, onward = false },
 ) {
   if (!geometry || geometry.length < 2 || !position) return null
 
@@ -99,8 +111,12 @@ export function planRejoin(
   const planned = plannedM ?? total
   const beyond = obstacleAlong(geometry, cumulative, fromAlong, blocked)
 
-  const tree = dijkstra(graph, source, weights, { maxDist: MAX_CONNECT_M, slack: 1 })
-  const backwards = behind(graph, threshold, heading)
+  // Le demi-tour se paie dans la recherche elle-même : ajouté après coup, il
+  // laissait caché tout chemin devant soi à peine plus long que celui de derrière.
+  const turnBack = (TURN_BACK_COST_M * (onward ? 2 : 1)) / CONNECT_WEIGHT
+  const forward = Float64Array.from(weights)
+  for (const e of behind(graph, threshold, heading)) forward[e] += turnBack
+  const tree = dijkstra(graph, source, forward, { maxDist: MAX_CONNECT_M, slack: 1 })
 
   const candidates = []
   // Les passages de la boucle par chaque carrefour — une boucle peut repasser
@@ -124,13 +140,13 @@ export function planRejoin(
     const d = tree.dist[node]
     if (d === INF) continue
     const estimate = travelledM + lead + d + (total - along)
-    const turnBack = backwards.size && backwards.has(firstEdgeFrom(tree, node, threshold)) ? TURN_BACK_COST_M : 0
+    const gap = Math.abs(estimate - planned)
     candidates.push({
       index: i,
       node,
       along,
       connectM: d,
-      score: Math.abs(estimate - planned) + CONNECT_WEIGHT * d + turnBack,
+      score: Math.max(0, gap - FREE_GAP_M) + FREE_GAP_WEIGHT * gap + CONNECT_WEIGHT * tree.cost[node],
     })
   }
   candidates.sort((a, b) => a.score - b.score || a.along - b.along)
@@ -197,8 +213,10 @@ function towardHome(area, graph, weights, source, home, { position, heading, geo
 
 // Ce que coûte un demi-tour dans le choix de la jonction, en mètres : à
 // distance à peu près égale, on continue devant soi plutôt que de faire volte-
-// face — mais on fait demi-tour quand c'est vraiment plus juste.
-const TURN_BACK_COST_M = 120
+// face — mais on fait demi-tour quand c'est vraiment plus juste. Sur les mêmes
+// 173 virages ratés, il reste 49 demi-tours ; à 250, des raccords de plus de deux
+// kilomètres apparaissent pour éviter cent mètres de retour.
+const TURN_BACK_COST_M = 200
 const BEHIND_DEG = 110
 
 /**
@@ -216,17 +234,6 @@ function behind(graph, node, heading) {
     if (Math.abs(pymod(bearing - heading + 180, 360) - 180) > BEHIND_DEG) out.add(e)
   }
   return out
-}
-
-/** L'arête par laquelle le chemin vers `node` quitte le seuil. */
-function firstEdgeFrom(tree, node, threshold) {
-  let cur = node
-  let guard = 0
-  while (tree.prevNode[cur] >= 0 && tree.prevNode[cur] !== threshold && guard < 100_000) {
-    cur = tree.prevNode[cur]
-    guard += 1
-  }
-  return tree.prevNode[cur] === threshold ? tree.prevEdge[cur] : -1
 }
 
 /**

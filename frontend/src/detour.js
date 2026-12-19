@@ -47,6 +47,9 @@ export function spliceRoute(route, detour, joinAlong, { home = false } = {}) {
     crossings: crossingsAhead(route, detour.joinIndex),
     distance_m: Math.round(lengthOf(geometry) * 10) / 10,
     rerouted: true,
+    // Où finit le raccord : écarté de lui, c'est la boucle qu'on cherche à
+    // rejoindre, pas ce bout de chemin qu'on vient de refuser.
+    detour_m: Math.round(detour.connectM * 10) / 10,
     // De combien avancer une distance du nouveau tracé pour la retrouver sur
     // le parcours prévu : le profil altimétrique et le compteur de tours sont
     // ceux du parcours d'origine.

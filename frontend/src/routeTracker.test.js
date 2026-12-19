@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, pastFinish, runsBack, wrongWay } from './routeTracker'
+import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, pastFinish, runsBack, skippedAhead, wrongWay } from './routeTracker'
 
 /**
  * Le suivi de parcours.
@@ -255,5 +255,22 @@ describe('wrongWay', () => {
   it('laisse le demi-tour en pleine course à « Tu reviens sur tes pas »', () => {
     // Déjà au bout du deuxième côté : revenir sur le premier n'est pas devant.
     expect(wrongWay(carre, [2.35, LAT + 3 * PAS], [2.35, LAT + 2 * PAS], 600)).toBe(false)
+  })
+})
+
+describe('déjà sur la suite du parcours', () => {
+  // Un U : 100 m vers l'est, 700 m vers le nord, puis retour vers l'ouest.
+  const kx = 111_320 * Math.cos((47.9 * Math.PI) / 180)
+  const xy = (x, y) => [7.2 + x / kx, 47.9 + y / 110_540]
+  const u = buildTrack([xy(0, 0), xy(100, 0), xy(100, 700), xy(0, 700), xy(-200, 700)])
+
+  it('se retrouve aussi quand la rue prise retombe au-delà de 500 m', () => {
+    // Monté tout droit depuis le départ, on rejoint le haut du U, 800 m sautés.
+    const hit = skippedAhead(u, xy(-50, 702), 10, 270)
+    expect(hit.along).toBeCloseTo(950, -1)
+  })
+
+  it('ne se croit pas arrivé sur le parcours en le coupant de travers', () => {
+    expect(skippedAhead(u, xy(-50, 702), 10, 0)).toBe(null)
   })
 })

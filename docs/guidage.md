@@ -242,11 +242,22 @@ relevé utilisable, puis « Signal GPS retrouvé ».
 
 **Le hors-parcours** se signale après trois relevés consécutifs à plus de 45 m
 du tracé. Un point aberrant est banal entre deux immeubles ; trois de suite,
-non. Le retour sur le tracé est annoncé aussi. Vingt secondes plus tard, un
-nouveau chemin se calcule ; s'il n'y en a pas, l'app le dit **une fois** et
+non. Le retour sur le tracé est annoncé aussi. Une rue qui retombe sur la suite
+du parcours, jusqu'à un kilomètre plus loin, le reprend d'elle-même. Dix
+secondes plus tard, un nouveau chemin se calcule ; s'il n'y en a pas, l'app le dit **une fois** et
 réessaie toutes les trente secondes en silence, le compte à rebours à l'écran —
 redite à chaque essai, la phrase revenait des dizaines de fois à qui continuait
 hors du tracé.
+
+**Le nouveau chemin va devant soi** (`engine/reroute.js`). Trois cents mètres
+d'écart à la distance prévue s'acceptent, et un demi-tour se paie cher : le
+19 décembre 2026, la voix disait « Fais demi-tour » dans une rue qui retombait
+sur le parcours droit devant. Rejoué autour de Guebwiller, Soultz et Colmar en
+ratant chaque virage, 109 recalculs sur 173 demandaient un demi-tour ; il en
+reste 49. Un demi-tour ignoré n'est pas redit : le calcul repart aussitôt et
+cherche plus loin devant. La phrase donne le départ, le virage tout proche et la
+distance : « Nouvel itinéraire. Continue tout droit dans la rue de la Marne pour
+rejoindre le parcours. Tu le retrouves dans 90 mètres. »
 
 **Rentrer au départ** se propose en pause, à côté de « Terminer » : une
 blessure, un orage, la nuit qui tombe, et la distance prévue ne compte plus. La

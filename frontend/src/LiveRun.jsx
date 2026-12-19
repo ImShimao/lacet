@@ -10,7 +10,7 @@ import { endsElsewhere, haversine, pace } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
 import { logEvent, logPhone, logSample } from './runLog'
-import { actAt, announcement, chains, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
+import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rerouteSpeech, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
 import { REPORT_KINDS, addReport, blockedPoints } from './reports'
@@ -27,7 +27,6 @@ import { MILE_M, units } from './units'
 import { arrivalSpeech, capitalize, lapAt, ordinal, plannedPerKm, spoken, spokenDuration, spokenSpeed, targetSpeech } from './runFormat'
 
 import { t, tn, dec, lang } from './i18n'
-import { stepText } from './stepText'
 /** Une vibration de l'iPhone — rien dans l'aperçu de développement. */
 const haptic = (kind) => {
   if (isNative()) import('./native').then((n) => n[kind]())
@@ -43,6 +42,8 @@ const CROSSING_ALERT_M = 120
 // autant pour s'en éloigner, où un recalcul ne doit pas la redire —, moins
 // qu'un tour, qui fait au moins 1 500 m (`MIN_LAP_M` du moteur).
 const CROSSING_REARM_M = 500
+// Une consigne et une traversée à moins que ça l'une de l'autre sont le même carrefour.
+const SAME_PLACE_M = 30
 
 // En dessous de cette précision GPS, le point est trop douteux pour compter.
 const ACCURACY_LIMIT_M = 35
@@ -78,8 +79,14 @@ const OFF_ROUTE_FIXES = 3
 // proposé : un détour pour éviter des travaux, une fontaine, un pont qu'on
 // voulait voir ne réclament pas d'itinéraire. Et s'il n'y en a pas, on
 // réessaie un peu plus tard — on aura bougé.
-const REROUTE_AFTER_MS = 20_000
+//
+// Vingt secondes d'abord : à pied, cinquante mètres de plus dans la mauvaise rue,
+// et l'on touchait « Recalculer » avant (sortie du 19 décembre 2026).
+const REROUTE_AFTER_MS = 10_000
 const REROUTE_RETRY_MS = 30_000
+// Écarté d'un itinéraire qu'on vient de recevoir : on a choisi une autre rue. Le
+// suivant part aussitôt, sans redire « Tu t'es écarté du parcours ».
+const REROUTE_AGAIN_MS = 90_000
 
 // Plus près du départ, « Rentrer » n'a rien à calculer : on le voit. C'est
 // aussi la distance où l'arrivée s'arme (`arrival.js`) — plus près, elle ne
@@ -259,8 +266,12 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const strayCount = useRef(0)
   // « Pas de chemin de retour » déjà dit pour cet écart — voir `detour`.
   const saidNoPath = useRef(false)
+  // Le dernier itinéraire recalculé : quand, et s'il demandait un demi-tour.
+  const proposed = useRef(null)
   const lastSplit = useRef(0)
   const heading = useRef(null)
+  // Le dernier cap du GPS en mouvement, pour le recalcul — voir `detour`.
+  const lastCourse = useRef(null)
   const moved = useRef(null)
   // L'écran de verrouillage — voir `useLiveActivity.js` — et la consigne qu'il montre.
   const lockScreen = useLiveActivity(route)
@@ -486,6 +497,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         // À l'arrêt, il ne vaut rien.
         const { heading: cap, speed: vitesse } = position.coords
         const course = Number.isFinite(cap) && cap >= 0 && vitesse > 1 ? cap : null
+        if (course != null) lastCourse.current = course
         logSample(diag.current, {
           t: wallSeconds(),
           m: covered.current,
@@ -983,7 +995,11 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         // Parti du mauvais côté : on est sur la fin de la boucle, à rebours.
         // « Écarté » ne dit pas quoi faire ; « demi-tour », si.
         const backwards = wrongWay(track, lastOnPoint.current, point, farthest.current)
-        if (canDetour && !autoReroute.current) {
+        const again = proposed.current && Date.now() - proposed.current.at < REROUTE_AGAIN_MS
+        if (canDetour && autoReroute.current && again && !backwards) {
+          dueAt.current = Date.now()
+          setRerouteDue(dueAt.current)
+        } else if (canDetour && !autoReroute.current) {
           talk(
             backwards
               ? t('Tu pars à contresens du parcours. Fais demi-tour.')
@@ -1364,11 +1380,18 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           zones: avoidedZones(),
         },
         position: point,
-        heading: heading.current,
+        // Le cap du GPS, et non celui de la carte : sur le tracé, la carte suit le
+        // tracé. Qui ne suivait pas l'itinéraire proposé passait pour courir dans
+        // l'autre sens, et « Fais demi-tour » tombait à contretemps.
+        heading: lastCourse.current ?? heading.current,
         geometry: guided.geometry,
-        fromAlong: lastOnAlong.current,
+        // Jamais le raccord d'avant : on vient de le quitter. Rejoué sur la sortie
+        // du 19 décembre 2026, chaque recalcul ramenait au précédent, et la voix
+        // en proposait un nouveau toutes les vingt secondes.
+        fromAlong: Math.max(lastOnAlong.current, guided.detour_m ?? 0),
         travelledM: covered.current,
         plannedM,
+        onward: Boolean(proposed.current?.uturn && Date.now() - proposed.current.at < REROUTE_AGAIN_MS),
         // Le départ du parcours choisi : la porte, même après un recalcul.
         home: homeward ? route.geometry[0] : null,
       })
@@ -1392,7 +1415,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // répète pas au relevé suivant.
       acted.current.add(0)
       previewed.current.add(0)
-      talk(`${homeward ? t('Retour au départ.') : t('Nouvel itinéraire.')} ${stepText(next.instructions[0]?.text) ?? ''}`)
+      const { text, joined } = rerouteSpeech(next.instructions, found.connectM, { home: homeward, speed: runSpeed() })
+      if (joined) {
+        previewed.current.add(1)
+        if (rightAfter(followingStep(next.instructions, 0), runSpeed())) toldSoon.current.add(1)
+      }
+      proposed.current = { at: Date.now(), uturn: next.instructions[0]?.turn === 'uturn' }
+      talk(text)
       haptic('pulseHaptic')
       onReroute?.(next)
       // Rentrer, c'est repartir : en pause, le chrono resterait figé et la voix
@@ -1472,7 +1501,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     setProgress(null)
   }
 
-  /** L'alerte de traversée — la seule fois où l'app parle d'elle-même. */
+  /** L'alerte de traversée : un bandeau, une vibration, et la voix si rien ne protège. */
   function warnCrossing(point) {
     // Repérées par leur position, pas par leur rang : un recalcul renumérote la
     // liste, et une traversée déjà signalée le serait deux fois. Mais une
@@ -1491,6 +1520,15 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     warned.current.set(upcoming.key, ran)
     setAlert(upcoming)
     haptic('warnHaptic')
+    // À voix haute aussi : écran verrouillé, ni le bandeau ni la vibration
+    // n'arrivent, et une route à 80 s'est traversée sans un mot (sortie du
+    // 19 décembre 2026). Pas quand un virage au même endroit porte déjà le
+    // « Attention », ni pour un passage protégé : en ville, la voix ne dirait
+    // plus que ça.
+    const told = guideRef.current.route.instructions?.some((s) => s.caution && haversine([s.lon, s.lat], [upcoming.lon, upcoming.lat]) < SAME_PLACE_M)
+    if (!upcoming.protected && !told) {
+      talk(t('Attention, traversée sans passage protégé dans {v1}.', { v1: distanceWords(upcoming.d) }), { priority: false, keep: true })
+    }
     // Chaque alerte a ses huit secondes : le minuteur de la précédente, laissé
     // en place, effaçait celle-ci au bout de trois quand deux traversées se
     // suivaient de près.

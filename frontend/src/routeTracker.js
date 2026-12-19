@@ -289,7 +289,9 @@ export function wrongWay(track, from, to, farthest) {
 
 // Ce qu'on peut sauter du tracé sans qu'il y ait lieu d'y revenir. Au-delà, c'est
 // un vrai raccourci, et le recalcul va chercher les mètres perdus (`reroute.js`).
-const SKIP_M = 500
+// Cinq cents mètres d'abord : après un recalcul, le raccord compte aussi, et une
+// rue qui retombait sur le parcours au-delà laissait l'app le croire perdu.
+const SKIP_M = 1000
 // Aussi près et dans ce sens, on court sur le tracé, pas dans la rue d'à côté.
 const SKIP_OFFSET_M = 20
 const SKIP_DEG = 40
@@ -305,11 +307,15 @@ const SKIP_DEG = 40
  */
 export function skippedAhead(track, position, along, course) {
   if (course == null) return null
-  const half = SKIP_M / 2
-  const hit = locate(track, position, { along: along + half }, { reach: half, course })
-  if (!hit || hit.offset > SKIP_OFFSET_M || hit.along <= along) return null
-  const route = headingAt(track, hit.along)
-  return route != null && turnBetween(course, route) <= SKIP_DEG ? hit : null
+  // Par fenêtres, la plus proche d'abord : une rue parallèle plus loin sur le
+  // tracé ne doit pas l'emporter sur celle qu'on vient de rejoindre.
+  for (let middle = along + WINDOW_M; middle < along + SKIP_M; middle += 2 * WINDOW_M) {
+    const hit = locate(track, position, { along: middle }, { course })
+    if (!hit || hit.offset > SKIP_OFFSET_M || hit.along <= along) continue
+    const route = headingAt(track, hit.along)
+    if (route != null && turnBetween(course, route) <= SKIP_DEG) return hit
+  }
+  return null
 }
 
 // Le dernier bout du tracé, où l'on peut avoir fini sans être passé pile sur

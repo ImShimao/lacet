@@ -224,6 +224,34 @@ describe('la sortie guidée', () => {
     }
   })
 
+  it('dit à voix haute une traversée sans passage protégé, une seule fois', async () => {
+    // Écran verrouillé, le bandeau ne se voit pas : une route à 80 s'est
+    // traversée sans un mot.
+    const voice = await import('./voice')
+    const loin = { lon: geometry[10][0], lat: geometry[10][1] }
+    const dites = async (route) => {
+      voice.speak.mockClear()
+      const { unmount } = render(<LiveRun route={{ ...boucle, ...route }} request={null} sport="run" stage={null} onPosition={() => {}} onStop={() => {}} />)
+      let t = Date.now()
+      for (const point of geometry.slice(0, 11)) {
+        t += 8000
+        await relever(point, t)
+      }
+      unmount()
+      return voice.speak.mock.calls.map(([text]) => text).filter((text) => /traversée/.test(text))
+    }
+    const seule = await dites({ crossings: [{ ...loin, protected: false }] })
+    expect(seule).toHaveLength(1)
+    expect(seule[0]).toMatch(/^Attention, traversée sans passage protégé dans \d+ mètres\.$/)
+    // Un passage protégé garde son bandeau, sans la voix.
+    expect(await dites({ crossings: [{ ...loin, protected: true }] })).toEqual([])
+    // Un virage au même endroit porte déjà l'avertissement : pas de doublon.
+    const virage = { dist_m: 200, turn: 'left', text: 'Tourne à gauche', road: null, caution: true, ...loin }
+    const avecVirage = await dites({ crossings: [{ ...loin, protected: false }], instructions: [virage] })
+    expect(avecVirage.some((text) => /^Attention/.test(text))).toBe(false)
+    expect(avecVirage.length).toBeGreaterThan(0)
+  })
+
   it('signale la même traversée à chaque tour', async () => {
     // Deux tours d'un carré de 300 m, une traversée non protégée au coin opposé
     // au départ — listée deux fois, comme le moteur la rend pour une boucle
@@ -368,12 +396,12 @@ describe('la sortie guidée', () => {
     const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
     const trace = { ...boucle, distance_m: 1100, geometry: [xy(0, 0), xy(200, 0), xy(200, -150), xy(200, 0), xy(200, 600)] }
 
-    async function courir(points) {
+    async function courir(points, reponse = async () => null) {
       const voice = await import('./voice')
       const { detourOnDevice } = await import('./engine/client')
       voice.speak.mockClear()
       detourOnDevice.mockReset()
-      detourOnDevice.mockResolvedValue(null)
+      detourOnDevice.mockImplementation(reponse)
       vi.useFakeTimers()
       try {
         render(<LiveRun route={trace} request={{ lat, lon }} sport="run" stage={null} onPosition={() => {}} onStop={vi.fn()} />)
@@ -384,7 +412,7 @@ describe('la sortie guidée', () => {
             fixes({ coords: { longitude, latitude, accuracy: 5, altitude: null, speed: 3, heading }, timestamp: Date.now() })
           })
         }
-        return { dit: voice.speak.mock.calls.map(([d]) => d), recalculs: detourOnDevice.mock.calls.length }
+        return { dit: voice.speak.mock.calls.map(([d]) => d), recalculs: detourOnDevice.mock.calls.length, appels: [...detourOnDevice.mock.calls] }
       } finally {
         vi.useRealTimers()
         detourOnDevice.mockReset()
@@ -396,6 +424,26 @@ describe('la sortie guidée', () => {
       const { dit, recalculs } = await courir([...versLEst, ...Array.from({ length: 80 }, (_, i) => [200, i * 3, 0])])
       expect(dit.filter((d) => /écarté|contresens|demi-tour/.test(d))).toEqual([])
       expect(recalculs).toBe(0)
+    })
+
+    it('repart aussitôt, sans se redire perdu, quand on n’a pas suivi le demi-tour proposé', async () => {
+      const { detourOnDevice } = await import('./engine/client')
+      const demiTour = async ({ position, geometry }) => ({
+        coords: [position, geometry.at(-1)],
+        connectM: 300,
+        joinIndex: geometry.length - 1,
+        steps: [{ dist_m: 0, turn: 'uturn', angle: 180, road: null, text: 'Fais demi-tour pour rejoindre le parcours.', lon, lat, caution: false }],
+      })
+      const toutDroit = Array.from({ length: 80 }, (_, i) => [200 + i * 3, 0, 90])
+      const { dit, appels } = await courir([...versLEst, ...toutDroit], demiTour)
+      expect(dit.filter((d) => d.startsWith("Tu t'es écarté"))).toHaveLength(1)
+      expect(appels.length).toBeGreaterThan(1)
+      expect(appels[0][0].onward).toBe(false)
+      expect(appels[1][0].onward).toBe(true)
+      // Le cap du coureur, pas celui du demi-tour affiché.
+      expect(appels[1][0].heading).toBe(90)
+      // Et il vise la boucle, pas le raccord qu'on vient de refuser.
+      expect(appels[1][0].fromAlong).toBeGreaterThanOrEqual(300)
     })
 
     it('se signale toujours quand on s’en va ailleurs', async () => {
@@ -667,7 +715,7 @@ describe('rentrer au départ', () => {
     const next = onReroute.mock.calls[0][0]
     expect(next.home).toBe(true)
     expect(next.instructions.at(-1).text).toBe('Te voilà rentré au départ.')
-    expect(voice.speak).toHaveBeenCalledWith('Retour au départ. Tourne à gauche pour rentrer.')
+    expect(voice.speak).toHaveBeenCalledWith('Retour au départ. Tourne à gauche pour rentrer. Le départ est à 200 mètres.')
     // La pause est levée — en pause, la voix se tairait — et le bouton s'efface.
     expect(screen.getByLabelText('Mettre en pause')).toBeTruthy()
     expect(screen.queryByText('Rentrer au départ')).toBeNull()

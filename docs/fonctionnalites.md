@@ -41,7 +41,7 @@ verrouillé, la consigne, la distance et l'heure d'arrivée restent lisibles dan
 une activité en direct.
 
 **Il ne te lâche pas si tu t'écartes.** Un virage raté, une rue barrée : au bout
-de vingt secondes hors du tracé, il calcule un nouveau chemin depuis là où tu
+de dix secondes hors du tracé, il calcule un nouveau chemin depuis là où tu
 es — sur le téléphone, sans réseau — en essayant de **tenir la distance
 prévue**.
 

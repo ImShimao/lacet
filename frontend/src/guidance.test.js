@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setLang } from './i18n'
-import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rightAfter, speedOr, thenLabel } from './guidance'
+import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rerouteSpeech, rightAfter, speedOr, thenLabel } from './guidance'
 
 /**
  * Ce que le guidage dit, et quand.
@@ -162,6 +162,14 @@ describe('tout droit, puis une longue ligne droite', () => {
   })
 })
 
+describe('après un recalcul', () => {
+  it('enchaîne sans laisser un point avant la virgule', () => {
+    const liste = [step(60, 'slight_right', 'Serre à droite : tu retrouves le parcours.'), step(70, 'left', 'Tourne à gauche', 'Rue de la Marne')]
+    const dit = announcement(liste[0], 5, { stage: 'act', following: followingStep(liste, 0), speed: PIED })
+    expect(dit).toMatch(/^Maintenant, serre à droite : tu retrouves le parcours, puis tout de suite à gauche/)
+  })
+})
+
 describe('l’arrivée et les tours', () => {
   const fin = step(4000, 'finish', 'Tu es revenu au point de départ. Boucle terminée.')
   const tour = step(2000, 'lap', 'Fin du premier tour. Dernier tour. Repars vers le nord.')
@@ -215,5 +223,36 @@ describe('les distances dites', () => {
   it('ne dit jamais « dans 0 mètre »', () => {
     expect(distanceWords(-5)).toBe('10 mètres')
     expect(distanceWords(3)).toBe('10 mètres')
+  })
+})
+
+describe('le nouvel itinéraire', () => {
+  const jonction = (m) => step(m, 'straight', 'Tu retrouves le parcours. Continue tout droit')
+  const part = step(0, 'straight', 'Continue tout droit dans la rue de la Marne pour rejoindre le parcours.')
+
+  it('dit par où partir et dans combien on retrouve le parcours', () => {
+    expect(rerouteSpeech([part, jonction(90)], 90, { speed: PIED })).toEqual({
+      text: 'Nouvel itinéraire. Continue tout droit dans la rue de la Marne pour rejoindre le parcours. Tu le retrouves dans 90 mètres.',
+      joined: false,
+    })
+  })
+
+  it('enchaîne le virage tout proche, et le donne pour annoncé', () => {
+    const droite = step(40, 'right', 'Tourne à droite dans la rue Haute', { road: 'Rue Haute' })
+    expect(rerouteSpeech([part, droite, jonction(400)], 400, { speed: PIED })).toEqual({
+      text: 'Nouvel itinéraire. Continue tout droit dans la rue de la Marne pour rejoindre le parcours, puis dans 40 mètres, à droite dans la rue Haute. Tu le retrouves dans 400 mètres.',
+      joined: true,
+    })
+  })
+
+  it('ne donne pas de distance quand on y est déjà', () => {
+    expect(rerouteSpeech([jonction(5)], 5, { speed: PIED }).text).toBe('Nouvel itinéraire. Tu retrouves le parcours. Continue tout droit.')
+  })
+
+  it('compte jusqu’à la porte quand on rentre', () => {
+    const rentre = step(0, 'left', 'Tourne à gauche pour rentrer.')
+    expect(rerouteSpeech([rentre, step(1200, 'finish', 'Te voilà rentré au départ.')], 1200, { home: true, speed: PIED }).text).toBe(
+      'Retour au départ. Tourne à gauche pour rentrer. Le départ est à 1,2 kilomètre.',
+    )
   })
 })

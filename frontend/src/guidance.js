@@ -136,13 +136,34 @@ export function announcement(step, remaining, { stage = 'act', following = null,
   }
 
   if (stage === 'preview') {
-    return t('Dans {v1}, {v2}{after}.{warning}', { v1: distanceWords(remaining), v2: lower(stepText(step.text)), after, warning })
+    return t('Dans {v1}, {v2}{after}.{warning}', { v1: distanceWords(remaining), v2: lower(trimDot(stepText(step.text))), after, warning })
   }
   // **« Maintenant », en tête.** Sans ce mot, l'annonce de loin et celle du
   // carrefour étaient la même phrase, et l'on ne savait pas laquelle on venait
   // d'entendre. Placé en fin de phrase, il fallait encore écouter toute la
   // consigne avant de l'apprendre ; en tête, on tourne pendant qu'elle se dit.
-  return t('Maintenant, {v1}{after}.{warning}{tail}', { v1: lower(stepText(step.text)), after, warning, tail })
+  return t('Maintenant, {v1}{after}.{warning}{tail}', { v1: lower(trimDot(stepText(step.text))), after, warning, tail })
+}
+
+/**
+ * Le nouvel itinéraire, dit d'une traite : par où partir, le virage d'après s'il
+ * est proche, et dans combien de temps on retrouve le parcours — c'est ce qu'on
+ * veut savoir, et la voix ne le disait pas.
+ *
+ * `joined` : le virage d'après est dit ici, il n'a plus à être annoncé.
+ */
+export function rerouteSpeech(instructions, connectM, { home = false, speed = DEFAULT_SPEED.run } = {}) {
+  const first = instructions[0]
+  const intro = home ? t('Retour au départ.') : t('Nouvel itinéraire.')
+  if (!first) return { text: intro, joined: false }
+  const following = followingStep(instructions, 0)
+  // Déjà sur le parcours, ou presque : la seule consigne est la jonction.
+  const atJoin = first.dist_m >= connectM - 1
+  const joined = !atJoin && chains(following, speed) && following.step.dist_m < connectM - 1
+  const move = `${trimDot(stepText(first.text))}${joined ? thenClause(following) : ''}.`
+  const left = { v1: distanceWords(connectM) }
+  const goal = atJoin ? '' : home ? t(' Le départ est à {v1}.', left) : t(' Tu le retrouves dans {v1}.', left)
+  return { text: `${intro} ${move}${goal}`, joined }
 }
 
 /** « , puis tout de suite à gauche dans la rue Pasteur » */

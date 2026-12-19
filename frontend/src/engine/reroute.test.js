@@ -23,19 +23,20 @@ const D_LON = 100 / (111_195 * Math.cos((LAT0 * Math.PI) / 180))
 const at = (x, y) => [LON0 + x * D_LON, LAT0 + y * D_LAT]
 const id = (x, y) => y * N + x + 1
 
-function grid() {
+function grid(extra = []) {
   const ways = []
   let wayId = 1
   const street = (cells, name) => {
     ways.push({
       id: wayId++,
       tags: { highway: 'residential', name },
-      nodes: cells.map(([x, y]) => id(x, y)),
+      nodes: cells.map(([x, y]) => (y < 0 ? 1000 - y : id(x, y))),
       flat: Float64Array.from(cells.flatMap(([x, y]) => at(x, y))),
     })
   }
   for (let y = 0; y < N; y += 1) street(Array.from({ length: N }, (_, x) => [x, y]), `Rue ${y}`)
   for (let x = 0; x < N; x += 1) street(Array.from({ length: N }, (_, y) => [x, y]), `Avenue ${x}`)
+  for (const { cells, name } of extra) street(cells, name)
   return buildGraph({ ways, landuse: [], crossings: [] })
 }
 
@@ -101,14 +102,39 @@ describe('le recalcul en course', () => {
     expect(detour.steps[0].turn).toBe('straight')
   })
 
-  it('fait demi-tour quand la boucle est vraiment derrière', () => {
-    // Même rue, mais en allant vers l'ouest : la boucle la plus juste est à
-    // l'est. On le dit franchement.
-    const detour = planRejoin(graph, weights, {
-      position: at(3.4, 2), heading: 270, geometry: loop, fromAlong: 300, travelledM: 500, plannedM: 2400,
+  it('fait demi-tour quand la boucle est vraiment derrière : une impasse', () => {
+    const impasse = grid([{ cells: [[3, 0], [3, -1], [3, -2]], name: 'Impasse' }])
+    const detour = planRejoin(impasse, buildProfile('road', 'standard', false).precompute(impasse), {
+      position: at(3, -1.4), heading: 180, geometry: loop, fromAlong: 300, travelledM: 440, plannedM: 2400,
     })
-    expect(near(detour.coords.at(-1), at(6, 2))).toBe(true)
     expect(detour.steps[0].turn).toBe('uturn')
+  })
+
+  it('ne fait pas demi-tour pour rattraper quelques mètres quand la rue ramène au parcours', () => {
+    // Le 19 décembre 2026 : la rue prise à la place de la bonne retombait sur la
+    // boucle droit devant, 200 m plus loin, pour 200 m de moins à l'arrivée. La
+    // voix a dit « Fais demi-tour ».
+    const coupe = [at(3, 0), at(4, 0), at(4, 1), at(3, 1), at(3, 2), at(3, 3), at(3, 4), at(3, 5), at(3, 6)]
+    const detour = planRejoin(graph, weights, {
+      position: at(3, 0.4), heading: 0, geometry: coupe, fromAlong: 0, travelledM: 2000, plannedM: 2000 + 800 - 40,
+    })
+    expect(detour.steps[0].turn).toBe('straight')
+    expect(near(detour.coords.at(-1), at(3, 1))).toBe(true)
+    expect(detour.connectM).toBeCloseTo(60, -1)
+  })
+
+  it('cherche plus loin devant quand on vient d’ignorer un demi-tour', () => {
+    // La boucle repart vingt mètres derrière ; devant, la rue fait le tour d'un
+    // pâté de maisons et y revient.
+    const boucle = [[1, 0], [0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
+    const rues = [boucle, [[1, 0], [2, 0], [2, 1], [1, 1]]].map((cells, i) => ({
+      id: i + 1, tags: { highway: 'residential', name: `Rue ${i}` }, nodes: cells.map(([x, y]) => id(x, y)), flat: Float64Array.from(cells.flatMap(([x, y]) => at(x, y))),
+    }))
+    const quartier = buildGraph({ ways: rues, landuse: [], crossings: [] })
+    const poids = buildProfile('road', 'standard', false).precompute(quartier)
+    const demande = { position: at(1.2, 0), heading: 90, geometry: boucle.map(([x, y]) => at(x, y)), fromAlong: 0, travelledM: 20, plannedM: 800 }
+    expect(planRejoin(quartier, poids, demande).steps[0].turn).toBe('uturn')
+    expect(planRejoin(quartier, poids, { ...demande, onward: true }).steps[0].turn).not.toBe('uturn')
   })
 
   it('rejoint la boucle après le passage fermé, jamais avant', () => {
