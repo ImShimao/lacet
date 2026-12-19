@@ -18,6 +18,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { load, save } from './storage'
+import { wording } from './android'
 import en from './locales/en'
 import de from './locales/de'
 import es from './locales/es'
@@ -117,7 +118,8 @@ export const locale = () => LOCALES[lang()]
  * telle quelle, avec ses accolades : on la voit, donc on la corrige.
  */
 export function t(key, vars) {
-  const text = DICTIONARIES[lang()][key] || key
+  const said = wording(key)
+  const text = DICTIONARIES[lang()][said] || said
   return vars ? text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? (vars[name] === false || vars[name] == null ? '' : vars[name]) : all)) : text
 }
 

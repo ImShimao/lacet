@@ -28,6 +28,8 @@ export default function useModal(onClose) {
     const previous = document.activeElement
     const node = panel.current
     if (!node) return undefined
+    // Repérée par le bouton retour d'Android (`closeOverlay`, `android.js`).
+    node.dataset.modal = ''
 
     const focusable = () =>
       [

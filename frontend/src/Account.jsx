@@ -31,6 +31,7 @@ import { listZones, removeZone, updateZone } from './zones'
 import { circlePolygon, zoneShape } from './circle'
 import { BLOCK_RADIUS_M } from './engine/blocked'
 import { isNative, saveTextFile } from './platform'
+import { isAndroid } from './android'
 import * as offline from './offlineMaps'
 import { KINDS, NEAR_M } from './pois'
 import { naturalVoices, preview, voiceSettings } from './voice'
@@ -194,7 +195,7 @@ function Summary({ onPage, tab, onTab, params, poiPrefs, onReplayTour = null }) 
       <div key={tab} className={`acct__tab ${slide && `acct__tab--${slide}`}`}>
         {rows}
         {/* Sous « À propos » : dans l'app seulement, le don passe par l'App Store. */}
-        {tab === 'L\'app' && isNative() && <Coffee />}
+        {tab === 'L\'app' && isNative() && !isAndroid() && <Coffee />}
       </div>
 
       <p className="muted small acct__foot">{t('Aucun compte. Favoris, sorties et réglages ne quittent pas cet appareil.')}</p>

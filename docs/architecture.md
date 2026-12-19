@@ -17,6 +17,7 @@ du téléphone tenu droit ; sur iPad, iOS l'ouvre en mode iPhone.
 ```
 frontend/             React + MapLibre — l'app, et le moteur (src/engine/)
 frontend/ios-overlay/ réglages iOS appliqués au projet Xcode généré
+frontend/android-overlay/ la même chose pour Android (modules Java)
 backend/              Python — le moteur de référence
 .github/workflows/    compilation de l'IPA sur un Mac de GitHub
 ```

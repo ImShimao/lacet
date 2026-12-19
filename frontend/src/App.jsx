@@ -37,6 +37,7 @@ import { km } from './format'
 import { load, rememberShown, save, shownFrom } from './storage'
 import { ranFrom } from './knownRoutes'
 import { haptic, isNative } from './platform'
+import { closeOverlay, onBackButton } from './android'
 import { describePlace } from './api'
 import { locateOnce } from './position'
 import { startHere } from './restart'
@@ -300,6 +301,12 @@ export default function App() {
     save({ tripKind: next })
     found.forget()
   }
+  // Des propositions à l'accueil.
+  const backHome = () => {
+    setDetail(false)
+    setFolded(false)
+    found.forget()
+  }
   // Le retour : B devient le départ, A l'arrivée — et, depuis les résultats,
   // la recherche repart ; depuis l'accueil, on inverse seulement.
   const swapEnds = ({ run = true } = {}) => {
@@ -547,6 +554,33 @@ export default function App() {
       ),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Le bouton retour d'Android : il défait une chose à la fois, de la plus
+  // récente à la plus ancienne. Rend faux quand il ne reste que l'accueil.
+  // En sortie, il ne referme que ce qui est posé dessus : un appui par erreur
+  // dans la poche ne doit pas l'arrêter.
+  const goBack = () => {
+    if (closeOverlay()) return true
+    if (running) return false
+    if (zoneDraft) setZoneDraft(null)
+    else if (placing || placingVia || placingDest) {
+      setPlacing(false)
+      setPlacingVia(false)
+      setPlacingDest(false)
+    } else if (viewing) setViewing(null)
+    else if (summary) run.closeSummary()
+    else if (tab === 'account' && accountPage) setAccountPage(parentOf(accountPage))
+    else if (tab !== 'explore') setTab('explore')
+    else if (sheet === 'full') setSheet('peek')
+    else if (result) backHome()
+    else return false
+    return true
+  }
+  const backRef = useRef(goBack)
+  backRef.current = goBack
+  useEffect(() => {
+    onBackButton(() => backRef.current())
   }, [])
 
   const toggleRunView = () => {
@@ -1134,11 +1168,7 @@ export default function App() {
               tripKind={tripKind}
               onTripKind={chooseTripKind}
               onSwapEnds={() => swapEnds({ run: false })}
-              onBack={() => {
-                setDetail(false)
-                setFolded(false)
-                found.forget()
-              }}
+              onBack={backHome}
               freshImport={freshImport !== null && freshImport === selected?.id}
               onScrub={setScrub}
               // Une consigne touchée dans la feuille de route : dépliée, la

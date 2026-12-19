@@ -109,7 +109,7 @@ def declared(plist: dict) -> list[dict]:
 
 
 # Ce qui se retrouve dans l'app installée — les tests, non. `ios.yml` a les mêmes.
-APP_PATHS = ["frontend/src", "frontend/public", "frontend/ios-overlay", ":(exclude)*.test.*", ":(exclude)*__fixtures__*"]
+APP_PATHS = ["frontend/src", "frontend/public", "frontend/ios-overlay", ":(exclude)*.test.*", ":(exclude)*__fixtures__*", ":(exclude)frontend/src/android*"]
 
 
 def changelog(build: str) -> str:

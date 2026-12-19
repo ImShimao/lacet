@@ -20,6 +20,7 @@ Thumbs.db
 frontend/ios/
 frontend/android/
 *.ipa
+*.apk
 
 # Carte régionale : produite par la compilation (scripts/region_tiles.py), jamais versionnée.
 frontend/public/region/

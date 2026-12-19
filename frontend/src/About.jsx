@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import { t } from './i18n'
 import { isNative } from './platform'
+import { isAndroid } from './android'
 import { TERMS_URL } from './Paywall.jsx'
 import { SECTIONS } from './accountSections.js'
 import { tip } from './plus'
@@ -32,7 +33,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
           écran qu'on faisait défiler sans le lire. */}
       <div className="menu">
         {/* iOS décide de montrer ou non sa fenêtre d'avis, hors de l'app il n'y en a pas. */}
-        {isNative() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
+        {isNative() && !isAndroid() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
         {SECTIONS.filter((s) => s.parent === 'about').map((s) => (
           <Row key={s.key} icon={s.icon} label={t(s.title)} onClick={() => onPage(s.key)} />
         ))}
@@ -97,9 +98,11 @@ export function Terms() {
           {t('Il prépare un SMS : il n\'appelle pas les secours.')}
         </Point>
       </ul>
-      <div className="menu">
-        <Row icon="heart" label={t('Le contrat d\'Apple, pour l\'app et Lacet+')} onClick={() => openLink(TERMS_URL)} />
-      </div>
+      {!isAndroid() && (
+        <div className="menu">
+          <Row icon="heart" label={t('Le contrat d\'Apple, pour l\'app et Lacet+')} onClick={() => openLink(TERMS_URL)} />
+        </div>
+      )}
     </section>
   )
 }

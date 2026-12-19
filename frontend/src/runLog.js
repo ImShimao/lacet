@@ -33,7 +33,7 @@ export function logEvent(diag, type, t, m) {
 /** L'état du téléphone, tel que le rend `phoneStatus` — ou rien s'il manque. */
 export function logPhone(diag, status, t, screenOn) {
   if (!status) return
-  diag.phone = { model: status.model ?? null, ios: status.ios ?? null }
+  diag.phone = { model: status.model ?? null, ios: status.ios ?? null, ...(status.android ? { android: status.android } : {}) }
   diag.battery ??= []
   diag.battery.push([t, status.battery ?? null, status.charging ? 1 : 0, status.lowPower ? 1 : 0, status.thermal ?? null, status.brightness ?? null, screenOn ? 1 : 0])
 }

@@ -13,6 +13,9 @@ JavaScript (rues OpenStreetMap → graphe → boucles notées) qui s'exécute da
   `graph`, `dijkstra`, `weights`, `loops`, `safety`, `service` (entrée `planLoops`), `reroute`,
   `navigation`, `matcher`, et les rues (`overpass`, `archive`, `tilestore`, `region`).
 - `frontend/ios-overlay/` — ce qui distingue Lacet d'un projet Capacitor vierge (`customize.py`, plugins Swift).
+- `frontend/android-overlay/` — la même chose pour Android (`customize.py`, plugins Java), en chantier depuis
+  le 19 décembre 2026 : compilation sur le PC et limites dans `docs/app-android.md`. Les écrans s'écrivent pour
+  l'iPhone ; ce qu'Android dit ou fait autrement va dans `frontend/src/android.js`, pas dans les écrans.
 - `backend/app/` — le moteur de référence Python (sans serveur : l'app calcule tout sur le téléphone) :
   `osm/` (Overpass, extraction, graphe), `routing/` (dijkstra, loops, weights), `safety/` (risk, gate,
   exclusion, night), `elevation.py`, `wind.py`, `solar.py`, `service.py` (entrée `plan_loops`).
@@ -80,7 +83,7 @@ règles relatives de `.claude/settings.json` cessent alors de protéger les doss
   pas « ce kilomètre » »).
 - iPhone portrait uniquement. Champs de saisie ≥ 16 px et `maximum-scale=1` dans `index.html`, sinon
   iOS zoome toute l'app au toucher.
-- Générés, à ne pas éditer à la main : `frontend/ios/`, `frontend/dist/`, `frontend/public/region/`,
+- Générés, à ne pas éditer à la main : `frontend/ios/`, `frontend/android/`, `frontend/dist/`, `frontend/public/region/`,
   `cloudflare/public/{en,de,es,it,pt,nl}/` (par `cloudflare/traduire.py`), `*.ipa`, `altstore/`, `expected.json.gz` et `numbers.json` (refaits par leurs scripts).
 
 ## Règles de travail
@@ -89,6 +92,7 @@ règles relatives de `.claude/settings.json` cessent alors de protéger les doss
   au détail. Celui-ci est dans `docs/`, un fichier par thème — lis seulement celui qu'il faut :
   - `fonctionnalites.md` (ce que fait l'app) · `architecture.md` (comment c'est fait, données)
   - `app-iphone.md` (IPA, SideStore, natif, carte en course, hors parcours, fonds de carte, Apple Santé)
+  - `app-android.md` (APK, modules Java, ce qui reste à vérifier)
   - `securite.md` (moteur de sécurité, note A, B, C) · `generation.md` (algorithme, choix des
     propositions, tours, vent, dénivelé)
   - `guidage.md` (guidage, sortie, cartes hors ligne) · `interface.md` (interface, réglages)

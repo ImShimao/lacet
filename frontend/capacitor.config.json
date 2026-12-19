@@ -9,6 +9,11 @@
     "overrideUserAgent": "Lacet/1.0 (iPhone; +https://github.com/ImShimao/Lacet)",
     "scrollEnabled": false
   },
+  "android": {
+    "backgroundColor": "#0A0910",
+    "overrideUserAgent": "Lacet/1.0 (Android; +https://github.com/ImShimao/Lacet)",
+    "useLegacyBridge": true
+  },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
@@ -20,6 +25,9 @@
     "StatusBar": {
       "overlaysWebView": true,
       "style": "DARK"
+    },
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
     }
   }
 }

@@ -33,7 +33,9 @@ const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 // (`ios-overlay/live-activity/App/` : `LiveActivityPlugin.swift`,
 // `AltimeterPlugin.swift`, `VoicePlugin.swift`, `CompassPlugin.swift`,
 // `PlacesPlugin.swift`, `StorePlugin.swift`, `PhonePlugin.swift`,
-// `AppIconPlugin.swift`).
+// `AppIconPlugin.swift`). Sur Android, les cinq premiers sans `Places` ont leur
+// pendant dans `android-overlay/java/`, sous les mêmes noms ; les autres manquent,
+// et leurs appels retombent sur le repli prévu pour une app sans le module.
 const LiveActivity = registerPlugin('LiveActivity')
 const Altimeter = registerPlugin('Altimeter')
 const Voice = registerPlugin('Voice')
@@ -293,7 +295,7 @@ export const stopAltimeter = () => Altimeter.stop().catch(() => null)
 
 /**
  * L'état du téléphone, pour le rapport de sortie : `{ battery, charging, lowPower,
- * thermal, brightness, model, ios }`, ou `null` sans le module.
+ * thermal, brightness, model, ios }` (`android` au lieu d'`ios` sur Android), ou `null` sans le module.
  */
 export const phoneStatus = () => Phone.status().catch(() => null)
 
@@ -324,15 +326,17 @@ export const readStoreCopy = () => Filesystem.readFile(STORE_COPY).then(({ data 
  * reçoit un objet qui se lit comme le fichier du champ « Importer un GPX ».
  * Au démarrage à froid, le fichier qui a lancé l'app arrive par
  * `getLaunchUrl` : d'où la mémoire des adresses déjà lues, pour ne pas
- * l'importer deux fois.
+ * l'importer deux fois. Android prête le fichier sous une adresse `content://`,
+ * dont la fin n'est souvent qu'un numéro : il prend alors un nom neutre.
  */
 export function onOpenedFile(handler, onError) {
   const seen = new Set()
   const open = async (url) => {
-    if (!url?.startsWith('file:') || seen.has(url)) return
+    if (!/^(file|content):/.test(url ?? '') || seen.has(url)) return
     seen.add(url)
     const { data } = await Filesystem.readFile({ path: url, encoding: Encoding.UTF8 })
-    await handler({ name: decodeURIComponent(url.split('/').pop()), text: async () => data })
+    const name = decodeURIComponent(url).split('/').pop()
+    await handler({ name: /\.gpx$/i.test(name) ? name : t('Parcours importé'), text: async () => data })
   }
   App.addListener('appUrlOpen', ({ url }) => open(url).catch(onError))
   App.getLaunchUrl()

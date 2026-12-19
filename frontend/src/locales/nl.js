@@ -1465,4 +1465,13 @@ export default {
   "Il change sur ton écran d'accueil et à l'ouverture de l'app.": "Het verandert op je beginscherm en bij het openen van de app.",
   "Douze logos pour l’app et son ouverture": "Twaalf logo’s voor de app en het openen ervan",
   "Choisir le logo de l’app": "Het app-logo kiezen",
+  "Comme le téléphone": "Zoals de telefoon",
+  "Virage, distance et arrivée, dans une notification": "Afslag, afstand en aankomst, in een melding",
+  "Notifications coupées : Paramètres › Applications › Lacet › Notifications.": "Meldingen staan uit: Instellingen › Apps › Lacet › Meldingen.",
+  "L'accès à ta position est refusé. Autorise-le dans Paramètres → Applications → Lacet → Autorisations.": "De toegang tot je positie is geweigerd. Sta hem toe in Instellingen → Apps → Lacet → Rechten.",
+  "Dénivelé tiré de l'altitude du GPS, qui tremble de plusieurs mètres : un ordre de grandeur{v1}. Cet appareil n'a pas de baromètre pour le mesurer.": "Hoogtemeters uit de gps-hoogte, die meerdere meters schommelt: een orde van grootte{v1}. Dit apparaat heeft geen barometer om ze te meten.",
+  "Dans le menu de partage, choisis Drive ou ton app de fichiers.": "Kies in het deelmenu Drive of je bestanden-app.",
+  "Ouvre le site de Strava": "Open de website van Strava",
+  "La page d’import du site.": "De importpagina van de website.",
+  "Parcours importé": "Geïmporteerde route",
 }

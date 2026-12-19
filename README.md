@@ -250,8 +250,8 @@ Le détail : [Comment c'est fait](docs/architecture.md),
 * **L'app ne garantit pas la sécurité.** Elle privilégie les voies protégées
   d'après OpenStreetMap, dont les données peuvent être incomplètes ou dépassées,
   et un chantier peut apparaître. L'interface le dit, et doit continuer à le dire.
-* **iPhone seulement, en portrait.** Sur iPad, iOS l'ouvre en mode iPhone. Rien
-  pour Android.
+* **iPhone, en portrait.** Sur iPad, iOS l'ouvre en mode iPhone. La version
+  Android est en chantier, pas encore essayée : [L'app Android](docs/app-android.md).
 * **Avec un compte Apple gratuit, l'app expire au bout de 7 jours.** SideStore la
   renouvelle depuis le téléphone, tant que LocalDevVPN est actif. Trois apps
   actives au plus, et l'extension en compte une : Lacet en prend deux. Seul un

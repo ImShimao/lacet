@@ -1468,4 +1468,13 @@ export default {
   "Il change sur ton écran d'accueil et à l'ouverture de l'app.": "It changes on your Home Screen and when the app opens.",
   "Douze logos pour l’app et son ouverture": "Twelve logos for the app and its opening",
   "Choisir le logo de l’app": "Choose the app logo",
+  "Comme le téléphone": "Like the phone",
+  "Virage, distance et arrivée, dans une notification": "Turn, distance and arrival, in a notification",
+  "Notifications coupées : Paramètres › Applications › Lacet › Notifications.": "Notifications are off: Settings › Apps › Lacet › Notifications.",
+  "L'accès à ta position est refusé. Autorise-le dans Paramètres → Applications → Lacet → Autorisations.": "Access to your position is denied. Allow it in Settings → Apps → Lacet → Permissions.",
+  "Dénivelé tiré de l'altitude du GPS, qui tremble de plusieurs mètres : un ordre de grandeur{v1}. Cet appareil n'a pas de baromètre pour le mesurer.": "Elevation taken from GPS altitude, which jitters by several meters: an order of magnitude{v1}. This device has no barometer to measure it.",
+  "Dans le menu de partage, choisis Drive ou ton app de fichiers.": "In the share menu, choose Drive or your files app.",
+  "Ouvre le site de Strava": "Open the Strava website",
+  "La page d’import du site.": "The website's import page.",
+  "Parcours importé": "Imported route",
 }
