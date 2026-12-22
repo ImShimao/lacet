@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { haversine, km, profileRange, surfaceLabel } from './format'
+import { haversine, km, profileRange, surfaceLabel, unitWords } from './format'
 import { unitLabel } from './units'
 import { reliefOf } from './explain'
 import { energy } from './Library.jsx'
@@ -104,7 +104,7 @@ export default function RouteStrip({ route, onScrub, weightKg = 70, sport = 'run
         // pas par `touchend` : sans ça, la feuille resterait effacée.
         onTouchCancel={clear}
         role="img"
-        aria-label={t('Profil du parcours sur {v1} kilomètres', { v1: km(model.total, 1) })}
+        aria-label={t('Profil du parcours sur {v1} {unit}', { v1: km(model.total, 1), unit: unitWords() })}
       >
         {model.hasElevation && (
           <>

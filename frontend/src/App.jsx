@@ -33,7 +33,6 @@ import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapSt
 import { startAppearance, useAppearance } from './appearance'
 import { syncIcon } from './Logo.jsx'
 import { startLang, t, useLang } from './i18n'
-import { km } from './format'
 import { load, rememberShown, save, shownFrom } from './storage'
 import { ranFrom } from './knownRoutes'
 import { haptic, isNative } from './platform'
@@ -44,7 +43,7 @@ import { startHere } from './restart'
 import { announceDeparture, announcing } from './contact'
 import * as offline from './offlineMaps'
 import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
-import { routeName } from './stepText'
+import { routesSpeech } from './explain'
 import { DEMO_START } from './zone'
 import Paywall from './Paywall.jsx'
 import { plusActive, requirePlus, usePlus } from './plus'
@@ -642,12 +641,7 @@ export default function App() {
     : error
       ? t('Échec de la recherche. {message}', { message: t(error.message) })
       : result
-        ? result.routes.length
-          ? `${t(result.routes.length > 1 ? '{n} itinéraires proposés.' : '{n} itinéraire proposé.', { n: result.routes.length })} ` +
-            (result.routes[0].safety
-              ? t('Le premier : {name}, {km} kilomètres, note {grade}.', { name: routeName(result.routes[0].name), km: km(result.routes[0].distance_m, 1), grade: result.routes[0].safety.grade })
-              : t('Le premier : {name}, {km} kilomètres, sécurité non évaluée.', { name: routeName(result.routes[0].name), km: km(result.routes[0].distance_m, 1) }))
-          : t('Aucun itinéraire ne convient depuis ce point.')
+        ? routesSpeech(result.routes)
         : ''
 
   return (

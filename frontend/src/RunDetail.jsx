@@ -3,11 +3,11 @@ import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
 import AscentNote from './AscentNote.jsx'
-import { duration, km, pace } from './format'
+import { duration, km, lapTime, pace } from './format'
 import { standing } from './knownRoutes'
 import { climbProfile, paceBySlope } from './runTrace'
 import ShareSheet from './ShareSheet.jsx'
-import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
+import { paceLabel, speedIn, speedLabel, unitLabel, units } from './units'
 
 import { t, tn, locale, dec, lang } from './i18n'
 import { stepText, routeName } from './stepText'
@@ -66,7 +66,7 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
 
       <div className="rundet__big">
         <b>{km(distance)}</b>
-        <span>{t('KILOMÈTRES PARCOURUS')}</span>
+        <span>{units() === 'mi' ? t('MILES PARCOURUS') : t('KILOMÈTRES PARCOURUS')}</span>
       </div>
 
       <div className="stats stats--four rundet__stats">
@@ -255,7 +255,7 @@ export function Standing({ rang, bike }) {
         <em>
           {rang.record
             ? t('Le plus rapide de tes {count} passages ici.', { count: rang.count })
-            : t('au mieux {v1}{v2}, le {v3}', { v1: pace(paceOf(rang.best)), v2: bike ? '' : t('/km'), v3: jour(rang.best.ranAt) })}
+            : t('au mieux {v1}{v2}, le {v3}', { v1: pace(paceOf(rang.best)), v2: bike ? '' : paceLabel(), v3: jour(rang.best.ranAt) })}
         </em>
       </div>
       {!rang.record && (
@@ -307,7 +307,7 @@ export function Splits({ splits, bike, entry = null }) {
     <div className="splits">
       <div className="splits__head">
         <span className="label">{bike ? t('Par kilomètre') : t('Allure au kilomètre')}</span>
-        <em>{t('au plus vite {v1} · au plus lent {v2}', { v1: pace(best), v2: pace(worst) })}</em>
+        <em>{t('au plus vite {v1} · au plus lent {v2}', { v1: lapTime(best), v2: lapTime(worst) })}</em>
       </div>
       {splits.map((s) => (
         <div key={s.km} className="splits__row">
@@ -316,7 +316,7 @@ export function Splits({ splits, bike, entry = null }) {
             style={{ width: `${width(s.seconds)}%` }}
             data-best={s.seconds === best || undefined}
           />
-          <b>{pace(s.seconds)}</b>
+          <b>{lapTime(s.seconds)}</b>
         </div>
       ))}
       {/* Ce qui reste après la dernière borne : sur 8,35 km, les 350 derniers
@@ -326,11 +326,11 @@ export function Splits({ splits, bike, entry = null }) {
         <div className="splits__row splits__row--end">
           <span>{t('fin')}</span>
           <i style={{ width: `${width(end.perKm)}%` }} />
-          <b title={`${Math.round(end.metres)} m`}>{pace(end.perKm)}</b>
+          <b title={`${Math.round(end.metres)} m`}>{lapTime(end.perKm)}</b>
         </div>
       )}
       {target && (
-        <p className="muted small">{tn('Allure visée {v1}{v2} : {under} kilomètre sur {length} dans les temps.', 'Allure visée {v1}{v2} : {under} kilomètres sur {length} dans les temps.', under, { v1: pace(target), v2: paceLabel(), under, length: splits.length })}</p>
+        <p className="muted small">{tn('Allure visée {v1}{v2} : {under} kilomètre sur {length} dans les temps.', 'Allure visée {v1}{v2} : {under} kilomètres sur {length} dans les temps.', under, { v1: lapTime(target), v2: '/km', under, length: splits.length })}</p>
       )}
     </div>
   )
@@ -361,7 +361,7 @@ export function Climb({ entry }) {
     <div className="climb">
       <div className="splits__head">
         <span className="label">{t('Profil monté')}</span>
-        <em>{t('sommet au km {v1} · {v2}{v3} m sur le départ', { v1: km(drawn.topM, 1), v2: drawn.gain >= 0 ? '+' : '−', v3: Math.abs(Math.round(drawn.gain)) })}</em>
+        <em>{t('sommet au {unit} {v1} · {v2}{v3} m sur le départ', { unit: unitLabel(), v1: km(drawn.topM, 1), v2: drawn.gain >= 0 ? '+' : '−', v3: Math.abs(Math.round(drawn.gain)) })}</em>
       </div>
       <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
         <path className="climb__area" d={drawn.area} />

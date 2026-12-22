@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Icon, { SolidIcon } from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
 import { batteryUse } from './runLog'
-import { duration, endsElsewhere, km, pace } from './format'
+import { duration, endsElsewhere, km, lapTime, pace, unitWords } from './format'
 import AscentNote from './AscentNote.jsx'
 import { Climb, Feeling, PlanGap, SlopePace, Splits, Standing, whenLabel } from './RunDetail.jsx'
 import { distanceRecords, records, standing } from './knownRoutes'
@@ -11,7 +11,7 @@ import { announcing, arrivalText, contactOf, textTo } from './contact'
 import { bandPaths, sketch } from './routeDraw'
 import { paceBands } from './runTrace'
 import ShareSheet from './ShareSheet.jsx'
-import { paceLabel, speedIn, speedLabel, unitLabel, units } from './units'
+import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, locale, dec } from './i18n'
 import { routeName } from './stepText'
@@ -109,7 +109,7 @@ export default function RunSummary({
 
       <div className="summary__big">
         <b>{km(shown)}</b>
-        <span>{units() === 'mi' ? t('miles') : t('kilomètres')}</span>
+        <span>{unitWords()}</span>
       </div>
 
       {/* Des étiquettes d'un mot, l'unité à côté du chiffre : « Allure (/km) »
@@ -257,7 +257,7 @@ export default function RunSummary({
 }
 
 const bestLabel = ({ km: n, seconds }) =>
-  n === 1 ? t('Ton kilomètre le plus rapide : {v1}', { v1: pace(seconds) }) : t('Ton meilleur {n} km : {v2}', { n, v2: duration(seconds) })
+  n === 1 ? t('Ton kilomètre le plus rapide : {v1}', { v1: lapTime(seconds) }) : t('Ton meilleur {n} km : {v2}', { n, v2: duration(seconds) })
 
 // L'écart au plan qui se dit comme une réussite : au-delà, c'est un détour ou
 // un raccourci, et `PlanGap` le montre sans le fêter.

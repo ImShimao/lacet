@@ -48,7 +48,7 @@ export function StopsList({ stops, loading, complete, offline = false, prefs, di
               <span>
                 <b>
                   {here.length} {name}
-                </b>{' '}{t('— km')}{' '}{here.map((s) => kmText(s.along)).join(' · ')}
+                </b> — {unitLabel()} {here.map((s) => kmText(s.along)).join(' · ')}
               </span>
             ) : (
               <span>

@@ -6,7 +6,7 @@
 // l'appareil, aux couleurs de l'apparence choisie ; rien ne part ailleurs que
 // là où la feuille de partage d'iOS l'envoie.
 
-import { duration, km, pace } from './format'
+import { duration, km, lapTime, pace } from './format'
 import { bandPaths, sketch } from './routeDraw'
 import { paceBands } from './runTrace'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
@@ -242,7 +242,7 @@ function drawSplitsSticker(canvas, entry) {
     ctx.beginPath()
     ctx.roundRect(x0, y - 12, len, 26, 13)
     ctx.fill()
-    write(pace(s.seconds), S - 50, y + 14, 40, WHITE, { weight: 700, align: 'right' })
+    write(lapTime(s.seconds), S - 50, y + 14, 40, WHITE, { weight: 700, align: 'right' })
   })
   write('Lacet', 50, top + splits.length * row + 70, 44, WHITE, { weight: 800 })
   return canvas
@@ -282,7 +282,7 @@ export function drawMonthCard(canvas, summary, label) {
 
   write(km(summary.distance_m), 80, 620, 190, text, { weight: 700 })
   const wide = ctx.measureText(km(summary.distance_m)).width
-  write('km', 80 + wide + 24, 620, 64, muted)
+  write(unitLabel(), 80 + wide + 24, 620, 64, muted)
 
   const figures = [
     [String(summary.count), summary.count > 1 ? 'sorties' : 'sortie'],

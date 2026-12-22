@@ -5,9 +5,11 @@ import { dec, t } from './i18n'
 //
 // Dans l'unité réglée (`units.js`) : le nom reste `km`, mais en miles c'est
 // des miles qu'il écrit. L'unité qui suit le chiffre vient de `unitLabel()`.
-import { perUnit, unitM } from './units'
+import { perUnit, unitM, units } from './units'
 
 export const km = (metres, digits = 2) => (metres / unitM()).toFixed(digits).replace('.', dec())
+/** « kilomètres » ou « miles », en toutes lettres, après un nombre de `km`. */
+export const unitWords = () => (units() === 'mi' ? t('miles') : t('kilomètres'))
 
 export function duration(seconds) {
   const h = Math.floor(seconds / 3600)
@@ -17,15 +19,18 @@ export function duration(seconds) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export function pace(secondsPerKm) {
-  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return '—'
-  secondsPerKm = perUnit(secondsPerKm)
+/** Une allure, dans l'unité réglée : « 5:00 » au kilomètre, « 8:03 » au mile. */
+export const pace = (secondsPerKm) => lapTime(perUnit(secondsPerKm))
+
+/** Le temps d'un kilomètre couru, tel quel : en miles aussi, une borne reste un kilomètre. */
+export function lapTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—'
   // Arrondir **avant** de séparer les minutes des secondes. L'inverse —
   // `floor(x/60)` d'un côté, `round(x%60)` de l'autre — affiche « 4:60 » dès
   // que l'allure tombe dans la dernière demi-seconde d'une minute. Ça n'a rien
   // d'exotique : l'allure se recalcule à chaque relevé GPS, donc ça se produit
   // plusieurs fois par sortie, en gros chiffres au milieu de l'écran.
-  const total = Math.round(secondsPerKm)
+  const total = Math.round(seconds)
   const m = Math.floor(total / 60)
   const s = total % 60
   return `${m}:${String(s).padStart(2, '0')}`

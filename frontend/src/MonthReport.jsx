@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import Icon from './Icon.jsx'
-import { duration, km } from './format'
+import { duration, km, unitWords } from './format'
 import { shareText } from './contact'
 import { monthLabel, monthSummary } from './monthSummary'
 import { shareMonthCard } from './shareCard'
@@ -50,7 +50,7 @@ export default function MonthReport({ history, month, onClose }) {
         <>
           <div className="summary__big">
             <b>{km(summary.distance_m)}</b>
-            <span>{t('KILOMÈTRES')}</span>
+            <span>{unitWords().toUpperCase()}</span>
           </div>
           <div className="stats stats--four">
             <div>
@@ -67,7 +67,7 @@ export default function MonthReport({ history, month, onClose }) {
             </div>
             <div>
               <b>{summary.longest ? km(summary.longest.actual_distance_m, 1) : '—'}</b>
-              <span>{t('km, plus longue')}</span>
+              <span>{t('{unit}, plus longue', { unit: unitLabel() })}</span>
             </div>
           </div>
           <p className="muted small">{tn('Régularité : {active} semaine sur {total} avec une sortie.', 'Régularité : {active} semaines sur {total} avec une sortie.', active, { active, total })}</p>

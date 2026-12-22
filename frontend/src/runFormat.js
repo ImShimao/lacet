@@ -1,7 +1,8 @@
 // Ce que l'écran de course écrit et ce que la voix dit : des chiffres mis en
 // forme pour être lus d'un coup d'œil, ou entendus en courant.
 
-import { MILE_M, perUnit, speedIn, unitM, units } from './units'
+import { km, unitWords } from './format'
+import { MILE_M, perUnit, speedIn, units } from './units'
 
 import { t, locale, dec, lang } from './i18n'
 /** L'allure demandée au moteur, en secondes par kilomètre. */
@@ -157,7 +158,7 @@ export function spokenDuration(seconds) {
 export function arrivalSpeech(metres, seconds, bike = false) {
   const head = t('Arrivée. Sortie terminée')
   if (!(metres > 100) || !(seconds > 0)) return `${head}.`
-  const distance = `${(metres / unitM()).toFixed(1).replace('.', dec())} ${units() === 'mi' ? t('miles') : t('kilomètres')}`
+  const distance = `${km(metres, 1)} ${unitWords()}`
   const average = bike
     ? t('moyenne {v1}', { v1: spokenSpeed(metres / 1000 / (seconds / 3600)) })
     : t('allure moyenne {v1}', { v1: spoken(seconds / (metres / 1000)) })

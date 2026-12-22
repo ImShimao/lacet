@@ -635,7 +635,7 @@ function WeeklyVolume({ history, goalKm = 0 }) {
             « par semaine en moyenne » se repliaient chacun sur deux lignes. La
             période est déjà dite par l'axe, juste en dessous. */}
         <span className="label">{t('Volume par semaine')}</span>
-        <em>{t('{v1} {v2} en moyenne{v3}', { v1: km(moyenne, 0), v2: unitLabel(), v3: goal > 0 && t(' · objectif {goalKm}', { goalKm }) })}</em>
+        <em>{t('{v1} {v2} en moyenne{v3}', { v1: km(moyenne, 0), v2: unitLabel(), v3: goal > 0 && t(' · objectif {goalKm}', { goalKm: km(goal, 0) }) })}</em>
       </figcaption>
 
       {/* Douze dates sous douze barres ne tiennent pas dans la largeur d'un
@@ -661,7 +661,7 @@ function WeeklyVolume({ history, goalKm = 0 }) {
       {/* Ce que le dessin montre, écrit : c'est la seule version lisible par
           une synthèse vocale, et la seule consultable sans souris. */}
       <table className="visually-hidden">
-        <caption>{t('Distance par semaine, les douze dernières{v1}', { v1: goal > 0 && t(', pour un objectif de {goalKm} km', { goalKm }) })}</caption>
+        <caption>{t('Distance par semaine, les douze dernières{v1}', { v1: goal > 0 && t(', pour un objectif de {goalKm} {unit}', { goalKm: km(goal, 0), unit: unitLabel() }) })}</caption>
         <tbody>
           {semaines.map((s) => (
             <tr key={s.key}>
@@ -753,7 +753,7 @@ function Totals({ history, profile }) {
       <div className="stats stats--four">
         <div>
           <b>{km(sums.distance, 0)}</b>
-          <span>{t('km au total')}</span>
+          <span>{t('{unit} au total', { unit: unitLabel() })}</span>
         </div>
         <div>
           <b>{sums.count}</b>
@@ -765,7 +765,7 @@ function Totals({ history, profile }) {
         </div>
         <div>
           <b>{km(week, 0)}</b>
-          <span>{t('km en 7 jours')}</span>
+          <span>{t('{unit} en 7 jours', { unit: unitLabel() })}</span>
         </div>
       </div>
       <p className="muted small">
@@ -801,7 +801,7 @@ function Goals({ history, profile }) {
             <div className="goal__head">
               <span>{label}</span>
               <span>
-                <b>{km(metres, 0)}</b> / {goal} {unitLabel()}
+                <b>{km(metres, 0)}</b> / {km(goal * 1000, 0)} {unitLabel()}
                 {done && <Icon name="check" size={14} />}
               </span>
             </div>

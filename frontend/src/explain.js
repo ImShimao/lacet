@@ -10,10 +10,11 @@
 // changent là-bas, ils doivent changer ici.
 
 import { isNight } from './engine/environment'
-import { km } from './format'
+import { km, unitWords } from './format'
 import { unitLabel } from './units'
 
 import { t } from './i18n'
+import { routeName } from './stepText'
 const TERRAIN_RUN = {
   title: 'Types de terrain',
   items: [
@@ -383,4 +384,14 @@ export function compareRoutes(a, b, { nameA = t('la 1'), nameB = t('la 2') } = {
   const said = parts.join(' ; ')
   const verdict = parts.length ? `${said[0].toUpperCase()}${said.slice(1)}.` : t('Elles se valent : choisis au paysage.')
   return { rows, verdict }
+}
+
+/** Ce qu'un lecteur d'écran entend quand les boucles arrivent : combien, puis la première. */
+export function routesSpeech(routes) {
+  if (!routes.length) return t('Aucun itinéraire ne convient depuis ce point.')
+  const { name, distance_m, safety } = routes[0]
+  const first = { name: routeName(name), km: km(distance_m, 1), unit: unitWords(), grade: safety?.grade }
+  return `${t(routes.length > 1 ? '{n} itinéraires proposés.' : '{n} itinéraire proposé.', { n: routes.length })} ${
+    safety ? t('Le premier : {name}, {km} {unit}, note {grade}.', first) : t('Le premier : {name}, {km} {unit}, sécurité non évaluée.', first)
+  }`
 }
