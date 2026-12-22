@@ -17,6 +17,7 @@
 // reste.
 
 import { haversineM, resample } from './engine/geo'
+import { STOPPED_MS } from './runTrace'
 
 // Vingt-cinq mètres : la largeur d'une rue avec ses deux trottoirs, et l'ordre
 // de grandeur de l'erreur d'un GPS urbain. En dessous, deux traces de la même
@@ -240,9 +241,48 @@ function coverage(mine, theirs, near) {
 }
 
 // Les distances dont on retient son meilleur temps : le kilomètre, le cinq, le
-// dix, puis 21 et 42 km. Les temps sont au kilomètre entier : un semi
-// (21,0975 km) ne se mesure pas, et « 21 km » dit exactement ce qui l'est.
+// dix, puis 21 et 42 km.
 const BEST_KM = [1, 5, 10, 21, 42]
+
+/**
+ * Les meilleurs temps d'une sortie, cherchés sur toute sa trace : `{ 1: 298, 5: … }`,
+ * ou `null` sans trace horodatée. Aux bornes de kilomètre, un 5 km commencé au
+ * milieu du troisième perdait jusqu'à onze secondes.
+ */
+export function bestTimes(entry) {
+  const { track, track_t: times } = entry
+  if (!(track?.length > 2) || times?.length !== track.length || !times.every(Number.isFinite)) return null
+  const d = [0]
+  const s = [0]
+  for (let i = 1; i < track.length; i += 1) {
+    const m = haversineM(track[i - 1], track[i])
+    const dt = Math.max(0, times[i] - times[i - 1])
+    // Un arrêt n'entre pas dans le temps, comme dans celui de la sortie.
+    const stopped = !(m / dt >= STOPPED_MS)
+    d.push(d[i - 1] + (stopped ? 0 : m))
+    s.push(s[i - 1] + (stopped ? 0 : dt))
+  }
+  // La trace allégée coupe les virages : on la remet à la distance courue.
+  const scale = entry.actual_distance_m > 0 && d[d.length - 1] > 0 ? entry.actual_distance_m / d[d.length - 1] : 1
+  const out = {}
+  for (const km of BEST_KM) {
+    const span = (km * 1000) / scale
+    let best = Infinity
+    // Le meilleur départ ou la meilleure arrivée tombe sur un point de la trace.
+    for (let i = 0, j = 0; i < d.length; i += 1) {
+      while (j < d.length && d[j] < d[i] + span) j += 1
+      if (j === d.length) break
+      best = Math.min(best, s[j] - ((d[j] - d[i] - span) / (d[j] - d[j - 1])) * (s[j] - s[j - 1]) - s[i])
+    }
+    for (let j = d.length - 1, i = d.length - 1; j > 0; j -= 1) {
+      while (i >= 0 && d[i] > d[j] - span) i -= 1
+      if (i < 0) break
+      best = Math.min(best, s[j] - (s[i] + ((d[j] - span - d[i]) / (d[i + 1] - d[i])) * (s[i + 1] - s[i])))
+    }
+    if (Number.isFinite(best) && best > 0) out[km] = Math.round(best)
+  }
+  return Object.keys(out).length ? out : null
+}
 
 /** Le meilleur temps sur `n` kilomètres de suite, ou `null` s'il n'y en a pas `n`. */
 function bestWindow(splits, n) {
@@ -261,9 +301,10 @@ function bestWindow(splits, n) {
 
 /**
  * Les distances sur lesquelles cette sortie bat toutes les autres du même
- * sport : `[{ km, seconds }]`. Tirés des temps au kilomètre, que même une
- * sortie ancienne garde (`brief`) — le meilleur 5 km peut donc se cacher au
- * milieu d'un 12.
+ * sport : `[{ km, seconds }]`. Cherchés sur toute la trace — le meilleur 5 km peut
+ * se cacher au milieu d'un 12. Une sortie d'avant n'a que ses temps au
+ * kilomètre : on se compare alors à elle avec les siens, sinon la mesure plus
+ * fine passerait pour un progrès.
  *
  * Rien la première fois qu'on court une distance : un record a besoin d'un
  * temps à battre.
@@ -271,12 +312,22 @@ function bestWindow(splits, n) {
 export function distanceRecords(entry, history = []) {
   const sport = entry.sport || 'run'
   const others = history.filter((r) => r.ranAt !== entry.ranAt && (r.sport || 'run') === sport)
+  const mineAll = entry.bests ?? bestTimes(entry)
+  const theirAll = others.map((r) => r.bests ?? bestTimes(r))
   const out = []
   for (const km of BEST_KM) {
-    const mine = bestWindow(entry.splits, km)
+    const rough = bestWindow(entry.splits, km)
+    const mine = mineAll?.[km] ?? rough
     if (mine === null) continue
-    const theirs = others.map((r) => bestWindow(r.splits, km)).filter((s) => s !== null)
-    if (theirs.length && mine < Math.min(...theirs)) out.push({ km, seconds: mine })
+    const gaps = others
+      .map((r, i) => {
+        const exact = theirAll[i]?.[km]
+        const theirs = exact ?? bestWindow(r.splits, km)
+        const same = exact != null ? mine : rough
+        return theirs === null || same === null ? null : theirs - same
+      })
+      .filter((g) => g !== null)
+    if (gaps.length && Math.min(...gaps) > 0) out.push({ km, seconds: mine })
   }
   return out
 }

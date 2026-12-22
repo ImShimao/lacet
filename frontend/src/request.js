@@ -5,6 +5,8 @@
 import { RELIEFS, TERRAINS, directionOf, estimateKm, formatDistance, formatKm, raceOf, secondsPerKm } from './FiltersSheet.jsx'
 import { pace } from './format'
 import { slim } from './storage'
+import { closeClimb, runFactor } from './effort'
+import { bestTimes } from './knownRoutes'
 import { paceLabel, unitLabel } from './units'
 
 import { t } from './i18n'
@@ -155,12 +157,14 @@ export function runEntry(stats, { route, free, sport }, params) {
   // Ce qui accompagne la trace n'a de sens que rang pour rang avec elle.
   const along = (list) =>
     stats.trail?.length > 1 && list?.length === stats.trail.length && list.some(Number.isFinite) ? list : null
-  return {
+  const [ascent, descent] = stats.ascentSource === 'baro' ? closeClimb(stats.ascent, stats.descent ?? null, stats.trail) : [stats.ascent ?? null, null]
+  const entry = {
     ...base,
     ranAt: new Date(endedAt).toISOString(),
     actual_distance_m: Math.round(stats.distance),
     actual_duration_s: Math.round(stats.elapsed),
-    actual_ascent_m: stats.ascent ?? null,
+    actual_ascent_m: ascent,
+    actual_descent_m: descent,
     // « baro » ou « gps » : un dénivelé au baromètre se compare au prévu, celui
     // du GPS beaucoup moins — l'écran le dit.
     actual_ascent_source: stats.ascent != null ? (stats.ascentSource ?? 'gps') : null,
@@ -183,6 +187,8 @@ export function runEntry(stats, { route, free, sport }, params) {
     free: Boolean(free),
     sport,
   }
+  // Tirés de la trace, que les sorties anciennes ne gardent pas (`brief`).
+  return { ...entry, climb_factor: Math.round(runFactor(entry) * 1000) / 1000, bests: bestTimes(entry) }
 }
 
 /**

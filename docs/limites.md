@@ -38,6 +38,10 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
 - **Le profil monté**, calé sur l'altitude du GPS au départ puis suivi au
   baromètre (`baroAltitude`, `LiveRun.jsx`). Le baromètre lui-même n'a jamais
   été éprouvé sur l'appareil.
+- **La durée en côte** : la règle de pente (`climb_cost`) n'a été comparée qu'à une
+  sortie presque plate. À relire après une vraie sortie vallonnée.
+- **La montée et la descente recalées** (`closeClimb`, `effort.js`) : au retour à la
+  porte elles sont égales ; l'écart du baromètre, la météo, est partagé en deux.
 - **La trace coloriée par allure** sur une vraie sortie : que les arrêts aux
   feux ne passent pas pour des coups de mou, et que les couleurs se lisent.
 - **Une reprise après coupure** : la date, le temps d'arrêt et le recalcul

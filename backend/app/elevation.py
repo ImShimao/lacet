@@ -591,6 +591,33 @@ def ascent_descent(elevations: list[float], threshold: float | None = None) -> t
     return round(ascent, 1), round(descent, 1)
 
 
+# Au-delà, ce n'est plus une côte qu'on court : un pont, un tunnel ou un trou du relief.
+STEEPEST_UP = 16.0
+STEEPEST_DOWN = -22.0
+
+
+def climb_cost(grade: float) -> float:
+    """Combien de fois l'effort du plat, sur une pente de `grade` pour cent.
+
+    La montée coûte ; la descente rend un peu, puis freine : à 5 %, l'allure perd
+    22 % en montant et n'en regagne que 12 en descendant. L'ancienne règle, « un
+    mètre de montée vaut huit mètres à plat », annonçait 2 h 04 pour 15 km et
+    335 m de montée ; celle-ci dit 1 h 55, et la durée sans la pente 1 h 45.
+    """
+    g = min(STEEPEST_UP, max(STEEPEST_DOWN, grade))
+    return 1 + 0.034 * g + 0.0021 * g * g
+
+
+def slope_factor(elevations: list[float], step_m: float) -> float:
+    """Ce que la pente ajoute à la durée d'un tracé échantillonné tous les `step_m` mètres."""
+    if len(elevations) < 2:
+        return 1.0
+    total = 0.0
+    for a, b in zip(elevations, elevations[1:]):
+        total += climb_cost(100 * (b - a) / step_m)
+    return total / (len(elevations) - 1)
+
+
 def shape_relief(relief: Relief, step_m: float) -> tuple[list[float], float]:
     """Les altitudes d'un tracé échantillonné tous les `step_m` mètres, prêtes à
     compter : lissées selon la finesse de leur source, et le seuil qui leur

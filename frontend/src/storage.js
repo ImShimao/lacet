@@ -121,7 +121,7 @@ export const MAX_PLACES = 8
 // « Refaire ce parcours » et la comparaison aux passages d'avant (`knownRoutes`).
 const BRIEF = [
   'id', 'key', 'name', 'ranAt', 'sport', 'free', 'grade', 'distance_m', 'ascent_m',
-  'actual_distance_m', 'actual_duration_s', 'actual_ascent_m', 'actual_ascent_source',
+  'actual_distance_m', 'actual_duration_s', 'actual_ascent_m', 'actual_descent_m', 'actual_ascent_source', 'climb_factor', 'bests',
   'splits', 'paused_s', 'rerouted', 'arrived', 'feeling', 'note',
 ]
 

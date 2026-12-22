@@ -447,6 +447,16 @@ premier tour. Dernier tour. Repars vers le sud. » La carte affiche
 change au bon endroit. Sur les 96 recherches, 20 des 61 tours sont des 8, qui
 restent derrière toutes les boucles entières.
 
+### La durée compte la montée
+
+À pied, chaque tronçon de 50 m coûte `1 + 0,034 g + 0,0021 g²` fois le plat, `g`
+étant sa pente en %, bornée de −22 à +16 (`climb_cost`, `elevation.py` ;
+`climbCost`, `environment.js`). Monter à 5 % ralentit de 22 %, redescendre à 5 %
+n'en rend que 12 : 15 km et 335 m de montée à 6:30 au kilomètre font 1 h 55, et
+non 1 h 45. Sans relief, et à vélo — où la descente rend bien plus —, la durée
+reste la distance multipliée par l'allure. La règle n'a été vérifiée que sur une
+sortie réelle, presque plate : une sortie en côte reste à comparer.
+
 ### Choisir la forme
 
 Le moteur choisissait seul : une boucle entière d'abord, des tours ou un « 8 »

@@ -341,3 +341,17 @@ class TestTerrainTiles:
         relief = asyncio.run(fetch_many([[(7.1, 47.5), (7.15, 47.5)]]))[0]
         assert relief == Relief([300.0, 300.0], True)
         assert cache.lookup([(7.1, 47.5)]) == {}
+
+def test_la_pente_compte_dans_la_duree():
+    """Monter coûte plus que descendre ne rend : un aller-retour en côte n'est pas gratuit."""
+    from app.elevation import slope_factor
+
+    assert slope_factor([100.0] * 10, 50.0) == 1.0
+    assert slope_factor([100.0], 50.0) == 1.0
+    # 5 % tout du long : 1 + 0,17 + 0,0525.
+    climb = [100 + 2.5 * k for k in range(11)]
+    assert abs(slope_factor(climb, 50.0) - 1.2225) < 1e-9
+    assert slope_factor(climb[::-1], 50.0) < 1.0
+    assert slope_factor(climb + climb[::-1][1:], 50.0) > 1.05
+    # Un trou dans le relief ne fait pas une falaise : la pente est bornée.
+    assert slope_factor([0.0, 500.0], 50.0) == slope_factor([0.0, 8.0], 50.0)

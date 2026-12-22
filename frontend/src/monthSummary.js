@@ -22,6 +22,8 @@ export function monthLabel(key) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+const metres = (runs) => runs.reduce((sum, r) => sum + (r.actual_distance_m || 0), 0)
+
 /** Le lundi de la semaine d'une date, à minuit : la semaine commence le lundi en France. */
 function monday(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
@@ -54,6 +56,9 @@ export function monthSummary(history, key) {
     distance_m: runs.reduce((sum, r) => sum + (r.actual_distance_m || 0), 0),
     time_s: runs.reduce((sum, r) => sum + (r.actual_duration_s || 0), 0),
     ascent_m: measured.length ? measured.reduce((sum, r) => sum + r.actual_ascent_m, 0) : null,
+    // Course et vélo ne s'additionnent pas : 40 km de vélo ne valent pas 40 km courus.
+    foot_m: metres(runs.filter((r) => r.sport !== 'bike')),
+    bike_m: metres(runs.filter((r) => r.sport === 'bike')),
     longest: longest && (longest.actual_distance_m || 0) > 0 ? longest : null,
     weeks: { active, total },
   }

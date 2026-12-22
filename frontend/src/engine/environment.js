@@ -757,6 +757,24 @@ export async function reliefHint(lat, lon, distanceKm, { fetchImpl = fetch } = {
   return reachableClimbPerKm(lat, lon, distanceKm, pixelAt)
 }
 
+// Au-delà, ce n'est plus une côte qu'on court : un pont, un tunnel ou un trou du relief.
+const STEEPEST_UP = 16
+const STEEPEST_DOWN = -22
+
+/** Combien de fois l'effort du plat, sur une pente de `grade` pour cent — `climb_cost`. */
+export function climbCost(grade) {
+  const g = Math.min(STEEPEST_UP, Math.max(STEEPEST_DOWN, grade))
+  return 1 + 0.034 * g + 0.0021 * g * g
+}
+
+/** Ce que la pente ajoute à la durée d'un tracé relevé tous les `stepM` mètres — `slope_factor`. */
+export function slopeFactor(elevations, stepM) {
+  if (elevations.length < 2) return 1
+  let total = 0
+  for (let i = 1; i < elevations.length; i += 1) total += climbCost((100 * (elevations[i] - elevations[i - 1])) / stepM)
+  return total / (elevations.length - 1)
+}
+
 /** D+ et D− avec seuil d'hystérésis — `ascent_descent`. */
 export function ascentDescent(elevations, threshold = ASCENT_THRESHOLD_M) {
   if (elevations.length < 2) return [0, 0]

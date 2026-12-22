@@ -193,7 +193,8 @@ devant sa porte pour un second tour.
 « Km 3 · 5:21 » —, pour qui court musique forte ou voix coupée.
 
 **L'écran de fin** montre le croquis de la trace courue, qui se dessine, puis
-la distance, le temps, l'allure, le D+ et les calories estimées ; un record — la
+la distance, le temps, l'allure, la vitesse, la montée, la descente et les calories
+estimées ; un record — la
 plus longue sortie, l'allure la plus rapide sur 3 km ou plus — passe devant ;
 puis la comparaison aux passages d'avant sur le même chemin, les temps au
 kilomètre, l'écart au prévu, et le cumul du mois. Un record sur ce chemin ne
@@ -426,7 +427,9 @@ bouton qui y mène. « Réessayer » n'y apparaît pas : cela ne servirait à ri
 **Le suivi** cumule distance, temps, sorties et kilomètres des sept derniers
 jours. Les calories sont **estimées** à partir du poids, et le disent : sans
 capteur cardiaque, on ne peut que multiplier une distance par un coefficient et
-une masse. Les afficher comme des mesures serait un mensonge confortable ; les
+une masse — et, à pied, par ce que la pente ajoute à l'effort (`effort.js`) :
+environ 2 % sur du plat, 12 % dans les côtes. Course et vélo ont chacun leur
+total : 40 km de vélo ne valent pas 40 km courus. Les afficher comme des mesures serait un mensonge confortable ; les
 cacher priverait d'un repère que tout le monde utilise. Le nombre de pas, lui,
 a été retiré : il valait la distance multipliée par une longueur de foulée
 supposée — la même information, présentée comme une seconde.

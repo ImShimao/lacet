@@ -110,6 +110,23 @@ describe('l’entrée d’historique', () => {
     expect(entry.actual_ascent_source).toBe('baro')
   })
 
+  it('recale le baromètre au retour, et garde ce que la trace seule sait dire', () => {
+    const pas = 10 / (111_320 * Math.cos((47.9 * Math.PI) / 180))
+    const aller = Array.from({ length: 121 }, (_, i) => [7.2 + i * pas, 47.9])
+    const trail = [...aller, ...aller.slice(0, -1).reverse()]
+    const stats = {
+      distance: 2400, elapsed: 960, ascent: 72, descent: 64, ascentSource: 'baro',
+      trail, trailT: trail.map((_, i) => i * 4), trailAlt: trail.map((_, i) => 200 + (i <= 120 ? i / 2 : 120 - i / 2)),
+    }
+    const entry = runEntry(stats, { route, sport: 'run' }, DEFAULTS)
+    expect([entry.actual_ascent_m, entry.actual_descent_m]).toEqual([68, 68])
+    // 5 % à la montée, 5 % à la descente : 1 + 0,0525.
+    expect(entry.climb_factor).toBeCloseTo(1.053, 2)
+    expect(entry.bests).toEqual({ 1: 400 })
+    // Le GPS ne mesure pas de descente digne de ce nom : on n'en montre pas.
+    expect(runEntry({ ...stats, ascentSource: 'gps' }, { route, sport: 'run' }, DEFAULTS).actual_descent_m).toBeNull()
+  })
+
   it('garde ce que la voix a dit, et rien quand elle s’est tue', () => {
     const phrase = { t: 1_760_000_000_000, lon: 7.2, lat: 47.9, m: 120, text: 'Maintenant, tourne à gauche.' }
     expect(runEntry({ distance: 5000, elapsed: 1500, spoken: [phrase] }, { route, sport: 'run' }, DEFAULTS).spoken).toEqual([phrase])

@@ -273,7 +273,7 @@ self.onmessage = async ({ data }) => {
   // suite de points : ni nom de rue, ni traversée, ni note, ni consigne.
   if (type === 'match') {
     try {
-      const { trace, sport, name, relief: wantRelief = true } = payload
+      const { trace, sport, name, secondsPerKm, relief: wantRelief = true } = payload
       const box = bbox(trace)
       const rayon = Math.max(1200, haversineM(box.min, box.max) / 2 + 400)
       const longueur = traceLength(trace)
@@ -318,8 +318,15 @@ self.onmessage = async ({ data }) => {
       } catch {
         /* sans relief : le parcours reste juste */
       }
+      // L'allure réglée, dans les bornes du moteur : sans elle, la durée d'un
+      // fichier importé serait celle de l'allure de départ, 6:30 au kilomètre.
+      const pace = !secondsPerKm
+        ? {}
+        : sport === 'bike'
+          ? { speed_kmh: 3600 / secondsPerKm }
+          : { pace_sec_per_km: Math.min(1200, Math.max(150, Math.round(secondsPerKm))) }
       const route = matchedRoute(graph, start, matched, {
-        req: normalizeRequest({ lat: geometry[0][1], lon: geometry[0][0], sport: sport ?? 'run', distance_km: longueur / 1000 }),
+        req: normalizeRequest({ lat: geometry[0][1], lon: geometry[0][0], sport: sport ?? 'run', distance_km: longueur / 1000, ...pace }),
         name,
         elev,
       })

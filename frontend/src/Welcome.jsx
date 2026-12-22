@@ -153,6 +153,14 @@ const UNITS = [
   { key: 'mi', label: 'Miles' },
 ]
 
+// L'allure de départ, en secondes par kilomètre, le temps que trois sorties
+// disent la vraie (`learnedPace`, `effort.js`). « Parfois » est celle d'avant.
+const OFTEN = [
+  { key: 450, label: 'Je débute' },
+  { key: 390, label: 'Parfois' },
+  { key: 345, label: 'Souvent' },
+]
+
 /** Une ligne de la carte des réglages, son choix posé à droite. */
 function Row({ icon, label, children }) {
   return (
@@ -183,7 +191,7 @@ function Seg({ options, value, onChange }) {
  * tuiles, le reste en lignes, comme dans « Mon compte ». En pastilles, les sept
  * langues prenaient trois rangées et les couleurs disparaissaient sous le bouton.
  */
-function SetupForm({ sport, onSport, unit, onUnit }) {
+function SetupForm({ sport, onSport, unit, onUnit, pace, onPace }) {
   const lang = useLang()
   const look = useAppearance()
   return (
@@ -197,6 +205,11 @@ function SetupForm({ sport, onSport, unit, onUnit }) {
         ))}
       </div>
       <PrefsCard>
+        {onPace && sport !== 'bike' && (
+          <Row icon="run" label={t('Tu cours souvent ?')}>
+            <Seg options={OFTEN} value={pace} onChange={onPace} />
+          </Row>
+        )}
         {/* Les langues s'écrivent dans leur propre langue : on cherche la sienne. */}
         <PickRow icon="language" label={t('Langue')} options={LANGUAGES} value={lang} onChange={setLang} />
         <Row icon="ruler" label={t('Unités')}>
@@ -230,7 +243,7 @@ const bound = (text) => text.replace(/« [^»]+ »/g, (name) => name.replace(/ /
 
 const ART = { loop: LoopArt, grades: GradesArt, voice: VoiceArt }
 
-export default function Welcome({ onDone = () => {}, sport = 'run', onSport = () => {}, replay = false }) {
+export default function Welcome({ onDone = () => {}, sport = 'run', onSport = () => {}, pace = null, onPace = null, replay = false }) {
   const [step, setStep] = useState(0)
   // `replay` (« Revoir la visite ») : déjà vu, il se rouvre sans attendre le
   // lancement, et part des unités choisies — les deviner les aurait changées.
@@ -292,7 +305,7 @@ export default function Welcome({ onDone = () => {}, sport = 'run', onSport = ()
           {t(page.title)}
         </h2>
         <p className="welcome__text">{bound(t(page.text))}</p>
-        {page.art === 'setup' && <SetupForm sport={sport} onSport={onSport} unit={unit} onUnit={setUnit} />}
+        {page.art === 'setup' && <SetupForm sport={sport} onSport={onSport} unit={unit} onUnit={setUnit} pace={pace} onPace={replay ? null : onPace} />}
         {page.art === 'grades' && <GradeList sport={sport} />}
         {page.art === 'grades' && (
           <p className="welcome__note">

@@ -46,12 +46,22 @@ describe('monthSummary', () => {
     expect(s.ascent_m).toBeNull()
   })
 
+  it('compte à part la course et le vélo', () => {
+    const mois = [
+      { ranAt: '2026-10-02T08:00:00', actual_distance_m: 8000 },
+      { ranAt: '2026-10-03T08:00:00', actual_distance_m: 40_000, sport: 'bike' },
+    ]
+    expect(monthSummary(mois, '2026-10')).toMatchObject({ distance_m: 48_000, foot_m: 8000, bike_m: 40_000 })
+  })
+
   it('rend des zéros et pas de plus longue sortie pour un mois vide', () => {
     expect(monthSummary(history, '2026-11')).toEqual({
       count: 0,
       distance_m: 0,
       time_s: 0,
       ascent_m: null,
+      foot_m: 0,
+      bike_m: 0,
       longest: null,
       // Novembre 2026 : du lundi 26 octobre au lundi 30 novembre, six semaines.
       weeks: { active: 0, total: 6 },

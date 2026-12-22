@@ -280,7 +280,7 @@ function climbStep(m) {
  * proposées : l'activité, le terrain, le relief — puis la longueur et l'allure,
  * repliées en une ligne chacune, puisque l'accueil règle déjà la longueur.
  */
-export default function FiltersSheet({ value, origin = null, onApply, onClose }) {
+export default function FiltersSheet({ value, origin = null, learned = null, onApply, onClose }) {
   const [draft, setDraft] = useState(value)
   const panel = useModal(onClose)
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
@@ -597,15 +597,24 @@ export default function FiltersSheet({ value, origin = null, onApply, onClose })
               ) : (
                 <Stepper
                   text={`${pace(draft.pace_sec_per_km)} ${paceLabel()}`}
-                  onStep={(d) => set({ pace_sec_per_km: clamp(draft.pace_sec_per_km + d * 5, 150, 1200) })}
+                  onStep={(d) => set({ pace_sec_per_km: clamp(draft.pace_sec_per_km + d * 5, 150, 1200), pace_auto: false })}
                   canDown={draft.pace_sec_per_km > 150}
                   canUp={draft.pace_sec_per_km < 1200}
                 />
               )}
+              {!usesSpeed && learned && (
+                followsRuns(draft) ? (
+                  <p className="field__hint">{t('Ton allure sur du plat, d’après tes dernières sorties.')}</p>
+                ) : (
+                  <button className="linkish" onClick={() => set({ pace_sec_per_km: learned, pace_auto: true })}>
+                    {t('Reprendre l’allure de mes sorties : {v1} {v2}', { v1: pace(learned), v2: paceLabel() })}
+                  </button>
+                )
+              )}
               <p className="field__hint">
                 {draft.mode === 'duration'
                   ? t('Convertit la durée en distance ; ne change pas le tracé.')
-                  : t('Environ {v1} pour cette boucle ; ne change pas le tracé.', { v1: formatMinutes(
+                  : t('Environ {v1} sur du plat, un peu plus s’il y a des côtes ; ne change pas le tracé.', { v1: formatMinutes(
                       Math.round((draft.distance_km * secondsPerKm(draft)) / 60),
                     ) })}
               </p>
@@ -804,6 +813,12 @@ function formatMinutes(total) {
   if (!h) return `${m} min`
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
 }
+
+/**
+ * L'allure suit-elle celle des sorties ? Oui tant qu'on ne l'a pas réglée : celle
+ * d'une installation d'avant ce choix, restée à sa valeur de départ, aussi.
+ */
+export const followsRuns = (p) => p.pace_auto ?? p.pace_sec_per_km === DEFAULTS.pace_sec_per_km
 
 /** Le temps au kilomètre effectivement envoyé au moteur. */
 export function secondsPerKm(params) {

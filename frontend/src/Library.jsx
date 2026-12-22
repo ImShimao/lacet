@@ -9,6 +9,7 @@
 
 import { oldGrade } from './regrade'
 import { useMemo, useRef, useState } from 'react'
+import { runEnergy } from './effort'
 import Icon from './Icon.jsx'
 import { Mark } from './Logo.jsx'
 import { duration, km, pace } from './format'
@@ -743,6 +744,9 @@ function Totals({ history, profile }) {
       .reduce((acc, r) => ({ m: acc.m + (r.actual_distance_m || 0), s: acc.s + (r.actual_duration_s || 0) }), { m: 0, s: 0 })
   const [foot, wheel] = [of(false), of(true)]
   const average = [
+    // Les deux sports mêlés, le grand total ne dit rien : 40 km de vélo ne valent
+    // pas 40 km courus.
+    foot.m > 0 && wheel.m > 0 ? t('Course : {v1} {unit} · Vélo : {v2} {unit}', { v1: km(foot.m, 1), v2: km(wheel.m, 1), unit: unitLabel() }) : null,
     foot.m > 0 ? t('Allure moyenne {v1}{v2}', { v1: pace(foot.s / (foot.m / 1000)), v2: paceLabel() }) : null,
     wheel.m > 0 && wheel.s > 0 ? `${foot.m > 0 ? t('à vélo') : t('Vitesse moyenne')} ${speedIn(wheel.m / wheel.s * 3.6).toFixed(1).replace('.', dec())} ${speedLabel()}` : null,
   ]
@@ -772,7 +776,7 @@ function Totals({ history, profile }) {
       <p className="muted small">
         {[
           average,
-          t('≈ {v1} kcal (estimées)', { v1: Math.round(history.reduce((sum, r) => sum + energy(r.actual_distance_m || 0, profile?.weight_kg, r.sport), 0)).toLocaleString(locale()) }),
+          t('≈ {v1} kcal (estimées)', { v1: Math.round(history.reduce((sum, r) => sum + runEnergy(r, profile?.weight_kg), 0)).toLocaleString(locale()) }),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -814,22 +818,6 @@ function Goals({ history, profile }) {
       })}
     </section>
   )
-}
-
-// Coût énergétique approximatif, en kcal par kilogramme et par kilomètre.
-// La course coûte à peu près une kcal/kg/km quelle que soit l'allure — c'est le
-// déplacement du corps qui domine. Le vélo, porté par la machine, coûte trois
-// fois moins à distance égale.
-const KCAL_PER_KG_PER_KM = { run: 0.95, bike: 0.30 }
-
-/**
- * Chaque sortie au coût de son sport : le total mêlait course et vélo au tarif
- * du sport réglé dans les filtres, et cent kilomètres de vélo y pesaient comme
- * cent kilomètres courus.
- */
-export function energy(distanceM, weightKg, sport = 'run') {
-  const factor = KCAL_PER_KG_PER_KM[sport] ?? KCAL_PER_KG_PER_KM.run
-  return (distanceM / 1000) * (weightKg || 70) * factor
 }
 
 /**

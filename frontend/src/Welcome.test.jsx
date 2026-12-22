@@ -65,6 +65,17 @@ describe('Welcome', () => {
     expect(units()).toBe('mi')
   })
 
+  it('demande si l’on court souvent, pour une première durée juste — pas à vélo', () => {
+    const onPace = vi.fn()
+    const { rerender } = render(<Welcome sport="run" pace={390} onPace={onPace} />)
+    act(() => vi.advanceTimersByTime(1900))
+    expect(screen.getByRole('button', { name: 'Parfois' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Je débute' }))
+    expect(onPace).toHaveBeenCalledWith(450)
+    rerender(<Welcome sport="bike" pace={390} onPace={onPace} />)
+    expect(screen.queryByText('Tu cours souvent ?')).toBeNull()
+  })
+
   it('règle la langue, le thème et la couleur, qui s’appliquent au toucher', () => {
     ouvrir()
     fireEvent.click(screen.getByRole('button', { name: 'Clair' }))

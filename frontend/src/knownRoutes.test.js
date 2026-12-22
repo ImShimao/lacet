@@ -223,6 +223,24 @@ describe('les records par distance', () => {
     expect(distanceRecords(maintenant, [maintenant, avant]).map((r) => r.km)).toEqual([1, 5, 10, 21])
   })
 
+  it('cherche sur toute la trace, pas seulement entre deux bornes', async () => {
+    const { bestTimes, distanceRecords } = await import('./knownRoutes')
+    // Trois kilomètres : le plus vite entre 500 m et 1 500 m, à cheval sur deux bornes.
+    const pas = 10 / (111_320 * Math.cos((47.9 * Math.PI) / 180))
+    const track = Array.from({ length: 301 }, (_, i) => [7.2 + i * pas, 47.9])
+    const track_t = [0]
+    for (let i = 1; i < 301; i += 1) track_t.push(track_t[i - 1] + (i > 50 && i <= 150 ? 3 : 4))
+    const vite = course('2026-10-08', tours(350, 350, 400), { track, track_t, actual_distance_m: 3000 })
+    expect(bestTimes(vite)[1]).toBe(300)
+    expect(bestTimes(vite)[5]).toBeUndefined()
+    // Un arrêt au feu ne coûte rien.
+    expect(bestTimes({ ...vite, track_t: track_t.map((s, i) => (i >= 100 ? s + 60 : s)) })[1]).toBeLessThanOrEqual(304)
+    // Une sortie d'avant n'a que ses bornes : on lui compare les nôtres.
+    expect(distanceRecords(vite, [course('2026-10-01', tours(340, 360, 360))])).toEqual([])
+    expect(distanceRecords(vite, [course('2026-10-01', tours(355, 360, 360))])).toEqual([{ km: 1, seconds: 300 }])
+    expect(distanceRecords(vite, [course('2026-10-01', tours(355), { bests: { 1: 299 } })])).toEqual([])
+  })
+
   it('ne recolle pas des bornes qui ne se suivent pas', async () => {
     const { distanceRecords } = await import('./knownRoutes')
     const avant = course('2026-10-01', tours(330, 330, 330, 330, 330))

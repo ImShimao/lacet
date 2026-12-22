@@ -114,6 +114,7 @@ export default function useRunSession({ toEntry, remember }) {
               // on la range.
               endedAt: pending.at,
               ascent: pending.ascent ?? null,
+              descent: pending.descent ?? null,
               ascentSource: pending.ascentSource ?? null,
             },
             { route: pending.route, free: !pending.route, sport: pending.sport || sport },
@@ -160,6 +161,7 @@ export default function useRunSession({ toEntry, remember }) {
         spoken: entry.spoken ?? [],
         diag: entry.diag ?? undefined,
         ascent: entry.actual_ascent_m ?? null,
+        descent: entry.actual_descent_m ?? null,
         ascentSource: entry.actual_ascent_source ?? null,
       })
       setRunning(true)

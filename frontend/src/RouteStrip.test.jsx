@@ -47,8 +47,9 @@ describe("l'en-tête du profil", () => {
       ],
     }
     const { container } = render(<RouteStrip route={hilly} weightKg={80} sport="run" />)
-    // 30 m sur 2 km : 15 m/km, des côtes ; 2 km × 80 kg × 0,95 = 152 kcal.
-    expect(container.querySelector('.strip__read').textContent).toBe('Côtes · D+ 30 m · ≈ 152 kcal')
+    // 30 m sur 2 km : 15 m/km, des côtes ; 2 km × 80 kg × 0,95 = 152 kcal,
+    // et la pente en ajoute trois.
+    expect(container.querySelector('.strip__read').textContent).toBe('Côtes · D+ 30 m · ≈ 155 kcal')
     expect(container.querySelector('.strip__peak text').textContent).toBe('330 m')
   })
 })

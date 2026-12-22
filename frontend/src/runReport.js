@@ -65,6 +65,7 @@ export function runReport(entry, { app = null, now = new Date(), env = globalThi
         distance_m: entry.actual_distance_m ?? null,
         planned_m: entry.distance_m || null,
         ascent_m: entry.actual_ascent_m ?? null,
+        descent_m: entry.actual_descent_m ?? null,
         planned_ascent_m: entry.ascent_m ?? null,
       },
       columns: COLUMNS,

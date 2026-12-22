@@ -11,7 +11,7 @@ import { haversine } from './format'
 const WINDOW_M = 200
 // Sous cette vitesse, on n'avance pas : un feu, une fontaine. Ces secondes-là ne
 // font pas l'allure — sinon chaque carrefour serait peint en rouge.
-const STOPPED_MS = 0.5
+export const STOPPED_MS = 0.5
 // Les cinq bandes, en écart à l'allure médiane de la sortie. Relatives à la
 // médiane et non aux extrêmes : une sortie régulière reste d'une seule couleur,
 // au lieu d'étirer deux secondes d'écart du vert au rouge.

@@ -70,6 +70,9 @@ export default function MonthReport({ history, month, onClose }) {
               <span>{t('{unit}, plus longue', { unit: unitLabel() })}</span>
             </div>
           </div>
+          {summary.foot_m > 0 && summary.bike_m > 0 && (
+            <p className="muted small">{t('Course : {v1} {unit} · Vélo : {v2} {unit}', { v1: km(summary.foot_m, 1), v2: km(summary.bike_m, 1), unit: unitLabel() })}</p>
+          )}
           <p className="muted small">{tn('Régularité : {active} semaine sur {total} avec une sortie.', 'Régularité : {active} semaines sur {total} avec une sortie.', active, { active, total })}</p>
         </>
       )}

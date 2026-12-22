@@ -173,6 +173,15 @@
 .stats--four {
   grid-template-columns: repeat(4, 1fr);
 }
+.stats--six {
+  grid-template-columns: repeat(3, 1fr);
+}
+.stats--six > div:nth-child(3n) {
+  border-right: none;
+}
+.stats--six > div:nth-child(n + 4) {
+  border-top: 1px solid var(--line);
+}
 .stats > div {
   padding: 10px 4px;
   text-align: center;

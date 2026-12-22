@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { haversine, km, profileRange, surfaceLabel, unitWords } from './format'
 import { unitLabel } from './units'
 import { reliefOf } from './explain'
-import { energy } from './Library.jsx'
+import { energy, routeFactor } from './effort'
 
 import { t, locale } from './i18n'
 /**
@@ -86,7 +86,7 @@ export default function RouteStrip({ route, onScrub, weightKg = 70, sport = 'run
               [
                 model.hasElevation ? reliefOf(route) : null,
                 model.hasElevation ? `D+ ${Math.round(route.ascent_m || 0)} m` : t('altitude indisponible'),
-                t('≈ {v1} kcal', { v1: Math.round(energy(route.distance_m || model.total, weightKg, sport)).toLocaleString(locale()) }),
+                t('≈ {v1} kcal', { v1: Math.round(energy(route.distance_m || model.total, weightKg, sport, routeFactor(route.elevation_profile))).toLocaleString(locale()) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}

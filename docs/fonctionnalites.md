@@ -51,9 +51,9 @@ par parcours. Une sortie en montagne, sans antenne, fonctionne.
 
 **Il garde ce que tu as couru.** À l'arrivée, un écran de fin : **ta trace
 réelle, coloriée par allure**, une phrase qui dit ce que la sortie vaut (« 12 s/km
-plus vite que la dernière fois ici »), distance, temps, allure, dénivelé, les
+plus vite que la dernière fois ici »), distance, temps, allure, vitesse, montée et descente, les
 temps au kilomètre jusqu'aux derniers mètres, le profil réellement monté, tes
-records sur 1, 5, 10, 21 et 42 km, l'écart avec le parcours prévu, et un ressenti à
+records sur 1, 5, 10, 21 et 42 km, cherchés sur toute la trace, l'écart avec le parcours prévu, et un ressenti à
 noter. La sortie se partage en image, à l'arrivée comme plus tard depuis
 « Mes parcours » : une carte complète, ou un autocollant à fond transparent (trace,
 chiffres, bandeau, allure au kilomètre) à copier puis coller sur une photo de

@@ -370,7 +370,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const baroAnchor = useRef(null)
   // Le dénivelé au baromètre — voir `measuredAscent`. `base` : celui d'avant une
   // reprise ; `reading` : le dernier cumul rendu par le module natif.
-  const baro = useRef({ base: resuming?.ascent ?? 0, reading: null })
+  const baro = useRef({ base: resuming?.ascent ?? 0, down: resuming?.descent ?? 0, reading: null })
   // Une sortie reprise après une coupure repart de ses propres chiffres.
   const resumed = useRef(false)
   if (!resumed.current) {
@@ -700,10 +700,14 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   function measuredAscent() {
     const reading = baro.current.reading
     if (reading?.samples >= BARO_MIN_SAMPLES && Number.isFinite(reading.ascent)) {
-      return { ascent: Math.round(baro.current.base + reading.ascent), ascentSource: 'baro' }
+      return {
+        ascent: Math.round(baro.current.base + reading.ascent),
+        descent: Number.isFinite(reading.descent) ? Math.round(baro.current.down + reading.descent) : null,
+        ascentSource: 'baro',
+      }
     }
-    if (trace.current.points.length > 2) return { ascent: trace.current.ascent, ascentSource: 'gps' }
-    return { ascent: null, ascentSource: null }
+    if (trace.current.points.length > 2) return { ascent: trace.current.ascent, descent: null, ascentSource: 'gps' }
+    return { ascent: null, descent: null, ascentSource: null }
   }
 
   /** Le temps en mouvement, pauses déduites — celui qui fait l'allure. */

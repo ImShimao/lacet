@@ -23,7 +23,7 @@ from itertools import combinations
 import asyncio
 
 from .config import settings
-from .elevation import Terrain, ascent_descent, fetch_many, shape_relief
+from .elevation import Terrain, ascent_descent, fetch_many, shape_relief, slope_factor
 from .geo import haversine_m, resample
 from .navigation import build_instructions
 from .models import (
@@ -488,7 +488,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
     shortlist = unique[: shortlist_size(req.limit)]
 
     # --- altitude ---------------------------------------------------------
-    profiles: dict[int, tuple[list[float], list[ElevationPoint]]] = {}
+    profiles: dict[int, tuple[list[float], list[ElevationPoint], float, float]] = {}
     # Un point tous les 50 m convient jusqu'à 30 km ; à 200 km, ça ferait
     # 4 000 points par boucle. On plafonne l'effort.
     sample_m = max(settings.elevation_sample_m, target_m / MAX_ELEVATION_SAMPLES)
@@ -508,6 +508,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
                     elevations,
                     _profile_points(shortlist[i], elevations, sample_m),
                     threshold,
+                    sample_m,
                 )
     lap("elevation")
 
@@ -1147,7 +1148,7 @@ def _to_model(
     cand: Candidate,
     score: float,
     req: LoopRequest,
-    elev: tuple[list[float], list[ElevationPoint]] | None,
+    elev: tuple[list[float], list[ElevationPoint], float, float] | None,
     rank: int,
     steps: list,
     name: str,
@@ -1167,7 +1168,9 @@ def _to_model(
     for seg in cand.segments:
         setattr(surfaces, f"{seg.surface}_m", getattr(surfaces, f"{seg.surface}_m") + seg.length_m)
 
-    duration = int(s.distance_m / 1000.0 * req.seconds_per_km)
+    # À vélo, la descente rend bien plus qu'à pied : la règle ne vaut pas pour lui.
+    slope = slope_factor(elev[0], elev[3]) if elev and req.sport.value == "run" else 1.0
+    duration = int(s.distance_m / 1000.0 * req.seconds_per_km * slope)
 
     return RouteCandidate(
         id=f"r{rank}-{int(s.distance_m)}",

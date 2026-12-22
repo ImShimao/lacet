@@ -19,7 +19,7 @@ import { gradeRoute, runGate } from './safety'
 import { AVOID_KEYS, buildProfile } from './weights'
 import { planRejoin } from './reroute'
 import { familiarTo } from '../knownRoutes'
-import { ELEVATION_STEP_M, Terrain, ascentDescent, currentWind, fetchMany, isNight, shapeRelief, tailwindFinish } from './environment'
+import { ELEVATION_STEP_M, Terrain, ascentDescent, currentWind, fetchMany, isNight, shapeRelief, slopeFactor, tailwindFinish } from './environment'
 
 export const SETTINGS = {
   sectors: 16,
@@ -1363,7 +1363,10 @@ function toModel(cand, score, req, elev, rank, steps, name, graph) {
     id: `r${rank}-${Math.trunc(s.distanceM)}`,
     name,
     distance_m: pyRound(s.distanceM, 1),
-    duration_s: Math.trunc((s.distanceM / 1000) * req.seconds_per_km),
+    // À vélo, la descente rend bien plus qu'à pied : la règle ne vaut pas pour lui.
+    duration_s: Math.trunc(
+      (s.distanceM / 1000) * req.seconds_per_km * (elev && req.sport === 'run' ? slopeFactor(elev[0], elev[3]) : 1),
+    ),
     ascent_m: ascent,
     descent_m: descent,
     geometry: cand.geometry.map(round6),

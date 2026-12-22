@@ -3,7 +3,7 @@ import Icon from './Icon.jsx'
 import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
-import FiltersSheet, { DEFAULTS, SPORTS, estimateKm } from './FiltersSheet.jsx'
+import FiltersSheet, { DEFAULTS, SPORTS, estimateKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
 import LiveRun from './LiveRun.jsx'
 import RunSummary from './RunSummary.jsx'
@@ -46,6 +46,7 @@ import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client
 import { routesSpeech } from './explain'
 import { keyOf } from './offlineMaps'
 import { oldGrade, regrade } from './regrade'
+import { learnedPace } from './effort'
 import { DEMO_START } from './zone'
 import Paywall from './Paywall.jsx'
 import { plusActive, requirePlus, usePlus } from './plus'
@@ -501,10 +502,7 @@ export default function App() {
     const traced = Date.now()
     const brut = toRoute(lu, {
       sport: params.sport,
-      secondsPerKm:
-        params.sport === 'bike' || params.speedUnit === 'speed'
-          ? 3600 / params.speed_kmh
-          : params.pace_sec_per_km,
+      secondsPerKm: secondsPerKm(params),
     })
 
     // **Reconnaître les rues.** Un fichier ne donne que des points ; accroché au
@@ -515,8 +513,8 @@ export default function App() {
     let route = brut
     await found.working(async (etape) => {
       try {
-        const out = await matchOnDevice({ trace: lu.coords, sport: params.sport, name: brut.name }, etape)
-        if (out?.route) route = { ...out.route, id: brut.id, duration_s: brut.duration_s }
+        const out = await matchOnDevice({ trace: lu.coords, sport: params.sport, name: brut.name, secondsPerKm: secondsPerKm(params) }, etape)
+        if (out?.route) route = { ...out.route, id: brut.id }
       } catch {
         /* pas de réseau, ou rues introuvables : le tracé brut fera l'affaire */
       }
@@ -540,6 +538,15 @@ export default function App() {
     freshTimer.current = setTimeout(() => setFreshImport(null), 4500)
   }
   const [freshImport, setFreshImport] = useState(null)
+
+  // L'allure suit celle des sorties, tant qu'on ne l'a pas réglée soi-même.
+  const learned = useMemo(() => learnedPace(history), [history])
+  useEffect(() => {
+    if (!learned || !followsRuns(params) || params.pace_sec_per_km === learned) return
+    const next = { ...params, pace_sec_per_km: learned, pace_auto: true }
+    setParams(next)
+    save({ params: next })
+  }, [learned, params])
 
   // Les favoris notés avant que les routes passantes ne comptent se renotent un
   // par un, quand on ouvre la liste et jamais pendant une sortie. Un parcours
@@ -975,6 +982,7 @@ export default function App() {
             <RunDetail
               entry={viewing}
               history={history}
+              weightKg={params.weight_kg}
               onRename={(r, nom) => {
                 library.rename(r, nom)
                 setViewing({ ...r, name: nom.trim().slice(0, 60) })
@@ -1233,7 +1241,7 @@ export default function App() {
       </aside>
 
       {filtersOpen && (
-        <FiltersSheet value={params} origin={start ? askedOf(start) : null} onApply={search} onClose={() => setFiltersOpen(false)} />
+        <FiltersSheet value={params} learned={learned} origin={start ? askedOf(start) : null} onApply={search} onClose={() => setFiltersOpen(false)} />
       )}
       {naming && (
         <PlaceSheet suggestion={startLabel || ''} onSave={keepPlace} onClose={() => setNaming(false)} />
@@ -1260,6 +1268,12 @@ export default function App() {
         sport={params.sport}
         onSport={(sport) => {
           const next = { ...params, sport }
+          setParams(next)
+          save({ params: next })
+        }}
+        pace={params.pace_sec_per_km}
+        onPace={(pace_sec_per_km) => {
+          const next = { ...params, pace_sec_per_km, pace_auto: true }
           setParams(next)
           save({ params: next })
         }}

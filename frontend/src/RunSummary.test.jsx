@@ -40,6 +40,13 @@ describe('l’écran de fin', () => {
     expect(screen.getByText('2,01')).toBeTruthy()
   })
 
+  it('montre la descente à côté de la montée, et la vitesse à côté de l’allure', () => {
+    const { container } = render(<RunSummary entry={sortie({ actual_descent_m: 14 })} onClose={vi.fn()} />)
+    const cases = [...container.querySelectorAll('.summary__stats > div')].map((d) => d.querySelector('span').textContent)
+    expect(cases).toEqual(['Temps', 'Allure', 'Vitesse', 'Montée', 'Descente', 'kcal'])
+    expect(container.querySelector('.summary__stats').textContent).toContain('12,1')
+  })
+
   it('donne les temps au kilomètre et le temps passé à l’arrêt', () => {
     render(<RunSummary entry={sortie()} onClose={vi.fn()} />)
     expect(screen.getByText(/au plus vite 4:50/)).toBeTruthy()

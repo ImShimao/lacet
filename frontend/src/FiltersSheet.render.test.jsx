@@ -46,7 +46,18 @@ describe('le panneau des filtres', () => {
 
   it('annonce la durée de la boucle quand on règle une distance', () => {
     ouvrir({ ...DEFAULTS, mode: 'distance', distance_km: 10, pace_sec_per_km: 390 })
-    expect(screen.getByText(/Environ 1 h 05 pour cette boucle/)).toBeInTheDocument()
+    expect(screen.getByText(/Environ 1 h 05 sur du plat/)).toBeInTheDocument()
+  })
+
+  it('suit l’allure des sorties, et la rend quand on l’a réglée soi-même', () => {
+    const onApply = vi.fn()
+    render(<FiltersSheet value={{ ...DEFAULTS, pace_sec_per_km: 350, pace_auto: true }} learned={350} onApply={onApply} onClose={() => {}} />)
+    expect(screen.getByText(/d’après tes dernières sorties/)).toBeInTheDocument()
+    cleanup()
+    render(<FiltersSheet value={{ ...DEFAULTS, pace_sec_per_km: 420 }} learned={350} onApply={onApply} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /Reprendre l’allure de mes sorties : 5:50/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Rechercher/ }))
+    expect(onApply.mock.calls[0][0]).toMatchObject({ pace_sec_per_km: 350, pace_auto: true })
   })
 
   it('ne lance rien tant qu’on n’a pas demandé', () => {

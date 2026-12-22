@@ -138,6 +138,12 @@ l'allure, déjà réglées sur l'accueil ou une fois pour toutes, s'y replient e
 une ligne qui dit leur valeur (« 5 km · souple », « 6:30 /km ») et s'ouvrent
 pour le semi au mètre près, la saisie au clavier ou la tolérance.
 
+**L'allure s'apprend.** À la première ouverture, « Tu cours souvent ? » donne une
+allure de départ (7:30, 6:30 ou 5:45 au kilomètre). Dès trois sorties à pied sur
+trente jours — à défaut quatre-vingt-dix —, celle du milieu, ramenée au plat, la
+remplace (`learnedPace`, `effort.js`). Régler l'allure à la main arrête ce suivi ;
+un bouton le reprend.
+
 **Les longueurs usuelles** : à pied, 5 km, 10 km, Semi et Marathon, au mètre
 près ; à vélo, 25, 50, 75 et 100 km, sans resserrer la tolérance. En durée, la
 demi-heure, les trois quarts d'heure, l'heure et l'heure et demie à pied ; une,

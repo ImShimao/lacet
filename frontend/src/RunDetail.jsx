@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { downloadRun, shareRunReport } from './api'
 import AscentNote from './AscentNote.jsx'
+import { runEnergy } from './effort'
 import { duration, km, lapTime, pace } from './format'
 import { standing } from './knownRoutes'
 import { climbProfile, paceBySlope } from './runTrace'
@@ -27,7 +28,7 @@ import { stepText, routeName } from './stepText'
  * `LiveRun.jsx`). Les sorties d'avant ne les ont pas : on ne les invente pas à
  * partir de la trace, dont les points n'ont pas d'heure.
  */
-export default function RunDetail({ entry, history = [], onReplay, onRename, onAnnotate, onDelete, onClose }) {
+export default function RunDetail({ entry, history = [], weightKg = 70, onReplay, onRename, onAnnotate, onDelete, onClose }) {
   const [confirm, setConfirm] = useState(false)
   const [sharing, setSharing] = useState(false)
   // Où cette sortie se situe parmi celles qui ont emprunté le même chemin.
@@ -42,6 +43,7 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
   const planned = entry.free ? null : entry.distance_m || null
   const gap = planned ? distance - planned : null
   const splits = entry.splits?.length ? entry.splits : null
+  const kcal = Math.round(runEnergy(entry, weightKg))
 
   return (
     <div className="panel rundet">
@@ -69,7 +71,7 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
         <span>{units() === 'mi' ? t('MILES PARCOURUS') : t('KILOMÈTRES PARCOURUS')}</span>
       </div>
 
-      <div className="stats stats--four rundet__stats">
+      <div className="stats stats--six rundet__stats">
         <div>
           <b>{duration(seconds)}</b>
           <span>
@@ -92,8 +94,17 @@ export default function RunDetail({ entry, history = [], onReplay, onRename, onA
         <div>
           <b>{entry.actual_ascent_m != null ? `${entry.actual_ascent_m} m` : '—'}</b>
           <span>
-            {/* « Dénivelé + » dépassait de la case, coupé au bord de l'écran. */}
-            <Icon name="trendUp" size={12} />{t('D+')}</span>
+            <Icon name="trendUp" size={12} />{t('Montée')}</span>
+        </div>
+        <div>
+          <b>{entry.actual_descent_m != null ? `${entry.actual_descent_m} m` : '—'}</b>
+          <span>
+            <Icon name="trendDown" size={12} />{t('Descente')}</span>
+        </div>
+        <div>
+          <b>{kcal > 0 ? kcal.toLocaleString(locale()) : '—'}</b>
+          <span title={t('Estimées d\'après ton poids')}>
+            <Icon name="flame" size={12} />kcal</span>
         </div>
       </div>
 

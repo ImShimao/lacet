@@ -6,7 +6,7 @@ import { duration, endsElsewhere, km, lapTime, pace, unitWords } from './format'
 import AscentNote from './AscentNote.jsx'
 import { Climb, Feeling, PlanGap, SlopePace, Splits, Standing, whenLabel } from './RunDetail.jsx'
 import { distanceRecords, records, standing } from './knownRoutes'
-import { energy } from './Library.jsx'
+import { runEnergy } from './effort'
 import { announcing, arrivalText, contactOf, textTo } from './contact'
 import { bandPaths, sketch } from './routeDraw'
 import { paceBands } from './runTrace'
@@ -65,7 +65,8 @@ export default function RunSummary({
   // le bilan se lise d'un bloc. Le D+ absent reste « — », sans compter.
   const shownTime = useCountUp(seconds)
   const shownAscent = useCountUp(entry.actual_ascent_m ?? 0)
-  const kcal = Math.round(energy(distance, weightKg, entry.sport))
+  const shownDescent = useCountUp(entry.actual_descent_m ?? 0)
+  const kcal = Math.round(runEnergy(entry, weightKg))
   // La trace courue, en grand, et ses tronçons par allure quand elle a ses
   // heures — une sortie d'avant, ou reprise sans elles, reste d'un seul trait.
   const drawn = useMemo(() => {
@@ -114,7 +115,7 @@ export default function RunSummary({
 
       {/* Des étiquettes d'un mot, l'unité à côté du chiffre : « Allure (/km) »
           et « kcal estimées » passaient sur deux lignes dans des cases étroites. */}
-      <div className="stats stats--four summary__stats">
+      <div className="stats stats--six summary__stats">
         <div>
           <b>{duration(Math.round(shownTime))}</b>
           <span>{t('Temps')}</span>
@@ -128,10 +129,24 @@ export default function RunSummary({
         </div>
         <div>
           <b>
+            {bike ? pace(perKm) : speed.toFixed(1).replace('.', dec())}
+            <small>{bike ? paceLabel() : speedLabel()}</small>
+          </b>
+          <span>{bike ? t('Allure') : t('Vitesse')}</span>
+        </div>
+        <div>
+          <b>
             {entry.actual_ascent_m != null ? Math.round(shownAscent) : '—'}
             {entry.actual_ascent_m != null && <small>m</small>}
           </b>
-          <span>D+</span>
+          <span>{t('Montée')}</span>
+        </div>
+        <div>
+          <b>
+            {entry.actual_descent_m != null ? Math.round(shownDescent) : '—'}
+            {entry.actual_descent_m != null && <small>m</small>}
+          </b>
+          <span>{t('Descente')}</span>
         </div>
         <div>
           <b>{kcal > 0 ? kcal.toLocaleString(locale()) : '—'}</b>
