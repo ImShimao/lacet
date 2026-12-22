@@ -37,8 +37,11 @@ class ElevationPref(str, Enum):
 
 
 class SafetyMode(str, Enum):
-    safe = "safe"
-    standard = "standard"
+    """Les notes que la recherche accepte — voir `safety.gate.LOWEST_GRADE`."""
+
+    strict = "strict"  # A seulement
+    safe = "safe"  # A et B
+    standard = "standard"  # toutes
 
 
 class Side(str, Enum):
@@ -202,6 +205,8 @@ class SafetyReport(BaseModel):
     exposed_m: float  # mètres à risque >= 1.5
     exposed_share: float
     longest_exposed_m: float
+    unsure_m: float  # mètres au bord d'une route passante, trottoir non confirmé
+    longest_unsure_m: float
     unprotected_crossings: int
     protected_crossings: int
     unlit_m: float | None

@@ -7,6 +7,7 @@
  * classement des itinéraires pour trouver le bouton qui télécharge une carte.
  */
 
+import { oldGrade } from './regrade'
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { Mark } from './Logo.jsx'
@@ -296,7 +297,7 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
           <em>
             {run
               ? `${dayLabel(route.ranAt)} · ${duration(route.actual_duration_s)} · ${paceOf(route)}${paceLabel()}`
-              : `D+ ${Math.round(route.ascent_m || 0)} m`}
+              : `D+ ${Math.round(route.ascent_m || 0)} m${oldGrade(route) ? ` · ${t('ancienne note')}` : ''}`}
           </em>
           {/* La distance à droite, en gras, comme un montant sur un relevé de
               compte : c'est le chiffre qu'on cherche en parcourant la liste. */}

@@ -132,3 +132,25 @@ describe('les feux', () => {
     for (const e of crossing) expect(avec[e]).toBeCloseTo(sans[e])
   })
 })
+
+describe('la route passante au trottoir non confirmé', () => {
+  const ways = [
+    { id: 1, tags: { highway: 'residential', maxspeed: '40', sidewalk: 'both' } },
+    { id: 2, tags: { highway: 'tertiary', maxspeed: '40' } },
+  ].map((w, k) => ({ ...w, nodes: [10 * k + 1, 10 * k + 2], flat: Float64Array.from([...at(0), ...at(100)]) }))
+  const cost = (sport) => {
+    const graph = buildGraph({ ...emptyExtract(), ways }, { sport })
+    const out = buildProfile('mixed', 'safe', false, sport, { nature: false }).precompute(graph)
+    return (id) => out[[...graph.edgeWayId].indexOf(id)]
+  }
+
+  it('coûte trois fois sa longueur : l’app fait un détour plutôt que de la longer', () => {
+    const at = cost('run')
+    expect(at(2)).toBeCloseTo(3 * at(1), 9)
+  })
+
+  it('pas à vélo, où l’on roule sur la chaussée', () => {
+    const at = cost('bike')
+    expect(at(2)).toBeCloseTo(at(1), 9)
+  })
+})

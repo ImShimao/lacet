@@ -47,12 +47,21 @@ const PAGES = [
   },
 ]
 
-// Les seuils du moteur (`safety/gate`), dits sans jargon.
-const GRADES = [
-  ['A', 'Au plus 1 % du parcours au contact du trafic, et au plus une traversée non protégée.'],
-  ['B', 'Au plus 3 % du parcours au contact du trafic, ou plusieurs traversées non protégées.'],
-  ['C', 'Plus exposée. Proposée seulement en mode Standard, jamais en mode Sûr.'],
-]
+// Les seuils du moteur (`safety/gate`), dits sans jargon. À vélo, on roule sur la
+// chaussée : la note y garde ses propres critères.
+const GRADE_C = ['C', 'De longs passages. Montrée si tu acceptes toutes les notes, ou s’il n’y a rien de mieux.']
+const GRADES = {
+  run: [
+    ['A', 'Presque rien à surveiller : au plus 5 % du parcours au bord d’une route passante, jamais plus de 300 m d’affilée.'],
+    ['B', 'Quelques passages : au plus 15 %, jamais plus de 800 m d’affilée, ou plusieurs traversées non protégées.'],
+    GRADE_C,
+  ],
+  bike: [
+    ['A', 'Au plus 1 % du parcours au contact du trafic, et au plus une traversée non protégée.'],
+    ['B', 'Au plus 3 % du parcours au contact du trafic, ou plusieurs traversées non protégées.'],
+    GRADE_C,
+  ],
+}
 
 export function seen() {
   try {
@@ -92,7 +101,7 @@ function LoopArt() {
 function GradesArt() {
   return (
     <div className="welcome__badges" aria-hidden="true">
-      {GRADES.map(([g]) => (
+      {['A', 'B', 'C'].map((g) => (
         <span key={g} className={`grade grade--${g}`}>
           {g}
         </span>
@@ -102,10 +111,10 @@ function GradesArt() {
 }
 
 // Le détail des seuils, sous le texte : on lit d'abord ce qu'est la note.
-function GradeList() {
+function GradeList({ sport }) {
   return (
     <ul className="welcome__grades">
-      {GRADES.map(([g, text]) => (
+      {GRADES[sport === 'bike' ? 'bike' : 'run'].map(([g, text]) => (
         <li key={g}>
           <span className={`grade grade--${g}`}>{g}</span>
           <span>{t(text)}</span>
@@ -284,10 +293,12 @@ export default function Welcome({ onDone = () => {}, sport = 'run', onSport = ()
         </h2>
         <p className="welcome__text">{bound(t(page.text))}</p>
         {page.art === 'setup' && <SetupForm sport={sport} onSport={onSport} unit={unit} onUnit={setUnit} />}
-        {page.art === 'grades' && <GradeList />}
+        {page.art === 'grades' && <GradeList sport={sport} />}
         {page.art === 'grades' && (
           <p className="welcome__note">
-            {t('« Au contact du trafic » : une route à 80 km/h ou plus, sans trottoir ni accotement. Autoroutes, voies rapides et tunnels sans trottoir sont écartés d\'office.')}
+            {sport !== 'bike'
+              ? t('« Route passante » : on y roule à plus de 30 km/h, et la carte ne confirme pas de trottoir. Autoroutes, voies rapides et tunnels sans trottoir sont écartés d’office.')
+              : t('« Au contact du trafic » : une route à 80 km/h ou plus, sans trottoir ni accotement. Autoroutes, voies rapides et tunnels sans trottoir sont écartés d\'office.')}
           </p>
         )}
       </main>

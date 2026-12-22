@@ -800,6 +800,9 @@ export function measure(graph, start, cand, { night }) {
   let longestExposed = 0
   let fast = 0
   let currentExposed = 0
+  let unsure = 0
+  let longestUnsure = 0
+  let currentUnsure = 0
 
   let cursor = start
   for (const e of cand.edges) {
@@ -818,6 +821,14 @@ export function measure(graph, start, cand, { night }) {
       currentExposed = 0
     }
 
+    if (s.unsure) {
+      unsure += length
+      currentUnsure += length
+      longestUnsure = Math.max(longestUnsure, currentUnsure)
+    } else {
+      currentUnsure = 0
+    }
+
     if (s.risk >= FAST_RISK) fast += length
     if (s.separation >= 2) protectedM += length
     if (s.inferred) inferred += length
@@ -829,7 +840,8 @@ export function measure(graph, start, cand, { night }) {
 
     const name = graph.edgeName[e]
     const last = segments[segments.length - 1]
-    if (last && last.level === s.level && last.surface === s.surface && last.road === name) {
+    // Un trottoir connu et un trottoir probable se comptent à part.
+    if (last && last.level === s.level && last.surface === s.surface && last.road === name && last.separation === s.separation) {
       for (let k = 1; k < coords.length; k += 1) last.coords.push(coords[k])
       last.lengthM += length
     } else {
@@ -882,6 +894,8 @@ export function measure(graph, start, cand, { night }) {
     protectedM,
     inferredM: inferred,
     unlitM: night ? unlit : null,
+    unsureM: unsure,
+    longestUnsureM: longestUnsure,
   })
 }
 

@@ -181,8 +181,9 @@ class TestZoneBatie:
         assert set(self._levels("track")) == {"risk"}
 
     def test_des_rues_serrees_si(self):
-        assert "safe" in self._levels("residential")
+        """En ville, la même route est à 50, et son trottoir reste à confirmer."""
+        assert "caution" in self._levels("residential")
 
     def test_une_longue_route_est_jugee_troncon_par_troncon(self):
         """Au bord du damier, les rues se raréfient : la même voie y redevient une départementale."""
-        assert {"safe", "risk"} <= set(self._levels("residential"))
+        assert {"caution", "risk"} <= set(self._levels("residential"))

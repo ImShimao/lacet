@@ -1,7 +1,11 @@
-import { percent } from './format'
+import { km, percent } from './format'
+import { unitLabel } from './units'
 
 import { t } from './i18n'
 import { engineText } from './stepText'
+// « 3807 m » ne se lit pas d'un coup d'œil.
+const metres = (m) => (m < 1000 ? `${Math.round(m)} m` : `${km(m, 1)} ${unitLabel()}`)
+
 /**
  * Sur quoi repose la note. C'est l'écran qui porte la promesse du produit :
  * il ne suffit pas d'afficher « A », il faut montrer sur quoi elle repose.
@@ -20,7 +24,7 @@ export default function SafetyPanel({ safety, surfaces, segments = [], distance,
   const probable =
     sport === 'bike' || !distance
       ? 0
-      : segments.filter((s) => s.inferred && s.separation === 1.5).reduce((m, s) => m + s.length_m, 0) / distance
+      : segments.filter((s) => s.inferred && s.separation === 1.5 && s.level !== 'caution').reduce((m, s) => m + s.length_m, 0) / distance
 
   const rows = [
     {
@@ -47,6 +51,25 @@ export default function SafetyPanel({ safety, surfaces, segments = [], distance,
             value: percent(probable),
             tone: null,
             hint: t('en ville, à 50 km/h ou moins : non noté sur la carte, mais presque toujours là'),
+          },
+        ]
+      : []),
+    // Absent d'un parcours enregistré avant cette mesure.
+    ...(sport !== 'bike' && safety.unsure_m !== undefined
+      ? [
+          {
+            label: t('Au bord d’une route passante'),
+            value: metres(safety.unsure_m),
+            tone:
+              safety.unsure_m === 0
+                ? 'good'
+                : safety.unsure_m <= 0.15 * distance && safety.longest_unsure_m <= 800
+                  ? 'warn'
+                  : 'bad',
+            hint:
+              safety.unsure_m > 0
+                ? t('plus de 30 km/h, trottoir non confirmé, dont {v1} d’affilée', { v1: metres(safety.longest_unsure_m) })
+                : t('plus de 30 km/h, trottoir non confirmé'),
           },
         ]
       : []),

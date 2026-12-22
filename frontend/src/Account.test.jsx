@@ -331,6 +331,36 @@ describe('Mon compte', () => {
     expect(onProfile).toHaveBeenCalledWith({ side: 'right' })
   })
 
+  it('laisse choisir les notes acceptées, et dit le choix dans le sommaire', () => {
+    const onProfile = vi.fn()
+    const page = (key, safety) => (
+      <Account
+        page={key}
+        onPage={() => {}}
+        params={{ ...DEFAULTS, safety }}
+        geo={{ status: 'idle' }}
+        history={[]}
+        poiPrefs={{}}
+        onPoiPrefs={() => {}}
+        onProfile={onProfile}
+        onClearData={async () => {}}
+        onRestored={() => {}}
+      />
+    )
+    // Les valeurs gardées par les versions d'avant (« Sûr », « Standard »)
+    // restent les mêmes : personne n'a rien à régler de nouveau.
+    const { rerender } = render(page('search', 'safe'))
+    expect(screen.getByRole('button', { name: /^Notes acceptées/ }).textContent).toContain('A et B')
+    choisir('Notes acceptées', /^A(?! et B)/)
+    expect(onProfile).toHaveBeenLastCalledWith({ safety: 'strict' })
+    choisir('Notes acceptées', /^Toutes/)
+    expect(onProfile).toHaveBeenLastCalledWith({ safety: 'standard' })
+    for (const [safety, dit] of [['strict', 'Note A'], ['safe', 'Notes A et B'], ['standard', 'Toutes les notes']]) {
+      rerender(page(null, safety))
+      expect(screen.getByRole('button', { name: /^Itinéraire/ }).textContent).toContain(dit)
+    }
+  })
+
   it('règle la direction, la forme et ce qu’on évite une fois pour toutes', () => {
     const onProfile = vi.fn()
     const page = (key) => (

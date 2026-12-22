@@ -1,12 +1,12 @@
 // Ce que veut dire chaque réglage, en clair.
 //
-// « Vallonné », « Mixte », « Sûr » : des mots qu'on comprend chacun à sa façon.
+// « Vallonné », « Mixte » : des mots qu'on comprend chacun à sa façon.
 // Le moteur, lui, leur donne un sens précis — un facteur de préférence, une
-// cible de dénivelé par kilomètre, un plafond de portion exposée. Ces textes
+// cible de dénivelé par kilomètre. Ces textes
 // disent ce sens-là, avec ses chiffres, pour qu'on sache ce qu'on choisit.
 //
 // Les chiffres viennent du moteur : `engine/weights.js` (terrain),
-// `engine/service.js` (dénivelé), `engine/safety.js` (sécurité, notes). S'ils
+// `engine/service.js` (dénivelé). S'ils
 // changent là-bas, ils doivent changer ici.
 
 import { isNight } from './engine/environment'
@@ -219,70 +219,6 @@ export function surfaceMismatch(surface, routes) {
   return gap(best) > 0 ? { kind: surface, share: Math.round(share(best) * 100) } : null
 }
 
-// Les plafonds de `THRESHOLDS`, dans `engine/safety.js` : un vélo roule sur la
-// chaussée par nature, et ses plafonds sont plus larges.
-const SAFETY_LIMITS = {
-  run: { safe: [3, 150], standard: 8 },
-  bike: { safe: [8, 1000], standard: 20 },
-}
-
-const safety = (sport) => {
-  const { safe, standard } = SAFETY_LIMITS[sport] ?? SAFETY_LIMITS.run
-  return {
-    title: t('Sécurité'),
-    intro:
-      t('Chaque boucle est notée A, B ou C. A : quasiment tout sur trottoir ou voie propre, et au plus une traversée sans passage protégé. B : quelques mètres au contact du trafic, ou plusieurs traversées. C : davantage. Tout vient d\'OpenStreetMap — un chantier d\'hier n\'y est pas encore.'),
-    items: [
-      {
-        icon: 'shield',
-        label: t('Sûr'),
-        text: t('Contourne, tronçon par tronçon, les routes rapides sans trottoir ni accotement, puis écarte toute boucle qui en garde trop ou qui les traverse sans passage protégé : au plus {v1} % du parcours au contact du trafic, jamais plus de {v2} m d\'affilée. C\'est ce que faisait la case « Grands axes », qui n\'existe plus.', { v1: safe[0], v2: safe[1] }),
-      },
-      {
-        icon: 'warning',
-        label: t('Standard'),
-        text: t('Montre aussi les boucles plus exposées — jusqu\'à {standard} % au contact du trafic — avec le détail des portions concernées. Pour un coin que tu connais, ou quand « Sûr » ne trouve rien.', { standard }),
-      },
-    ],
-  }
-}
-
-// Les facteurs d'`AVOID_FACTOR`, dans `engine/weights.js` : vingt-cinq fois la
-// longueur. Un évitement n'interdit pas — il rend le détour presque toujours
-// préférable.
-const AVOID = {
-  title: 'Ce qu’on évite',
-  intro:
-    "Un évitement multiplie par vingt-cinq la longueur ressentie du tronçon : un escalier de trente mètres en coûte sept cent cinquante, et tout détour raisonnable le bat. Ce n'est pas une interdiction — quand c'est le seul accès, la boucle passe quand même, plutôt que de ne rien proposer du tout.",
-  items: [
-    {
-      icon: 'stairs',
-      label: 'Escaliers',
-      text: "Les volées de marches d'OpenStreetMap (`highway=steps`). Cent mètres de dénivelé pris dans un escalier, ce n'est pas la même sortie qu'une côte régulière — et à vélo, ils sont interdits de toute façon.",
-    },
-    {
-      icon: 'lights',
-      label: 'Feux tricolores',
-      text: "Les traversées marquées `crossing=traffic_signals` d'OpenStreetMap. Un feu ne rend pas la sortie dangereuse — il coupe le rythme. Le moteur contourne quand un détour existe, sans jamais s'interdire le passage.",
-    },
-    {
-      icon: 'moon',
-      label: 'Rues non éclairées',
-      text: "Les voies explicitement données comme non éclairées (`lit=no`). Celles qui ne disent rien ne sont pas pénalisées : la moitié des rues d'un village n'ont simplement pas l'information, et les écarter viderait la carte.",
-    },
-    {
-      icon: 'refresh',
-      label: 'Boucles déjà courues',
-      text: "Les sorties passées depuis ce départ, à peu près de cette longueur : une proposition qui suit l'une d'elles sur les deux tiers passe après celles jamais courues d'ici. Après seulement — si c'est la seule sûre, ou la seule qui tient les réglages, elle reste proposée.",
-    },
-    {
-      icon: 'shield',
-      label: 'Et la circulation ?',
-      text: "C'est le réglage « Sécurité » qui s'en charge : en « Sûr », chaque bout de route rapide sans trottoir est contourné. Il n'y a rien à cocher en plus.",
-    },
-  ],
-}
-
 const SPORT = {
   title: 'Activité',
   items: [
@@ -302,8 +238,7 @@ const SPORT = {
 /** L'explication d'un réglage, dans le vocabulaire du sport choisi. */
 export function explain(topic, sport = 'run') {
   if (topic === 'terrain') return sport === 'bike' ? TERRAIN_BIKE : TERRAIN_RUN
-  if (topic === 'safety') return safety(sport)
-  return { relief: RELIEF, sport: SPORT, avoid: AVOID }[topic] ?? null
+  return { relief: RELIEF, sport: SPORT }[topic] ?? null
 }
 
 /**

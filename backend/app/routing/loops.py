@@ -1133,6 +1133,9 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
     longest_exposed = 0.0
     fast = 0.0
     current_exposed = 0.0
+    unsure = 0.0
+    longest_unsure = 0.0
+    current_unsure = 0.0
 
     cursor = start
     for eidx in cand.edges:
@@ -1150,6 +1153,13 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
             longest_exposed = max(longest_exposed, current_exposed)
         else:
             current_exposed = 0.0
+
+        if s.unsure:
+            unsure += length
+            current_unsure += length
+            longest_unsure = max(longest_unsure, current_unsure)
+        else:
+            current_unsure = 0.0
 
         if s.risk >= FAST_RISK:
             fast += length
@@ -1171,6 +1181,8 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
             and segments[-1].level == level
             and segments[-1].surface == s.surface
             and segments[-1].road == edge.name
+            # Un trottoir connu et un trottoir probable se comptent à part.
+            and segments[-1].separation == s.separation
         ):
             run = segments[-1]
             run.coords.extend(coords[1:])
@@ -1222,6 +1234,8 @@ def measure(graph: Graph, start: int, cand: Candidate, *, night: bool) -> None:
         protected_m=protected,
         inferred_m=inferred,
         unlit_m=unlit if night else None,
+        unsure_m=unsure,
+        longest_unsure_m=longest_unsure,
     )
 
 

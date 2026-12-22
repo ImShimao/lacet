@@ -206,7 +206,7 @@ tête —, mais assez pour qu'une neuve de qualité proche passe devant. À grai
 la parité n'en voit rien.
 
 Mesuré sur douze recherches (`measure_loops.mjs --seed`) — Soultz, Guebwiller,
-Buhl, Issenheim ; 5, 9 et 15 km ; Vallonné, Sûr, cinq propositions —, chacune
+Buhl, Issenheim ; 5, 9 et 15 km ; Vallonné, « A et B », cinq propositions —, chacune
 lancée deux fois de suite comme dans l'app, la seconde connaissant ce que la
 première a montré :
 
@@ -269,7 +269,7 @@ notées A.
 **Quand un côté n'a rien.** Une rivière sans pont, une voie ferrée, une
 frontière : si aucune boucle ne tient les seuils dans la direction demandée,
 l'app le dit — « Aucune boucle sûre ne part vers le nord d'ici » — et cherche
-de tous les côtés, comme en Auto. Ce repli passe **avant** celui du mode Sûr :
+de tous les côtés, comme en Auto. Ce repli passe **avant** celui des notes acceptées :
 la sécurité compte davantage que la direction.
 
 « Auto » n'envoie aucun cap, et la recherche est exactement celle d'avant :
@@ -318,8 +318,8 @@ dirait plus rien.
 
 **L'ordre des essais découle de la promesse du produit** : on préfère changer la
 forme de la sortie plutôt que baisser l'exigence de sécurité. Les tours sont
-donc tentés **avant** le repli sur les seuils Standard. L'inverse affichait
-« aucun itinéraire ne tient les seuils du mode Sûr » au-dessus d'un itinéraire
+donc tentés **avant** le repli sur toutes les notes. L'inverse affichait
+« aucune boucle ne tient ton réglage » au-dessus d'un itinéraire
 noté A — l'app se contredisait.
 
 Le parcours proposé est le parcours réel : géométrie répétée, consignes
@@ -382,7 +382,7 @@ lui, reste celui du moteur Python.
 Mesuré sur 96 recherches (`frontend/scripts/measure_loops.mjs`) : quatre
 départs — Soultz, rue des Primevères ; Guebwiller ; Buhl, dans la vallée de la
 Lauch ; Issenheim, en plaine —, 5, 9 et 15 km, 8 et 12 propositions, Plat et
-Vallonné, Sûr et Standard, sur les rues livrées avec l'app et le relief de
+Vallonné, « A et B » et « Toutes », sur les rues livrées avec l'app et le relief de
 l'IGN. Temps de calcul sur un PC de bureau, l'arrêt au temps ramené à ce qu'il
 serait sur l'iPhone, un peu plus de deux fois plus lent :
 
@@ -408,7 +408,7 @@ un peu variable sur les recherches de 15 km en plat, qui l'atteignent : de 896
 à 900 d'une mesure à l'autre.
 
 **« Partir vers… » en profite le plus.** Sur seize directions — les quatre
-départs, vers le nord, l'est, le sud et l'ouest, 9 km, Plat, Sûr, huit
+départs, vers le nord, l'est, le sud et l'ouest, 9 km, Plat, « A et B », huit
 propositions —, 99 boucles entières au lieu de 67 et 16 tours au lieu de 40 ;
 aucune ne sort de sa fenêtre de ±45°. Depuis Soultz, l'est n'offrait qu'une
 boucle : il en donne trois.
@@ -465,7 +465,7 @@ d'un tiers de la distance à faire trois fois — ni 8, ni deux tours. Les boucl
 toute la distance ne sont alors même pas tracées (`_collect`, `_lap_divisors`,
 `service.py`). Pour deux ou trois boucles, l'app tourne ses polygones tant qu'il
 manque des propositions (`lapOptions`), comme pour les boucles entières. Tout le reste ne change pas : mêmes seuils, même portail, même
-repli annoncé sur le mode Standard.
+repli annoncé sur toutes les notes.
 
 **Quand la forme est impossible, l'app le dit.** Un tour de moins de 1,5 km se
 refuse avant même de télécharger les rues : « 5 tours de 1,0 km : sous 1,5 km,
@@ -599,10 +599,10 @@ désormais dans l'ordre du dénivelé.
 
 **Le réglage passe avant la note, de deux crans.** Une boucle plate notée C
 passe devant une boucle de montagne notée A : « plat » est un réglage, et la C
-a passé le portail du mode choisi — le mode Sûr, lui, ne la laisse jamais
+a passé le portail du réglage choisi — « A et B », lui, ne la laisse jamais
 entrer. Le retrait valait 0,8, moins qu'un seul cran de note (0,9) : une B
 plate doublait tout juste une A vallonnée, une C jamais, et qui demandait du
-plat en mode Standard recevait des boucles de coteau mieux notées. Dans la
+plat en acceptant toutes les notes recevait des boucles de coteau mieux notées. Dans la
 fourchette, la note reprend la main — une A passe devant une B
 (`tests/test_ranking.py`).
 
@@ -641,7 +641,7 @@ aucune boucle ne tombe dans la fourchette, l'app le dit : « Rien autour de
 
 Mesuré autour de Soultz et de Guebwiller (`scripts/measure_loops.mjs --climb`) :
 quatre départs, de la plaine d'Issenheim à la vallée de Buhl, à 5, 9 et
-15 km, dix-sept D+ ronds de 25 à 500 m, huit propositions, mode Sûr, le D+ sur
+15 km, dix-sept D+ ronds de 25 à 500 m, huit propositions, « A et B », le D+ sur
 l'altitude IGN fine, celui que l'app annonce. **Avant**, la préférence la plus
 proche de la cible ; **après**, le D+ lui-même :
 
@@ -722,11 +722,11 @@ ou la préférence « nature » de Trail Router :
 Les deux entrent dans le coût comme un bonus borné : jusqu'à 25 % de moins pour
 une arête entièrement verte, 15 % de moins pour une voie balisée. Jamais pour
 une voie exposée — longer la rivière sur la départementale n'a rien de nature —,
-et jamais assez pour racheter un risque : en mode Sûr, une départementale coûte
+et jamais assez pour racheter un risque : avec « A et B », une départementale coûte
 onze fois sa longueur. C'est un défaut, sans réglage.
 
 **Ce que ça change**, sur 40 propositions autour de Soultz, Guebwiller, Buhl et
-Issenheim (5 et 10 km, mode Sûr) :
+Issenheim (5 et 10 km, « A et B ») :
 
 | Bonus vert / balisé | Près du vert | Sur sentier balisé | Écart de distance | Notes |
 |---|---|---|---|---|
@@ -775,13 +775,13 @@ chemin —, et une boucle à plus de 5 % hors bitume quitte la liste dès qu'une
 autre tient ce seuil (`road_only`, `service.py`) ; sans aucune, elles restent,
 et un message le dit. Mesuré à Guebwiller : à vélo, 20 km, de 14 à 36 % de
 chemin par boucle avant, 0 et 1 % après ; à pied, 10 km, jusqu'à 45 % avant,
-de 1 à 4 % après, en Standard comme en Sûr. Le prix : deux ou trois
+de 1 à 4 % après, avec « Toutes » comme avec « A et B ». Le prix : deux ou trois
 propositions au lieu de cinq, parfois une seule. En ville, où aucune boucle n'a de chemin, toutes
 paient le même retrait « Mixte », et la note décide comme avant : quelques
 allées de parc ne font pas passer une B devant une A.
 
 **Ce que ça change**, sur 40 propositions autour de Guebwiller et de Soultz
-(route, mixte et sentier, plat, vallonné et côtes, 9 km, mode Standard) : 23
+(route, mixte et sentier, plat, vallonné et côtes, 9 km, « Toutes ») : 23
 tiennent leurs deux fourchettes, contre 19 avant. En plaine, à Soultz, 16 sur
 20 au lieu de 12. Au pied des Vosges, le classement seul n'y pouvait rien :
 aucune boucle « vallonnée » tracée ne tombait dans la fourchette, toutes

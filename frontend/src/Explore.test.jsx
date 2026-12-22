@@ -82,6 +82,13 @@ describe('les avertissements de l’écran', () => {
     expect(screen.queryByText(/bord de la zone/)).not.toBeInTheDocument()
   })
 
+  it('disent quand la note en écarte, et où changer d’avis', () => {
+    // Sans cette phrase, deux boucles au lieu de cinq passaient pour un coin
+    // sans rues.
+    afficher({ meta: { fewer: true, message: 'Peu de boucles ici : les autres ont une note plus basse.' } })
+    expect(screen.getByText(/^Peu de boucles ici/)).toBeInTheDocument()
+  })
+
   it('disent de combien le départ a rejoint la rue', () => {
     afficher({ snapped: 118 })
     expect(screen.getByText(/posé sur la rue, à 118 m/)).toBeInTheDocument()

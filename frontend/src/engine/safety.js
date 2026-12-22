@@ -347,8 +347,19 @@ function separation(tags, inBuiltup) {
   if (sidewalk === false) return [0, false, 'absence de trottoir taguée']
 
   const speed = speedOf(tags, { inBuiltup })
-  if (inBuiltup && speed <= 50) return [1.5, true, 'trottoir probable (bâti dense)']
+  if (inBuiltup && speed <= 50) return [PROBABLE_SIDEWALK, true, 'trottoir probable (bâti dense)']
   return [0, true, 'aucun trottoir supposé']
+}
+
+const PROBABLE_SIDEWALK = 1.5
+// Les grandes rues : leur trottoir probable ne suffit pas — voir `MAIN_ROADS`.
+const MAIN_ROADS = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link'])
+const QUIET_SPEED_KMH = 30
+
+/** Longe-t-on des voitures sans être sûr d'avoir un trottoir ? — voir `is_unsure` dans `risk.py`. */
+function isUnsure(highway, speedKmh, sep, sport) {
+  if (sport === 'bike' || speedKmh <= QUIET_SPEED_KMH || sep >= 2) return false
+  return sep !== PROBABLE_SIDEWALK || MAIN_ROADS.has(highway)
 }
 
 export function riskScore(speedKmh, sep) {
@@ -384,9 +395,10 @@ function isLit(tags) {
   return true
 }
 
-export function levelOf(risk) {
+function levelOf(risk, unsure) {
   if (risk >= EXPOSED_RISK) return 'risk'
-  if (risk >= 0.4) return 'caution'
+  // Le vert dit « calme ou protégée » : une grande rue à confirmer n'est ni l'un ni l'autre.
+  if (risk >= 0.4 || unsure) return 'caution'
   return 'safe'
 }
 
@@ -397,6 +409,7 @@ export function evaluateEdge(tags, { inBuiltup: guessed, sport = 'run' }) {
   const [sep, inferred, reason] =
     sport === 'bike' ? separationBike(tags, inBuiltup) : separation(tags, inBuiltup)
   const risk = riskScore(speed, sep)
+  const unsure = isUnsure(tags.highway ?? '', speed, sep, sport)
   return Object.freeze({
     risk,
     separation: sep,
@@ -407,7 +420,8 @@ export function evaluateEdge(tags, { inBuiltup: guessed, sport = 'run' }) {
     reason,
     highway: tags.highway ?? '',
     inBuiltup,
-    level: levelOf(risk),
+    unsure,
+    level: levelOf(risk, unsure),
     carFree: isCarFree(tags, sport),
   })
 }
@@ -488,6 +502,8 @@ export class RouteStats {
     Object.assign(this, fields)
     if (this.unlitM === undefined) this.unlitM = null
     if (this.fastM === undefined) this.fastM = 0
+    if (this.unsureM === undefined) this.unsureM = 0
+    if (this.longestUnsureM === undefined) this.longestUnsureM = 0
   }
 
   get exposedShare() {
@@ -498,6 +514,10 @@ export class RouteStats {
     return this.distanceM ? this.fastM / this.distanceM : 0
   }
 
+  get unsureShare() {
+    return this.distanceM ? this.unsureM / this.distanceM : 0
+  }
+
   get protectedShare() {
     return this.distanceM ? this.protectedM / this.distanceM : 0
   }
@@ -506,6 +526,9 @@ export class RouteStats {
     return this.distanceM ? this.inferredM / this.distanceM : 0
   }
 }
+
+/** La note la plus basse que chaque réglage accepte — voir `LOWEST_GRADE` en Python. */
+const LOWEST_GRADE = { strict: 'A', safe: 'B', standard: 'C' }
 
 export function runGate(stats, mode, sport = 'run') {
   const th = thresholdsFor(mode, sport)
@@ -546,6 +569,12 @@ export function runGate(stats, mode, sport = 'run') {
     })
   }
 
+  // En dernier, et seulement s'il n'y a rien de plus précis à dire — voir `run_gate`.
+  const grade = gradeRoute(stats)[0]
+  if (!failures.length && grade > (LOWEST_GRADE[mode] ?? 'B')) {
+    failures.push({ code: 'grade', label: `note ${grade}, moins bonne que demandé` })
+  }
+
   return { passed: failures.length === 0, failures, firstLabel: failures[0]?.label ?? '' }
 }
 
@@ -553,6 +582,11 @@ export function runGate(stats, mode, sport = 'run') {
 export const MAX_CROSSINGS_FOR_A = 1
 /** Part du tracé sur des routes à 70 km/h et plus, sans trottoir, que le A tolère — `MAX_FAST_FOR_A`. */
 export const MAX_FAST_FOR_A = 0.02
+/** Les routes passantes au trottoir non confirmé, que le A puis le B tolèrent — `MAX_UNSURE_FOR_A`. */
+const MAX_UNSURE_FOR_A = 0.05
+const MAX_UNSURE_RUN_FOR_A = 300
+const MAX_UNSURE_FOR_B = 0.15
+const MAX_UNSURE_RUN_FOR_B = 800
 
 /** Note affichée et commentaires — `grade_route`. */
 export function gradeRoute(stats) {
@@ -568,11 +602,16 @@ export function gradeRoute(stats) {
     notes.push(
       `${pyFixed(stats.exposedM, 0)} m au contact du trafic, dont ${pyFixed(stats.longestExposedM, 0)} m d'un seul tenant.`,
     )
-  } else if (stats.fastM <= 0) {
+  } else if (stats.fastM <= 0 && stats.unsureM <= 0) {
     notes.push('Aucune portion au contact direct du trafic.')
   }
   if (stats.fastM > stats.exposedM) {
     notes.push(`${pyFixed(stats.fastM - stats.exposedM, 0)} m sur une route à 70 km/h sans trottoir connu.`)
+  }
+  if (stats.unsureM > 0) {
+    notes.push(
+      `${pyFixed(stats.unsureM, 0)} m au bord de routes passantes, trottoir non confirmé, dont ${pyFixed(stats.longestUnsureM, 0)} m d'affilée.`,
+    )
   }
 
   if (stats.unprotectedCrossings) {
@@ -591,9 +630,17 @@ export function gradeRoute(stats) {
   }
 
   // Une traversée isolée garde le A : voir `grade_route` pour la mesure.
-  if (stats.exposedShare <= 0.01 && stats.fastShare <= MAX_FAST_FOR_A && stats.unprotectedCrossings <= MAX_CROSSINGS_FOR_A) {
+  if (
+    stats.exposedShare <= 0.01 &&
+    stats.fastShare <= MAX_FAST_FOR_A &&
+    stats.unprotectedCrossings <= MAX_CROSSINGS_FOR_A &&
+    stats.unsureShare <= MAX_UNSURE_FOR_A &&
+    stats.longestUnsureM <= MAX_UNSURE_RUN_FOR_A
+  ) {
     return ['A', notes]
   }
-  if (stats.exposedShare <= 0.03) return ['B', notes]
+  if (stats.exposedShare <= 0.03 && stats.unsureShare <= MAX_UNSURE_FOR_B && stats.longestUnsureM <= MAX_UNSURE_RUN_FOR_B) {
+    return ['B', notes]
+  }
   return ['C', notes]
 }

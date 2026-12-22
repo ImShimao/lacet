@@ -118,6 +118,11 @@ CASES = [
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "limit": 20}},
     {"name": "lyon-velo", "extract": "lyon-centre",
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "sport": "bike", "safety": "standard"}},
+    # « A » seulement : ce que la note écarte, et le repli sur les B quand il n'y a rien.
+    {"name": "lyon-notes-a", "extract": "lyon-centre",
+     "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "safety": "strict"}},
+    {"name": "beaune-notes-a", "extract": "beaune",
+     "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "safety": "strict"}},
     # Vélo de route : le plafond des points de passage et le tri des boucles roulables.
     {"name": "lyon-velo-route", "extract": "lyon-centre",
      "req": {"lat": 45.7640, "lon": 4.8357, "distance_km": 3.0, "sport": "bike", "safety": "standard",

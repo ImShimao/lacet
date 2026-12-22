@@ -6,7 +6,7 @@
  * faisait défiler le tout pour trouver le réglage qu'on venait changer. Le
  * sommaire n'en garde qu'une ligne par page, rangée sous son intitulé, en une
  * seule liste comme les Réglages d'iOS : les onglets qui l'ont précédée
- * cachaient la moitié des pages. Chaque ligne dit déjà l'essentiel — « Sécurité sûr · 5 boucles » —
+ * cachaient la moitié des pages. Chaque ligne dit déjà l'essentiel — « Notes A et B » —
  * et n'a besoin d'être ouverte que pour le changer. Les pages, elles, sont
  * toutes faites des mêmes cartes de `Prefs.jsx`, au lieu de boutons et de
  * jauges dessinés chacun à sa façon.
@@ -23,7 +23,7 @@ import Icon from './Icon.jsx'
 import Logo, { getLogo, setLogo } from './Logo.jsx'
 import { LOGOS } from './logos'
 import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
-import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SAFETY, SPORTS, Segmented, directionOf } from './FiltersSheet.jsx'
+import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SPORTS, Segmented, directionOf } from './FiltersSheet.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
 import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, dropTracks, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
 import { activeReports, kindLabel, removeReport } from './reports'
@@ -220,7 +220,7 @@ function summaryOf(key, { params, poiPrefs }) {
   switch (key) {
     case 'search':
       return [
-        t('Sécurité {v1}', { v1: t(SAFETY.find((o) => o.key === params.safety)?.label ?? 'Sûr').toLowerCase() }),
+        t(SAFETY_OPTIONS.find((o) => o.key === params.safety)?.said ?? 'Notes A et B'),
         directionOf(params.direction) ? t('Vers le {v1}', { v1: t(directionOf(params.direction).title).toLowerCase() }) : null,
       ]
         .filter(Boolean)
@@ -600,9 +600,12 @@ const SIDES = [
   { key: 'any', label: 'Indifférent' },
 ]
 
+// Les notes que le moteur garde (`LOWEST_GRADE`). `safe` et `standard` sont les
+// clés de « Sûr » et « Standard », d'avant : les réglages gardés restent bons.
 const SAFETY_OPTIONS = [
-  { key: 'safe', label: 'Sûr', hint: 'Écarte les routes rapides sans trottoir' },
-  { key: 'standard', label: 'Standard', hint: 'Plus de choix, avec plus de rues passantes' },
+  { key: 'strict', label: 'A', said: 'Note A', hint: 'Presque rien à surveiller' },
+  { key: 'safe', label: 'A et B', said: 'Notes A et B', hint: 'Avec quelques passages près des voitures' },
+  { key: 'standard', label: 'Toutes', said: 'Toutes les notes', hint: 'Même avec de longs passages près des voitures' },
 ]
 
 const FORM_OPTIONS = [
@@ -638,11 +641,11 @@ function SearchSettings({ params, onProfile }) {
   const sport = params.sport ?? 'run'
   return (
     <PrefsCard
-      foot={t('Sûr écarte les routes rapides sans trottoir. À gauche, on court face aux voitures (R412-36).')}
+      foot={t('Moins tu acceptes de notes, moins il y a de boucles. À gauche, on court face aux voitures (R412-36).')}
     >
       <PickRow
         icon="shield"
-        label={t('Sécurité')}
+        label={t('Notes acceptées')}
         value={params.safety ?? 'safe'}
         options={SAFETY_OPTIONS}
         onChange={(safety) => onProfile({ safety })}

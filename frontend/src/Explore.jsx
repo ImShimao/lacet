@@ -531,7 +531,7 @@ export default function Explore({
           proposition, ils ne doivent pas la pousser sous le pli. */}
       {/* Et quand la direction demandée n'a rien donné : les boucles
           montrées partent d'ailleurs, et il faut le savoir avant d'y aller. */}
-      {(meta.relaxed || meta.heading_missed) && (
+      {(meta.relaxed || meta.heading_missed || meta.fewer) && (
         <div className="notice notice--warn">{t(meta.message)}</div>
       )}
       {/* Une bordure de la zone n'est pas arrivée à temps — la carte livrée

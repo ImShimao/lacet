@@ -150,7 +150,7 @@ const ENUMS = {
   sport: ['run', 'bike'],
   surface: ['road', 'mixed', 'trail'],
   elevation: ['flat', 'rolling', 'hilly'],
-  safety: ['safe', 'standard'],
+  safety: ['strict', 'safe', 'standard'],
   time_of_day: ['day', 'night', 'auto'],
   side: ['left', 'right', 'any'],
   form: ['auto', 'loop', 'stretched', 'eight', 'clover', 'laps'],
@@ -200,7 +200,7 @@ export function normalizeRequest(input) {
     //                              polygones d'un cran et fuir les directions
     //                              déjà montrées. Propre à l'écran.
     //   avoid                      Les cases « Éviter » (escaliers, rues non
-    //                              éclairées), et les grands axes que « Sûr »
+    //                              éclairées), et les grands axes que « A et B »
     //                              ajoute de lui-même — voir `weights.js` et
     //                              `toRequest`.
     //   blocked                    Les signalements faits en courant. Ils ne
@@ -585,7 +585,7 @@ export async function planLoops(input, deps) {
   const lo = targetM * (1 - req.tolerance)
   const hi = targetM * (1 + req.tolerance)
 
-  let [unique, rejected, offTarget] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+  let [unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
 
   // **Rien de ce côté.** Une rivière sans pont, une voie ferrée, une frontière :
   // la direction demandée n'offre aucune boucle qui tienne les seuils. On le dit,
@@ -596,13 +596,16 @@ export async function planLoops(input, deps) {
     missedHeading = req.heading
     req = { ...req, heading: null }
     raw = generate()
-    ;[unique, rejected, offTarget] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+    ;[unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
   }
 
   let relaxed = false
   let salvaged = null
-  if (!unique.length && req.safety === 'safe') {
-    ;[unique] = collect(raw, lo, hi, 'standard', req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+  // Rien à la note demandée : on élargit d'un cran à la fois, et on le dit —
+  // voir `WIDER_MODES`.
+  for (const wider of WIDER_MODES[req.safety]) {
+    if (unique.length) break
+    ;[unique] = collect(raw, lo, hi, wider, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
     relaxed = unique.length > 0
   }
 
@@ -710,6 +713,8 @@ export async function planLoops(input, deps) {
 
   const rejectedBy = {}
   for (const r of rejected) rejectedBy[r.reason] = (rejectedBy[r.reason] ?? 0) + 1
+  // Des boucles existaient, à une note que la personne n'accepte pas — voir `fewer` en Python.
+  const fewer = !relaxed && !salvaged && routes.length > 0 && routes.length < req.limit && graded > 0
 
   const meta = {
     night,
@@ -719,6 +724,7 @@ export async function planLoops(input, deps) {
     off_target: offTarget,
     rejected_by: rejectedBy,
     relaxed,
+    fewer,
     wind:
       wind !== null && wind.matters
         ? { bearing: pyRoundInt(wind.bearing), speed_kmh: pyRound(wind.speedKmh, 1) }
@@ -735,12 +741,13 @@ export async function planLoops(input, deps) {
     meta.salvaged = salvaged
     meta.message = SALVAGED_MESSAGE[salvaged] ?? SALVAGED_MESSAGE.default
   } else if (relaxed) {
-    meta.message =
-      "Aucun itinéraire d'ici ne tient les seuils du mode Sûr : le réseau impose de longer la route. Voici ce qui existe malgré tout, avec le détail des portions exposées — à toi de juger."
+    meta.message = RELAXED_MESSAGE
   } else if (!routes.length) {
     meta.message = via
       ? `Aucune boucle de ${pyFixed(req.distance_km, 1).replace('.', ',')} km ne passe par ce point en tenant les seuils. Essaie une autre distance, ou déplace le point de passage.`
       : formMessage(req, targetM, noResultMessage(req, rejected, offTarget))
+  } else if (fewer) {
+    meta.message = FEWER_MESSAGE
   } else if (rough) {
     meta.message = ROUGH_ROAD_MESSAGE
   }
@@ -793,6 +800,9 @@ function collect(
 ) {
   const [passed, rejected, offTarget] = applyGate(raw, lo, hi, mode, req.sport)
   sortByKey(passed, (c) => -preliminaryScore(c, targetM, req.tolerance))
+  // Les boucles que seule leur note écarte, tous tirages compris — voir `fewer`.
+  const byGrade = (refused) => refused.filter((r) => r.reason === 'grade').length
+  let graded = byGrade(rejected)
 
   const unique = []
   const keep = (cands) => {
@@ -809,8 +819,8 @@ function collect(
   keep(passed)
 
   // D'autres boucles entières avant des tours : voir `WIDEN_ROUNDS`. Chaque
-  // appel repart de ce qu'a laissé le premier tirage : relâché en Standard, un
-  // polygone écarté en Sûr mérite d'être retracé.
+  // appel repart de ce qu'a laissé le premier tirage : relâché à toutes les notes, un
+  // polygone écarté avec « A et B » mérite d'être retracé.
   const shared = { scale: reuse.scale, seen: new Set(reuse.seen) }
   const draw = (variation) => {
     const more = generateLoops(graph, start, targetM, profile, {
@@ -826,7 +836,8 @@ function collect(
       stretched: req.form === 'stretched',
     })
     trace.raw?.(start, targetM, more)
-    const [extra] = applyGate(more, lo, hi, mode, req.sport)
+    const [extra, refused] = applyGate(more, lo, hi, mode, req.sport)
+    graded += byGrade(refused)
     sortByKey(extra, (c) => -preliminaryScore(c, targetM, req.tolerance))
     keep(extra)
   }
@@ -839,7 +850,11 @@ function collect(
   // ordinaire reste là, et d'autres de qualité proche s'y mêlent.
   if (seedTurn !== null && wholeLoops(req)) draw(req.variation + seedTurn)
 
-  for (let round = 1; req.widen && wholeLoops(req) && round <= WIDEN_ROUNDS && unique.length < req.limit; round += 1) {
+  // En « Route », seules comptent celles qui resteront : les boucles à chemins
+  // quittent la liste ensuite (`roadOnly`), et l'on n'en montrait qu'une.
+  const paved = (cand) => (unpavedShare(cand) ?? 0) <= ROAD_MAX_UNPAVED
+  const lacking = () => req.limit - (req.surface === 'road' ? unique.filter(paved) : unique).length
+  for (let round = 1; req.widen && wholeLoops(req) && round <= WIDEN_ROUNDS && lacking() > 0; round += 1) {
     if (round > WIDEN_MIN_ROUNDS && performance.now() > deadline) break
     // Une rotation fractionnaire : jamais celle d'un « Régénérer », qui tourne
     // d'un cran entier à chaque fois. Divisée par le nombre d'or, que
@@ -849,10 +864,10 @@ function collect(
   }
 
   // « Une boucle » et « Étirée » ne se complètent jamais de tours — voir `_collect`.
-  if (unique.length < req.limit && req.form !== 'loop' && req.form !== 'stretched') {
-    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, req.limit - unique.length, trace, terrain, via, deadline))
+  if (lacking() > 0 && req.form !== 'loop' && req.form !== 'stretched') {
+    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, lacking(), trace, terrain, via, deadline))
   }
-  return [unique, rejected, offTarget]
+  return [unique, rejected, offTarget, graded]
 }
 
 /** Une suite de tirages reproductible : même graine, même suite (mulberry32). */
@@ -1198,11 +1213,18 @@ function unpavedShare(cand) {
   return pySum(cand.segments.filter((seg) => UNPAVED.has(seg.surface)).map((seg) => seg.lengthM)) / total
 }
 
+// Où chercher quand rien n'a la note demandée, un cran à la fois — `WIDER_MODES`.
+const WIDER_MODES = { strict: ['safe', 'standard'], safe: ['standard'], standard: [] }
+const RELAXED_MESSAGE =
+  "Aucune boucle d'ici ne tient ton réglage « Notes acceptées ». Voici les meilleures qui existent : ouvre-en une pour voir ce qui la fait baisser — à toi de juger."
+const FEWER_MESSAGE =
+  'Peu de boucles ici : les autres ont une note plus basse que celles que tu acceptes. Pour les voir aussi, change « Notes acceptées » dans tes réglages.'
+
 // « Route » : au-delà, une boucle quitte la liste si une autre tient le seuil —
 // voir `road_only` dans `service.py`.
 const ROAD_MAX_UNPAVED = 0.05
 const ROUGH_ROAD_MESSAGE =
-  'Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie par des chemins. Une autre distance, ou le mode Standard, en trouve souvent sur route.'
+  'Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie par des chemins. Une autre distance, ou plus de « Notes acceptées », en trouve souvent sur route.'
 
 export function roadOnly(scored, req) {
   if (req.surface !== 'road' || !scored.length) return { kept: scored, rough: false }
@@ -1372,6 +1394,8 @@ function toModel(cand, score, req, elev, rank, steps, name, graph) {
       exposed_m: pyRound(s.exposedM, 1),
       exposed_share: pyRound(s.exposedShare, 4),
       longest_exposed_m: pyRound(s.longestExposedM, 1),
+      unsure_m: pyRound(s.unsureM, 1),
+      longest_unsure_m: pyRound(s.longestUnsureM, 1),
       unprotected_crossings: s.unprotectedCrossings,
       protected_crossings: s.protectedCrossings,
       unlit_m: s.unlitM !== null ? pyRound(s.unlitM, 1) : null,
@@ -1503,7 +1527,7 @@ function mostDistinctive(lengths, total, used) {
 /** « Aucune boucle sûre ne part vers l'est d'ici… » — voir `missedHeading`. */
 function missedHeadingMessage(direction, req, found) {
   const toward = /^[eo]/.test(direction) ? `vers l'${direction}` : `vers le ${direction}`
-  const safe = req.safety === 'safe' ? ' sûre' : ''
+  const safe = req.safety === 'standard' ? '' : ' assez calme'
   const others = found ? ' Voici celles des autres directions.' : ''
   return `Aucune boucle${safe} ne part ${toward} d'ici : une rivière, une voie ferrée ou une frontière ferme peut-être ce côté.${others}`
 }
@@ -1531,10 +1555,10 @@ function noResultMessage(req, rejected, offTarget) {
     return 'Les seuls trajets possibles à cette distance sont des allers-retours, pas des boucles. Essaie une autre distance ou un départ plus central.'
   }
   if (top === 'crossings') {
-    return 'Toutes les boucles à cette distance traversent trop de routes rapides sans passage protégé. Une distance plus courte reste souvent dans le bourg ; le mode Standard, lui, te les montrera avec le détail.'
+    return 'Toutes les boucles à cette distance traversent trop de routes rapides sans passage protégé. Une distance plus courte reste souvent dans le bourg ; « Toutes », dans « Notes acceptées », te les montrera avec le détail.'
   }
-  if (req.safety === 'safe') {
-    return 'Tous les itinéraires possibles depuis ce point passent trop longtemps au contact du trafic pour le mode Sûr. Le mode Standard te montrera ce qui existe, avec le détail des zones exposées.'
+  if (req.safety !== 'standard') {
+    return "Toutes les boucles d'ici ont une note plus basse que celles que tu acceptes. « Toutes », dans « Notes acceptées », te montrera ce qui existe, avec le détail."
   }
   return 'Aucun itinéraire ne satisfait les critères. Essaie une autre distance ou un autre point de départ.'
 }

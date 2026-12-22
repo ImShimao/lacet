@@ -115,6 +115,20 @@ EXPOSED_RISK = 1.5
 # disait « aucune portion au contact direct du trafic ». Voir `MAX_FAST_FOR_A`.
 FAST_RISK = 1.0
 
+# Un trottoir que la carte ne note pas mais qui est « probable » : en ville, à
+# 50 km/h ou moins (voir `separation`).
+PROBABLE_SIDEWALK = 1.5
+
+# Les grandes rues : celles où passent les voitures. Le trottoir probable des
+# villes ne leur est pas accordé — il reste à confirmer.
+MAIN_ROADS = {
+    "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link",
+}
+
+# Au-dessus, une route sans trottoir confirmé compte dans la note. Une rue à 30
+# n'y entre pas : courir sur sa chaussée est normal.
+QUIET_SPEED_KMH = 30.0
+
 MAX_RISK = 8.0
 
 # Le motif de séparation d'une voie ouverte aux vélos : c'est lui que le profil
@@ -135,12 +149,15 @@ class EdgeSafety:
     reason: str  # d'où vient la valeur de séparation
     highway: str  # classe OSM, utile au modèle de nuit
     in_builtup: bool  # en zone bâtie ? (idem)
+    unsure: bool = False  # route passante, trottoir non confirmé — voir `is_unsure`
 
     @property
     def level(self) -> str:
         if self.risk >= EXPOSED_RISK:
             return "risk"
-        if self.risk >= 0.4:  # à partir de ~60 km/h sur chaussée nue
+        # À partir de ~60 km/h sur chaussée nue, ou sur une grande rue au
+        # trottoir à confirmer : le vert dit « calme ou protégée ».
+        if self.risk >= 0.4 or self.unsure:
             return "caution"
         return "safe"
 
@@ -357,10 +374,27 @@ def separation(tags: dict[str, str], *, in_builtup: bool) -> tuple[float, bool, 
     if in_builtup and speed <= 50:
         # En ville, l'absence de tag signifie presque toujours « personne n'a
         # encore renseigné », pas « il n'y a pas de trottoir ».
-        return 1.5, True, "trottoir probable (bâti dense)"
+        return PROBABLE_SIDEWALK, True, "trottoir probable (bâti dense)"
 
     # Hors agglomération ou sur voie rapide, on suppose le pire.
     return 0.0, True, "aucun trottoir supposé"
+
+
+def is_unsure(highway: str, speed_kmh: float, sep: float, *, sport: str = "run") -> bool:
+    """Longe-t-on ici des voitures sans être sûr d'avoir un trottoir ?
+
+    Le risque chiffré ne le voit pas : une rue à 50 sans trottoir vaut 0,11, et
+    une grande rue de ville encore moins, puisqu'on lui suppose un trottoir. Une
+    sortie de 15 km notée A en longeait ainsi près de quatre kilomètres. Mesuré
+    sur 36 recherches autour de Guebwiller, de Colmar et de Strasbourg : 148
+    boucles notées A sur 158, dont 49 seulement le restent quand ces routes comptent.
+
+    À vélo, on roule sur la chaussée : le trottoir ne dit rien, et la note garde
+    ses propres critères.
+    """
+    if sport == "bike" or speed_kmh <= QUIET_SPEED_KMH or sep >= 2.0:
+        return False
+    return sep != PROBABLE_SIDEWALK or highway in MAIN_ROADS
 
 
 def risk_score(speed_kmh: float, sep: float) -> float:
@@ -434,6 +468,7 @@ def evaluate_edge(
         sep, inferred, reason = separation_bike(tags, in_builtup=in_builtup)
     else:
         sep, inferred, reason = separation(tags, in_builtup=in_builtup)
+    highway = tags.get("highway", "")
     return EdgeSafety(
         risk=risk_score(speed, sep),
         separation=sep,
@@ -442,6 +477,7 @@ def evaluate_edge(
         lit=is_lit(tags),
         inferred=inferred,
         reason=reason,
-        highway=tags.get("highway", ""),
+        highway=highway,
         in_builtup=in_builtup,
+        unsure=is_unsure(highway, speed, sep, sport=sport),
     )

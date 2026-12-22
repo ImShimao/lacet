@@ -11,7 +11,7 @@ import { CYCLE_FACILITY, EXPOSED_RISK, nightFactor } from './safety'
 const GREEN_BONUS = 0.25
 const MARKED_BONUS = 0.15
 
-const LAMBDA = { safe: 4, standard: 1.5 }
+const LAMBDA = { strict: 4, safe: 4, standard: 1.5 }
 
 // L'ordre des clés compte : `min(self._factors.values())` les lit dans cet ordre.
 const table = (paved, gravel, trail, unknown) =>
@@ -97,6 +97,8 @@ const FOOT_ONLY_FACTOR = 4
 const FOOT_ONLY_HIGHWAY = new Set(['footway', 'pedestrian'])
 const STEPS_FACTOR = 3
 const NIGHT_MIN_FACTOR = 0.7 * 0.9
+// Une route passante au trottoir non confirmé — voir `UNSURE_FACTOR` en Python.
+export const UNSURE_FACTOR = 3
 // En plat, une pente de 4 % coûte deux fois sa longueur — voir `CLIMB_WEIGHT`
 // en Python. Jamais sous 1 : l'heuristique d'A* reste admissible.
 const CLIMB_WEIGHT = 25
@@ -163,6 +165,7 @@ export class Profile {
       w *= STEPS_FACTOR
     }
     if (this.night) w *= nightFactor(s)
+    if (s.unsure) w *= UNSURE_FACTOR
     if (this.terrain !== null && (this.flat || this.maxGrade !== null)) {
       const rise = this.terrain.climb(graph.coordsFrom(e, graph.edgeA[e]))
       if (this.flat) w *= 1 + (CLIMB_WEIGHT * rise) / Math.max(graph.edgeLen[e], 1)

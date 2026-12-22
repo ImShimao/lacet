@@ -436,24 +436,26 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
 
     # L'ordre compte, et il découle de la promesse du produit : **on préfère
     # changer la forme de la sortie plutôt que baisser l'exigence de sécurité.**
-    # Une boucle plus courte parcourue deux fois qui tient le mode Sûr vaut
-    # mieux qu'une boucle entière qui ne le tient pas — et l'inverse afficherait
-    # « rien ne tient les seuils » au-dessus d'un itinéraire noté A.
+    # Une boucle plus courte parcourue deux fois qui tient les notes demandées
+    # vaut mieux qu'une boucle entière qui ne les tient pas — et l'inverse
+    # afficherait « rien ne tient ton réglage » au-dessus d'un itinéraire noté A.
     unique, rejected, off_target, spurned = _collect(
         raw, lo, hi, req.safety.value, req, graph, start, profile, target_m, terrain
     )
 
     relaxed = False
     salvaged: str | None = None
-    if not unique and req.safety is SafetyMode.safe:
+    for wider in WIDER_MODES[req.safety]:
         # Ni boucle entière ni tour répété : là, et seulement là, on montre ce
-        # qui existe en le disant.
+        # qui existe en le disant — un cran à la fois, les B avant les C.
+        if unique:
+            break
         unique, _rejected, _off, _spurned = _collect(
-            raw, lo, hi, SafetyMode.standard.value, req, graph, start, profile, target_m, terrain
+            raw, lo, hi, wider.value, req, graph, start, profile, target_m, terrain
         )
         relaxed = bool(unique)
         if relaxed:
-            log.info("mode Sûr sans solution : repli annoncé sur les seuils Standard")
+            log.info("rien en %s : repli annoncé sur %s", req.safety.value, wider.value)
 
     # Rien ne passe les seuils, mais des trajets existent : c'est le cas d'un
     # village, dont les seules routes longent le trafic ou ne se referment pas.
@@ -533,6 +535,11 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         for rank, (score, cand, idx) in enumerate(chosen)
     ]
 
+    rejected_by = Counter(r.reason for r in rejected)
+    # Des boucles existaient, à une note que la personne n'accepte pas : sans un
+    # mot, une liste de deux au lieu de cinq passerait pour une panne.
+    fewer = not relaxed and not salvaged and 0 < len(routes) < req.limit and rejected_by["grade"] > 0
+
     meta = {
         "night": night,
         "graph_nodes": len(graph.nodes),
@@ -543,8 +550,9 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         # Répartition complète des motifs de rejet. La liste détaillée est
         # tronquée pour l'affichage, mais le décompte, lui, dit la vérité sur
         # ce qui bloque — c'est ce qui permet de guider l'utilisateur.
-        "rejected_by": dict(Counter(r.reason for r in rejected)),
+        "rejected_by": dict(rejected_by),
         "relaxed": relaxed,
+        "fewer": fewer,
         "wind": (
             {"bearing": round(wind.bearing), "speed_kmh": round(wind.speed_kmh, 1)}
             if wind is not None and wind.matters
@@ -559,18 +567,32 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         meta["salvaged"] = salvaged
         meta["message"] = _SALVAGED_MESSAGE.get(salvaged, _SALVAGED_MESSAGE["default"])
     elif relaxed:
-        meta["message"] = (
-            "Aucun itinéraire d'ici ne tient les seuils du mode Sûr : le réseau "
-            "impose de longer la route. Voici ce qui existe malgré tout, avec le "
-            "détail des portions exposées — à toi de juger."
-        )
+        meta["message"] = RELAXED_MESSAGE
     elif not routes:
         meta["message"] = _form_message(req, target_m, _no_result_message(req, rejected, off_target))
+    elif fewer:
+        meta["message"] = FEWER_MESSAGE
     elif rough:
         meta["message"] = ROUGH_ROAD_MESSAGE
 
     return LoopResponse(routes=routes, rejected=rejected[:6], meta=meta)
 
+
+# Où chercher quand rien n'a la note demandée, un cran à la fois.
+WIDER_MODES = {
+    SafetyMode.strict: (SafetyMode.safe, SafetyMode.standard),
+    SafetyMode.safe: (SafetyMode.standard,),
+    SafetyMode.standard: (),
+}
+
+RELAXED_MESSAGE = (
+    "Aucune boucle d'ici ne tient ton réglage « Notes acceptées ». Voici les meilleures qui "
+    "existent : ouvre-en une pour voir ce qui la fait baisser — à toi de juger."
+)
+FEWER_MESSAGE = (
+    "Peu de boucles ici : les autres ont une note plus basse que celles que tu acceptes. "
+    "Pour les voir aussi, change « Notes acceptées » dans tes réglages."
+)
 
 # « Route » est souvent une contrainte de matériel, pas un goût : des pneus de
 # 25 mm ne passent pas sur le gravier des vignes, une poussette non plus. Le
@@ -582,7 +604,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
 ROAD_MAX_UNPAVED = 0.05
 ROUGH_ROAD_MESSAGE = (
     "Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie "
-    "par des chemins. Une autre distance, ou le mode Standard, en trouve souvent sur route."
+    "par des chemins. Une autre distance, ou plus de « Notes acceptées », en trouve souvent sur route."
 )
 
 
@@ -1200,6 +1222,8 @@ def _to_model(
             exposed_m=round(s.exposed_m, 1),
             exposed_share=round(s.exposed_share, 4),
             longest_exposed_m=round(s.longest_exposed_m, 1),
+            unsure_m=round(s.unsure_m, 1),
+            longest_unsure_m=round(s.longest_unsure_m, 1),
             unprotected_crossings=s.unprotected_crossings,
             protected_crossings=s.protected_crossings,
             unlit_m=round(s.unlit_m, 1) if s.unlit_m is not None else None,
@@ -1339,13 +1363,12 @@ def _no_result_message(
         return (
             "Toutes les boucles à cette distance traversent trop de routes rapides "
             "sans passage protégé. Une distance plus courte reste souvent dans le "
-            "bourg ; le mode Standard, lui, te les montrera avec le détail."
+            "bourg ; « Toutes », dans « Notes acceptées », te les montrera avec le détail."
         )
-    if req.safety is SafetyMode.safe:
+    if req.safety is not SafetyMode.standard:
         return (
-            "Tous les itinéraires possibles depuis ce point passent trop longtemps "
-            "au contact du trafic pour le mode Sûr. Le mode Standard te montrera "
-            "ce qui existe, avec le détail des zones exposées."
+            "Toutes les boucles d'ici ont une note plus basse que celles que tu acceptes. "
+            "« Toutes », dans « Notes acceptées », te montrera ce qui existe, avec le détail."
         )
     return (
         "Aucun itinéraire ne satisfait les critères. Essaie une autre distance ou "

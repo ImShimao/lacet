@@ -45,6 +45,17 @@ describe('la boucle', () => {
   const graph = buildGraph(extract, { sport: 'run' })
   const deps = { loadGraph: async () => graph, fetchElevations: async () => [], wind: async () => null }
 
+  it('ne fond pas un trottoir connu dans une rue où il est seulement probable', async () => {
+    // Deux voies sans nom, même couleur, même sol : fondues en un morceau, elles
+    // comptaient entières d'un côté, et la fiche annonçait 77 % puis 29 %.
+    const result = await planLoops({ lat: 47.0245, lon: 4.8395, distance_km: 6, sport: 'run', limit: 5 }, deps)
+    expect(result.routes.length).toBeGreaterThan(0)
+    for (const r of result.routes) {
+      const connu = r.segments.filter((s) => s.separation >= 2).reduce((m, s) => m + s.length_m, 0)
+      expect(Math.abs(connu / r.distance_m - r.safety.protected_share)).toBeLessThan(0.001)
+    }
+  })
+
   it('finit exactement là où elle commence', async () => {
     // Pas « à quelques mètres près » : le même point, au chiffre près. C'est ce
     // qui permet de dire qu'on est arrivé (voir `arrival.js`), et un écart de
@@ -208,7 +219,7 @@ describe('la boucle', () => {
       deps,
     )
     expect(result.meta.heading_missed).toBe('nord')
-    expect(result.meta.message).toMatch(/Aucune boucle sûre ne part vers le nord.*autres directions/)
+    expect(result.meta.message).toMatch(/Aucune boucle assez calme ne part vers le nord.*autres directions/)
     expect(result.routes.length).toBeGreaterThan(0)
   }, 30_000)
 
@@ -285,8 +296,9 @@ describe('la boucle', () => {
   it('varie d’une recherche à l’autre, et pas à graine égale', async () => {
     // « Quand on génère des boucles deux fois, ce ne sont pas les mêmes qui
     // sortent, qui plus est dans le même ordre » : sans graine, le moteur
-    // rendait exactement la même liste à chaque fois.
-    const demande = { lat: 47.0245, lon: 4.8395, distance_km: 4, sport: 'run', limit: 5 }
+    // rendait exactement la même liste à chaque fois. À 3 km : à 4, contourner
+    // les routes passantes laisse les mêmes cinq rues calmes à deux graines sur six.
+    const demande = { lat: 47.0245, lon: 4.8395, distance_km: 3, sport: 'run', limit: 5 }
     const liste = (r) => r.routes.map((route) => route.geometry.length + ':' + route.distance_m).join(' ')
     const a = await planLoops({ ...demande, seed: 11 }, deps)
     expect(liste(await planLoops({ ...demande, seed: 11 }, deps))).toBe(liste(a))
@@ -299,15 +311,39 @@ describe('la boucle', () => {
     }
   }, 60_000)
 
+  it('en « Route », cherche jusqu’à avoir assez de boucles goudronnées', async () => {
+    // Celles qui passent par des chemins comptaient dans les cinq, puis
+    // quittaient la liste : ici, il en restait quatre. Sur 30 recherches autour
+    // de Guebwiller, 93 boucles au lieu de 72, sans attendre plus.
+    const result = await planLoops(
+      { lat: 47.015, lon: 4.825, distance_km: 7, sport: 'run', limit: 5, surface: 'road', time_of_day: 'day' },
+      { ...deps, settings: { ...SETTINGS, widenBudgetMs: Infinity } },
+    )
+    expect(result.routes).toHaveLength(5)
+  }, 60_000)
+
+  it('dit qu’il y a peu de boucles quand la note en écarte, même après le premier tirage', async () => {
+    // Le premier tirage n'écarte rien ici ; ce sont les suivants, lancés parce
+    // qu'il manquait des boucles, qui n'en trouvent que des moins bien notées.
+    const result = await planLoops(
+      { lat: 47.04, lon: 4.83, distance_km: 2, sport: 'run', limit: 5, surface: 'road', time_of_day: 'day' },
+      { ...deps, settings: { ...SETTINGS, widenBudgetMs: Infinity } },
+    )
+    expect(result.routes).toHaveLength(2)
+    expect(result.meta.rejected_by.grade).toBeUndefined()
+    expect(result.meta.fewer).toBe(true)
+    expect(result.meta.message).toMatch(/^Peu de boucles ici/)
+  }, 60_000)
+
   it('ne remet pas en tête une boucle qu’on vient de montrer', async () => {
-    // En « Route », Beaune offre bien plus de cinq boucles notées A et dans la
+    // En « Route », Beaune offre bien plus de trois boucles notées A et dans la
     // fourchette : les déjà vues passent toutes après les neuves.
-    const demande = { lat: 47.0245, lon: 4.8395, distance_km: 4, sport: 'run', limit: 5, surface: 'road', seed: 21 }
+    const demande = { lat: 47.0245, lon: 4.8395, distance_km: 3, sport: 'run', limit: 3, surface: 'road', seed: 21 }
     const avant = await planLoops(demande, deps)
     const vues = avant.routes.map((r) => traceOf(r.geometry, r.distance_m))
     const apres = await planLoops({ ...demande, seed: 22, familiar: vues }, deps)
     expect(apres.routes.filter((r) => familiarTo(r.geometry, vues))).toEqual([])
-    expect(apres.routes.map((r) => r.safety.grade)).toEqual(['A', 'A', 'A', 'A', 'A'])
+    expect(apres.routes.map((r) => r.safety.grade)).toEqual(['A', 'A', 'A'])
   }, 60_000)
 
   it('garde en tête une boucle déjà vue quand elle seule tient les réglages', async () => {
@@ -387,10 +423,10 @@ describe('le relief', () => {
 
 describe('un village sans boucle', () => {
   /**
-   * Bligny-lès-Beaune, deux cents habitants : six trajets possibles, tous
-   * écartés — ils longent la route départementale plus que les seuils ne
-   * l'autorisent. L'app affichait « aucun itinéraire ne satisfait les
-   * critères », c'est-à-dire un écran vide devant quelqu'un en tenue, alors
+   * Bligny-lès-Beaune, deux cents habitants : ses boucles longent toutes des
+   * routes sans trottoir, et certaines distances ne donnent que des trajets qui
+   * reviennent sur eux-mêmes. L'app affichait « aucun itinéraire ne satisfait
+   * les critères », c'est-à-dire un écran vide devant quelqu'un en tenue, alors
    * qu'elle avait de quoi proposer. Elle propose maintenant, en disant ce qui
    * cloche : c'est à la personne de juger, pas au programme.
    */
@@ -399,58 +435,47 @@ describe('un village sans boucle', () => {
     JSON.parse(gunzipSync(readFileSync(new URL('extract-bligny.json.gz', dir))).toString('utf8')),
   )
   const graph = buildGraph(extract, { sport: 'run' })
-  const bligny = { lat: 46.966, lon: 4.834 }
-  // À 7 km et de nuit, toute boucle d'ici longe encore la départementale. À
-  // 5 km, plus depuis que les voies communales comptent à 60 et non à 80 —
-  // voir le test suivant.
-  //
   // **L'heure est fixée**, de jour comme de nuit : laissée à `auto`, elle était
-  // lue sur l'horloge. À midi, Bligny a ses boucles A et B à 7 km, rien à
-  // repêcher, et ces tests échouaient — la CI ne restait verte que parce que
-  // ses deux derniers passages tombaient avant l'aube.
-  //
-  // **Les tirages en plus sont coupés** (`widen`) : poussés jusqu'à huit, ils
-  // trouvent désormais à 7 km la boucle qui manquait — voir le test suivant. Le
-  // repêchage, lui, reste ce qu'on montre quand ils n'en trouvent pas.
-  const sansBoucle = {
-    ...bligny, distance_km: 7, sport: 'run', limit: 5, with_elevation: false, time_of_day: 'night', widen: false,
-  }
+  // lue sur l'horloge, et la CI ne restait verte que selon l'heure du passage.
+  const bligny = { lat: 46.966, lon: 4.834, sport: 'run', limit: 5, with_elevation: false, time_of_day: 'day' }
+  const deps = { loadGraph: async () => graph, wind: async () => null }
+  // À 4 km, le seul trajet repasse par la même route.
+  const sansBoucle = { ...bligny, distance_km: 4, safety: 'standard' }
 
-  it("cherche assez loin pour trouver la boucle qui manquait", async () => {
-    // Deux tirages tournés ne rendaient que des trajets le long de la
-    // départementale ; les suivants tracent une boucle de 6,7 km, sans un mètre
-    // exposé — et la recherche n'en est pas plus longue, 0,16 s sur un PC.
-    // Sans limite de temps : sur une machine lente, l'arrêt au temps couperait
-    // les tirages avant elle, et le test dépendrait de la CI.
-    const result = await planLoops(
-      { ...sansBoucle, widen: true },
-      { loadGraph: async () => graph, wind: async () => null, settings: { ...SETTINGS, widenBudgetMs: Infinity } },
-    )
-    expect(result.meta.salvaged).toBeUndefined()
-    expect(result.meta.relaxed).toBe(false)
-    expect(result.routes[0].laps).toBe(1)
-    expect(result.routes[0].safety.grade).toBe('A')
+  it('cherche assez loin pour trouver la boucle qui manquait', async () => {
+    // Le premier tirage ne rend qu'une vraie boucle de 7 km, les suivants en
+    // tracent une de plus. Sans limite de temps : sur une machine lente, l'arrêt
+    // au temps couperait les tirages avant elle, et le test dépendrait de la CI.
+    const entieres = async (widen) => {
+      const { routes } = await planLoops(
+        { ...bligny, distance_km: 7, safety: 'standard', widen },
+        { ...deps, settings: { ...SETTINGS, widenBudgetMs: Infinity } },
+      )
+      return routes.filter((r) => r.laps === 1).length
+    }
+    expect(await entieres(false)).toBe(1)
+    expect(await entieres(true)).toBe(2)
   }, 30_000)
 
-  it('trouve désormais une vraie boucle par les routes des vignes', async () => {
-    // Les voies communales comptaient comme une départementale : à 5 km, il
-    // n'y avait que des trajets repêchés. Ce sont elles qui font la boucle.
-    const result = await planLoops(
-      { ...bligny, distance_km: 5, sport: 'run', limit: 5, with_elevation: false, time_of_day: 'day' },
-      { loadGraph: async () => graph, wind: async () => null },
-    )
+  it('propose la boucle des vignes, et dit qu’elle est notée C', async () => {
+    // Les routes communales n'ont pas de trottoir, et l'on y roule à plus de
+    // 30 : la boucle existe, mais elle n'est plus un A. Réglé sur « A et B », on
+    // la montre quand même, avec une phrase, plutôt qu'un écran vide.
+    const result = await planLoops({ ...bligny, distance_km: 5 }, deps)
     expect(result.routes.length).toBeGreaterThan(0)
     expect(result.meta.salvaged).toBeUndefined()
-    expect(result.routes[0].safety.grade).toBe('A')
+    expect(result.routes[0].safety.grade).toBe('C')
+    expect(result.meta.relaxed).toBe(true)
+    expect(result.meta.message).toMatch(/ne tient ton réglage « Notes acceptées »/)
   }, 30_000)
 
   it('propose les moins mauvais plutôt que rien', async () => {
-    const result = await planLoops(sansBoucle, { loadGraph: async () => graph, wind: async () => null })
+    const result = await planLoops(sansBoucle, deps)
     expect(result.routes.length).toBeGreaterThan(0)
-    expect(result.meta.salvaged).toBe('exposed_share')
-    // Et le dit : l'avertissement est le même que pour un repli de mode.
+    expect(result.meta.salvaged).toBe('shape')
+    // Et le dit : l'avertissement est le même que pour un repli de réglage.
     expect(result.meta.relaxed).toBe(true)
-    expect(result.meta.message).toMatch(/longe la route/i)
+    expect(result.meta.message).toBe(SALVAGED_MESSAGE.shape)
   }, 30_000)
 
   it('a un message pour chaque refus, rangé sous son code', () => {
@@ -472,7 +497,7 @@ describe('un village sans boucle', () => {
   })
 
   it('ne fait pas passer un repêchage pour une recommandation', async () => {
-    const result = await planLoops(sansBoucle, { loadGraph: async () => graph, wind: async () => null })
+    const result = await planLoops(sansBoucle, deps)
     // La note de sécurité reste celle du trajet : on ne l'embellit pas.
     expect(['A', 'B', 'C']).toContain(result.routes[0].safety.grade)
     // Et les motifs d'écart restent visibles.

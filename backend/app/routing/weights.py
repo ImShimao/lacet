@@ -1,6 +1,7 @@
 """Fonction de poids du routage.
 
     poids = longueur × (1 + λ · risque) × facteur_surface × facteur_nuit
+            × UNSURE_FACTOR sur une route passante au trottoir non confirmé
 
 λ est le curseur de sécurité. À 4 (mode Sûr), un tronçon à risque 2,56 — une
 départementale nue — coûte 11,2 fois sa longueur réelle : le routeur fera un
@@ -27,9 +28,17 @@ from ..safety.night import night_factor
 from ..safety.risk import CYCLE_FACILITY, EXPOSED_RISK
 
 LAMBDA = {
+    SafetyMode.strict: 4.0,
     SafetyMode.safe: 4.0,
     SafetyMode.standard: 1.5,
 }
+
+# Une route passante dont le trottoir n'est pas confirmé (`EdgeSafety.unsure`)
+# coûte trois fois sa longueur. Le risque seul ne la voyait pas — à 50 km/h, il
+# vaut 0,11 — et la recherche la prenait comme une rue calme. Mesuré sur les
+# mêmes 36 recherches que `is_unsure` : 1,16 km de ces routes par boucle à 1, et
+# 0,34 à 3.
+UNSURE_FACTOR = 3.0
 
 # facteur[préférence][surface constatée]
 #
@@ -144,6 +153,8 @@ class Profile:
             w *= STEPS_FACTOR
         if self.night:
             w *= night_factor(s)
+        if s.unsure:
+            w *= UNSURE_FACTOR
         if self.terrain is not None and (self.flat or self.max_grade is not None):
             rise = self.terrain.climb(edge.coords)
             if self.flat:

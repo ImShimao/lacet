@@ -43,6 +43,17 @@ describe('ce que l’app garde', () => {
     expect(api.isFavorite(null)).toBe(false)
   })
 
+  it('renote un favori à sa place, sans toucher à son nom ni à sa date', () => {
+    monter()
+    act(() => api.toggleFavorite(parcours(1)))
+    act(() => api.toggleFavorite(parcours(2)))
+    const avant = load().favorites
+    act(() => api.regrade(avant[1], { grade: 'C', safety: { grade: 'C', unsure_m: 3000 }, segments: [] }))
+    const [premier, renote] = load().favorites
+    expect(premier).toEqual(avant[0])
+    expect(renote).toMatchObject({ name: 'Boucle 1', grade: 'C', savedAt: avant[1].savedAt })
+  })
+
   it('réduit à leur résumé les sorties d’avant les vingt-cinq dernières', () => {
     // La trace, la voix et le parcours prévu : 63 Ko sur 64 d'une sortie, et
     // c'est par eux que le stockage du navigateur se remplit.

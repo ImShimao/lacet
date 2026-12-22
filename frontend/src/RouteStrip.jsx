@@ -33,7 +33,7 @@ const LEVEL_COLORS = {
 // compte que les trottoirs et chemins connus d'OpenStreetMap.
 const LEVEL_LABELS = {
   safe: 'voie calme ou protégée',
-  caution: 'vigilance',
+  caution: 'route passante',
   risk: 'exposé au trafic',
   unknown: 'non évalué',
 }

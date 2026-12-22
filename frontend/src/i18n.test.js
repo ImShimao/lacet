@@ -145,6 +145,22 @@ describe('les fichiers de traduction', () => {
   })
 })
 
+describe('les phrases du moteur', () => {
+  // Elles servent de clés, entières (`t(meta.message)`) : en changer une sans
+  // toucher aux dictionnaires l'affichait en français dans les six langues.
+  const [source] = Object.values(import.meta.glob('./engine/service.js', { query: '?raw', import: 'default', eager: true }))
+  const phrases = [...source.matchAll(/(["'])((?:(?!\1)[^\\\n]|\\.){25,})\1/g)]
+    .map((m) => m[2].replace(/\\'/g, "'"))
+    // « Paramètre … invalide. » ne sort que d'un appel mal écrit ; « Choisis « … »
+    // finit une phrase qui porte une distance, et qu'aucune clé ne peut dire.
+    .filter((s) => /^[A-ZÀ-Ý].*\.$/.test(s) && !/^(Paramètre|Choisis «)/.test(s))
+
+  it.each(Object.keys(DICTIONARIES).filter((l) => l !== 'fr'))('ont toutes leur traduction : %s', (langue) => {
+    expect(phrases.length).toBeGreaterThan(15)
+    expect(phrases.filter((s) => !DICTIONARIES[langue][s])).toEqual([])
+  })
+})
+
 describe('les consignes du moteur, dites en anglais', () => {
   beforeEach(() => setLang('en'))
   afterEach(() => {
@@ -171,6 +187,9 @@ describe('les consignes du moteur, dites en anglais', () => {
     expect(routeName('Boucle sud-ouest · Boulevard Arago')).toBe('Southwest loop · Boulevard Arago')
     expect(engineText('Aucune portion au contact direct du trafic.')).toBe('No stretch in direct contact with traffic.')
     expect(engineText('120 m au contact du trafic, dont 40 m d\'un seul tenant.')).toBe('120 m in contact with traffic, of which 40 m in one stretch.')
+    expect(engineText("3807 m au bord de routes passantes, trottoir non confirmé, dont 1585 m d'affilée.")).toBe(
+      '3807 m along busy roads, sidewalk not confirmed, of which 1585 m in a row.',
+    )
   })
 
   it('dit les distances en anglais', () => {

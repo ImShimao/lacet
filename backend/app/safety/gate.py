@@ -31,6 +31,8 @@ class RouteStats:
     inferred_m: float  # cumul dont la séparation est estimée (L2)
     unlit_m: float | None = None
     fast_m: float = 0.0  # cumul des tronçons à risque >= FAST_RISK, exposés compris
+    unsure_m: float = 0.0  # cumul des routes passantes au trottoir non confirmé
+    longest_unsure_m: float = 0.0  # la plus longue de ces portions, *continue*
 
     @property
     def exposed_share(self) -> float:
@@ -39,6 +41,10 @@ class RouteStats:
     @property
     def fast_share(self) -> float:
         return self.fast_m / self.distance_m if self.distance_m else 0.0
+
+    @property
+    def unsure_share(self) -> float:
+        return self.unsure_m / self.distance_m if self.distance_m else 0.0
 
     @property
     def protected_share(self) -> float:
@@ -128,6 +134,11 @@ THRESHOLDS: dict[str, dict[str, Threshold]] = {
 }
 
 
+# La note la plus basse que chaque réglage accepte : « A », « A et B », « Toutes ».
+# « A » garde les seuils d'« A et B » (`thresholds_for`) : c'est la note qui trie.
+LOWEST_GRADE = {"strict": "A", "safe": "B", "standard": "C"}
+
+
 def thresholds_for(mode: str, sport: str = "run") -> Threshold:
     by_sport = THRESHOLDS.get(sport, THRESHOLDS["run"])
     return by_sport.get(mode, by_sport["safe"])
@@ -203,6 +214,12 @@ def run_gate(stats: RouteStats, mode: str, sport: str = "run") -> GateResult:
             )
         )
 
+    # En dernier, et seulement s'il n'y a rien de plus précis à dire : le motif le
+    # plus fréquent devient le message de l'écran, et « note C » n'explique rien.
+    grade = grade_route(stats)[0]
+    if not failures and grade > LOWEST_GRADE.get(mode, "B"):
+        failures.append(Failure("grade", f"note {grade}, moins bonne que demandé"))
+
     return GateResult(passed=not failures, failures=failures)
 
 
@@ -214,14 +231,25 @@ MAX_CROSSINGS_FOR_A = 1
 # Seul le A en dépend : en faire une condition du B mettrait des C partout.
 MAX_FAST_FOR_A = 0.02
 
+# Les routes passantes au trottoir non confirmé (`EdgeSafety.unsure`) : la part
+# du parcours, et la plus longue portion d'affilée, que le A puis le B tolèrent.
+# Cinq pour cent, c'est 500 m sur 10 km : de quoi quitter un quartier. Trois
+# cents mètres d'affilée, deux minutes de course ; huit cents, cinq minutes.
+MAX_UNSURE_FOR_A = 0.05
+MAX_UNSURE_RUN_FOR_A = 300.0
+MAX_UNSURE_FOR_B = 0.15
+MAX_UNSURE_RUN_FOR_B = 800.0
+
 
 def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
     """Note affichée. Découle des mêmes mesures que le portail.
 
-    A : exposition <= 1 %, au plus 2 % sur des routes à 70 sans trottoir, et au
-        plus une traversée non protégée
-    B : exposition <= 3 %, ou plusieurs traversées non protégées
-    C : au-delà — n'apparaît qu'en mode Standard
+    A : exposition <= 1 %, au plus 2 % sur des routes à 70 sans trottoir, au
+        plus une traversée non protégée, et au plus 5 % au bord de routes
+        passantes, jamais plus de 300 m d'affilée
+    B : exposition <= 3 %, et au plus 15 % au bord de routes passantes, jamais
+        plus de 800 m d'affilée
+    C : au-delà
     """
     notes: list[str] = []
 
@@ -235,11 +263,16 @@ def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
             f"{stats.exposed_m:.0f} m au contact du trafic, "
             f"dont {stats.longest_exposed_m:.0f} m d'un seul tenant."
         )
-    elif stats.fast_m <= 0:
+    elif stats.fast_m <= 0 and stats.unsure_m <= 0:
         notes.append("Aucune portion au contact direct du trafic.")
     if stats.fast_m > stats.exposed_m:
         notes.append(
             f"{stats.fast_m - stats.exposed_m:.0f} m sur une route à 70 km/h sans trottoir connu."
+        )
+    if stats.unsure_m > 0:
+        notes.append(
+            f"{stats.unsure_m:.0f} m au bord de routes passantes, trottoir non confirmé, "
+            f"dont {stats.longest_unsure_m:.0f} m d'affilée."
         )
 
     if stats.unprotected_crossings:
@@ -266,8 +299,14 @@ def grade_route(stats: RouteStats) -> tuple[str, list[str]]:
         stats.exposed_share <= 0.01
         and stats.fast_share <= MAX_FAST_FOR_A
         and stats.unprotected_crossings <= MAX_CROSSINGS_FOR_A
+        and stats.unsure_share <= MAX_UNSURE_FOR_A
+        and stats.longest_unsure_m <= MAX_UNSURE_RUN_FOR_A
     ):
         return "A", notes
-    if stats.exposed_share <= 0.03:
+    if (
+        stats.exposed_share <= 0.03
+        and stats.unsure_share <= MAX_UNSURE_FOR_B
+        and stats.longest_unsure_m <= MAX_UNSURE_RUN_FOR_B
+    ):
         return "B", notes
     return "C", notes

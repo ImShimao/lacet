@@ -34,6 +34,7 @@ import { carryWeights, nearestSpot, openDoor } from './door'
 import { bearingDeg, haversineM } from './geo'
 import { headings, pathSteps, turnOf } from './navigation'
 import { pymod } from './py'
+import { UNSURE_FACTOR } from './weights'
 
 // Un point candidat tous les 25 m de boucle : assez fin pour rejoindre au bon
 // carrefour, assez peu pour rester instantané sur 20 km.
@@ -98,11 +99,16 @@ export function planRejoin(
   const door = openDoor(area, position[0], position[1], { sport })
   if (!door) return null
   const graph = door.graph
-  const weights = carryWeights(graph, areaWeights)
+  let weights = carryWeights(graph, areaWeights)
   const source = door.start
   const lead = haversineM(position, graph.node(source))
   if (lead > MAX_LEAD_M) return null
   if (home) return towardHome(area, graph, weights, source, home, { position, heading, geometry, lead, sport })
+  // Rejoindre la boucle ne compte pas les routes passantes trois fois
+  // (`UNSURE_FACTOR`) : la rue de devant devenait plus chère qu'un demi-tour. Sur
+  // 859 virages ratés en Alsace, on redisait « Fais demi-tour » 43 fois sur 100 à
+  // qui venait de l'ignorer, contre 33 ainsi. Le retour au départ, lui, les évite.
+  weights = weights.map((w, e) => (graph.edgeSafety[e].unsure ? w / UNSURE_FACTOR : w))
   const threshold = graph.door?.node ?? source
 
   const cumulative = new Float64Array(geometry.length)

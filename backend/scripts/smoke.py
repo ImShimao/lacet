@@ -87,11 +87,11 @@ async def main() -> int:
             print(f"       {r.distance_m / 1000:5.1f} km — {r.label}")
         print()
 
-    # Contrôle : aucune boucle retenue ne doit dépasser les seuils du mode Sûr.
+    # Contrôle : aucune boucle retenue ne doit dépasser les seuils du portail.
     for route in result.routes:
         assert route.safety.exposed_share <= 0.031, "le portail L3 a laissé passer un tracé exposé"
         assert route.safety.longest_exposed_m <= 151, "portion continue trop longue"
-    print("  ✓ Toutes les boucles retenues respectent les seuils du mode Sûr.\n")
+    print("  ✓ Toutes les boucles retenues respectent les seuils du portail.\n")
     return 0
 
 

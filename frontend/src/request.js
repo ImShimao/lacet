@@ -41,8 +41,8 @@ export function toRequest(p, start) {
     time_of_day: p.time_of_day,
     limit: loopCount(p),
   }
-  // « Sûr » contourne aussi, tronçon par tronçon, ce qui longe le trafic :
-  // c'est l'ancienne case « Grands axes », qui disait la même chose que lui
+  // « A » et « A et B » contournent aussi, tronçon par tronçon, ce qui longe le trafic :
+  // c'est l'ancienne case « Grands axes », qui disait la même chose qu'eux
   // sans qu'on voie la différence. Mesuré sur vingt-quatre recherches autour de
   // Guebwiller : 22 m exposés en moyenne par boucle avant, 1 m après, même
   // justesse sur la distance. Une case restée cochée dans d'anciens réglages ne
@@ -50,7 +50,7 @@ export function toRequest(p, start) {
   // « Boucles déjà courues » ne part pas en évitement : ce sont les sorties
   // passées, envoyées à part (`familiar`, `App.jsx`).
   const avoid = (p.avoid ?? []).filter((key) => key !== 'busy' && key !== 'known')
-  if (p.safety === 'safe') avoid.push('busy')
+  if (p.safety !== 'standard') avoid.push('busy')
   if (avoid.length) body.avoid = avoid
   // Actif par défaut dans le moteur : seul le refus se dit.
   if (p.carfree === false) body.carfree = false

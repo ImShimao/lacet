@@ -44,6 +44,8 @@ import { announceDeparture, announcing } from './contact'
 import * as offline from './offlineMaps'
 import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
 import { routesSpeech } from './explain'
+import { keyOf } from './offlineMaps'
+import { oldGrade, regrade } from './regrade'
 import { DEMO_START } from './zone'
 import Paywall from './Paywall.jsx'
 import { plusActive, requirePlus, usePlus } from './plus'
@@ -538,6 +540,25 @@ export default function App() {
     freshTimer.current = setTimeout(() => setFreshImport(null), 4500)
   }
   const [freshImport, setFreshImport] = useState(null)
+
+  // Les favoris notés avant que les routes passantes ne comptent se renotent un
+  // par un, quand on ouvre la liste et jamais pendant une sortie. Un parcours
+  // qu'on n'a pas reconnu n'est pas retenté avant la prochaine ouverture de l'app.
+  const [ungraded, setUngraded] = useState([])
+  useEffect(() => {
+    if (tab !== 'routes' || running) return undefined
+    const route = saved.find((r) => oldGrade(r) && !ungraded.includes(keyOf(r)))
+    if (!route) return undefined
+    let off = false
+    regrade(route, matchOnDevice).then((patch) => {
+      if (off) return
+      if (patch) library.regrade(route, patch)
+      else setUngraded((keys) => [...keys, keyOf(route)])
+    })
+    return () => {
+      off = true
+    }
+  }, [tab, running, saved, ungraded])
   const freshTimer = useRef(null)
 
   // Un GPX ouvert avec Lacet depuis une autre app — une boucle qu'un ami a

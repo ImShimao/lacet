@@ -296,9 +296,11 @@ class TestNiveaux:
         ev = evaluate_edge({"highway": "footway"}, in_builtup=True)
         assert ev.level == "safe"
 
-    def test_rue_de_ville_sans_trottoir_reste_sure(self):
-        ev = evaluate_edge({"highway": "residential", "sidewalk": "no"}, in_builtup=True)
-        assert ev.level == "safe"
+    def test_rue_de_ville_au_trottoir_nie_demande_de_la_vigilance(self):
+        """À 30, elle reste verte ; à 50, on y court à côté des voitures."""
+        nu = {"highway": "residential", "sidewalk": "no"}
+        assert evaluate_edge(nu, in_builtup=True).level == "caution"
+        assert evaluate_edge({**nu, "maxspeed": "30"}, in_builtup=True).level == "safe"
 
     def test_soixante_dix_est_une_vigilance_pas_un_rejet(self):
         ev = evaluate_edge({"highway": "tertiary", "maxspeed": "70"}, in_builtup=False)
@@ -415,11 +417,70 @@ class TestHorsDeFrance:
     def test_le_panneau_tranche_avant_la_densite_des_rues(self):
         rural = {"highway": "secondary", "source:maxspeed": "DE:rural"}
         assert evaluate_edge(rural, in_builtup=True).level == "risk"
+        # En ville par son panneau : à 50, et le trottoir reste à confirmer.
         urban = {"highway": "secondary", "zone:traffic": "DE:urban"}
-        assert evaluate_edge(urban, in_builtup=False).level == "safe"
+        assert evaluate_edge(urban, in_builtup=False).level == "caution"
 
     def test_trottoir_nie_cote_par_cote(self):
         for tags in ({"sidewalk:both": "no"}, {"sidewalk:left": "no", "sidewalk:right": "none"}):
             assert evaluate_edge({"highway": "residential", **tags}, in_builtup=True).separation == 0
         # Un seul côté renseigné : on ne sait rien de l'autre.
         assert evaluate_edge({"highway": "residential", "sidewalk:left": "no"}, in_builtup=True).inferred
+
+
+class TestRoutePassante:
+    """La route longée sans trottoir confirmé, signalée après une vraie sortie.
+
+    Quinze kilomètres notés A, et près de quatre à côté des voitures : les rues à
+    50 sans trottoir connu ne comptaient nulle part dans la note.
+    """
+
+    @pytest.mark.parametrize(
+        "tags, in_builtup, expected",
+        [
+            # En ville, le trottoir d'une petite rue reste probable ; celui d'une
+            # grande rue, non : c'est là que passent les voitures.
+            ({"highway": "residential"}, True, False),
+            ({"highway": "unclassified"}, True, False),
+            ({"highway": "tertiary"}, True, True),
+            ({"highway": "secondary_link"}, True, True),
+            # Hors de la ville, toute route de plus de 30 km/h.
+            ({"highway": "unclassified"}, False, True),
+            ({"highway": "residential"}, False, True),
+            ({"highway": "service"}, False, False),
+            # Une zone 30 ne compte pas, même sur une grande rue.
+            ({"highway": "tertiary", "maxspeed": "30"}, True, False),
+            ({"highway": "tertiary", "maxspeed": "30"}, False, False),
+            # Le trottoir noté règle la question, dans les deux sens.
+            ({"highway": "tertiary", "sidewalk": "both"}, True, False),
+            ({"highway": "residential", "sidewalk": "no"}, True, True),
+            # Un accotement n'est pas un trottoir.
+            ({"highway": "secondary", "shoulder": "yes"}, False, True),
+            # Sans voitures, rien à confirmer.
+            ({"highway": "footway"}, False, False),
+            ({"highway": "track"}, False, False),
+            ({"highway": "cycleway"}, False, False),
+        ],
+    )
+    def test_ce_qui_reste_a_confirmer(self, tags, in_builtup, expected):
+        assert evaluate_edge(tags, in_builtup=in_builtup).unsure is expected
+
+    def test_a_velo_on_roule_sur_la_chaussee(self):
+        """Le trottoir ne protège pas un cycliste : la règle ne le regarde pas."""
+        assert evaluate_edge({"highway": "tertiary"}, in_builtup=True, sport="bike").unsure is False
+
+    def test_la_bande_ne_la_peint_pas_en_vert(self):
+        """Le vert veut dire « calme ou protégée » : une grande rue à confirmer n'est ni l'un ni l'autre."""
+        assert evaluate_edge({"highway": "tertiary"}, in_builtup=True).level == "caution"
+        assert evaluate_edge({"highway": "residential"}, in_builtup=True).level == "safe"
+        assert evaluate_edge({"highway": "secondary"}, in_builtup=False).level == "risk"
+
+    def test_la_recherche_la_contourne(self):
+        """Trois fois plus chère : l'app fait un détour plutôt que de la longer."""
+        profile = build_profile(SurfacePref.mixed, SafetyMode.safe, night=False, nature=False)
+
+        def cost(highway: str) -> float:
+            safety = evaluate_edge({"highway": highway}, in_builtup=True)
+            return profile.weight(Edge(a=0, b=1, length_m=100.0, coords=[], safety=safety, way_id=1, name=None, tunnel=False))
+
+        assert cost("tertiary") == pytest.approx(3.0 * cost("residential"))

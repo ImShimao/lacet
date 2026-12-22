@@ -23,13 +23,13 @@ const D_LON = 100 / (111_195 * Math.cos((LAT0 * Math.PI) / 180))
 const at = (x, y) => [LON0 + x * D_LON, LAT0 + y * D_LAT]
 const id = (x, y) => y * N + x + 1
 
-function grid(extra = []) {
+function grid(extra = [], tagsOf = () => ({})) {
   const ways = []
   let wayId = 1
   const street = (cells, name) => {
     ways.push({
       id: wayId++,
-      tags: { highway: 'residential', name },
+      tags: { highway: 'residential', name, ...tagsOf(name) },
       nodes: cells.map(([x, y]) => (y < 0 ? 1000 - y : id(x, y))),
       flat: Float64Array.from(cells.flatMap(([x, y]) => at(x, y))),
     })
@@ -241,6 +241,18 @@ describe('le retour au départ', () => {
     })
     expect(near(retour.coords.at(-1), porte)).toBe(true)
     for (const b of barrages) expect(passesBy(retour.coords, b)).toBe(false)
+    expect(retour.connectM).toBeCloseTo(500, -1)
+  })
+
+  it('rentre par les rues calmes plutôt que le long d’une route passante', () => {
+    // Les avenues 2 et 3, les plus directes (300 m), à 50 sans trottoir
+    // confirmé ; les autres rues en ont un. Rejoué 691 fois en Alsace : 202 m au bord de
+    // ces routes avant, 60 après, pour un retour plus long de 5 %.
+    const ville = grid([], (name) => (/Avenue [23]/.test(name) ? {} : { sidewalk: 'both' }))
+    const retour = planRejoin(ville, buildProfile('road', 'standard', false).precompute(ville), {
+      position: at(2.5, 2), heading: 180, geometry: loop, fromAlong: 900, travelledM: 900, plannedM: 2400, home: porte,
+    })
+    for (const x of [2, 3]) expect(passesBy(retour.coords, at(x, 0.5))).toBe(false)
     expect(retour.connectM).toBeCloseTo(500, -1)
   })
 

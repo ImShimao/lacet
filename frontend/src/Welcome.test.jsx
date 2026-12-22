@@ -93,6 +93,17 @@ describe('Welcome', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     const lignes = screen.getAllByRole('listitem').map((li) => li.textContent)
     expect(lignes.map((l) => l[0])).toEqual(['A', 'B', 'C'])
+    expect(lignes[0]).toMatch(/au plus 5 %/)
+    expect(lignes[1]).toMatch(/au plus 15 %/)
+    expect(screen.getByText(/30 km\/h/)).toBeTruthy()
+  })
+
+  it('garde aux cyclistes leur propre règle : un trottoir ne les concerne pas', () => {
+    render(<Welcome sport="bike" />)
+    act(() => vi.advanceTimersByTime(1900))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    const lignes = screen.getAllByRole('listitem').map((li) => li.textContent)
     expect(lignes[0]).toMatch(/Au plus 1 %/)
     expect(lignes[1]).toMatch(/Au plus 3 %/)
     expect(screen.getByText(/80 km\/h/)).toBeTruthy()

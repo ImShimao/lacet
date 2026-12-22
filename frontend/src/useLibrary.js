@@ -132,6 +132,12 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
       return put('favorites', saved.map((r) => (keyOf(r) === cle ? renomme(r) : r)), setSaved)
     },
 
+    /** Pose sa nouvelle note sur un favori, à sa place dans la liste — voir `regrade.js`. */
+    regrade(route, patch) {
+      const cle = keyOf(route)
+      return put('favorites', saved.map((r) => (keyOf(r) === cle ? { ...slim({ ...r, ...patch }), savedAt: r.savedAt } : r)), setSaved)
+    },
+
     /** Note une sortie après coup : son ressenti, une ligne libre. */
     annotate(entry, patch) {
       return put('history', history.map((s) => (meme(s, entry) ? { ...s, ...patch } : s)), setHistory)

@@ -108,7 +108,7 @@ tronçon, pas une fois pour toute la route.
 empruntera quand même 800 m de départementale s'il n'a pas mieux. Contrôle après
 génération, règles binaires, un candidat qui échoue est **jeté**.
 
-| Critère (mode Sûr) | À pied | À vélo |
+| Critère (« A » et « A et B ») | À pied | À vélo |
 |---|---|---|
 | Part du parcours exposée | > 3 % | > 8 % |
 | Portion exposée continue | > 150 m | > 1 000 m |
@@ -126,7 +126,7 @@ seul laisse passer le second.
 éviter une départementale — trottoir, chemin, rue parallèle. Un cycliste roule
 sur la chaussée par définition : sur une boucle de 80 km au départ de Lyon, il
 n'existe aucun itinéraire sans plusieurs kilomètres de départementale. Avec les
-seuils de la course, le mode Sûr rejetait **tout** — onze candidats sur quinze
+seuils de la course, ce réglage rejetait **tout** — onze candidats sur quinze
 pour ce seul motif — et l'app ne proposait rien. Un mode qui ne rend jamais de
 résultat ne protège personne.
 
@@ -152,7 +152,7 @@ toujours pile en face : on rejoint la départementale, on la longe quatre ou
 cinq mètres, on la quitte. Le moteur comptait une traversée en la rejoignant
 et une autre en la quittant — autour de Guebwiller et de Soultz, toutes les
 traversées par les vignes l'étaient, à cinq mètres d'écart, et une seule
-départementale épuisait les deux que tolère le mode Sûr. Deux traversées à
+départementale épuisait les deux que tolère le portail. Deux traversées à
 moins de 25 m l'une de l'autre le long du parcours n'en font plus qu'une
 (`CROSSING_MERGE_M`, `routing/loops.py`) ; les tours d'une boucle répétée, qui
 repassent au même endroit des kilomètres plus loin, comptent toujours chacun.
@@ -184,9 +184,29 @@ elle seule** — pas sa beauté, pas sa longueur, pas son dénivelé.
 
 | Note | Condition |
 |---|---|
-| **A** | Au plus 1 % du parcours au contact direct du trafic, au plus 2 % sur des routes à 70 sans trottoir, **et au plus une** traversée non protégée. |
-| **B** | Au plus 3 % au contact du trafic. C'est aussi la note d'une boucle sans aucune exposition mais qui traverse plusieurs fois une voie rapide sans passage protégé. |
-| **C** | Au-delà. N'apparaît qu'en mode Standard : le portail du mode Sûr rejette ces tracés. |
+| **A** | Presque rien à surveiller. À pied : au plus 5 % du parcours au bord d'une route passante, jamais plus de 300 m d'affilée. Partout : au plus 1 % au contact direct du trafic, 2 % sur des routes à 70 sans trottoir, **et au plus une** traversée non protégée. |
+| **B** | Quelques passages. À pied : au plus 15 % au bord d'une route passante, jamais plus de 800 m d'affilée. Partout : au plus 3 % au contact du trafic. C'est aussi la note d'une boucle sans aucune exposition mais qui traverse plusieurs fois une voie rapide sans passage protégé. |
+| **C** | De longs passages. N'apparaît que si l'on accepte « Toutes » les notes, ou s'il n'y a rien de mieux — et l'app le dit alors. |
+
+**Une « route passante »** se roule à plus de 30 km/h, sans trottoir confirmé par
+la carte (`is_unsure`, `risk.py`). En ville, le trottoir reste supposé dans les
+petites rues ; celui d'une grande rue (primaire, secondaire, tertiaire) ne l'est
+plus : il est « à confirmer ». La règle vient d'une sortie de 15 km notée A qui
+longeait près de quatre kilomètres de ces routes : elle vaut désormais C. Le
+routeur les évite aussi, à trois fois leur prix (`UNSURE_FACTOR`, `weights.py`).
+À vélo, on roule sur la chaussée : rien ne change.
+
+**Les notes acceptées** se choisissent dans « Mon compte » : « A », « A et B »
+(par défaut) ou « Toutes » — `strict`, `safe`, `standard` dans le code. Mesuré sur
+36 recherches à pied autour de Guebwiller, de Colmar et de Strasbourg, avec les
+cartes du 22 décembre 2026 : 164 boucles, 123 A et 41 B, et 0,36 km de route
+passante par boucle au lieu de 0,97. Dans les petits villages de plaine, le choix
+se resserre : 110 boucles au lieu de 135 sur 32 recherches ; l'app le dit
+(`meta.fewer`).
+
+**Un favori d'avant** se renote quand on ouvre « Mes parcours » : l'app reconnaît
+ses rues sous son tracé (`regrade.js`). Tant qu'elle n'y arrive pas, il porte
+« ancienne note ».
 
 « Au contact du trafic » a un sens précis : un tronçon dont le risque dépasse
 1,5, c'est-à-dire une route à 80 km/h ou plus sans trottoir ni accotement. Une
@@ -200,13 +220,11 @@ de 2 % du parcours (`MAX_FAST_FOR_A`), ces routes font passer la boucle de A à 
 jamais à C, et le détail en donne les mètres. Le portail, lui, n'a pas bougé. Sur
 300 boucles à pied autour de Guebwiller, cinq A sont devenus des B.
 
-En mode Sûr à pied, l'exposition est plafonnée à 3 % par le portail : **un B y
-signale donc presque toujours une traversée**, pas une portion longée. Le détail
-sous la proposition dit lequel des deux, et l'app prévient 120 m avant chaque
+Le détail sous la proposition dit ce qui fait baisser la note, et l'app prévient 120 m avant chaque
 traversée.
 
 **Une traversée isolée garde le A.** Une boucle entièrement sur trottoirs qui
-coupait une seule fois une départementale était notée B. Mesuré en mode Sûr à
+coupait une seule fois une départementale était notée B. Mesuré avec l'ancienne règle à
 pied sur huit départs autour de Guebwiller (5 à 21 km, 159 boucles) : 54 des
 58 B ne l'étaient que pour leurs traversées, dont 36 pour une seule. Le B ne
 distinguait plus une route coupée une fois d'une boucle qui en enchaîne
@@ -229,7 +247,7 @@ retenus. Ils restent donc tels quels.
 
 Mesuré le 12 décembre 2026 sur les archives de rues : 33 départs, des villes et
 des campagnes, dans les onze pays où l'on peut courir en boucle (sans Monaco ni le
-Liechtenstein), à pied (5, 10 et 16 km) et à vélo (30 km), en mode Sûr. Chaque rue
+Liechtenstein), à pied (5, 10 et 16 km) et à vélo (30 km), avec « A et B ». Chaque rue
 empruntée est relue avec ses étiquettes brutes
 (`(cd frontend && npx vite-node scripts/measure_grades.mjs)`).
 
@@ -241,7 +259,7 @@ empruntée est relue avec ses étiquettes brutes
 | Boucles à vélo A / B / C | 51 / 104 / 4 | 44 / 109 / 6 |
 
 Les 132 recherches rendent toujours toutes des boucles ; deux à pied passent par
-le repli Standard, annoncé à l'écran.
+le repli sur toutes les notes, annoncé à l'écran.
 
 La règle des rues se juge sur les routes dont la limite est connue, autour des
 mêmes départs. Compter toutes les voies (15 km dans 1,44 km²) prenait pour la ville

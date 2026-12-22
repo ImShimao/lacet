@@ -37,10 +37,6 @@ export const RELIEFS = [
   { key: 'hilly', label: 'Côtes', icon: 'hilly', sub: 'Les montées recherchées · 20 m/km et plus' },
 ]
 
-export const SAFETY = [
-  { key: 'safe', label: 'Sûr' },
-  { key: 'standard', label: 'Standard' },
-]
 export const MOMENTS = [
   { key: 'auto', label: 'Auto' },
   { key: 'day', label: 'Jour' },
@@ -136,9 +132,9 @@ export const DURATIONS = { run: [30, 45, 60, 90], bike: [60, 90, 120, 180] }
  * pas une rue : on la demandait pour changer de chemin sans changer de départ.
  *
  * Il y en avait une troisième, « Grands axes » : la départementale sans
- * trottoir. Elle disait la même chose que « Sûr », avec le même critère — une
+ * trottoir. Elle disait la même chose que l'ancien réglage « Sûr », avec le même critère — une
  * route à 80 sans trottoir ni accotement —, et personne ne voyait la
- * différence entre les deux. « Sûr » l'a absorbée (voir `toRequest`).
+ * différence entre les deux. Il l'a absorbée (voir `toRequest`).
  *
  * Ce qui manque à cette liste, et qu'aucune donnée ne donne : le portail fermé
  * et le chantier d'hier. Ceux-là ne s'évitent qu'une fois vus — c'est ce que

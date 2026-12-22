@@ -8,8 +8,8 @@
 //
 // **Trois chemins, pas un.** Entre deux points, il n'y a pas de distance à tenir :
 // ce qui se choisit, c'est ce qu'on accepte de détour pour être tranquille. Le
-// plus sûr suit le profil « Sûr » (trottoirs, pistes, rues calmes, grands axes
-// évités) ; l'équilibré le profil « Standard » ; le plus direct ne regarde que les
+// plus sûr suit le profil « A et B » (trottoirs, pistes, rues calmes, grands axes
+// évités) ; l'équilibré le profil « Toutes » ; le plus direct ne regarde que les
 // mètres. Chacun reçoit sa note : on voit d'un coup d'œil ce que coûte, en
 // sécurité, le kilomètre gagné. Deux chemins identiques n'en font qu'un.
 //

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.safety.gate import RouteStats, grade_route, run_gate, thresholds_for
 
 
@@ -124,6 +126,57 @@ class TestNote:
     def test_avertissement_si_trop_estime(self):
         _, notes = grade_route(stats(inferred_m=6_000.0))
         assert any("estimée" in n for n in notes)
+
+    @pytest.mark.parametrize(
+        "unsure_m, longest_m, expected",
+        [
+            (500.0, 300.0, "A"),
+            (501.0, 300.0, "B"),
+            (500.0, 301.0, "B"),
+            (1_500.0, 800.0, "B"),
+            (1_501.0, 800.0, "C"),
+            (1_500.0, 801.0, "C"),
+        ],
+    )
+    def test_la_route_passante_fait_tomber_la_note(self, unsure_m, longest_m, expected):
+        """A : 5 % du parcours et 300 m d'affilée · B : 15 % et 800 m · C : au-delà."""
+        s = stats(unsure_m=unsure_m, longest_unsure_m=longest_m)
+        assert grade_route(s)[0] == expected
+
+    def test_la_nouvelle_regle_ne_rend_jamais_la_note_plus_douce(self):
+        """Sans route passante, l'exposition et les traversées décident comme avant."""
+        assert grade_route(stats(unprotected_crossings=2, unsure_m=100.0, longest_unsure_m=100.0))[0] == "B"
+        assert grade_route(stats(exposed_m=800.0, longest_exposed_m=300.0, unsure_m=800.0))[0] == "C"
+
+    def test_la_route_passante_se_dit(self):
+        """Une note qui tombe sans qu'on sache pourquoi ne sert à rien."""
+        _, notes = grade_route(stats(unsure_m=3_900.0, longest_unsure_m=1_600.0))
+        assert any("3900 m au bord de routes passantes" in n and "1600 m d'affilée" in n for n in notes)
+        assert not any("Aucune portion" in n for n in notes)
+
+
+class TestNotesAcceptees:
+    """« A », « A et B », « Toutes » : ce que chaque réglage laisse passer."""
+
+    B = dict(unsure_m=1_000.0, longest_unsure_m=500.0)
+    C = dict(unsure_m=3_000.0, longest_unsure_m=500.0)
+
+    def test_seulement_les_a(self):
+        assert run_gate(stats(), "strict").passed
+        refusal = run_gate(stats(**self.B), "strict")
+        assert [f.code for f in refusal.failures] == ["grade"]
+
+    def test_a_et_b(self):
+        assert run_gate(stats(**self.B), "safe").passed
+        assert [f.code for f in run_gate(stats(**self.C), "safe").failures] == ["grade"]
+
+    def test_toutes(self):
+        assert run_gate(stats(**self.C), "standard").passed
+
+    def test_les_a_gardent_les_seuils_de_a_et_b(self):
+        """Une A de plus de 10 km qui traverse trop reste refusée comme avant."""
+        assert thresholds_for("strict", "run") is thresholds_for("safe", "run")
+        assert thresholds_for("strict", "bike") is thresholds_for("safe", "bike")
 
 
 class TestBudgetDeTraversees:

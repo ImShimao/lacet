@@ -273,7 +273,7 @@ self.onmessage = async ({ data }) => {
   // suite de points : ni nom de rue, ni traversée, ni note, ni consigne.
   if (type === 'match') {
     try {
-      const { trace, sport, name } = payload
+      const { trace, sport, name, relief: wantRelief = true } = payload
       const box = bbox(trace)
       const rayon = Math.max(1200, haversineM(box.min, box.max) / 2 + 400)
       const longueur = traceLength(trace)
@@ -309,7 +309,8 @@ self.onmessage = async ({ data }) => {
       try {
         const sampleM = ELEVATION_STEP_M
         const points = resample(geometry, sampleM).map(([, c]) => c)
-        const [relief] = await fetchMany([points])
+        // Un favori qu'on renote garde le relief qu'il a déjà.
+        const [relief] = wantRelief ? await fetchMany([points]) : []
         if (relief?.values?.length) {
           const { values, threshold } = shapeRelief(relief, sampleM)
           elev = [values, null, threshold, sampleM]
