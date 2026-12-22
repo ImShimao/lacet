@@ -45,5 +45,8 @@ frontend/playwright-report/
 
 docs/images/raw/
 
+# Les photos de chaque écran : refaites par frontend/scripts/ecrans.mjs.
+frontend/ecrans/
+
 # Les visuels App Store : refaits par frontend/scripts/captures_store.mjs.
 docs/appstore/

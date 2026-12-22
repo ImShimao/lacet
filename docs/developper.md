@@ -98,6 +98,17 @@ Le script affiche les itinéraires retenus, leur note, **et** ceux qui ont été
 écartés avec le motif. Le premier appel télécharge les données (10 à 30 s selon
 la ville) ; les suivants sortent du cache disque et sont quasi instantanés.
 
+**Photographier chaque écran**, en clair et en sombre, pour comparer avant et
+après un changement d'interface :
+
+```powershell
+cd frontend; node scripts/ecrans.mjs avant
+```
+
+Rien d'autre à lancer : le script compile l'app et la sert dans un faux iPhone, à
+Annecy, où la position et la sortie sont simulées. Les photos vont dans
+`frontend/ecrans/avant/`, que git ignore, et ne sont jamais écrasées.
+
 **Compter les boucles distinctes** — combien de vraies boucles entières une
 recherche rend, combien de tours, de quasi-doublons, en combien de temps — sur
 les rues livrées avec l'app, sans réseau une fois le relief gardé :
