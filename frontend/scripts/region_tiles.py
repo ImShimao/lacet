@@ -21,7 +21,8 @@ territoire — et la carte s'arrête alors net à la limite administrative, ce q
 laisse sans rues quelqu'un qui habite à deux kilomètres de cette limite. En
 donnant au script un extrait plus large (la région **et ses voisines**, coupées
 à une emprise commune) et `--margin`, la carte déborde de quelques kilomètres
-tout autour, et ce débord est aussi complet que le reste.
+tout autour, et ce débord est aussi complet que le reste. `--source-poly` donne
+les contours de ces extraits, et écarte les tuiles où il manque un voisin.
 
 **Un format serré.** Coordonnées en entiers de 1e-7 degré, chaque point écrit
 comme l'écart au précédent ; même chose pour les numéros de nœuds.
@@ -235,6 +236,30 @@ def complete_tiles(outer, holes) -> set[tuple[int, int]]:
     return tiles
 
 
+def covered_tiles(tiles, contours) -> set[tuple[int, int]]:
+    """Celles de ces tuiles que les contours des extraits, réunis, couvrent en entier.
+
+    Là où il manque un extrait, une tuile n'a que les rues du voisin, et l'app la croit
+    complète : 381 tuiles de frontière ainsi, le 22 décembre 2026. À cheval sur deux
+    extraits qu'on a, elle est entière sans tenir dans aucun : chacun de ses points doit
+    être dans l'un **ou** dans l'autre.
+    """
+    # shortcut: un point tous les 0,005° (500 m) ; un manque plus étroit passe, resserrer s'il s'en trouve un.
+    n = 10
+    step = TILE_DEG / n
+    rows = {iy * n + k for _, iy in tiles for k in range(n + 1)}
+    cuts = {j: [crossings_at(j * step, outer + holes) for outer, holes in contours] for j in rows}
+
+    def inside(i: int, j: int) -> bool:
+        return any(bisect.bisect_left(xs, i * step) % 2 for xs in cuts[j])
+
+    return {
+        (ix, iy)
+        for ix, iy in tiles
+        if all(inside(ix * n + i, iy * n + j) for i in range(n + 1) for j in range(n + 1))
+    }
+
+
 # --- l'encodage ------------------------------------------------------------------------
 
 
@@ -445,12 +470,20 @@ def main() -> None:
         default=None,
         help="emprise réellement couverte par l'extrait, « w,s,e,n » — au format d'osmium extract",
     )
+    parser.add_argument(
+        "--source-poly",
+        type=Path,
+        nargs="+",
+        help="contours `.poly` des extraits réunis : une tuile qui en dépasse n'est pas livrée",
+    )
     args = parser.parse_args()
 
     started = time.time()
     outer, holes = read_poly(args.poly)
     source = tuple(float(v) for v in args.source_bbox.split(",")) if args.source_bbox else None
     keep = shipped_tiles(outer, holes, args.margin, source)
+    if args.source_poly:
+        keep = covered_tiles(keep, [read_poly(p) for p in args.source_poly])
     args.out.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as scratch:
