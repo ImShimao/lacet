@@ -175,7 +175,7 @@ describe('la recherche', () => {
     }
     const results = await search('macdo guebwiller', { near: GUEBWILLER, fetchImpl })
     expect(urls[0].searchParams.get('q')).toBe("McDonald's guebwiller")
-    expect(Number(urls[0].searchParams.get('lat'))).toBeCloseTo(GUEBWILLER.lat, 4)
+    expect(urls[0].searchParams.get('lat')).toBe(GUEBWILLER.lat.toFixed(2))
     expect(results[0].short).toBe("McDonald's")
     expect(results[0].distance_m).toBeGreaterThan(500)
     expect(results[0].distance_m).toBeLessThan(2000)
@@ -694,6 +694,24 @@ describe('les lieux d’un genre autour de soi', () => {
           : { ok: true, json: async () => ({ features: [] }) }
     const found = await search('gare', { near: GUEBWILLER, fetchImpl })
     expect(found[0].short).toBe('Gare')
+  })
+})
+
+describe('la position, chez les autres', () => {
+  it('ne part qu’arrondie au kilomètre', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(decodeURIComponent(String(url)))
+      return { ok: true, json: async () => ({ features: [], results: [] }) }
+    }
+    const ici = { lat: 47.123456, lon: 7.654321 }
+    await search('parcs', { near: ici, fetchImpl, token: 'essai' })
+    await search('12 rue de la gare', { near: ici, fetchImpl, token: 'essai' })
+    expect(asked.some((u) => u.includes('47.12') && u.includes('7.65'))).toBe(true)
+    for (const url of asked) {
+      expect(url).not.toContain('47.123')
+      expect(url).not.toContain('7.654')
+    }
   })
 })
 

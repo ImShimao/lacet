@@ -18,6 +18,7 @@ import { mirrorTo, restoreFrom } from './storage'
 import { getAppearance, onAppearance, startAppearance } from './appearance'
 import { startLang } from './i18n'
 import { startPlus } from './plus'
+import { loadServices } from './engine/services'
 
 // Le thème, l'accent et la taille du texte, posés avant tout rendu : l'app
 // s'ouvre dans ses couleurs, sans passer d'abord par celles d'origine.
@@ -44,6 +45,9 @@ async function start() {
   // D'où vient l'app, et l'abonnement : sans attendre, la page s'ouvre avec
   // l'état gardé — voir `plus.js`.
   startPlus()
+  // La recherche d'adresses tourne ici, pas dans le worker : il lui faut son
+  // propre relevé de l'interrupteur à distance.
+  loadServices()
 
   createRoot(document.getElementById('root')).render(
     <React.StrictMode>

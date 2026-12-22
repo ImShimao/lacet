@@ -26,6 +26,7 @@ import { bboxAround } from './geo'
 import { pyFixed } from './py'
 import { fetchArchived, resetArchives } from './archive'
 import { regionTile } from './region'
+import { serviceUrl } from './services'
 import { store } from './store'
 import { clearTiles as forgetTiles, readTile, touchTiles, unpinTiles, writeTile } from './tilestore'
 
@@ -446,10 +447,15 @@ export async function fetchArea(args) {
     })
     if (unfresh.length) {
       onDownload()
-      const archived = await fetchArchived(unfresh, { fetchImpl: archiveFetch })
+      const have = new Map(unfresh.filter((tile) => found.get(tile)).map((tile) => [`${tile[0]}:${tile[1]}`, found.get(tile)]))
+      const archived = await fetchArchived(unfresh, { fetchImpl: archiveFetch, have })
       const keep = []
       for (const tile of unfresh) {
         const copy = archived.get(`${tile[0]}:${tile[1]}`)
+        if (copy?.same) {
+          found.set(tile, { ...found.get(tile), at: copy.at })
+          continue
+        }
         // Une archive moins détaillée que ce qu'on demande ne ferait pas
         // l'affaire : elle promettrait des rues qu'elle ne contient pas.
         if (copy && copy.level <= level && !(found.get(tile)?.at >= copy.at)) {
@@ -464,7 +470,7 @@ export async function fetchArea(args) {
       // recherche n'a pas à les attendre.
       if (keep.length) {
         setTimeout(() => {
-          for (const [key, copy] of keep) writeTile(key, copy.at, copy.extract, now()).catch(() => {})
+          for (const [key, copy] of keep) writeTile(key, copy.at, copy.extract, now(), false, copy.length).catch(() => {})
         }, 0)
       }
     }
@@ -484,7 +490,8 @@ export async function fetchArea(args) {
       // dernier découpage, et c'est lui qui la remettra à jour. Sans cette
       // exception, chaque recherche relançait en fond ce qu'on cherchait
       // justement à ne plus demander.
-      if (!cached.prepared) aged.push(tile)
+      // `length` : elle vient des archives, et n'a pas changé depuis.
+      if (!cached.prepared && !cached.length) aged.push(tile)
     } else {
       missing.push(tile)
       if (cached) stale.set(key, cached.extract)
@@ -828,6 +835,7 @@ async function cachedTile(level, tile) {
   // Le passage au niveau demandé ne se fait qu'une fois, sur la copie retenue.
   return {
     at: best.at,
+    length: best.length,
     key: tileKey(bestLevel, tile),
     extract: bestLevel === level ? best.extract : deriveLevel(best.extract, level),
   }
@@ -1103,7 +1111,7 @@ export async function slotDelayMs(url, fetchImpl, fallbackMs = RETRY_DELAY_MS) {
 async function ask(url, body, controller, fetchImpl, onBytes = null) {
   const timeout = setTimeout(() => controller.abort(), (QUERY_TIMEOUT_S + 10) * 1000)
   try {
-    const response = await fetchImpl(url, {
+    const response = await fetchImpl(serviceUrl(url === MIRRORS[0] ? 'overpass' : 'overpass-secours', url), {
       method: 'POST',
       body: new URLSearchParams({ data: body }),
       signal: controller.signal,
@@ -1175,7 +1183,7 @@ export async function keepTiles(tiles, { onProgress = () => {}, fetchImpl = fetc
   for (const tile of rest) {
     const id = `${tile[0]}:${tile[1]}`
     const copy = archived.get(id)
-    if (copy) sizes[id] = await writeTile(tileKey(copy.level, tile), copy.at, copy.extract, Date.now(), true)
+    if (copy) sizes[id] = await writeTile(tileKey(copy.level, tile), copy.at, copy.extract, Date.now(), true, copy.length)
   }
   onProgress(1)
   return { kept: archived.size, shipped: tiles.length - rest.length, sizes }

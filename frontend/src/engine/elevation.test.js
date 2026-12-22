@@ -1,11 +1,13 @@
 import { deflateSync } from 'node:zlib'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   ELEVATION_STEP_M,
+  Terrain,
   ascentDescent,
   fetchMany,
   reachableClimbPerKm,
   reliefHint,
+  resetRests,
   shapeRelief,
   smoothAlong,
   terrainTileUrl,
@@ -17,71 +19,53 @@ import { store } from './store'
 /**
  * L'altitude des boucles proposées.
  *
- * Une fois les rues préparées en fond, c'était l'étape la plus lente d'une
- * recherche : quatre à cinq secondes. Mesuré sur le service de l'IGN, mille
- * points passent en moins d'une seconde en un seul envoi, et en plus de cinq en
- * dix petits envois simultanés — le service les met en file. On vérifie donc la
- * forme des requêtes, pas seulement leur résultat.
+ * L'IGN interrogé point par point faisait presque toute l'attente d'une
+ * recherche : deux à onze secondes. Le même relief, demandé en image, arrive en
+ * 0,4 s, et le carré reçu reste sur l'appareil. On vérifie donc à qui l'on
+ * parle et combien de fois, pas seulement le résultat.
  */
-
-/** Un faux service IGN : l'altitude vaut la longitude × 100, pour vérifier l'ordre. */
-function fakeIgn({ postFails = false } = {}) {
-  const calls = []
-  let inFlight = 0
-  let peak = 0
-  const answer = (lons) => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ elevations: lons.map((lon) => ({ z: Number(lon) * 100 })) }),
-  })
-  const fetchImpl = async (url, options = {}) => {
-    inFlight += 1
-    peak = Math.max(peak, inFlight)
-    await new Promise((resolve) => setTimeout(resolve, 5))
-    inFlight -= 1
-    if (options.method === 'POST') {
-      const body = JSON.parse(options.body)
-      calls.push({ method: 'POST', points: body.lon.split('|').length })
-      if (postFails) return { ok: false, status: 405, json: async () => ({}) }
-      return answer(body.lon.split('|'))
-    }
-    const params = new URL(url).searchParams
-    calls.push({ method: 'GET', points: params.get('lon').split('|').length })
-    return answer(params.get('lon').split('|'))
-  }
-  return { fetchImpl, calls, peak: () => peak }
-}
-
-/** `n` points distincts, dans une zone propre à chaque test (le cache est partagé). */
-const points = (n, zone) => Array.from({ length: n }, (_, i) => [zone + i * 0.0001, 45 + i * 0.00005])
 
 /**
- * Un faux couple de fournisseurs : l'IGN ne connaît que la France (longitude
- * inférieure à 7,2 ici), les tuiles d'AWS connaissent tout mais disent mille
- * mètres partout.
+ * Un faux service IGN : l'altitude vaut la longitude × 100, pour vérifier la
+ * place de chaque pixel ; au-delà de `border`, -99999 comme hors de France.
  */
-function fakeBorder() {
+function fakeIgn({ border = Infinity, tile = null } = {}) {
   const calls = []
-  // 131 × 256 + 232 − 32768 = 1000 m, sur toute la tuile.
-  const rows = Array.from({ length: 256 }, () => Array.from({ length: 256 }, () => [131, 232, 0]))
-  const tile = png(rows, rows.map(() => 0))
-  const fetchImpl = async (url, options = {}) => {
+  const fetchImpl = async (url) => {
     if (String(url).startsWith('https://s3.amazonaws.com/elevation-tiles-prod/')) {
       calls.push({ service: 'aws', url: String(url) })
+      if (!tile) return { ok: false, status: 404 }
       return { ok: true, arrayBuffer: async () => tile.buffer.slice(tile.byteOffset, tile.byteOffset + tile.byteLength) }
     }
-    const lonsOf = (texte) => texte.split('|').map(Number)
-    const lons = options.method === 'POST' ? lonsOf(JSON.parse(options.body).lon) : lonsOf(new URL(url).searchParams.get('lon'))
-    calls.push({ service: 'ign', points: lons.length })
-    // Hors de France, le service répond -99999 : pas de donnée, pas zéro mètre.
-    return { ok: true, json: async () => ({ elevations: lons.map((lon) => ({ z: lon < 7.2 ? lon * 100 : -99999 })) }) }
+    const params = new URL(url).searchParams
+    const [w, h] = [Number(params.get('WIDTH')), Number(params.get('HEIGHT'))]
+    calls.push({ service: 'ign', w, h })
+    const [south, west, north, east] = params.get('BBOX').split(',').map(Number)
+    expect(north).toBeGreaterThan(south)
+    const z = new Float32Array(w * h)
+    for (let k = 0; k < z.length; k += 1) {
+      const lon = west + (((k % w) + 0.5) * (east - west)) / w
+      z[k] = lon < border ? lon * 100 : -99999
+    }
+    return { ok: true, status: 200, arrayBuffer: async () => z.buffer }
   }
   return { fetchImpl, calls }
 }
 
-describe("l'altitude hors de la zone couverte", () => {
-  const providers = ['ign', 'aws']
+// 131 × 256 + 232 − 32768 = 1000 m, sur toute la tuile d'AWS.
+const milleMetres = () => {
+  const rows = Array.from({ length: 256 }, () => Array.from({ length: 256 }, () => [131, 232, 0]))
+  return png(rows, rows.map(() => 0))
+}
+const fakeBorder = () => fakeIgn({ border: 7.2, tile: milleMetres() })
+const horsLigne = async () => {
+  throw new TypeError('Load failed')
+}
 
+/** `n` points distincts, dans une zone propre à chaque test (les carrés gardés sont partagés). */
+const points = (n, zone) => Array.from({ length: n }, (_, i) => [zone + i * 0.0001, 45 + i * 0.00005])
+
+describe("l'altitude hors de la zone couverte", () => {
   it('ne prend pas un point sans donnée pour un point à zéro mètre', async () => {
     // Cinq boucles en Valais annonçaient « D+ 0 m » : l'IGN répondait -99999,
     // et ces -99999 passaient pour le niveau de la mer. Pire, la réponse
@@ -91,7 +75,7 @@ describe("l'altitude hors de la zone couverte", () => {
       [7.3856, 46.2578],
       [7.386, 46.258],
     ]
-    const [relief] = await fetchMany([suisse], { fetchImpl, providers })
+    const [relief] = await fetchMany([suisse], { fetchImpl })
     expect(relief.values).toEqual([1000, 1000])
     // Le modèle de 30 m tremble : il est marqué grossier, et son lissage et son
     // seuil montent — sinon la ville plate se met à grimper. Mesuré : 72 m de
@@ -117,8 +101,8 @@ describe("l'altitude hors de la zone couverte", () => {
       [7.11, 47.5],
       [7.3, 47.501],
     ]
-    const [relief] = await fetchMany([frontière], { fetchImpl, providers })
-    expect(relief.values[0]).toBeCloseTo(710, 3)
+    const [relief] = await fetchMany([frontière], { fetchImpl })
+    expect(relief.values[0]).toBeCloseTo(710, 1)
     expect(relief.values[2]).toBe(1000)
     // Un seul point grossier suffit à emporter le seuil du tracé entier.
     expect(relief.coarse).toBe(true)
@@ -130,44 +114,102 @@ describe("l'altitude hors de la zone couverte", () => {
   })
 
   it('rend un tracé sans profil plutôt qu’un dénivelé calculé sur des trous', async () => {
-    const seulIgn = fakeBorder()
+    const { fetchImpl } = fakeBorder()
     const suisse = [
       [7.5, 46.3],
       [7.51, 46.3],
     ]
-    const [values] = await fetchMany([suisse], { fetchImpl: seulIgn.fetchImpl, providers: ['ign'] })
+    const [values] = await fetchMany([suisse], { fetchImpl, providers: ['ign'] })
     expect(values).toBeNull()
   })
 })
 
 describe("l'altitude", () => {
-  it('part en un seul envoi pour une recherche ordinaire', async () => {
+  it('arrive en une image, et le carré gardé répond ensuite sans réseau', async () => {
     const ign = fakeIgn()
-    const route = points(900, 1)
-    const [relief] = await fetchMany([route], { fetchImpl: ign.fetchImpl, providers: ['ign'] })
-    expect(ign.calls).toEqual([{ method: 'POST', points: 900 }])
-    expect(relief.values[0]).toBeCloseTo(route[0][0] * 100, 3)
-    expect(relief.values[899]).toBeCloseTo(route[899][0] * 100, 3)
+    const route = points(400, 1.02)
+    const [relief] = await fetchMany([route], { fetchImpl: ign.fetchImpl })
+    // 1,02° à 1,06° : deux carrés de 0,05°, un seul envoi. Un bord partagé, donc
+    // 301 pixels et non 302.
+    expect(ign.calls).toEqual([{ service: 'ign', w: 301, h: 201 }])
+    expect(relief.values[0]).toBeCloseTo(102, 2)
+    expect(relief.values[399]).toBeCloseTo(route[399][0] * 100, 2)
     // L'IGN est fin : un mètre de seuil, après un lissage léger.
     expect(relief.coarse).toBe(false)
     expect(shapeRelief(relief).threshold).toBe(1)
+
+    const [encore] = await fetchMany([route], { fetchImpl: horsLigne })
+    expect(encore).toEqual(relief)
   })
 
-  it('découpe les très longues sorties en gros lots, jamais en même temps', async () => {
-    // Le service refuse au-delà de cinq mille points par envoi (« HTTP 400 »),
-    // et met les requêtes simultanées en file : au-delà, on enchaîne.
+  it('ne demande pas deux fois un carré déjà en route', async () => {
+    // La préparation d'avance et la recherche partent souvent coup sur coup.
     const ign = fakeIgn()
-    await fetchMany([points(12_000, 2)], { fetchImpl: ign.fetchImpl, providers: ['ign'] })
-    expect(ign.calls.map((c) => c.points)).toEqual([5000, 5000, 2000])
-    expect(ign.peak()).toBe(1)
+    const route = points(20, 2.01)
+    await Promise.all([fetchMany([route], { fetchImpl: ign.fetchImpl }), fetchMany([route], { fetchImpl: ign.fetchImpl })])
+    expect(ign.calls).toHaveLength(1)
   })
 
-  it('retombe sur les petits envois si le POST est refusé', async () => {
-    const ign = fakeIgn({ postFails: true })
-    const route = points(250, 3)
-    const [relief] = await fetchMany([route], { fetchImpl: ign.fetchImpl, providers: ['ign'] })
-    expect(ign.calls.map((c) => `${c.method} ${c.points}`)).toEqual(['POST 250', 'GET 100', 'GET 100', 'GET 50'])
-    expect(relief.values[249]).toBeCloseTo(route[249][0] * 100, 3)
+  it('lit une grande zone sur une image réduite, sans télécharger tous ses carrés', async () => {
+    // Une sortie à vélo de 60 km fouille 25 km à la ronde : une centaine de
+    // carrés, dix mégaoctets, pour savoir de quel côté sont les côtes.
+    const ign = fakeIgn()
+    const zone = new Terrain(45, 3, 25_000)
+    const [relief] = await fetchMany([zone.points()], { fetchImpl: ign.fetchImpl, zone })
+    expect(ign.calls).toEqual([{ service: 'ign', w: zone.nLon, h: zone.nLat }])
+    expect(relief.values).toHaveLength(zone.nLon * zone.nLat)
+    zone.values = relief.values
+    expect(zone.at(3.1, 45.1)).toBeCloseTo(310, 1)
+  })
+
+  it('passe à la suite après trois secondes de silence, et ne retoque pas aussitôt', async () => {
+    vi.useFakeTimers()
+    try {
+      const { fetchImpl, calls } = fakeIgn({ tile: milleMetres() })
+      let demandes = 0
+      const muet = (url, options) => {
+        if (String(url).startsWith('https://s3.')) return fetchImpl(url, options)
+        demandes += 1
+        return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(new Error('abandon'))))
+      }
+      let relief = null
+      const attente = fetchMany([[[4.01, 45.01]]], { fetchImpl: muet }).then(([r]) => (relief = r))
+      await vi.advanceTimersByTimeAsync(2900)
+      expect(calls).toHaveLength(0)
+      await vi.advanceTimersByTimeAsync(200)
+      vi.useRealTimers()
+      await attente
+      expect(relief).toEqual({ values: [1000], coarse: true })
+      // Un autre endroit, juste après : l'IGN est laissé tranquille.
+      await fetchMany([[[4.51, 45.01]]], { fetchImpl: muet })
+      expect(demandes).toBe(1)
+    } finally {
+      vi.useRealTimers()
+      resetRests()
+    }
+  })
+
+  it('n’attend pas non plus des tuiles muettes, et ne recommence pas à la recherche suivante', async () => {
+    // Les deux sources coupées, chaque recherche attendait treize secondes.
+    vi.useFakeTimers()
+    try {
+      let demandes = 0
+      const muet = (_, options) => {
+        demandes += 1
+        return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(new Error('abandon'))))
+      }
+      let fini = false
+      const attente = fetchMany([[[5.01, 45.01]]], { fetchImpl: muet }).then(() => (fini = true))
+      await vi.advanceTimersByTimeAsync(6200)
+      expect(fini).toBe(true)
+      await attente
+      const avant = demandes
+      await fetchMany([[[5.51, 45.01]]], { fetchImpl: muet })
+      expect(demandes).toBe(avant)
+    } finally {
+      vi.useRealTimers()
+      resetRests()
+    }
   })
 })
 
@@ -278,9 +320,6 @@ describe("l'altitude sans réseau, dans les tuiles gardées", () => {
     const url = terrainTileUrl(Math.floor(gx / 256), Math.floor(gy / 256))
     await store('maps').set(url, { type: 'image/png', bytes: png(rows, rows.map(() => 4)) })
 
-    const horsLigne = async () => {
-      throw new TypeError('Load failed')
-    }
     const route = [[lon, lat], [lon + 0.0005, lat]]
     const [relief] = await fetchMany([route], { fetchImpl: horsLigne })
     expect(relief.coarse).toBe(true)
@@ -294,9 +333,6 @@ describe("l'altitude sans réseau, dans les tuiles gardées", () => {
   })
 
   it('sans tuile ni réseau, pas de profil — et pas d’erreur', async () => {
-    const horsLigne = async () => {
-      throw new TypeError('Load failed')
-    }
     expect(await fetchMany([[[-60.1, -20.2]]], { fetchImpl: horsLigne })).toEqual([null])
   })
 })
@@ -328,9 +364,6 @@ describe('reachableClimbPerKm', () => {
     expect(demandes.length).toBeGreaterThan(0)
     expect(demandes.every((u) => u.startsWith('https://s3.amazonaws.com/elevation-tiles-prod/'))).toBe(true)
 
-    const horsLigne = async () => {
-      throw new TypeError('Load failed')
-    }
     expect(await reliefHint(-33.9, 151.2, 5, { fetchImpl: horsLigne })).toBe(premier)
   })
 

@@ -79,7 +79,7 @@ payer tant que l'app reste petite.
 | Valhalla FOSSGIS | Altitude hors de France | Politique introuvable | — | **Retiré** : tuiles AWS à la place (11 décembre 2026) |
 | MET Norway (via relais Cloudflare) | Vent, température et pluie de l'heure (tenue conseillée) | Oui, avec un User-Agent identifié et le cache jusqu'à l'expiration | 0 € | **Fait** : le relais ne garde rien, il cache par kilomètre |
 | Open-Meteo | Vent | **Non** : gratuit seulement hors usage commercial | Forfait payant, prix non affiché | **Retiré** du code (reste dans le moteur Python de référence) |
-| Photon (Komoot) | Recherche d'adresse | Rien d'écrit, « usage raisonnable » | 0 € | OK en bêta ; Mapbox à la vente |
+| Photon (Komoot) | Recherche d'adresse (position arrondie à 1 km) | Rien d'écrit, « usage raisonnable » | 0 € | OK en bêta ; Mapbox à la vente |
 | Nominatim | Recherche, dernier recours | Toléré : 1 requête/s, pas d'autocomplétion | 0 € | Appelé seulement quand Photon ne trouve rien |
 | Overpass public | Rues hors archives | Usage commercial : instance propre conseillée | 0 € | Secours seulement : les archives couvrent la France |
 | Cloudflare R2 | Archives de rues | Autorisé ; 10 Go et sortie gratuits, 4,9 Go occupés | 0 € | En service depuis le 12 décembre 2026 |

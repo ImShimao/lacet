@@ -423,6 +423,37 @@ describe('le téléchargement d’une zone', () => {
     expect(second.ways.length).toBe(premier.ways.length)
   }, 20_000)
 
+  it('garde les rues des archives tant qu’elles n’ont pas changé, sans rien redemander', async () => {
+    // Au bout de quatorze jours, chaque tuile gardée repartait chez Overpass, en
+    // fond ; au bout de trente, elle se retéléchargeait à chaque recherche.
+    setArchiveSources(['https://exemple.test/packs'])
+    const cdn = fakeArchive()
+    const reseau = fakeNetwork()
+    const zone = { ...ARCHIVE_POINT, radiusM: 1500, targetM: 3000, peripheralWaitMs: 50 }
+    const builtAt = Number(ARCHIVE.readBigUInt64LE(24))
+    const chercher = (jours) => {
+      const prévu = []
+      return fetchArea({
+        ...zone,
+        now: () => builtAt + jours * 86_400_000,
+        fetchImpl: reseau.fetchImpl,
+        archiveFetch: cdn.fetchImpl,
+        schedule: (task) => prévu.push(task),
+      }).then((extrait) => ({ extrait, prévu }))
+    }
+    const premier = await chercher(1)
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    cdn.calls.length = 0
+    reseau.calls.length = 0
+    for (const jours of [20, 40]) {
+      const { extrait, prévu } = await chercher(jours)
+      expect(extrait.ways.length).toBe(premier.extrait.ways.length)
+      expect(prévu).toHaveLength(0)
+    }
+    expect(cdn.calls).toHaveLength(0)
+    expect(reseau.calls).toHaveLength(0)
+  }, 20_000)
+
   it('cherche dans une zone téléchargée sans réseau, des mois plus tard, cache plein', async () => {
     // Ce que promet « Télécharger une zone » : partir en voyage, et y chercher une
     // boucle sans réseau. Les tuiles sont épinglées depuis l'archive…

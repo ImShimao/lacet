@@ -28,6 +28,7 @@ vi.mock('./overpass', () => ({
   clearTiles: async () => {},
   fetchArea: ({ lat }) => state.zones.get(lat).promise,
 }))
+vi.mock('./services', () => ({ loadServices: async () => {} }))
 vi.mock('./graph', () => ({ buildGraph: () => ({ nodeCount: 1 }) }))
 vi.mock('./environment', () => ({
   ELEVATION_STEP_M: 50,

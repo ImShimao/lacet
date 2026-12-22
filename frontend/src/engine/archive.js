@@ -26,6 +26,7 @@
 
 import { fromRegionTile } from './region'
 import { RELAY_URL } from './relay'
+import { serviceUrl } from './services'
 import { store } from './store'
 
 const MAGIC = 'LACETILE'
@@ -62,11 +63,8 @@ const PER_BLOCK = Math.round(BLOCK_DEG / TILE_DEG)
 // en cas d'« usage excessif » ; R2, derrière le relais de Lacet, ne facture ni
 // la sortie ni les 10 premiers gigaoctets. GitHub reste en secours, avec les
 // mêmes fichiers (`r2.yml` les copie chaque mois dans R2).
-const SOURCES = [
-  import.meta.env?.VITE_TILES_URL,
-  `${RELAY_URL}/packs`,
-  'https://raw.githubusercontent.com/ImShimao/lacet-data/main/packs',
-].filter(Boolean)
+const GITHUB_PACKS = 'https://raw.githubusercontent.com/ImShimao/lacet-data/main/packs'
+const SOURCES = [import.meta.env?.VITE_TILES_URL, `${RELAY_URL}/packs`, GITHUB_PACKS].filter(Boolean)
 
 // Les sources réellement interrogées. Les tests les vident : une suite de tests
 // ne doit toucher à aucun réseau, et surtout pas à celui des autres.
@@ -76,6 +74,7 @@ let sources = SOURCES
 export const setArchiveSources = (list) => {
   sources = list
   served.clear()
+  resting.clear()
 }
 
 // Quelle source a servi quel fichier. Les archives tiennent dans un dépôt
@@ -87,6 +86,13 @@ export const setArchiveSources = (list) => {
 const served = new Map()
 
 const REQUEST_TIMEOUT_MS = 15_000
+// Une source qui n'a rien commencé à répondre en trois secondes passe la main ;
+// la dernière, elle, a tout son temps, puisque personne ne la suit. La muette
+// passe ensuite derrière les autres une minute : sans cela, chaque fichier
+// reperdait ces trois secondes.
+const SILENCE_MS = 3000
+const REST_MS = 60_000
+const resting = new Map()
 // Deux tuiles séparées par moins que ça sont demandées ensemble : une requête de
 // plus coûte plus cher que quelques kilooctets inutiles.
 const STITCH_BYTES = 120_000
@@ -105,18 +111,28 @@ async function get(path, range, fetchImpl) {
   // Celle qui a déjà répondu pour ce fichier passe devant ; les autres suivent,
   // dans leur ordre, au cas où elle aurait disparu.
   const connue = served.get(path)
-  const ordre = connue ? [connue, ...sources.filter((s) => s !== connue)] : sources
+  const rang = (s) => (resting.get(s) > Date.now() ? 2 : s === connue ? 0 : 1)
+  const ordre = [...sources].sort((a, b) => rang(a) - rang(b))
 
-  for (const source of ordre) {
+  for (const [k, source] of ordre.entries()) {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    let timer = setTimeout(
+      () => {
+        resting.set(source, Date.now() + REST_MS)
+        controller.abort()
+      },
+      k < ordre.length - 1 ? SILENCE_MS : REQUEST_TIMEOUT_MS,
+    )
     try {
       const headers = range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}
-      const response = await fetchImpl(`${source.replace(/\/$/, '')}/${path}`, {
+      const base = serviceUrl(source === GITHUB_PACKS ? 'rues-secours' : 'rues', source)
+      const response = await fetchImpl(`${base.replace(/\/$/, '')}/${path}`, {
         headers,
         signal: controller.signal,
       })
       if (!response.ok) continue
+      clearTimeout(timer)
+      timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
       const buffer = await response.arrayBuffer()
       // Un serveur qui ignore la plage demandée rend tout le fichier (« 200 ») :
       // c'est correct, seulement plus lourd, et on y découpe ce qu'on voulait.
@@ -221,9 +237,14 @@ function runsFor(found) {
  * `tiles` : une liste de `[ix, iy]`. Rend une `Map` de `"ix:iy"` vers
  * `{at, level, extract}` — `at` étant la date de fabrication de l'archive, pour
  * que ces tuiles vieillissent comme les autres, et `level` son niveau de détail.
+ * `length`, le poids de la tuile dans l'archive, sert à la reconnaître plus tard.
  * Ce qui manque n'est pas une erreur : c'est à Overpass.
+ *
+ * `have` : ce qu'on a déjà, `"ix:iy"` → `{at, length}`. Une tuile qui n'a pas
+ * changé n'est pas relue ; elle rend `{at, same: true}`, `at` étant la date à
+ * laquelle on la sait encore bonne.
  */
-export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null } = {}) {
+export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null, have = new Map() } = {}) {
   if (typeof DecompressionStream === 'undefined' || !tiles.length) return new Map()
   const out = new Map()
 
@@ -237,7 +258,7 @@ export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null } 
 
   await Promise.all(
     [...byBlock.values()].map(async ({ bx, by, tiles: wanted }) => {
-      const lus = await lireBloc(bx, by, wanted, fetchImpl, out, onTile)
+      const lus = await lireBloc(bx, by, wanted, fetchImpl, out, onTile, have)
       // Zéro tuile lue alors que le répertoire en annonçait : il est périmé.
       // Les archives sont refaites tous les mois, et les positions changent —
       // un répertoire gardé une semaine désignerait alors n'importe quoi. Plutôt
@@ -246,7 +267,7 @@ export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null } 
       if (lus === 0) {
         directories.delete(`${bx}_${by}`)
         await meta.delete(`meta:dir:${bx}_${by}`)
-        await lireBloc(bx, by, wanted, fetchImpl, out, onTile)
+        await lireBloc(bx, by, wanted, fetchImpl, out, onTile, have)
       }
     }),
   )
@@ -254,18 +275,29 @@ export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null } 
 }
 
 /** Lit d'un bloc les tuiles voulues. Rend leur nombre, ou `null` sans répertoire. */
-async function lireBloc(bx, by, wanted, fetchImpl, out, onTile) {
+async function lireBloc(bx, by, wanted, fetchImpl, out, onTile, have) {
   const book = await directory(bx, by, fetchImpl).catch(() => null)
   if (!book) return null
   const { builtAt, level, entries } = book
 
+  let lus = 0
   const found = wanted
     .map(([ix, iy]) => ({ ix, iy, entry: entries.get(`${ix}:${iy}`) }))
-    .filter((tile) => tile.entry)
+    .filter((tile) => {
+      if (!tile.entry) return false
+      const id = `${tile.ix}:${tile.iy}`
+      const mine = have.get(id)
+      // shortcut: même poids compressé, même contenu ; un changement qui garde le
+      // poids à l'octet près attendrait la fabrication suivante. Une empreinte
+      // dans le répertoire lèverait le doute.
+      if (!mine || (mine.length !== tile.entry.length && mine.at < builtAt)) return true
+      out.set(id, { at: Math.max(mine.at, builtAt), same: true })
+      lus += 1
+      return false
+    })
     .sort((a, b) => a.entry.offset - b.entry.offset)
-  if (!found.length) return null
+  if (!found.length) return lus || null
 
-  let lus = 0
   await Promise.all(
     runsFor(found).map(async (run) => {
       const buffer = await get(`${bx}_${by}.lct`, [run.start, run.end], fetchImpl)
@@ -278,6 +310,7 @@ async function lireBloc(bx, by, wanted, fetchImpl, out, onTile) {
           out.set(`${tile.ix}:${tile.iy}`, {
             at: builtAt,
             level,
+            length: tile.entry.length,
             extract: fromRegionTile(JSON.parse(text)),
           })
           lus += 1

@@ -29,7 +29,7 @@
 // point au nom de sa rue), où il reste le meilleur. Sa charte demande une
 // requête par seconde au plus : la cadence est tenue ici.
 //
-// **Aucun fournisseur ne retient le champ.** Chaque appel a quatre secondes,
+// **Aucun fournisseur ne retient le champ.** Chaque appel a trois secondes,
 // pas plus : au-delà, on se passe de lui. Un service gratuit qui traîne est
 // plus fréquent qu'un service en panne, et sans cette limite la recherche
 // attendait le temps que le navigateur voulait bien — trente secondes, parfois.
@@ -70,11 +70,12 @@
 // besoin garde la main légère sur un service gratuit — une requête par
 // recherche dans le cas courant, trois seulement quand ça coince.
 
-const PHOTON_URL = 'https://photon.komoot.io/api/'
-// Les lieux d'un genre autour d'un point, du plus proche au plus loin — ce que
-// la recherche par nom ne sait pas faire : « parc » y rendait les parcs dont
-// le nom ressemble le plus au mot, pas celui du coin.
-const PHOTON_NEARBY_URL = 'https://photon.komoot.io/reverse'
+import { serviceUrl } from './services'
+
+// Deux portes : `/api/` cherche un nom, `/reverse` les lieux d'un genre autour
+// d'un point, du plus proche au plus loin — « parc » par la première rendait les
+// parcs dont le nom ressemble le plus au mot, pas celui du coin.
+const PHOTON_URL = 'https://photon.komoot.io'
 // Dix kilomètres : on y va en courant, à vélo, ou en voiture pour un départ.
 const NEARBY_KM = 10
 const MAPBOX_URL = 'https://api.mapbox.com/search/searchbox/v1/forward'
@@ -108,8 +109,7 @@ const SIRENE_SPREAD_M = 1500
 // Thur, à 150 m du bâtiment que Google montre (registre géocodé à la louche,
 // sur deux kilomètres de route de Guebwiller).
 const SIRENE_CLUSTER_M = 200
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-const REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org'
 const CACHE_MAX = 500
 // Deux résultats du même nom à moins de ça sont le même lieu : la gare et son
 // quai, le bâtiment et le commerce qu'il abrite.
@@ -123,11 +123,16 @@ const SAME_AREA_M = 20_000
 // pas celui qu'on cherche pour partir courir : il quitte la liste.
 const ECHO_M = 50_000
 
-// Quatre secondes : c'est déjà très long quand on tape un nom de rue, et c'est
-// plus que ce que Photon met dans 99 % des cas (mesuré entre 120 et 900 ms).
-const CALL_TIMEOUT_MS = 4000
+// Trois secondes, comme pour tous les services : c'est déjà très long quand on
+// tape un nom de rue, et plus que Photon n'en met d'ordinaire (120 à 900 ms).
+const CALL_TIMEOUT_MS = 3000
 // Le temps qu'on laisse à un fournisseur fâché pour se calmer.
 const SULK_MS = 60_000
+
+// Les annuaires n'ont besoin que du quartier pour mettre le coin devant : la
+// position part arrondie au centième de degré, un kilomètre. Les distances
+// affichées, elles, se calculent sur le téléphone, avec la vraie.
+const rounded = (degrees) => degrees.toFixed(2)
 
 const cache = new Map()
 let lastCall = 0
@@ -340,14 +345,14 @@ function separate(text) {
  * compter dans le budget revenait à abandonner Nominatim avant de l'avoir
  * appelé — et c'est justement le secours.
  */
-function throttled(url, params, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS) {
+function throttled(path, params, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS) {
   const run = chain.then(async () => {
     const wait = 1050 - (Date.now() - lastCall)
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
     if (signal?.aborted) throw new DOMException('annulé', 'AbortError')
     lastCall = Date.now()
     const response = await withDeadline(timeoutMs, signal, (inner) =>
-      fetchImpl(`${url}?${new URLSearchParams(params)}`, {
+      fetchImpl(`${serviceUrl('nominatim', NOMINATIM_URL)}${path}?${new URLSearchParams(params)}`, {
         headers: { 'Accept-Language': 'fr' },
         signal: inner,
       }),
@@ -609,7 +614,7 @@ async function sirene(text, { signal, fetchImpl = fetch }) {
   if (!meaning.length) return []
   const params = new URLSearchParams({ q: meaning.join(' '), per_page: '25' })
   if (postcode) params.set('code_postal', postcode)
-  const response = await fetchImpl(`${SIRENE_URL}?${params}`, { signal })
+  const response = await fetchImpl(`${serviceUrl('entreprises', SIRENE_URL)}?${params}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
   return fromSirene(data.results ?? [], text)
@@ -738,15 +743,15 @@ export function categoryOf(text) {
 /** Les lieux d'un genre autour de `near`, du plus proche au plus loin. */
 export async function nearby(category, { near, limit = 10, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS }) {
   const params = new URLSearchParams({
-    lat: near.lat.toFixed(5),
-    lon: near.lon.toFixed(5),
+    lat: rounded(near.lat),
+    lon: rounded(near.lon),
     radius: String(NEARBY_KM),
     limit: String(limit * 2),
     lang: 'fr',
   })
   for (const tag of category.tags) params.append('osm_tag', tag)
   const data = await withDeadline(timeoutMs, signal, async (inner) => {
-    const response = await fetchImpl(`${PHOTON_NEARBY_URL}?${params}`, { signal: inner })
+    const response = await fetchImpl(`${serviceUrl('photon', PHOTON_URL)}/reverse?${params}`, { signal: inner })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     return response.json()
   })
@@ -819,10 +824,10 @@ async function photon(text, { limit, near, signal, fetchImpl }) {
   // quais) et le bruit (défibrillateurs, panneaux) partent au tri.
   const params = new URLSearchParams({ q: text.slice(0, 120), limit: String(limit * 2), lang: 'fr' })
   if (near) {
-    params.set('lat', near.lat.toFixed(5))
-    params.set('lon', near.lon.toFixed(5))
+    params.set('lat', rounded(near.lat))
+    params.set('lon', rounded(near.lon))
   }
-  const response = await fetchImpl(`${PHOTON_URL}?${params}`, { signal })
+  const response = await fetchImpl(`${serviceUrl('photon', PHOTON_URL)}/api/?${params}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
   return (data.features ?? []).map(fromPhoton).filter(Boolean)
@@ -835,8 +840,8 @@ async function mapbox(text, { limit, near, signal, fetchImpl, token }) {
     language: 'fr',
     limit: String(Math.min(10, limit)),
   })
-  if (near) params.set('proximity', `${near.lon.toFixed(5)},${near.lat.toFixed(5)}`)
-  const response = await fetchImpl(`${MAPBOX_URL}?${params}`, { signal })
+  if (near) params.set('proximity', `${rounded(near.lon)},${rounded(near.lat)}`)
+  const response = await fetchImpl(`${serviceUrl('mapbox', MAPBOX_URL)}?${params}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
   return (data.features ?? []).map(fromMapbox).filter(Boolean)
@@ -913,10 +918,10 @@ async function ban(text, { limit, near, signal, fetchImpl }) {
   if (text.length < 3) return []
   const params = new URLSearchParams({ q: text.slice(0, 200), limit: String(limit) })
   if (near) {
-    params.set('lat', near.lat.toFixed(5))
-    params.set('lon', near.lon.toFixed(5))
+    params.set('lat', rounded(near.lat))
+    params.set('lon', rounded(near.lon))
   }
-  const response = await fetchImpl(`${BAN_URL}?${params}`, { signal })
+  const response = await fetchImpl(`${serviceUrl('adresses', BAN_URL)}?${params}`, { signal })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
   return (data.features ?? []).map((feature) => fromBan(feature, text)).filter(Boolean)
@@ -989,10 +994,10 @@ async function nominatim(text, { limit, near, signal, fetchImpl = fetch, timeout
   // Une préférence, pas une frontière : `bounded` à 0 laisse passer Paris
   // quand on cherche Paris depuis Colmar.
   if (near) {
-    params.viewbox = [near.lon - 0.5, near.lat + 0.3, near.lon + 0.5, near.lat - 0.3].map((v) => v.toFixed(4)).join(',')
+    params.viewbox = [near.lon - 0.5, near.lat + 0.3, near.lon + 0.5, near.lat - 0.3].map(rounded).join(',')
     params.bounded = '0'
   }
-  const raw = await throttled(NOMINATIM_URL, params, signal, fetchImpl, timeoutMs)
+  const raw = await throttled('/search', params, signal, fetchImpl, timeoutMs)
   const places = raw
     .filter((item) => item.lat && item.lon)
     .map((item) => ({
@@ -1244,7 +1249,7 @@ function metres(a, b) {
  */
 export async function reverse(lat, lon) {
   try {
-    const raw = await throttled(REVERSE_URL, { lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18' })
+    const raw = await throttled('/reverse', { lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18' })
     if (!raw) return null
     return { label: shortLabel(raw), street: raw.address?.road || raw.address?.pedestrian || null }
   } catch {

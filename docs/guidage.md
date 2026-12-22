@@ -366,7 +366,7 @@ voir la carte.
   coupée par le réseau ne remplace pas la carte plus fine déjà gardée, et les
   rues d'un carré restent comptées tant que les nouvelles ne sont pas arrivées.
   Les rues, elles, se rafraîchissent aussi à chaque recherche dans le coin
-  (archives refaites chaque mois, reprises passé trente jours).
+  (archives refaites chaque mois, reprises seulement si elles ont changé).
 - **La file vit hors de l'écran** : on peut le fermer pendant le téléchargement,
   il reprend où elle en est quand on le rouvre, et l'on peut y ajouter des
   carrés ou annuler ceux qui attendent.
@@ -382,7 +382,8 @@ aussi ses tuiles d'altitude (Terrain Tiles d'AWS, Mapzen / Copernicus EU-DEM, au
 zoom 12), une de plus tout autour : environ un mégaoctet, de quoi chercher
 d'autres boucles alentour. Le moteur les lit quand l'IGN se tait, au réglage
 grossier du D+ (−1 % au total contre l'IGN), et ne range pas ces altitudes dans
-son cache : le réseau revenu, l'IGN reprend la main.
+son cache : le réseau revenu, l'IGN reprend la main. Là où l'on a déjà cherché, le
+relief de l'IGN est sur le téléphone : il sert aussi sans réseau.
 
 Trois choses ont été apprises en mesurant, et chacune a changé le code :
 

@@ -88,7 +88,7 @@ export async function readTile(key) {
   // se réécrivent au format serré au premier rafraîchissement.
   if (copy.extract) return { at: copy.at, extract: copy.extract }
   try {
-    return { at: copy.at, extract: fromRegionTile(JSON.parse(copy.data)) }
+    return { at: copy.at, length: copy.length, extract: fromRegionTile(JSON.parse(copy.data)) }
   } catch {
     return null
   }
@@ -102,10 +102,13 @@ export async function readTile(key) {
  * du dernier découpage mensuel. Rangée avec cette date-là comme dernier usage,
  * elle passait pour la plus vieille du cache, et c'est elle — la ville qu'on
  * venait d'ouvrir — que le ménage jetait en premier.
+ *
+ * `length` : son poids dans l'archive d'où elle vient, qui dira si elle a changé
+ * depuis (`fetchArchived`). Absent quand elle vient d'Overpass.
  */
-export async function writeTile(key, at, extract, used = at, pin = false) {
+export async function writeTile(key, at, extract, used = at, pin = false, length = undefined) {
   const data = JSON.stringify(toRegionTile(extract))
-  await tiles.set(key, { at, data })
+  await tiles.set(key, { at, data, length })
   await enqueue(async () => {
     const book = await journal()
     const previous = book.tiles[key]

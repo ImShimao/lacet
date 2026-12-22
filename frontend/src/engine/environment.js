@@ -6,6 +6,7 @@
 // l'altitude), et le cache vit dans IndexedDB.
 
 import { RELAY_URL } from './relay'
+import { serviceUrl } from './services'
 import { store } from './store'
 import { degrees, pyFixed, pyfloordiv, pyHypot, pymod, pyRound, pyRoundInt, radians } from './py'
 
@@ -92,7 +93,7 @@ export async function currentWind(lat, lon, fetchImpl = fetch) {
   try {
     // Au centième de degré : le relais n'en garde pas plus, et c'est sa clé de cache.
     const params = new URLSearchParams({ lat: pyFixed(lat, 2), lon: pyFixed(lon, 2) })
-    const response = await withTimeout(fetchImpl(`${WIND_URL}?${params}`), 6000)
+    const response = await withTimeout(fetchImpl(`${serviceUrl('vent', WIND_URL)}?${params}`), 3000)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const current = await response.json()
     const speed = Number(current.speed_kmh)
@@ -137,30 +138,38 @@ export function tailwindFinish(geometry, wind) {
 
 // === Altitude =================================================================
 
-const IGN_URL = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json'
 /**
- * Le relief hors de France : les Terrain Tiles d'AWS (voir plus bas).
+ * Le relief de l'IGN, demandé **en image** : une grille d'altitudes, pas une
+ * liste de points.
  *
- * Avant, Valhalla FOSSGIS (`valhalla1.openstreetmap.de/height`) : rapide, mais
- * un serveur public dont aucune page ne dit qu'une app vendue peut s'en servir.
- * Les tuiles d'AWS sont des données ouvertes, sans clé ni quota, déjà lues pour
- * le badge de relief et gardées pour le hors ligne : mesurées à −1 % de D+ au
- * réglage grossier, comme Valhalla. Une à quatre tuiles de ~100 Ko par recherche.
+ * Point par point, le service met les requêtes en file : deux à onze secondes
+ * par recherche, l'essentiel de l'attente. La même donnée passe par le service
+ * de cartes en 0,4 s. Mesuré le 23 décembre 2026 sur 42 boucles, de Strasbourg
+ * à Annecy, contre l'altitude point par point : au pas de 25 m, D+ à +0,1 % au
+ * total et 3,5 % d'écart moyen ; au pas de 50 m, 9,8 %. D'où 25 m.
+ *
+ * Les carrés suivent la grille des rues (0,05°) et restent sur l'appareil :
+ * 121 Ko chacun, une fois. Chacun porte ses quatre bords, si bien qu'un point se
+ * lit toujours dans un seul carré.
  */
-const BATCH = 100
-// L'IGN, lui, préfère un gros envoi à plusieurs petits. Mesuré sur mille points :
-// un seul POST, moins d'une seconde à deux ; dix GET de cent en parallèle, plus
-// de cinq ; deux POST de cinq cents en parallèle, dix. Le service met les
-// requêtes simultanées en file : on envoie donc de gros lots, l'un après l'autre.
-//
-// **Cinq mille, et non mille.** Remesuré le 22 septembre 2026 : trois cents
-// points coûtent 3,3 s, mille 3,1 s, cinq mille 3,7 s — le prix est celui de la
-// requête, pas des points. Au-delà, le service refuse (« HTTP 400 » à six
-// mille). Un lot de mille faisait donc partir deux requêtes, et attendre deux
-// fois, pour cinq itinéraires de 10 km ; tout tient maintenant dans une.
-const IGN_BATCH = 5000
-const ROUND = 5
-const ELEVATION_TILE = 0.05
+const IGN_URL = 'https://data.geopf.fr/wms-r/wms'
+const SQUARE_DEG = 0.05
+const SQUARE_COLS = 150
+const SQUARE_ROWS = 200
+const SQUARE_W = SQUARE_COLS + 1
+const SQUARE_H = SQUARE_ROWS + 1
+// Une image couvre au plus quatre carrés sur quatre : 1,9 Mo.
+const IMAGE_SQUARES = 4
+// Au-delà, le relief d'une zone se lit sur une image réduite : quelques
+// dizaines de kilo-octets au lieu de deux mégaoctets et plus.
+const ZONE_SQUARES = 16
+// Ce qu'on attend d'un service muet avant de passer au suivant : 20 s avant,
+// deux fois. Le délai ne vise que le silence ; une réponse commencée a le temps
+// d'arriver sur un réseau lent.
+const SILENCE_MS = 3000
+const BODY_MS = 20_000
+// Puis on le laisse tranquille : sans cela, chaque étape attendait à nouveau.
+const REST_MS = 60_000
 /**
  * Compter le dénivelé : tous les combien, lissé comment, à partir de quand.
  *
@@ -209,8 +218,8 @@ const elevationStore = store('elevation')
 // séjour à l'étranger, sans jamais redemander. On le vide une fois, et la
 // marque reste pour ne pas recommencer à chaque recherche.
 const FORMAT_KEY = 'meta:format'
-// 3 : les altitudes gardées portent désormais la finesse de leur source.
-const FORMAT = 3
+// 4 : des carrés entiers, plus des points.
+const FORMAT = 4
 let purge = null
 
 function purgeLegacy() {
@@ -233,7 +242,7 @@ function purgeLegacy() {
  * réponse passait pour valide, et le fournisseur suivant — celui qui couvre le
  * monde — n'était jamais interrogé.
  */
-const missing = (z) => z === null || z === undefined || z === -99999 || z === -32768
+const missing = (z) => z === null || z === undefined || z < -1000
 
 // Le relief de la zone, avant de tracer — voir `Terrain` dans `elevation.py`.
 const TERRAIN_STEP_DEG = [0.003, 0.002]
@@ -290,56 +299,18 @@ export class Terrain {
   }
 }
 
-/** Altitudes de plusieurs tracés en une fois — `fetch_many`. */
-export async function fetchMany(routes, { fetchImpl = fetch, providers = ['ign', 'terrain', 'aws'] } = {}) {
+/**
+ * Altitudes de plusieurs tracés en une fois — `fetch_many`.
+ *
+ * `zone` : le `Terrain` dont `routes` porte les nœuds. Grand, il se lit sur une
+ * image réduite, qui n'est pas gardée.
+ */
+export async function fetchMany(routes, { fetchImpl = fetch, providers = ['ign', 'terrain', 'aws'], zone = null } = {}) {
   if (!routes.length) return []
   await purgeLegacy()
 
-  const wanted = new Map()
-  for (const coords of routes) {
-    for (const c of coords) wanted.set(roundKey(c), null)
-  }
-
-  // Les tuiles d'altitude déjà connues, lues **ensemble** : une par une, c'est
-  // autant de transactions IndexedDB à la file avant la moindre requête.
-  const tileOf = (key) => {
-    const [lon, lat] = key.split(',').map(Number)
-    return `${Math.floor(lon / ELEVATION_TILE)}_${Math.floor(lat / ELEVATION_TILE)}`
-  }
-  const names = [...new Set([...wanted.keys()].map(tileOf))]
-  const stored = await Promise.all(names.map((tile) => elevationStore.get(tile)))
-  const tiles = new Map(names.map((tile, i) => [tile, stored[i] ?? {}]))
-  for (const key of wanted.keys()) {
-    const known = tiles.get(tileOf(key))[key]
-    if (known !== undefined) wanted.set(key, known)
-  }
-
-  const unknown = [...wanted].filter(([, v]) => v === null).map(([k]) => k)
-  if (unknown.length) {
-    const coords = unknown.map((k) => k.split(',').map(Number))
-    const fresh = await fetchWithFallback(coords, providers, fetchImpl)
-    if (fresh === null) return routes.map(() => null)
-
-    const dirty = new Set()
-    unknown.forEach((key, i) => {
-      // Un point que personne ne connaît n'est pas gardé : le mettre en cache
-      // interdirait de le redemander le jour où un fournisseur l'aura.
-      if (fresh.values[i] === null) return
-      // La finesse est gardée avec la valeur : sans elle, un point relu du
-      // cache retrouverait le seuil fin, et le tremblement avec lui.
-      const kept = fresh.coarse[i] ? { z: fresh.values[i], c: 1 } : fresh.values[i]
-      wanted.set(key, kept)
-      // Ni ce que disent les tuiles gardées : elles le rediront sans réseau, et
-      // l'IGN, s'il était rangé à leur place, ne serait plus jamais redemandé.
-      if (fresh.local[i]) return
-      const [lon, lat] = coords[i]
-      const tile = `${Math.floor(lon / ELEVATION_TILE)}_${Math.floor(lat / ELEVATION_TILE)}`
-      tiles.get(tile)[key] = kept
-      dirty.add(tile)
-    })
-    await Promise.all([...dirty].map((tile) => elevationStore.set(tile, tiles.get(tile))))
-  }
-
+  const found = await fetchWithFallback(routes.flat(), providers, fetchImpl, zone)
+  let from = 0
   // Un tracé dont un seul point manque n'a pas de profil : mieux vaut « D+ — »
   // qu'un dénivelé calculé sur des trous. Les autres tracés gardent le leur.
   //
@@ -348,17 +319,13 @@ export async function fetchMany(routes, { fetchImpl = fetch, providers = ['ign',
   // cheval sur la frontière ne mérite pas la finesse française sur sa moitié
   // suisse.
   return routes.map((coords) => {
-    if (!coords.length) return null
-    const kept = coords.map((c) => wanted.get(roundKey(c)))
-    if (kept.some((v) => v === null || v === undefined)) return null
-    return {
-      values: kept.map((v) => (typeof v === 'object' ? v.z : v)),
-      coarse: kept.some((v) => typeof v === 'object' && v.c),
-    }
+    const to = from + coords.length
+    const values = found.values.slice(from, to)
+    const coarse = found.coarse.slice(from, to).some(Boolean)
+    from = to
+    return !values.length || values.some((v) => v === null) ? null : { values, coarse }
   })
 }
-
-const roundKey = (c) => `${pyRound(c[0], ROUND)},${pyRound(c[1], ROUND)}`
 
 /**
  * Chaque fournisseur complète ce que le précédent n'a pas su dire.
@@ -368,15 +335,12 @@ const roundKey = (c) => `${pyRound(c[0], ROUND)},${pyRound(c[1], ROUND)}`
  * l'IGN côté français et prend AWS côté suisse, au lieu de tout redemander
  * au second et de perdre la précision du premier.
  *
- * Rend `null` si personne n'a rien su dire, et une liste à trous sinon —
- * avec, point par point, si l'altitude vient d'un modèle grossier, et si elle
- * vient des tuiles gardées sur l'appareil.
+ * Rend une liste à trous, avec, point par point, si l'altitude vient d'un
+ * modèle grossier : c'est ce qui décide du seuil.
  */
-async function fetchWithFallback(coords, providers, fetchImpl) {
+async function fetchWithFallback(coords, providers, fetchImpl, zone) {
   const values = new Array(coords.length).fill(null)
-  // Quels points viennent d'un modèle grossier : c'est ce qui décide du seuil.
   const coarse = new Array(coords.length).fill(false)
-  const local = new Array(coords.length).fill(false)
   let todo = coords.map((_, i) => i)
 
   for (const provider of providers) {
@@ -387,90 +351,188 @@ async function fetchWithFallback(coords, providers, fetchImpl) {
         provider,
         todo.map((i) => coords[i]),
         fetchImpl,
+        zone,
       )
     } catch {
       continue /* fournisseur suivant */
     }
-    if (!answer || answer.length !== todo.length) continue
     const rest = []
     todo.forEach((index, k) => {
-      if (answer[k] === null || answer[k] === undefined) rest.push(index)
+      if (answer[k] === null) rest.push(index)
       else {
         values[index] = answer[k]
         coarse[index] = provider !== 'ign'
-        // Lues dans les tuiles de l'appareil, qui les rediront sans réseau.
-        local[index] = provider !== 'ign'
       }
     })
     todo = rest
   }
 
-  return todo.length === coords.length ? null : { values, coarse, local }
+  return { values, coarse }
 }
 
-async function fetchProvider(provider, coords, fetchImpl) {
+async function fetchProvider(provider, coords, fetchImpl, zone) {
   if (provider === 'terrain') return storedTerrain(coords)
-  if (provider === 'ign') {
-    const out = []
-    for (let i = 0; i < coords.length; i += IGN_BATCH) {
-      out.push(...(await ignLot(coords.slice(i, i + IGN_BATCH), fetchImpl)))
-    }
-    return out
-  }
+  if (provider === 'ign') return ignRelief(coords, fetchImpl, zone)
 
   // 'aws' : les tuiles qui manquent sont téléchargées et gardées, puis lues.
   await fetchTerrainTiles(terrainTilesFor(coords), fetchImpl)
   return storedTerrain(coords)
 }
 
-const ignQuery = (batch) => ({
-  lon: batch.map((c) => pyFixed(c[0], 6)).join('|'),
-  lat: batch.map((c) => pyFixed(c[1], 6)).join('|'),
-  resource: 'ign_rge_alti_wld',
-  delimiter: '|',
-  indent: 'false',
-  measures: 'false',
-  zonly: 'true',
-})
+const restsUntil = new Map()
+const heardAt = new Map()
 
-function ignValues(data) {
-  return (data.elevations ?? []).map((item) => {
-    const z = item !== null && typeof item === 'object' ? item.z : item
-    return missing(z) ? null : Number(z)
-  })
+/** Pour les tests : plus aucun service n'est laissé tranquille. */
+export function resetRests() {
+  restsUntil.clear()
+  heardAt.clear()
 }
 
-/**
- * Un gros lot, en une requête POST. Si le POST échoue — un proxy qui le
- * refuse, une version du service qui ne l'accepte plus —, on retombe sur des GET
- * de cent points, plus lents mais éprouvés, avant de changer de fournisseur.
- */
-async function ignLot(batch, fetchImpl) {
-  try {
-    const response = await withTimeout(
-      fetchImpl(IGN_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ignQuery(batch)),
-      }),
-      20_000,
-    )
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const values = ignValues(await response.json())
-    if (values.length === batch.length) return values
-  } catch {
-    /* repli sur les GET */
+/** Le contenu d'une adresse d'un service de relief, ou une erreur dès qu'il se tait. */
+async function bytesFrom(service, base, rest, fetchImpl) {
+  if (Date.now() < (restsUntil.get(service) ?? 0)) throw new Error(`${service} au repos`)
+  const stop = new AbortController()
+  let since = Date.now()
+  let timer
+  const listen = () => {
+    timer = setTimeout(() => {
+      // Une autre réponse est arrivée entre-temps : il n'est pas muet, celle-ci
+      // attend son tour. Neuf tuiles sur un réseau lent font la queue.
+      if (heardAt.get(service) > since) {
+        since = Date.now()
+        return listen()
+      }
+      restsUntil.set(service, Date.now() + REST_MS)
+      stop.abort()
+    }, SILENCE_MS)
   }
-  const out = []
-  for (let i = 0; i < batch.length; i += BATCH) out.push(...(await ignBatch(batch.slice(i, i + BATCH), fetchImpl)))
+  listen()
+  try {
+    const response = await fetchImpl(serviceUrl(service, base) + rest, { signal: stop.signal })
+    clearTimeout(timer)
+    heardAt.set(service, Date.now())
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    timer = setTimeout(() => stop.abort(), BODY_MS)
+    const bytes = await response.arrayBuffer()
+    heardAt.set(service, Date.now())
+    return bytes
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Les altitudes d'une grille de `w` × `h` nœuds, du sud au nord ; le premier en `lon, lat`. */
+async function ignImage(lon, lat, stepLon, stepLat, w, h, fetchImpl) {
+  // Un nœud est le centre d'un pixel : l'image déborde d'un demi-pas.
+  const edges = [lat - stepLat / 2, lon - stepLon / 2, lat + (h - 0.5) * stepLat, lon + (w - 0.5) * stepLon]
+  const params = new URLSearchParams({
+    SERVICE: 'WMS',
+    VERSION: '1.3.0',
+    REQUEST: 'GetMap',
+    LAYERS: 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES',
+    STYLES: '',
+    CRS: 'EPSG:4326',
+    BBOX: edges.map((v) => pyFixed(v, 8)).join(','),
+    WIDTH: w,
+    HEIGHT: h,
+    FORMAT: 'image/x-bil;bits=32',
+  })
+  const north = new Float32Array(await bytesFrom('ign', IGN_URL, `?${params}`, fetchImpl))
+  if (north.length !== w * h) throw new Error('image inattendue')
+  const out = new Float32Array(w * h)
+  for (let j = 0; j < h; j += 1) out.set(north.subarray((h - 1 - j) * w, (h - j) * w), j * w)
   return out
 }
 
-async function ignBatch(batch, fetchImpl) {
-  const params = new URLSearchParams(ignQuery(batch))
-  const response = await withTimeout(fetchImpl(`${IGN_URL}?${params}`), 20_000)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  return ignValues(await response.json())
+// 8 Mo : de quoi couvrir une longue sortie sans relire l'appareil.
+const SQUARES_MEMORY = 64
+const squares = new Map()
+// Ceux qui arrivent : la préparation d'avance et la recherche partent coup sur coup.
+const coming = new Map()
+
+const squareOf = ([lon, lat]) => `${Math.floor(lon / SQUARE_DEG)}_${Math.floor(lat / SQUARE_DEG)}`
+
+async function ignRelief(coords, fetchImpl, zone) {
+  const names = [...new Set(coords.map(squareOf))]
+  if (zone && names.length > ZONE_SQUARES) {
+    const { i0, j0, stepLon, stepLat, nLon, nLat } = zone
+    const z = await ignImage(j0 * stepLon, i0 * stepLat, stepLon, stepLat, nLon, nLat, fetchImpl)
+    return Array.from(z, (v) => (missing(v) ? null : v))
+  }
+  const here = await ignSquares(names, fetchImpl)
+  return coords.map((c) => {
+    const square = here.get(squareOf(c))
+    if (!square) return null
+    const x = (c[0] / SQUARE_DEG - Math.floor(c[0] / SQUARE_DEG)) * SQUARE_COLS
+    const y = (c[1] / SQUARE_DEG - Math.floor(c[1] / SQUARE_DEG)) * SQUARE_ROWS
+    const i = Math.min(SQUARE_COLS - 1, Math.floor(x))
+    const j = Math.min(SQUARE_ROWS - 1, Math.floor(y))
+    const at = j * SQUARE_W + i
+    const near = [square[at], square[at + 1], square[at + SQUARE_W], square[at + SQUARE_W + 1]]
+    if (near.some(missing)) return null
+    const u = x - i
+    const v = y - j
+    return (1 - v) * ((1 - u) * near[0] + u * near[1]) + v * ((1 - u) * near[2] + u * near[3])
+  })
+}
+
+/** Les carrés demandés, par nom : en mémoire, sur l'appareil, ou à l'IGN. Un carré introuvable reste absent. */
+async function ignSquares(names, fetchImpl) {
+  const here = new Map()
+  const blocks = new Map()
+  await Promise.all(
+    names.map(async (name) => {
+      const known = squares.get(name) ?? (await elevationStore.get(name))
+      if (known) return here.set(name, known)
+      const [x, y] = name.split('_').map(Number)
+      const block = `${Math.floor(x / IMAGE_SQUARES)}_${Math.floor(y / IMAGE_SQUARES)}`
+      if (!blocks.has(block)) blocks.set(block, [])
+      return blocks.get(block).push([x, y])
+    }),
+  )
+  const loads = new Set()
+  for (const wanted of blocks.values()) {
+    const fresh = wanted.filter(([x, y]) => !coming.has(`${x}_${y}`))
+    if (fresh.length) {
+      const load = loadBlock(fresh, fetchImpl).catch(() => new Map())
+      for (const [x, y] of fresh) coming.set(`${x}_${y}`, load)
+      load.then(() => fresh.forEach(([x, y]) => coming.delete(`${x}_${y}`)))
+    }
+    for (const [x, y] of wanted) loads.add(coming.get(`${x}_${y}`))
+  }
+  for (const loaded of await Promise.all(loads)) for (const [name, square] of loaded) here.set(name, square)
+  for (const name of names) {
+    if (!here.has(name)) continue
+    squares.delete(name)
+    squares.set(name, here.get(name))
+    if (squares.size > SQUARES_MEMORY) squares.delete(squares.keys().next().value)
+  }
+  return here
+}
+
+/** Une image pour des carrés voisins, découpée puis rangée. */
+async function loadBlock(wanted, fetchImpl) {
+  const xs = wanted.map(([x]) => x)
+  const ys = wanted.map(([, y]) => y)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const w = (x1 - x0 + 1) * SQUARE_COLS + 1
+  const h = (y1 - y0 + 1) * SQUARE_ROWS + 1
+  const image = await ignImage(x0 * SQUARE_DEG, y0 * SQUARE_DEG, SQUARE_DEG / SQUARE_COLS, SQUARE_DEG / SQUARE_ROWS, w, h, fetchImpl)
+  const out = new Map()
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) {
+      const square = new Float32Array(SQUARE_W * SQUARE_H)
+      for (let j = 0; j < SQUARE_H; j += 1) {
+        const at = ((y - y0) * SQUARE_ROWS + j) * w + (x - x0) * SQUARE_COLS
+        square.set(image.subarray(at, at + SQUARE_W), j * SQUARE_W)
+      }
+      out.set(`${x}_${y}`, square)
+      // Un carré tout vide n'est pas rangé : le garder interdirait de le
+      // redemander le jour où l'IGN le couvrira. La mémoire suffit d'ici là.
+      if (!square.every(missing)) elevationStore.set(`${x}_${y}`, square)
+    }
+  }
+  return out
 }
 
 // === Terrain Tiles ============================================================
@@ -478,7 +540,7 @@ async function ignBatch(batch, fetchImpl) {
 /**
  * L'altitude sans réseau — `TERRAIN_URL` dans `elevation.py`.
  *
- * L'IGN est un service : sans couverture, plus de D+. Les
+ * Les carrés de l'IGN ne couvrent que la France, et là où l'on a cherché. Les
  * Terrain Tiles d'AWS (Mapzen, d'après Copernicus EU-DEM en Europe) se gardent,
  * elles, avec la carte d'un parcours (`offlineMaps.js`), dans le même magasin.
  * Mesuré le 19 octobre 2026 autour de Guebwiller et Soultz : au zoom 12, 3,5 m
@@ -487,7 +549,8 @@ async function ignBatch(batch, fetchImpl) {
  * qu'agrandir les mêmes données. En France, l'IGN répond mieux : il passe
  * d'abord, et les tuiles ne servent qu'à ce qu'il ignore, ou sans réseau.
  */
-export const TERRAIN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+const TERRAIN_BASE = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium'
+export const TERRAIN_URL = `${TERRAIN_BASE}/{z}/{x}/{y}.png`
 export const TERRAIN_ZOOM = 12
 export const terrainTileUrl = (x, y, z = TERRAIN_ZOOM) =>
   TERRAIN_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y)
@@ -706,18 +769,19 @@ export function reachableClimbPerKm(lat, lon, distanceKm, pixelAt, z = TERRAIN_Z
  * qui échoue reste absente.
  */
 export async function fetchTerrainTiles(tiles, fetchImpl = fetch) {
-  for (const [x, y] of tiles) {
-    const url = terrainTileUrl(x, y)
-    if (grids.has(url) || (await mapFiles.get(url))) continue
-    try {
-      const response = await fetchImpl(url, { signal: AbortSignal.timeout(8000) })
-      if (!response.ok) continue
-      const bytes = new Uint8Array(await response.arrayBuffer())
-      await mapFiles.set(url, { type: 'image/png', bytes })
-    } catch {
-      // hors ligne ou trop lent : le badge attendra
-    }
-  }
+  // Ensemble : l'une après l'autre, quatre tuiles prenaient deux secondes.
+  await Promise.all(
+    tiles.map(async ([x, y]) => {
+      const url = terrainTileUrl(x, y)
+      if (grids.has(url) || (await mapFiles.get(url))) return
+      try {
+        const bytes = new Uint8Array(await bytesFrom('aws', TERRAIN_BASE, url.slice(TERRAIN_BASE.length), fetchImpl))
+        await mapFiles.set(url, { type: 'image/png', bytes })
+      } catch {
+        // hors ligne ou trop lent : le badge attendra
+      }
+    }),
+  )
 }
 
 /**

@@ -453,6 +453,8 @@ export async function planLoops(input, deps) {
   onProgress('data', 0)
   // Le relief de la zone, pour tracer vers le terrain demandé — voir `Terrain`.
   const terrainTask = req.with_elevation ? fetchTerrain(req.lat, req.lon, args.radiusM, fetchElevations) : null
+  // Le vent part avec les rues : demandé après elles, un relais muet se payait deux fois.
+  const windTask = windOf(req.lat, req.lon)
   const area = await loadGraph(args)
   let graph = area
   trace.graph?.(graph)
@@ -554,8 +556,6 @@ export async function planLoops(input, deps) {
     // La pente maximale ne vaut qu'à vélo : à pied, une côte se marche.
     maxGrade: req.sport === 'bike' ? req.max_grade : null,
   })
-
-  const windTask = windOf(req.lat, req.lon)
 
   onProgress('routing', 0)
   const deadline = performance.now() + (settings.widenBudgetMs ?? WIDEN_BUDGET_MS)
@@ -1174,10 +1174,10 @@ function climbFit(req) {
 }
 
 /** Le relief de la zone, ou `null` : sans lui, on trace comme avant. */
-async function fetchTerrain(lat, lon, radiusM, fetchElevations) {
+export async function fetchTerrain(lat, lon, radiusM, fetchElevations = fetchMany) {
   const grid = new Terrain(lat, lon, radiusM)
   try {
-    const [relief] = await fetchElevations([grid.points()])
+    const [relief] = await fetchElevations([grid.points()], { zone: grid })
     if (!relief?.values?.length) return null
     grid.values = relief.values
     return grid

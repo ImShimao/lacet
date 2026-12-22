@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { blockOf, fetchArchived, resetArchives, setArchiveSources } from './archive'
 import { clearTiles } from './tilestore'
 
@@ -93,6 +93,32 @@ describe('plusieurs dépôts', () => {
     await fetchArchived([[141, 941]], { fetchImpl })
     expect(visites.filter((h) => h === 'premier.test')).toHaveLength(0)
     expect(avant).toBeGreaterThan(0)
+  })
+
+  it('passe au dépôt suivant après trois secondes de silence, puis laisse le muet tranquille', async () => {
+    // Quinze secondes d'attente avant : une recherche entière en prend deux.
+    vi.useFakeTimers()
+    try {
+      const cdn = fakeCdn()
+      let toques = 0
+      const fetchImpl = (url, init) => {
+        if (!url.startsWith('https://premier.test')) return cdn.fetchImpl(url, init)
+        toques += 1
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('abandon'))))
+      }
+      setArchiveSources(['https://premier.test/packs', 'https://exemple.test/packs'])
+      const attente = fetchArchived([[140, 940]], { fetchImpl })
+      await vi.advanceTimersByTimeAsync(2900)
+      expect(cdn.calls).toHaveLength(0)
+      await vi.advanceTimersByTimeAsync(200)
+      vi.useRealTimers()
+      expect((await attente).has('140:940')).toBe(true)
+      // Un autre fichier, dont personne ne sait encore qui le sert.
+      await fetchArchived([[300, 800]], { fetchImpl })
+      expect(toques).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -196,6 +222,26 @@ describe('les archives de rues', () => {
     // pas de tuile fausse.
     const got = await fetchArchived([[140, 940]], bancal)
     expect(got.size).toBe(0)
+  })
+
+  it('ne reprend pas une tuile qui n’a pas changé', async () => {
+    // Une nouvelle fabrication redate toutes les tuiles ; la plupart des
+    // villages sont restés les mêmes. Le répertoire suffit à le savoir.
+    const cdn = fakeCdn()
+    const premier = (await fetchArchived([[140, 940]], { fetchImpl: cdn.fetchImpl })).get('140:940')
+    expect(premier.length).toBeGreaterThan(0)
+    cdn.calls.length = 0
+
+    const voulu = (have) => fetchArchived([[140, 940]], { fetchImpl: cdn.fetchImpl, have: new Map([['140:940', have]]) })
+    const pareil = (await voulu({ at: 0, length: premier.length })).get('140:940')
+    expect(pareil).toEqual({ at: premier.at, same: true })
+    // Une copie plus récente que l'archive n'a rien à y gagner non plus.
+    expect((await voulu({ at: premier.at + 1 })).get('140:940').same).toBe(true)
+    expect(cdn.calls).toHaveLength(0)
+
+    const autre = (await voulu({ at: 0, length: premier.length + 1 })).get('140:940')
+    expect(autre.extract.ways.length).toBeGreaterThan(0)
+    expect(cdn.calls).toHaveLength(1)
   })
 
   it('ne redemande pas un répertoire déjà lu', async () => {

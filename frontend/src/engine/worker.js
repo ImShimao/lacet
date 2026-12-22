@@ -25,7 +25,8 @@ import { matchTrace } from './matcher'
 import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor } from './overpass'
 import { ELEVATION_STEP_M, currentWind, fetchMany, reliefHint, shapeRelief } from './environment'
 import { journeyRequest, planJourney } from './journey'
-import { graphRequest, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute } from './service'
+import { loadServices } from './services'
+import { fetchTerrain, graphRequest, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute } from './service'
 
 // Plafond de nœuds gardés en mémoire, toutes zones confondues. Mesuré : le pire
 // extrait parisien compte 352 000 nœuds et occupe 260 Mo. Au-delà d'une grande
@@ -195,6 +196,7 @@ const traceLength = (trace) => {
 self.onmessage = async ({ data }) => {
   const { id, type, payload } = data
   const progress = (stage, fraction) => self.postMessage({ id, type: 'progress', stage, fraction })
+  loadServices() // sans attendre : une recherche ne dépend jamais de lui
 
   // De A à B : la même réponse qu'une recherche de boucles, pour que l'écran,
   // l'enregistrement et le guidage n'aient rien à apprendre.
@@ -391,7 +393,8 @@ self.onmessage = async ({ data }) => {
       // Le vent aussi : une requête de rien, gardée une heure, qu'on n'aura
       // plus à attendre.
       currentWind(args.lat, args.lon).catch(() => {})
-      await loadGraph(args, () => {})
+      // Et le relief, qui reste sur l'appareil comme les rues.
+      await Promise.all([loadGraph(args, () => {}), fetchTerrain(args.lat, args.lon, args.radiusM)])
       self.postMessage({ id, type: 'result', result: { ready: true } })
     } catch {
       self.postMessage({ id, type: 'result', result: { ready: false } })

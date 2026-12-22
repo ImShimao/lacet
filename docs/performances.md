@@ -115,13 +115,34 @@ recommencer. Mesuré à Colmar, ville jamais visitée : préparation en fond en
 26 s, puis **recherche en 2 s**, relief compris — contre une trentaine de
 secondes d'attente auparavant.
 
-**Le relief part en un seul envoi.** L'IGN met en file les requêtes simultanées :
-mille points passent en moins d'une seconde en un POST, en plus de cinq en dix
-petits envois parallèles. Et c'est la requête qui coûte, pas les points —
-remesuré le 22 septembre 2026 : 3,3 s pour trois cents points, 3,1 s pour mille,
-3,7 s pour cinq mille, et un refus au-delà. Cinq itinéraires de 10 km, qui
-partaient en deux envois, tiennent donc dans un seul : c'est, une fois les rues
-sur l'appareil, le plus gros de ce qui reste à attendre.
+**Le relief se range par carrés, comme les rues.** L'app demandait à l'IGN
+l'altitude de chaque point des boucles, à chaque recherche : c'était, une fois les
+rues sur l'appareil, le plus gros de l'attente. Elle lit maintenant une image du
+relief, un point tous les 25 m, par carrés de 0,05° gardés sur le téléphone. Une
+ville nouvelle en demande 1,4 Mo, une fois ; ensuite, le dénivelé se lit en un
+centième de seconde, réseau ou pas. Mesuré le 23 décembre 2026 sur 42 boucles de
+sept villes, contre l'altitude point par point : +0,1 % au total, 3,5 % d'écart
+moyen par boucle, 15 % au pire. Un point tous les 50 m donnait 10 % d'écart.
+L'IGN ne couvre que la France et ses abords : ailleurs, les tuiles d'AWS.
+
+Huit villes jamais visitées, chronométrées sur un PC avec le vrai réseau :
+première recherche en 1,9 s au milieu, 3,5 s au pire (3,7 s et 11,9 s avant),
+puis 0,2 à 0,5 s pour une autre distance ou d'autres boucles.
+
+**Un service muet ne coûte que trois secondes, une fois.** Rues, relief, vent,
+adresses : sans un début de réponse en trois secondes, l'app passe au suivant, et
+laisse le muet tranquille une minute. Une réponse commencée, elle, a le temps
+d'arriver sur un réseau lent. Chaque service coupé exprès le 23 décembre 2026, à
+Colmar et à Clermont-Ferrand : première recherche en 3,1 à 5,4 s, 7 s si les deux
+sources de relief se taisent ensemble (14 à 15 s avant), les suivantes en moins
+d'une seconde. Reste un cas lent : les deux dépôts de rues muets à la fois. Il ne reste
+alors qu'Overpass, qui peut échouer après plus d'une minute.
+
+**Un interrupteur à distance.** `services.json`, à la racine de `lacet-data`, peut
+couper un service (`{ "photon": false }`) ou le remplacer (`{ "ign": "https://…" }`)
+sans mettre l'app à jour. L'app le relit au plus une fois par heure, sans jamais
+l'attendre ; absent ou illisible, il ne change rien. Les noms sont en tête de
+`engine/services.js`.
 
 Les rues sont gardées par carreaux de 0,05° dans IndexedDB, **au format serré
 des tuiles livrées** : trois fois moins de place que les mêmes objets rangés
@@ -132,9 +153,11 @@ moins, et les carreaux dont on ne s'est pas servi depuis le plus longtemps
 laissent la place. Soit environ trois fois l'Alsace : son coin, celui du
 travail, deux ou trois endroits de vacances. Il n'y a rien à épingler, rien à
 préparer avant de partir — et surtout plus de cache sans fin, que le système
-finit par vider **en entier** au pire moment. Fraîches quatorze
-jours ; ensuite, et jusqu'à trois mois, elles sont servies tout de suite et
-rafraîchies en fond après la recherche. Une zone voisine ne retélécharge que
+finit par vider **en entier** au pire moment. Celles des
+archives ne se retéléchargent que si elles ont changé : passé un mois, l'app relit
+le répertoire de l'archive, quelques kilo-octets, et compare le poids de chaque
+carreau. Celles d'Overpass restent fraîches quatorze jours ; ensuite, et jusqu'à
+trois mois, elles sont servies tout de suite et rafraîchies en fond. Une zone voisine ne retélécharge que
 les carreaux qui lui manquent, et dans une grande ville deux lots partent en
 parallèle — Overpass en accorde deux par adresse.
 
