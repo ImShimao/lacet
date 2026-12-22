@@ -132,6 +132,19 @@ describe('le dictionnaire anglais', () => {
   })
 })
 
+describe('les fichiers de traduction', () => {
+  // Lus comme du texte : une clé écrite deux fois disparaît au chargement, la
+  // seconde efface la première sans rien dire, et l'on corrige celle qui ne sert pas.
+  const files = Object.entries(import.meta.glob('./locales/*.js', { query: '?raw', import: 'default', eager: true }))
+
+  it.each(files)('%s n’écrit aucune clé deux fois', (path, source) => {
+    const keys = [...source.matchAll(/^ {2}("(?:[^"\\]|\\.)*"):/gm)].map((m) => JSON.parse(m[1]))
+    // Le relevé voit bien toutes les clés du fichier.
+    expect(new Set(keys)).toEqual(new Set(Object.keys(DICTIONARIES[path.slice(10, 12)])))
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([])
+  })
+})
+
 describe('les consignes du moteur, dites en anglais', () => {
   beforeEach(() => setLang('en'))
   afterEach(() => {

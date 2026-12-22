@@ -764,7 +764,6 @@ export default {
   "Ma position": "My location",
   "Partir d’ici": "Start from here",
   "Autour de toi": "Around you",
-  "Oublier {name}": "Forget {name}",
   "Parcs": "Parks",
   "Stades": "Stadiums",
   "Points d’eau": "Drinking water",
