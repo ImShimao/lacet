@@ -9,6 +9,12 @@
 # Le dossier `ios/` n'est pas versionné : il est régénéré ici à chaque fois, puis
 # réglé par `frontend/ios-overlay/customize.py` (autorisations de position, GPS
 # et voix en arrière-plan, session audio). Voir ce fichier pour le pourquoi.
+#
+# **Seule `main` part chez les testeurs.** Lancé depuis une autre branche
+# (`gh workflow run ios.yml --ref refonte`), ce workflow fait une version
+# d'essai : la même app, sans publication, sans source SideStore, sans
+# TestFlight. Son IPA reste attachée au run (« Version d'essai », plus bas).
+# `backend/tests/test_livraison.py` refuse une étape qui publierait sans ça.
 
 name: App iPhone (IPA)
 
@@ -79,7 +85,15 @@ jobs:
         run: |
           set -euo pipefail
           LAST="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')"
-          V="$(python3 "$GITHUB_WORKSPACE/scripts/version.py" --after "$LAST")"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            V="$(python3 "$GITHUB_WORKSPACE/scripts/version.py" --after "$LAST")"
+          else
+            # Un essai : la version publiée, puis le numéro du run (1.1.66.207).
+            # Quatre parties, exprès : SideStore ne sait pas les ordonner, et
+            # propose donc toute version **différente** — l'essai suivant, mais
+            # aussi le retour à l'officielle, qu'un numéro plus grand bloquait.
+            V="${LAST#v}.$GITHUB_RUN_NUMBER"
+          fi
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
@@ -95,6 +109,7 @@ jobs:
       # précédente — et comment l'installer : « Compilation 58 » ne disait rien,
       # le téléphone en main, de ce qu'on s'apprêtait à installer.
       - name: Publication
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ env.APP_VERSION }}
@@ -327,7 +342,7 @@ jobs:
       # en un quart d'heure environ, puis la propose aux testeurs. Le numéro de
       # compilation (`github.run_number`) ne fait que monter, comme Apple l'exige.
       - name: Envoi à TestFlight
-        if: env.SIGNED == '1'
+        if: github.ref == 'refs/heads/main' && env.SIGNED == '1'
         run: |
           set -o pipefail
           xcodebuild -exportArchive \
@@ -351,10 +366,24 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Lacet.ipa" Payload)
           ls -lh "$GITHUB_WORKSPACE/Lacet.ipa"
 
+      # Hors de `main`, c'est ici que ça s'arrête : l'IPA attend dans ce run, et
+      # `python scripts/altstore_source.py --essai` la sert à un seul iPhone. Un
+      # artefact convient de nouveau : le quota qui les avait fait abandonner
+      # (en tête de fichier) ne compte que les dépôts privés, et celui-ci est public.
+      - name: Version d'essai
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Lacet-essai
+          path: Lacet.ipa
+          if-no-files-found: error
+          retention-days: 30
+
       # L'IPA rejoint la publication. C'est ce fichier-là que le PC télécharge,
       # pose à la racine du dépôt, puis sert à SideStore depuis `altstore/`
       # (scripts/altstore_source.py). Puis la publication devient la dernière.
       - name: Publication de l'IPA
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ env.APP_VERSION }}
@@ -369,6 +398,7 @@ jobs:
       # garde que la source et l'icône, réécrite à chaque compilation ; l'IPA
       # reste celle de la publication, sous son numéro.
       - name: Source SideStore publique
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

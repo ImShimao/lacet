@@ -80,6 +80,28 @@ Sources (guides tiers, novembre 2026) :
 [AltStore FAQ, fichier de couplage](https://faq.altstore.io/altstore-classic/no-computer-instructions.md).
 Officiel : [sidestore.io](https://sidestore.io).
 
+## Une version d'essai, pour un seul iPhone
+
+Ce qui se compile depuis `main` part chez les testeurs. Depuis une autre branche,
+`ios.yml` ne publie rien : ni publication, ni source SideStore, ni TestFlight
+(`backend/tests/test_livraison.py` le vérifie). L'IPA reste attachée au run,
+trente jours, et le PC la sert à part :
+
+```bash
+gh workflow run ios.yml --ref refonte
+gh run download <run> --name Lacet-essai --dir essai
+python scripts/altstore_source.py --essai
+```
+
+Le script écrit `altstore/essai.json` à côté de `source.json`, sans y toucher.
+Sur l'iPhone, en Wi-Fi à la maison, ajoute **une fois** dans SideStore la source
+`http://192.168.1.96:8765/essai.json` : « Lacet essai » s'installe par-dessus
+Lacet et garde les sorties, parce que c'est la même app (`fr.lacet.app`). Pour
+revenir, ouvre la source « Lacet » et installe-la à son tour.
+
+Un essai porte le numéro publié suivi de celui du run, `1.1.66.207` : « Mon
+compte » dit donc d'un coup d'œil lequel tourne.
+
 **Ce que le téléphone sait dire.** « Mon compte → Écran de course » vérifie les
 cinq conditions d'une activité en direct — iOS 16.2, activités autorisées dans
 Réglages, extension dans le paquet, extension **rattachée** à l'app

@@ -4,6 +4,7 @@
     python scripts/altstore_source.py            # découvre l'IP du PC
     python scripts/altstore_source.py 192.168.1.96 8765
     python scripts/altstore_source.py --autostart  # servi à chaque ouverture de session
+    python scripts/altstore_source.py --essai    # une version d'essai, à côté de l'officielle
 
 AltStore sait suivre une « source » : un fichier JSON qui décrit une app et où
 la télécharger. Ajoutée une fois dans AltStore, elle transforme chaque nouvelle
@@ -31,6 +32,7 @@ import os
 import plistlib
 import shutil
 import socket
+import subprocess
 import sys
 import zipfile
 from datetime import datetime, timezone
@@ -39,8 +41,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IPA = ROOT / "Lacet.ipa"
 ICON = ROOT / "frontend" / "resources" / "icon-192.png"
-SERVED = ROOT / "altstore"
-OUT = SERVED / "source.json"
+
+
+def served() -> Path:
+    """Le dossier que le PC sert : celui de la copie principale, même lancé depuis un `git worktree`."""
+    commun = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+    ).stdout.strip()
+    return (Path(commun).parent if commun else ROOT) / "altstore"
+
+
+SERVED = served()
+
+# Le mode `--essai` : une version compilée depuis une autre branche que `main`,
+# que les testeurs ne voient pas (`ios.yml`, « Version d'essai »). On la pose là :
+#
+#     gh run download <run> --name Lacet-essai --dir essai
+#
+# Même app pour l'iPhone — elle remplace l'officielle et garde les sorties —,
+# mais une source à part, `essai.json` : `source.json` reste l'officielle.
+ESSAI = ROOT / "essai" / "Lacet.ipa"
 
 # Le mode `--public` : la source sur internet, lue depuis n'importe où (SideStore,
 # AltStore hors du Wi-Fi). La source et l'icône vivent sur la branche `altstore`,
@@ -112,7 +132,7 @@ def declared(plist: dict) -> list[dict]:
 APP_PATHS = ["frontend/src", "frontend/public", "frontend/ios-overlay", ":(exclude)*.test.*", ":(exclude)*__fixtures__*", ":(exclude)frontend/src/android*"]
 
 
-def changelog(build: str) -> str:
+def changelog(build: str, pousse: str) -> str:
     """Ce qui a changé, tel qu'AltStore l'affichera sous « Mettre à jour ».
 
     « Compilation 58 » ne dit rien : on ne sait pas, le téléphone en main, si
@@ -120,7 +140,7 @@ def changelog(build: str) -> str:
     derniers messages de commit le disent — ce dépôt en fait des phrases, et
     c'est exactement ce qu'on veut lire là.
 
-    Ce sont les commits **poussés** qui sont lus, pas ceux d'ici : l'IPA est
+    Ce sont les commits **poussés** (`pousse`) qui sont lus, pas ceux d'ici : l'IPA est
     compilée à partir de ce qui est parti sur GitHub, et annoncer un travail
     resté sur le PC ferait chercher dans l'app une chose qui n'y est pas.
 
@@ -131,10 +151,8 @@ def changelog(build: str) -> str:
     une description pauvre qu'une mise à jour qui échoue.
     """
     try:
-        import subprocess
-
         out = subprocess.run(
-            ["git", "log", "-3", "--format=%s", "origin/main", "--", *APP_PATHS],
+            ["git", "log", "-3", "--format=%s", pousse, "--", *APP_PATHS],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -189,15 +207,18 @@ def main() -> None:
         autostart()
         return
     public = "--public" in sys.argv
+    essai = "--essai" in sys.argv
+    ipa_path = ESSAI if essai else IPA
+    nom = "Lacet essai" if essai else "Lacet"
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     port = args[1] if len(args) > 1 else "8765"
     # Sur la CI, pas de Wi-Fi à découvrir : l'adresse du PC ne sert qu'en local.
     base = PUBLIC_BASE if public else f"http://{args[0] if args else lan_address()}:{port}"
 
-    if not IPA.exists():
-        sys.exit(f"{IPA} introuvable — télécharge d'abord l'artefact du workflow.")
+    if not ipa_path.exists():
+        sys.exit(f"{ipa_path} introuvable — télécharge d'abord l'artefact du workflow.")
 
-    with zipfile.ZipFile(IPA) as ipa:
+    with zipfile.ZipFile(ipa_path) as ipa:
         plist = plistlib.loads(ipa.read("Payload/Lacet.app/Info.plist"))
     permissions = declared(plist)
     build = plist.get("CFBundleVersion", "1")
@@ -210,9 +231,9 @@ def main() -> None:
     # Le numéro de compilation, lui, va dans `buildVersion` : c'est ce qui
     # distingue deux paquets de même version et déclenche la mise à jour.
     version = plist.get("CFBundleShortVersionString", "1.0")
-    size = IPA.stat().st_size
-    date = datetime.fromtimestamp(IPA.stat().st_mtime, timezone.utc).isoformat()
-    notes = changelog(build)
+    size = ipa_path.stat().st_size
+    date = datetime.fromtimestamp(ipa_path.stat().st_mtime, timezone.utc).isoformat()
+    notes = changelog(build, "@{upstream}" if essai else "origin/main")
 
     # **Une adresse par version.** Servie toujours sous le même nom, une IPA
     # déjà téléchargée peut resservir — celle d'hier, alors que la source annonce
@@ -224,10 +245,11 @@ def main() -> None:
         # L'IPA n'est pas copiée : elle est déjà sur la release, sous son numéro.
         download = f"{RELEASES}/v{version}/{IPA.name}"
     else:
-        copie = SERVED / f"Lacet-{version}.ipa"
+        prefixe = "Essai" if essai else "Lacet"
+        copie = SERVED / f"{prefixe}-{version}.ipa"
         if not copie.exists() or copie.stat().st_size != size:
-            copie.write_bytes(IPA.read_bytes())
-        for vieille in SERVED.glob("Lacet-*.ipa"):
+            copie.write_bytes(ipa_path.read_bytes())
+        for vieille in SERVED.glob(f"{prefixe}-*.ipa"):
             if vieille != copie:
                 vieille.unlink()
         download = f"{base}/{copie.name}"
@@ -238,7 +260,7 @@ def main() -> None:
     icon = f"{base}/{ICON.name}?v={empreinte}"
 
     entry = {
-        "name": "Lacet",
+        "name": nom,
         "bundleIdentifier": plist.get("CFBundleIdentifier", "fr.lacet.app"),
         "developerName": "Shimao",
         "subtitle": "Des boucles de course depuis ta porte",
@@ -269,23 +291,24 @@ def main() -> None:
     }
 
     source = {
-        "name": "Lacet",
-        "identifier": "fr.lacet.source",
-        "subtitle": "Les compilations de Lacet",
+        "name": nom,
+        "identifier": "fr.lacet.essai" if essai else "fr.lacet.source",
+        "subtitle": "Les versions d'essai de Lacet" if essai else "Les compilations de Lacet",
         "iconURL": icon,
         "tintColor": "2563EB",
         "apps": [entry],
         "news": [],
     }
 
-    OUT.write_text(json.dumps(source, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"{OUT} écrit — version {version}, compilation {build}")
+    out = SERVED / ("essai.json" if essai else "source.json")
+    out.write_text(json.dumps(source, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{out} écrit — version {version}, compilation {build}")
     if public:
         # La release d'un dépôt privé répond 404 sans compte : SideStore n'y accède pas.
         print("À pousser sur la branche altstore — le dépôt doit être public.")
     else:
         print(f"À servir : python -m http.server {port} --directory altstore")
-    print(f"À ajouter dans AltStore ou SideStore : {base}/source.json")
+    print(f"À ajouter dans AltStore ou SideStore : {base}/{out.name}")
 
 
 if __name__ == "__main__":
