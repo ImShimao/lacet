@@ -244,7 +244,8 @@ button.num__unit::after {
   min-height: 44px;
 }
 /* La règle va d'un bord à l'autre de l'écran : le pouce la prend n'importe où. */
-.panel--home .ruler {
+.panel--home .ruler,
+.asksheet .ruler {
   height: 38px;
   margin: 8px -20px 0;
   mask-image: none;
@@ -268,11 +269,27 @@ button.num__unit::after {
     linear-gradient(to right, #000 0 3px, transparent 3px) var(--offset) bottom / var(--major) 24px repeat-x,
     repeating-linear-gradient(to right, #000 0 2px, transparent 2px 12px) left bottom / 100% 12px no-repeat;
 }
-.panel--home .ruler__needle {
+.panel--home .ruler__needle,
+.asksheet .ruler__needle {
   width: 5px;
   height: 36px;
   margin-left: -2px;
   background: var(--text);
+}
+/* L'allure : les minutes rondes au-dessus des graduations, pour viser. */
+.asksheet .ruler {
+  height: 60px;
+  margin-top: 0;
+}
+.ruler__ticks b {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--t13);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
 .quick {
   display: grid;
@@ -736,9 +753,14 @@ button.num__unit::after {
   margin-bottom: 10px;
 }
 .precise button,
-.pacer button {
+.pacer i {
   display: grid;
   place-items: center;
+.pacer {
+  grid-template-columns: 80px 1fr 80px;
+  align-items: start;
+  margin-bottom: 0;
+}
   height: 56px;
   border-radius: 50%;
   background: var(--surface-2);
@@ -748,6 +770,19 @@ button.num__unit::after {
   margin: 0;
   display: grid;
   justify-items: center;
+/* « Plus vite » écrit sous le « − » : à l'allure, le petit nombre est le rapide. */
+.pacer button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border-radius: var(--r-18);
+  font-size: var(--t13);
+  line-height: 1.15;
+  color: var(--text-2);
+}
+.pacer i {
+  color: var(--text);
+}
 }
 .precise input,
 .pacer b {
@@ -851,6 +886,13 @@ button.num__unit::after {
   height: 5px;
   border-radius: 999px;
   background: var(--surface-3);
+/* Trop haut pour un petit iPhone, le contenu défile derrière « Valider ». */
+.asksheet__panel > .btn--big {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 calc(14px + env(safe-area-inset-bottom)) 0 var(--surface);
+}
 }
 .asksheet__head {
   display: flex;
@@ -1659,7 +1701,8 @@ button.num__unit::after {
   }
 }
 @media (max-height: 600px) {
-  .quick__who {
+  .quick__who,
+  .takes svg {
     display: none;
   }
   .num__side {
@@ -1675,6 +1718,20 @@ button.num__unit::after {
   }
 }
 /* Le chiffre bat à chaque cran de la règle. */
+  .asksheet__panel {
+    gap: 8px;
+  }
+  /* La carte des boucles n'y a la place que de deux boutons : l'ajout d'une étape
+     se retrouve à l'accueil, le survol dans la fiche. */
+  .stage__top--results ~ .stage__tools :is(.toolmenu, .tool--fly) {
+    display: none;
+  }
+  .stage__top--results ~ .stage__tools {
+    top: calc(67px + env(safe-area-inset-top));
+  }
+  .stage__top--results ~ .stage__tools .tool {
+    height: 44px;
+  }
 @media (prefers-reduced-motion: no-preference) {
   .num__value b {
     animation: tick 0.18s var(--ease);

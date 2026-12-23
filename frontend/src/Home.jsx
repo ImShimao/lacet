@@ -6,8 +6,8 @@
  * personne-là. Le départ est dans la barre du haut, où il se cherche ; ici, il ne
  * reste que la demande.
  */
-import { useEffect, useRef, useState } from 'react'
-import { Segmented } from './Controls.jsx'
+import { useState } from 'react'
+import { Ruler, Segmented } from './Controls.jsx'
 import { EFFORTS, LEARN_RUNS, effortFor, monthRuns } from './effort'
 import { RELIEFS, TERRAINS, expectedKm, expectedMinutes, formatDistance, formatKm, secondsPerKm } from './FiltersSheet.jsx'
 import { pace } from './format'
@@ -33,88 +33,6 @@ export const QUICK = {
   bike: { min: 5, max: 200, step: 5, major: 5 },
   duration: { min: 10, max: 300, step: 5, major: 6 },
 }
-// L'écart entre deux graduations, en pixels.
-const TICK = 12
-
-/** La règle graduée : elle défile sous le pouce, l'aiguille reste au milieu. */
-export function Ruler({ value, cfg, label, text, onSet }) {
-  const ref = useRef(null)
-  const clampStep = (v) => Math.min(cfg.max, Math.max(cfg.min, cfg.min + Math.round((v - cfg.min) / cfg.step) * cfg.step))
-  const set = (v) => {
-    const next = Math.round(clampStep(v) * 1000) / 1000
-    // Au-delà du bout de la règle (60 km tapés au clavier), son défilement n'est pas un choix.
-    if (next === value || next === Math.round(clampStep(value) * 1000) / 1000) return
-    haptic('tickHaptic')
-    onSet(next)
-  }
-
-  // La règle suit la valeur quand elle change d'ailleurs (clavier, sport,
-  // changement de mode). Un défilement au doigt ne la contredit pas : il
-  // tombe déjà à moins d'un demi-cran de la valeur qu'il vient de poser.
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const target = ((clampStep(value) - cfg.min) / cfg.step) * TICK
-    if (Math.abs(el.scrollLeft - target) > TICK / 2) el.scrollLeft = target
-  })
-
-  const width = ((cfg.max - cfg.min) / cfg.step) * TICK + 1
-  const shape = {
-    width,
-    '--major': `${cfg.major * TICK}px`,
-    // Les grandes graduations tombent sur les nombres ronds (5, 10, 15 km).
-    '--offset': `${((Math.ceil(cfg.min / (cfg.major * cfg.step)) * cfg.major * cfg.step - cfg.min) / cfg.step) * TICK}px`,
-  }
-  return (
-    <div className="ruler">
-      <div
-        ref={ref}
-        className="ruler__track"
-        role="slider"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuemin={cfg.min}
-        aria-valuemax={cfg.max}
-        aria-valuenow={value}
-        aria-valuetext={text}
-        onScroll={(e) => set(cfg.min + Math.round(e.currentTarget.scrollLeft / TICK) * cfg.step)}
-        // Au doigt, la bande défile d'elle-même. À la souris (l'aperçu sur
-        // ordinateur), il faut la tirer, ou tourner la molette.
-        onPointerDown={(e) => {
-          if (e.pointerType !== 'mouse') return
-          const el = e.currentTarget
-          const x0 = e.clientX
-          const s0 = el.scrollLeft
-          const move = (ev) => (el.scrollLeft = s0 - (ev.clientX - x0))
-          const up = () => {
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', up)
-          }
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', up)
-        }}
-        onWheel={(e) => {
-          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
-        }}
-        onKeyDown={(e) => {
-          const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
-          if (!d) return
-          e.preventDefault()
-          set(value + d * cfg.step)
-        }}
-      >
-        <span className="ruler__pad" />
-        <span className="ruler__ticks" style={shape}>
-          {/* Le chemin déjà dans la demande, en bleu jusqu'à l'aiguille. */}
-          <i style={{ width: ((clampStep(value) - cfg.min) / cfg.step) * TICK }} />
-        </span>
-        <span className="ruler__pad" />
-      </div>
-      <span className="ruler__needle" aria-hidden="true" />
-    </div>
-  )
-}
-
 /** Ce que ces réglages demandent à cette personne : le mot d'`effortFor`, montée attendue comprise. */
 function effortWord(params, history) {
   const flatKm = (expectedMinutes(params) * 60) / secondsPerKm(params)

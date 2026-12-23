@@ -89,6 +89,8 @@ export const COUNTS = [
 // Plafonds par sport — au-delà, l'extrait de carte à télécharger devient
 // démesuré. Le backend applique les mêmes limites.
 export const MAX_KM = { run: 60, bike: 250 }
+// Les vitesses que le moteur accepte, en km/h : à pied, de 20:00 à 2:30 au kilomètre.
+export const KMH = { run: [3, 24], bike: [5, 60] }
 export const MIN_KM = 0.5
 export const MAX_MIN = 900
 export const MIN_MIN = 10
@@ -255,7 +257,7 @@ const KEPT_ON_RESET = [
 ]
 
 // Le D+ visé : au-delà, le moteur refuse (`normalizeRequest`).
-const MAX_CLIMB = 5000
+export const MAX_CLIMB = 5000
 
 /** Dix mètres en bas, cinquante en montagne : comme la distance, le pas suit la valeur. */
 function climbStep(m) {
@@ -439,7 +441,7 @@ export default function FiltersSheet({
               value={draft.sport}
               onChange={(sport) =>
                 set({
-                  sport,
+                  ...asSport(draft, sport),
                   speedUnit: sport === 'bike' ? 'speed' : 'pace',
                   distance_km: Math.min(draft.distance_km, MAX_KM[sport]),
                   range_km: null,
@@ -594,6 +596,10 @@ export function formatKm(v) {
  * d'une installation d'avant ce choix, restée à sa valeur de départ, aussi.
  */
 export const followsRuns = (p) => p.pace_auto ?? p.pace_sec_per_km === DEFAULTS.pace_sec_per_km
+
+/** Passer à ce sport. La vitesse d'une course réglée en km/h ne reste pas au vélo. */
+export const asSport = (p, sport) =>
+  sport === 'bike' && p.sport !== 'bike' && p.speedUnit === 'speed' ? { sport, speed_kmh: DEFAULTS.speed_kmh } : { sport }
 
 /** Le temps au kilomètre effectivement envoyé au moteur. */
 export function secondsPerKm(params) {

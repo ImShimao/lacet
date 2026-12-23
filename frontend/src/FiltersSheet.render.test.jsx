@@ -120,6 +120,13 @@ describe('la page des filtres', () => {
     expect(onApply.mock.calls[0][0]).toMatchObject({ pace_sec_per_km: 395, pace_auto: false })
   })
 
+  it('ne garde pas à vélo la vitesse d’une course réglée en km/h', () => {
+    const { onApply } = ouvrir({ ...DEFAULTS, speedUnit: 'speed', speed_kmh: 9 })
+    fireEvent.click(screen.getByRole('button', { name: 'Vélo' }))
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ sport: 'bike', speed_kmh: DEFAULTS.speed_kmh })
+  })
+
   it('n’affiche pas un filtre masqué dans les réglages, mais garde la longueur', () => {
     ouvrir({ ...DEFAULTS, hiddenFilters: ['terrain'] })
     expect(screen.queryByRole('radiogroup', { name: 'Terrain' })).not.toBeInTheDocument()
