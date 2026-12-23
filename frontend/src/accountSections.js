@@ -28,6 +28,7 @@ export const SECTIONS = [
   { key: 'privacy', parent: 'about', title: 'Confidentialité' },
   { key: 'terms', parent: 'about', title: 'Conditions d\'utilisation' },
   { key: 'sources', parent: 'about', title: 'Sources des cartes' },
+  { key: 'grades', parent: 'about', title: 'La note A, B ou C' },
   { key: 'legal', parent: 'about', title: 'Mentions légales' },
 ]
 

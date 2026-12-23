@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { describePlace } from './api'
 import { haversineM } from './engine/geo'
 import { askedOf, placeOf } from './request'
-import { recentPlaces } from './storage'
+import { recentPlaces, save } from './storage'
 
 import { t } from './i18n'
 /** Le départ de la toute première ouverture, quand il n'y a rien d'autre. */
@@ -16,9 +16,11 @@ export const PARIS = { lat: 48.8566, lon: 2.3522 }
  * y pose le départ. `focus` est le jeton qui demande à la carte de s'y rendre.
  *
  * `onMoved` : le départ vient de bouger, et les boucles proposées ne répondent
- * plus à la question posée.
+ * plus à la question posée. `ask` : demander la position dès le lancement — faux à
+ * la première ouverture, et pour qui a préféré une adresse : l'iPhone ne pose sa
+ * question qu'une fois, autant qu'elle arrive au bon moment.
  */
-export default function useStart(geo, { onMoved }) {
+export default function useStart(geo, { onMoved, ask = true }) {
   const [start, setStart] = useState(null)
   // `applyStart` ne dépend de rien pour rester stable d'un rendu à l'autre ;
   // elle a pourtant besoin du départ courant, et le lit donc ici.
@@ -73,11 +75,19 @@ export default function useStart(geo, { onMoved }) {
     }
   }, [])
 
+  /** Repart du dernier départ choisi. Rend `false` s'il n'y en a pas. */
+  const lastStart = () => {
+    const last = recentPlaces()[0]
+    if (last) applyStart(placeOf(last), last.label, true)
+    return Boolean(last)
+  }
+
   // Au premier chargement on tente la position ; le refus n'est pas un échec,
   // c'est un cas normal — on retombe sur le dernier départ choisi, et la carte
   // reste utilisable.
   useEffect(() => {
-    geo.locate()
+    if (ask) geo.locate()
+    else lastStart()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -90,9 +100,9 @@ export default function useStart(geo, { onMoved }) {
       // presque toujours chez soi, ses rues sont déjà sur l'appareil, et c'est
       // le seul repère dont on dispose. Paris ne reste que pour une première
       // ouverture, quand il n'y a encore rien à se rappeler.
-      const dernier = recentPlaces()[0]
-      if (dernier) applyStart(placeOf(dernier), dernier.label, true)
-      else applyStart(PARIS, t('Paris'), true)
+      // Et pas d'invention pour qui on vient de refuser : la première ouverture
+      // lui propose une adresse ou la carte.
+      if (!lastStart() && ask) applyStart(PARIS, t('Paris'), true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.status, geo.position])
@@ -106,6 +116,11 @@ export default function useStart(geo, { onMoved }) {
   const pendingLocate = useRef(false)
   const pendingStart = useRef(false)
   const centered = useRef(false)
+  // Demandée une fois, la position l'est ensuite à chaque lancement.
+  const locate = () => {
+    save({ locate: true })
+    geo.locate()
+  }
   const centerOnMe = () => {
     if (geo.following) {
       geo.setFollowing(false)
@@ -121,7 +136,7 @@ export default function useStart(geo, { onMoved }) {
       centered.current = true
     }
     pendingLocate.current = true
-    geo.locate()
+    locate()
   }
 
   const startFromHere = () => {
@@ -129,7 +144,7 @@ export default function useStart(geo, { onMoved }) {
       applyStart({ lat: geo.position[1], lon: geo.position[0] }, undefined, true)
     } else {
       pendingStart.current = true
-      geo.locate()
+      locate()
     }
   }
 

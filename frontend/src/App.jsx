@@ -27,13 +27,16 @@ import Welcome, { seen as welcomeSeen } from './Welcome.jsx'
 import Tour, { forgetTour } from './Tour.jsx'
 import TabBar from './TabBar.jsx'
 import { MapTools, RunTools, ZoneDraft } from './MapTools.jsx'
-import { GeoBanner, LibraryNotice, ResumeBanner } from './Banners.jsx'
+import Messages from './Messages.jsx'
+import { appMessages } from './messages'
+import ResumePanel from './ResumePanel.jsx'
 import { SheetGrabber, useSheetCover, useSheetDrag } from './Sheet.jsx'
 import useLibrary from './useLibrary'
 import useRunSession from './useRunSession'
 import useSearch, { usePrefetch } from './useSearch'
 import useGeolocation from './useGeolocation'
 import useStart, { PARIS } from './useStart'
+import useOnline from './useOnline'
 import usePois from './usePois'
 import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest } from './request'
 import { activeReports, blockedPoints } from './reports'
@@ -109,11 +112,11 @@ export default function App() {
   const [poiPrefs, setPoiPrefs] = useState(stored.pois || { water: false })
 
   const [tab, setTab] = useState('explore')
-  // L'accueil fini (ou déjà vu), la visite guidée peut se poser.
+  // La première ouverture finie, ou déjà vue.
   const [welcomed, setWelcomed] = useState(welcomeSeen)
-  // Rejoués depuis Mon compte : une nouvelle clé remonte l'accueil et la visite,
-  // qui se posent vite — on vient de la demander, pas d'animation de lancement à attendre.
-  const [tourRun, setTourRun] = useState(0)
+  // Le tout premier départ n'est pas encore posé.
+  const first = useRef(!welcomed)
+  const online = useOnline()
   // La page ouverte dans « Mon compte », ou `null` pour son sommaire. Tenue
   // ici parce que c'est l'en-tête de l'app qui porte le retour.
   const [accountPage, setAccountPage] = useState(null)
@@ -149,7 +152,14 @@ export default function App() {
   const geo = useGeolocation()
   const { start, startLabel, placing, setPlacing, focus, applyStart, ...here } = useStart(geo, {
     onMoved: () => found.forget(),
+    ask: !first.current && stored.locate !== false,
   })
+  // Une fois posé, on montre l'accueil entier : c'est la première fois qu'on le voit.
+  useEffect(() => {
+    if (!first.current || !start) return
+    first.current = false
+    setFolded(false)
+  }, [start])
 
   // Les favoris, les sorties et les départs nommés : trois listes qui partagent
   // une contrainte de place, et les plafonds qui en découlent — voir
@@ -201,7 +211,7 @@ export default function App() {
   const [over, setOver] = useState(null)
   // Le mois dont on lit le bilan, « 2026-12 », ou rien.
   const [report, setReport] = useState(null)
-  // La vue où s'ouvre « Mes parcours » quand un avis y mène (`LibraryNotice`).
+  // La vue où s'ouvre « Mes parcours » quand un avis y mène (`messages.js`).
   const [routesView, setRoutesView] = useState(null)
   const [geoNoticeOpen, setGeoNoticeOpen] = useState(true)
 
@@ -277,7 +287,10 @@ export default function App() {
         save({ params: next })
       }
       setFiltersOpen(false)
-      if (!from) return
+      if (!from) {
+        setFinding('start')
+        return
+      }
       // Un trajet sans arrivée : il n'y a rien à calculer, on demande où aller.
       if (trip && !to) {
         setPlacing(false)
@@ -497,7 +510,7 @@ export default function App() {
     if (!start || start === PARIS) return null
     return JSON.stringify(toRequest(params, start))
   }, [start, params])
-  const { prepared, preparing } = usePrefetch(prefetchKey, running)
+  const { prepared, preparing } = usePrefetch(prefetchKey, running, online)
   const streetsReady = prefetchKey !== null && prepared === prefetchKey
   // Les rues d'ici, déjà là : les réglages qu'on essaie dans les filtres se
   // jugent sur elles, sans rien télécharger.
@@ -765,8 +778,10 @@ export default function App() {
   const mapRoute = useMemo(() => {
     if (viewing || summary?.track) return ranRoute(viewing ?? summary)
     if (running) return freeRun ? null : liveRoute ?? selected
+    // La sortie coupée : ce qu'on avait déjà couru.
+    if (!selected && pending?.trail?.length > 1) return ranRoute({ track: pending.trail, track_t: pending.trailT })
     return selected
-  }, [viewing, summary, running, freeRun, liveRoute, selected])
+  }, [viewing, summary, running, freeRun, liveRoute, selected, pending])
 
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Les boucles trouvées, à l'écran : la barre du haut dit la demande, et les
@@ -775,6 +790,34 @@ export default function App() {
   const browsing = onMapTab && result
   // Un panneau qui se règle sur la carte prend la place de l'accueil.
   const tuning = onMapTab && (spot || siding || stagesOpen)
+  // La sortie coupée passe avant tout le reste : l'accueil l'attend.
+  const cut = onMapTab && !browsing && !busy && !error ? pending : null
+  // Un seul message à la fois, et rien par-dessus une sortie coupée. En course,
+  // seul un refus de position se dit ici : le guidage dit le reste.
+  const messages = cut || viewing || busy
+    ? []
+    : appMessages({
+        notice: running ? null : library.notice,
+        geo: geoNoticeOpen && welcomed && !placing && (running ? geo.status === 'denied' : onMapTab && !browsing && !tuning) ? geo.status : null,
+        offline: !online && onMapTab && !browsing && !tuning && !error,
+        streets: streetsReady,
+        onDismiss: library.dismiss,
+        onNotice: () => {
+          const { list } = library.notice
+          library.dismiss()
+          if (list === 'storage') return setOver('space')
+          run.closeSummary()
+          setRoutesView('saved')
+          setTab('routes')
+        },
+        onPlace: running ? null : () => {
+          setGeoNoticeOpen(false)
+          setFinding('start')
+        },
+        onCloseGeo: () => setGeoNoticeOpen(false),
+      })
+  const quiet = !welcomed || cut || messages.length || busy || error || tuning || placing || placingDest || finding || filtersOpen || zoneDraft || !onMapTab
+  const tipScreen = quiet ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' ? 'results' : null) : folded || goal !== 'loop' ? null : 'home'
   useEffect(() => {
     if (onMapTab) return
     setSpot(null)
@@ -884,6 +927,7 @@ export default function App() {
         <h1 className="visually-hidden">{t('Lacet — boucles de course et de vélo')}</h1>
         <MapView
           styleKey={mapStyle}
+          wide={first.current}
           cycleways={cycleways}
           start={start}
           route={mapRoute}
@@ -1009,6 +1053,7 @@ export default function App() {
             <StartBar
               start={start}
               label={startLabel}
+              locating={geo.status === 'locating'}
               ready={streetsReady}
               loading={preparing}
               journey={journey}
@@ -1039,7 +1084,10 @@ export default function App() {
         ) : (
           <MapTools
             geo={geo}
-            onLocate={here.centerOnMe}
+            onLocate={() => {
+              setGeoNoticeOpen(true)
+              here.centerOnMe()
+            }}
             onStyles={() => setStylesOpen(true)}
             placing={placing}
             onPlacing={(on) => {
@@ -1049,7 +1097,10 @@ export default function App() {
             places={places}
             onPickPlace={(place) => applyStart(placeOf(place), place.name, true)}
             onDropPlace={(id) => library.dropPlace(id)}
-            onFromHere={here.startFromHere}
+            onFromHere={() => {
+              setGeoNoticeOpen(true)
+              here.startFromHere()
+            }}
             onKeepStart={start ? () => setNaming(true) : null}
             onPlacingVia={journey ? null : () => {
               if (!requirePlus('via')) return
@@ -1080,7 +1131,7 @@ export default function App() {
         {/* Seule une consigne transitoire flotte sur la carte. Un message
             permanent y masquerait le tracé — il appartient au panneau. */}
         {placing && (
-          <div className="stage__hint">{t('Touche la carte pour poser le départ — ou fais glisser le repère.')}</div>
+          <div className="stage__hint">{start ? t('Touche la carte pour poser le départ — ou fais glisser le repère.') : t('Touche ta ville pour t’en approcher, puis ta rue')}</div>
         )}
         {zoneDraft && !running && (
           <ZoneDraft draft={zoneDraft} onChange={setZoneDraft} onKeep={keepZone} onCancel={() => setZoneDraft(null)} />
@@ -1132,47 +1183,7 @@ export default function App() {
             else if (scrollTop > 8) setRaised(true)
           }}
         >
-          {pending && !running && !summary && tab === 'explore' && (
-            <ResumeBanner
-              pending={pending}
-              onResume={() => run.resumePending((route) => found.show(route))}
-              onKeep={() => run.keepPending(params.sport)}
-              onDrop={() => run.dropPending()}
-            />
-          )}
-          {geoNoticeOpen && geo.status === 'denied' && (running || tab === 'explore') && (
-            <GeoBanner
-              onPlace={
-                running
-                  ? null
-                  : () => {
-                      setPlacing(true)
-                      setGeoNoticeOpen(false)
-                    }
-              }
-              onClose={() => setGeoNoticeOpen(false)}
-            />
-          )}
-          {/* Un favori refusé, une sortie ancienne partie : dit là où le geste
-              vient d'être fait, quel que soit l'onglet. Le favori refusé mène
-              à la liste où l'on en retire un. */}
-          {library.notice && !running && (
-            <LibraryNotice
-              notice={library.notice}
-              onClose={library.dismiss}
-              onAct={
-                library.notice.list === 'favorites'
-                  ? () => {
-                      library.dismiss()
-                      setViewing(null)
-                      run.closeSummary()
-                      setRoutesView('saved')
-                      setTab('routes')
-                    }
-                  : null
-              }
-            />
-          )}
+          <Messages list={messages} />
           {shownRun ? (
             <RunDetail
               key={shownRun.ranAt}
@@ -1273,14 +1284,10 @@ export default function App() {
                 onFreeSpace={() => setOver('space')}
                 onReplayTour={() => {
                   forgetTour()
-                  // Les pages de la première ouverture d'abord ; les bulles suivent.
-                  setWelcomed(false)
-                  // Les bulles montrent le générateur : des propositions
-                  // affichées le cachaient, et la visite ne venait pas.
+                  // Les astuces repartent de l'accueil.
                   backHome()
                   setAccountPage(null)
                   setTab('explore')
-                  setTourRun((n) => n + 1)
                 }}
                 params={params}
                 geo={geo}
@@ -1330,6 +1337,13 @@ export default function App() {
                 }}
               />
             </Suspense>
+          ) : cut && !tuning ? (
+            <ResumePanel
+              pending={cut}
+              onResume={() => run.resumePending((route) => found.show(route))}
+              onKeep={() => run.keepPending(params.sport)}
+              onDrop={() => run.dropPending()}
+            />
           ) : spot ? (
             <SpotPanel
               spot={spot}
@@ -1382,6 +1396,7 @@ export default function App() {
               learned={learned}
               busy={busy}
               error={error}
+              locating={geo.status === 'locating'}
               result={result}
               selected={selected}
               sheet={sheetMode}
@@ -1620,9 +1635,18 @@ export default function App() {
       <Paywall />
       <Launch />
       <Welcome
-        key={`accueil-${tourRun}`}
-        replay={tourRun > 0}
-        onDone={() => setWelcomed(true)}
+        geo={geo.status}
+        onLocate={here.startFromHere}
+        onDone={(how) => {
+          setWelcomed(true)
+          if (how === 'here') return
+          // La position ne se demandera plus d'elle-même : on a choisi autrement.
+          save({ locate: false })
+          setGeoNoticeOpen(false)
+          if (how === 'address') return setFinding('start')
+          setFolded(true)
+          setPlacing(true)
+        }}
         sport={params.sport}
         onSport={(sport) => {
           const next = { ...params, sport }
@@ -1636,9 +1660,8 @@ export default function App() {
           save({ params: next })
         }}
       />
-      {/* Les bulles se posent sur l'accueil d'Explorer : ailleurs, ce qu'elles
-          montrent n'est pas à l'écran. */}
-      {welcomed && tab === 'explore' && !result && !running && <Tour key={tourRun} delay={tourRun ? 450 : undefined} />}
+      {/* Une astuce ne se pose que sur un écran où rien d'autre ne demande l'œil. */}
+      <Tour screen={tipScreen} />
     </div>
   )
 }

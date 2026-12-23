@@ -15,9 +15,10 @@ import { StopsList } from './Stops.jsx'
 import { DEFAULTS, formatDistance } from './FiltersSheet.jsx'
 import { downloadGpx } from './api'
 import { EFFORTS, effortFor, energy, learnedPace, routeFactor } from './effort'
-import { climbMismatch, nightfall, reliefMismatch, surfaceMismatch, weatherAdvice } from './explain'
 import { km, percent } from './format'
 import { alreadyRun } from './knownRoutes'
+import Messages from './Messages.jsx'
+import { resultMessages } from './messages'
 import { requirePlus } from './plus'
 import PlusTag from './PlusTag.jsx'
 import { capitalize, clockTime, minutes, turnIcon } from './runFormat'
@@ -25,27 +26,9 @@ import { routeName, stepWords } from './stepText'
 import { speedIn, speedLabel, unitLabel } from './units'
 import { droppable, heldWishes, holdsRequest } from './wishes'
 
-import { t, locale } from './i18n'
+import { t } from './i18n'
 
 const time = (seconds) => minutes(Math.round((seconds || 0) / 60))
-
-/**
- * Un avertissement, et la recherche qui y répond à portée de pouce : dire
- * « rien de plat d'ici » sans proposer « Vallonné » obligeait à rouvrir les
- * filtres pour faire le seul geste évident.
- */
-function Notice({ warn = false, action = null, onAct = null, children }) {
-  return (
-    <div className={warn ? 'notice notice--warn' : 'notice'}>
-      {children}
-      {action && onAct && (
-        <button className="notice__act" onClick={onAct}>
-          {t(action)}
-        </button>
-      )}
-    </div>
-  )
-}
 
 /** Un chiffre et ce qu'il veut dire. */
 function Figure({ value, unit = null, label, main = false }) {
@@ -148,7 +131,7 @@ export default function Results({
 
   const duration = <Figure value={time(selected.duration_s)} label={own ? t('à ton rythme') : t('estimée')} />
   const climb = <Figure value={selected.ascent_m == null ? '—' : `+${Math.round(selected.ascent_m)} m`} label={t('de montée')} />
-  const notices = <Notices {...{ meta, params, routes, selected, freshImport, onSearch, onSearchWith, isJourney, searched, all: sheet === 'full' }} />
+  const message = <Messages list={resultMessages({ meta, params, routes, selected, snapped, known: known.get(selected.id), freshImport, searched, all: sheet === 'full', onSearch, onSearchWith })} />
 
   if (sheet !== 'full') {
     const wishes = searched ? heldWishes(selected, params) : []
@@ -192,7 +175,7 @@ export default function Results({
         </div>
         <MiniProfile route={selected} sport={sport} />
         <SafetyRow route={selected} sport={sport} onOpen={onOpenDetail} />
-        {notices}
+        {message}
         {go}
         {send}
       </div>
@@ -211,9 +194,7 @@ export default function Results({
         {duration}
         {climb}
       </div>
-      {notices}
-      {snapped && <Notice>{t('Le départ s\'est posé sur la rue, à {snapped} m du point demandé : la boucle part et revient là.', { snapped })}</Notice>}
-      {known.has(selected.id) && <AlreadyRun found={known.get(selected.id)} />}
+      {message}
       <Laps route={selected} chosen={(params.form ?? 'auto') !== 'auto' || routes.some((r) => r.laps === 1)} />
       <SafetyPanel route={selected} sport={sport} onShow={onShowStep} />
       {effort && <EffortBars effort={effort} />}
@@ -285,71 +266,6 @@ export default function Results({
   )
 }
 
-/**
- * Ce qui nuance les propositions. Repliée, seulement ce qui change le choix ;
- * dans la fiche (`all`), aussi ce que les pastilles disent déjà en deux mots,
- * avec la recherche qui y répond.
- */
-function Notices({ meta, params, routes, selected, freshImport, onSearch, onSearchWith, isJourney, searched, all }) {
-  // Un trajet va où l'on va : « pas de boucle plate d'ici » n'y aurait pas de sens.
-  const relief = !all || !searched ? null : params.climb_m != null ? climbMismatch(params.climb_m, routes, params.climb_most) : reliefMismatch(params.elevation, routes)
-  const ground = !all || !searched ? null : surfaceMismatch(params.surface, routes)
-  // Partie maintenant, la boucle finit-elle de nuit ? Une rue sans éclairage ni
-  // trottoir devient alors dangereuse : le dire avant de partir.
-  const [lon, lat] = selected.geometry?.[0] ?? []
-  const dusk = lat != null && selected.duration_s ? nightfall(lat, lon, selected.duration_s) : null
-  const weather = weatherAdvice(meta.weather)
-  return (
-    <>
-      {freshImport && (
-        <div className="notice notice--import" role="status">
-          <span className="notice__check">
-            <Icon name="check" size={16} />
-          </span>
-          {selected.matched
-            ? t('Parcours importé et analysé : note, voies, traversées et dénivelé.')
-            : t('Parcours importé. Ses points ne suivent aucune rue connue : il reste sans note.')}
-        </div>
-      )}
-      {(meta.relaxed || meta.heading_missed || meta.fewer) && <Notice warn>{t(meta.message)}</Notice>}
-      {/* Une bordure de la zone n'est pas arrivée à temps : on a cherché avec le
-          reste. Le dire évite de croire que le coin n'a rien de mieux à offrir. */}
-      {meta.partial && (
-        <Notice action="Relancer" onAct={onSearch}>{t('Le bord de la zone n\'est pas encore arrivé : ces boucles n\'utilisent que les rues déjà là.')}</Notice>
-      )}
-      {/* Sans altitude, la montée n'a pas pu servir au classement non plus. */}
-      {meta.elevation_skipped && (
-        <Notice action="Relancer" onAct={onSearch}>{t('Le relief n\'a pas répondu à temps : dénivelé inconnu, classement sans lui.')}</Notice>
-      )}
-      {relief && (
-        <Notice
-          action={relief.kind === 'climb' ? t('Viser {ascent} m', { ascent: relief.ascent }) : t('Chercher en Vallonné')}
-          onAct={onSearchWith && (() => onSearchWith(relief.kind === 'climb' ? { climb_m: relief.ascent } : { elevation: 'rolling', climb_m: null, climb_most: false }))}
-        >
-          {relief.kind === 'climb'
-            ? params.climb_most
-              ? t('Tout monte plus de {climb_m} m ici : la boucle la plus douce monte de {ascent} m.', { climb_m: params.climb_m, ascent: relief.ascent })
-              : t('Rien autour de {climb_m} m d\'ici : la boucle la plus proche monte de {ascent} m.', { climb_m: params.climb_m, ascent: relief.ascent })
-            : relief.kind === 'hilly'
-              ? t('Pas de côtes à portée d\'ici : la plus vallonnée ne monte que de {ascent} m. Pars plus près du relief pour en trouver.', { ascent: relief.ascent })
-              : t('Pas de boucle plate d\'ici : la plus douce monte déjà de {ascent} m.', { ascent: relief.ascent })}
-        </Notice>
-      )}
-      {ground && (
-        <Notice action="Passer en Mixte" onAct={onSearchWith && (() => onSearchWith({ surface: 'mixed' }))}>
-          {ground.kind === 'trail'
-            ? t('Peu de chemins à portée d\'ici : la boucle la plus nature n\'en compte que {share} %.', { share: ground.share })
-            : t('Pas de boucle toute goudronnée d\'ici : la plus roulante a encore {share} % de chemins.', { share: ground.share })}
-        </Notice>
-      )}
-      {dusk && (
-        <Notice warn>{t('La nuit tombe vers {v1}, avant ta fin estimée ({v2}) : frontale et gilet réfléchissant.', { v1: clockTime(dusk), v2: clockTime(Date.now() + selected.duration_s * 1000) })}</Notice>
-      )}
-      {all && weather?.advice && <Notice>{weather.text}</Notice>}
-    </>
-  )
-}
-
 /** « 5,1 + 4,8 km » pour un « 8 », « 5,0 km × 2 » pour des tours ; rien sinon. */
 function lapsText(r) {
   if (r.figure_eight) return `${r.lap_distances_m.map((m) => km(m, 1)).join(' + ')} ${unitLabel()}`
@@ -371,18 +287,6 @@ function Laps({ route, chosen }) {
             chosen ? t('le même tour, à parcourir {laps} fois', { laps: route.laps }) : t('le même tour, à parcourir {laps} fois : aucune boucle entière ne convient ici', { laps: route.laps })}
       </span>
     </p>
-  )
-}
-
-/** « Tu l'as déjà courue » : pour l'éviter, ou pour se comparer à soi-même. */
-function AlreadyRun({ found: { run, share } }) {
-  const quand = new Date(run.ranAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
-  const temps = run.actual_duration_s ? time(run.actual_duration_s) : null
-  return (
-    <Notice>
-      {t('Déjà couru le {quand}{v2}', { quand, v2: temps ? t(' en {temps}', { temps }) : '' })}
-      {share < 0.95 ? t(' — à {v1} % le même chemin.', { v1: Math.round(share * 100) }) : '.'}
-    </Notice>
   )
 }
 

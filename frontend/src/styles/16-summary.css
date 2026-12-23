@@ -8,41 +8,6 @@
   color: var(--safe);
 }
 
-/* La sortie interrompue, retrouvée au lancement : à l'accent et non en rouge — ce
-   n'est pas une panne, c'est quelque chose à récupérer. */
-.banner--resume {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--text-2);
-}
-.banner--resume .icon {
-  color: var(--accent-text);
-}
-.banner--resume .banner__act {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-.banner--resume .banner__act--soft {
-  background: none;
-  border: 1px solid var(--accent-line);
-  color: var(--accent-text);
-}
-.banner--resume {
-  flex-wrap: wrap;
-}
-.banner--resume .banner__close {
-  margin-left: auto;
-}
-.banner__acts {
-  flex-basis: 100%;
-  display: flex;
-  gap: 8px;
-  padding-left: 26px;
-}
-.shell[data-sheet='peek'] .banner--resume {
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-}
 
 /* ══ les départs enregistrés ══════════════════════════════════════════════ */
 

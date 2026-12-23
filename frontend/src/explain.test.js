@@ -6,9 +6,10 @@ describe('weatherAdvice', () => {
   it('la pluie passe avant le froid, et le chaud demande de l’eau', () => {
     expect(weatherAdvice(null)).toBeNull()
     expect(weatherAdvice({ temp_c: 2, rain_mm: 0.5 }).icon).toBe('rain')
-    expect(weatherAdvice({ temp_c: 2, rain_mm: 0 }).text).toMatch(/^2 °C au départ : gants/)
+    expect(weatherAdvice({ temp_c: 2, rain_mm: 0 })).toMatchObject({ short: '2 °C', text: 'gants, bonnet, et une couche de plus' })
     expect(weatherAdvice({ temp_c: 29, rain_mm: 0 }).text).toMatch(/eau/)
-    expect(weatherAdvice({ temp_c: 14.4, rain_mm: 0.1 }).text).toBe('14 °C et sec au départ.')
+    // Rien à changer à la tenue : rien à dire.
+    expect(weatherAdvice({ temp_c: 14.4, rain_mm: 0.1 })).toBeNull()
   })
 })
 

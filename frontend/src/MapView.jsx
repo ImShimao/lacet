@@ -69,6 +69,9 @@ const MOVE_SVG =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>'
 const POI_SVG = svg('<path d="M12 3.5c3.2 4 5.5 7.1 5.5 10a5.5 5.5 0 0 1-11 0c0-2.9 2.3-6 5.5-10Z"/>')
 
+// En dessous, poser un départ tomberait à des rues de l'endroit voulu.
+const PLACE_ZOOM = 12
+
 export default function MapView({
   styleKey,
   cycleways = false,
@@ -123,6 +126,8 @@ export default function MapView({
   passages = null,
   // L'état de la feuille : la carte se recadre quand la place qui lui reste change.
   sheet = null,
+  // La toute première ouverture, sans départ : l'Europe de l'ouest, pas Paris.
+  wide = false,
 }) {
   const container = useRef(null)
   const map = useRef(null)
@@ -161,8 +166,8 @@ export default function MapView({
     const initial = styleByKey(styleKey)
     const instance = new maplibregl.Map({
       container: container.current,
-      center: [2.3522, 48.8566],
-      zoom: 12,
+      center: wide ? [4, 47] : [2.3522, 48.8566],
+      zoom: wide ? 4.4 : 12,
       // Posée nous-mêmes, en bas à gauche : à droite, elle tombait au-dessus
       // des cartes de parcours, entre deux boutons, et donnait l'impression
       // d'un élément oublié là. À gauche, le coin est libre.
@@ -304,6 +309,12 @@ export default function MapView({
         return
       }
       if (handlers.current.placing) {
+        // De trop haut, un doigt couvre une ville : le premier toucher s'en
+        // approche, le suivant pose le départ dans la rue.
+        if (instance.getZoom() < PLACE_ZOOM) {
+          instance.easeTo({ center: event.lngLat, zoom: Math.min(instance.getZoom() + 5, 14), offset: visibleCentre(instance), duration: 700 })
+          return
+        }
         handlers.current.onPlace?.({ lat: event.lngLat.lat, lon: event.lngLat.lng })
         return
       }

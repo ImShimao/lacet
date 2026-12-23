@@ -442,18 +442,6 @@
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
 }
-/* La recherche qui répond à l'avertissement, sous son texte. */
-.notice__act {
-  display: block;
-  margin-top: 8px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-line);
-  background: var(--surface);
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-}
 .notice--error {
   background: var(--risk-soft);
   border-color: var(--risk-line);

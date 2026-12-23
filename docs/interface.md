@@ -308,18 +308,34 @@ poignée de la feuille se manœuvre aux flèches. Et une région annoncée dit c
 qui vient de se passer — « 5 itinéraires proposés, le premier : Boucle nord,
 10 km, note A » — parce que le reste de l'interface change en silence.
 
-À la première ouverture, une page règle Lacet (le sport en deux tuiles, puis la
-langue, les unités, le thème et la couleur en lignes, déjà remplis d'après
-l'iPhone, sans défiler), trois autres disent ce que fait l'app (`Welcome.jsx`),
-puis une **visite guidée** pose des bulles sur l'écran d'Explorer
-(`Tour.jsx`), dans l'ordre où l'œil lit l'écran : le départ, les outils de la
-carte (une seule bulle pour les trois), Boucle ou trajet, la longueur, les filtres
-et « Trouver ma boucle ». La barre d'onglets, qui porte ses mots, n'a pas de bulle. L'éclairage
-glisse d'un élément au suivant ; des points disent où l'on en est, « Retour »
-revient d'un cran, « Passer » (en haut de la bulle) ou Échap arrête. Mesurée dans
-le cadre de l'app, la bulle tombe juste aussi sur grand écran. Un élément absent
-est sauté. Une seule fois ; **Mon compte › À propos › Astuces**
-la rejoue, précédée des pages de la première ouverture (les propositions affichées sont refermées, pour montrer le générateur).
+**La première ouverture** tient en deux pages (`Welcome.jsx`), après une
+animation d'une seconde (`Launch.jsx`) : ce que fait Lacet, puis toi — course ou
+vélo, si tu cours souvent, et d'où tu pars. La langue et les unités sont devinées
+d'après l'iPhone et se corrigent en haut de la première page ; le reste est dans
+Mon compte. La carte du fond est dessinée : elle s'affiche sans réseau.
+
+L'iPhone ne pose sa question sur la position qu'une fois. Elle arrive donc au
+toucher de « Ma position », jamais au lancement. Après un refus, la page dit où
+changer d'avis (Réglages, puis Lacet) et laisse partir d'une adresse ou d'un
+point de la carte ; Lacet ne redemande alors plus rien de lui-même (`useStart.js`).
+Sans aucun départ, la carte montre l'Europe de l'ouest, et un premier toucher
+s'approche avant que le suivant ne pose le départ.
+
+**Les astuces** (`Tour.jsx`) viennent une par une, sur l'écran qu'elles expliquent :
+la règle des distances, puis, aux premières boucles, les vignettes, et ainsi de
+suite. Jamais deux au même passage, jamais par-dessus un message. Un toucher
+la referme. **Mon compte › À propos › Astuces** les fait revenir depuis la
+première. Les seuils exacts des notes sont dans **À propos › La note A, B ou C**.
+
+**Un seul message à la fois** (`messages.js`, `Messages.jsx`) : une icône, trois
+mots, une précision, et le bouton qui répare. Ce qui touche à la sécurité passe
+d'abord, en jaune ; puis ce qui manque (rues, relief) ; puis le reste. Quand
+plusieurs attendent, des points les comptent et un toucher passe au suivant.
+Il y en avait jusqu'à huit empilés, qui repoussaient les boucles hors de l'écran.
+
+**Une sortie coupée** (`ResumePanel.jsx`) prend la place de l'accueil pendant douze
+heures : ce qui était couru, sa trace sur la carte, « Enregistrer », « Reprendre »,
+et « Oublier cette sortie », qui demande confirmation.
 
 ## Réglages
 

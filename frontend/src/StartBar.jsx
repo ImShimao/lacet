@@ -5,8 +5,8 @@
 import Icon from './Icon.jsx'
 import { t } from './i18n'
 
-export default function StartBar({ start, label, ready = false, loading = false, journey = false, destination = null, onFind, onSwap, onClear }) {
-  const from = label || (start ? t('Point choisi') : t('Localisation…'))
+export default function StartBar({ start, label, locating = false, ready = false, loading = false, journey = false, destination = null, onFind, onSwap, onClear }) {
+  const from = label || (start ? t('Point choisi') : locating ? t('Localisation…') : t('D’où pars-tu ?'))
   if (!journey) {
     return (
       <div className="stage__top stage__top--from">

@@ -29,7 +29,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 ## 4. Reprise après coupure
 
 1. Commence une sortie, puis ferme complètement l'app en pleine course.
-2. Rouvre-la : la bannière « Pas fini ? Reprendre » doit proposer de reprendre.
+2. Rouvre-la : « Ta sortie s'est arrêtée » prend la place de l'accueil, avec sa trace sur la carte et « Reprendre ».
 3. **Attendu** : la date, le temps d'arrêt et le recalcul sont ceux d'avant la fermeture.
 4. Reprends la sortie : elle doit continuer là où elle s'était arrêtée.
 
@@ -61,3 +61,12 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
    Dans « Mon compte › Apparence », choisir un autre logo : iOS l'annonce, l'icône change sur l'écran d'accueil, et
    l'ouverture suivante prend ses couleurs.
 3. « Mon compte › Apparence » : les huit fonds apparaissent en vignettes sur l'endroit affiché.
+
+## Première ouverture
+
+À faire sur une app **effacée puis réinstallée** — après avoir fait une sauvegarde (« Mon compte › Mes données »).
+
+1. L'ouverture dure une seconde, puis la première page s'affiche. iOS ne doit **rien** demander encore.
+2. « Commencer », puis « Ma position » : c'est là que la question d'iOS arrive.
+3. Refuse : la page reste, dit « Réglages, puis Lacet », et « Une adresse » et « Sur la carte » marchent.
+4. En mode avion, les deux pages doivent s'afficher entières.

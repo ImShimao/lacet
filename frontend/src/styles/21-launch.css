@@ -21,7 +21,7 @@
   overflow: hidden;
   color: #fff;
   animation: launch-ink 0.25s ease-out;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.3s ease;
 }
 /* Tout attend la première image affichée (`Launch.jsx`) : en pause, chaque
    animation reste sur sa première image, le fil encore invisible. */
@@ -37,42 +37,47 @@
 /* Le fil traverse l'écran en deux moitiés qui se suivent : la première accélère,
    la seconde ralentit. Le nom monte quand la boucle se referme. */
 .launch__mark {
-  width: 506px;
+  /* 4,1 px par unité : le fil touche les deux bords du plus grand iPhone. */
+  width: 754px;
 }
 .launch__mark path {
   stroke-dasharray: 1 2;
-  animation: launch-draw 0.8s backwards;
+  animation: launch-draw 0.4s backwards;
 }
 .launch__mark .mark__in {
   animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
-  animation-delay: 0.15s;
+  animation-delay: 0.05s;
 }
 .launch__mark .mark__out {
   animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
-  animation-delay: 0.95s;
+  animation-delay: 0.45s;
 }
 .launch__mark .mark__loop {
-  animation-duration: 1.4s;
+  animation-duration: 0.8s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  animation-delay: 0.15s;
+  animation-delay: 0.05s;
 }
 .launch__mark .mark__dot {
   transform-box: fill-box;
   transform-origin: center;
-  animation: launch-pop 0.5s var(--ease) 1.4s backwards;
+  animation: launch-pop 0.3s var(--ease) 0.75s backwards;
 }
 .launch__name {
   margin-top: 10px;
-  font-size: var(--t38);
+  font-size: var(--t52);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  animation: launch-rise 0.6s var(--ease) 1.45s backwards;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  animation: launch-rise 0.4s var(--ease) 0.45s backwards;
 }
 .launch__tag {
-  font-family: var(--eyebrow);
-  font-size: var(--t13);
+  max-width: 15em;
+  font-size: var(--t17);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
   opacity: 0.7;
-  animation: launch-rise 0.6s var(--ease) 1.65s backwards;
+  animation: launch-rise 0.4s var(--ease) 0.55s backwards;
 }
 
 @keyframes launch-draw {

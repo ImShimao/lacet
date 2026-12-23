@@ -249,17 +249,14 @@ async function photograph(theme, colorScheme) {
   const home = async () => {
     await part('ouverture', { first: true, channel: 'store' }, async ({ page, shot }) => {
       await page.locator('.launch').waitFor()
-      await shot('1-ouverture-1-lancement', 1900)
+      await shot('1-ouverture-1-lancement', 650)
       await page.locator('.launch').waitFor({ state: 'hidden' })
-      for (let i = 1; i <= 4; i += 1) {
-        await shot(`1-ouverture-2-accueil-${i}`, 900)
-        await page.locator('.welcome__next').click()
-      }
+      await shot('1-ouverture-2-accueil-1', 1500)
+      await page.locator('.welcome__next').click()
+      await shot('1-ouverture-2-accueil-2', 900)
+      await page.locator('.welcome__panel > .btn--primary').click()
       await page.locator('.tour').waitFor()
-      for (let i = 1; i <= 6; i += 1) {
-        await shot(`1-ouverture-3-visite-${i}`, 900)
-        await page.locator('.tour__next').click()
-      }
+      await shot('1-ouverture-3-astuce', 900)
     })
 
     await part('accueil', {}, async ({ page, shot, tap, tab }) => {

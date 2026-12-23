@@ -7,11 +7,10 @@ import Explore from './Explore.jsx'
 /**
  * L'écran des propositions.
  *
- * Il porte six avertissements — départ déplacé, bord de zone manquant, relief
- * absent, tolérance élargie, calcul fait ailleurs, vent — et chacun **ne doit
- * paraître que s'il est vrai**. Un avertissement qui s'affiche à tort apprend à
- * ne plus les lire ; un avertissement manquant laisse croire à un bug. Ils ne
- * se voient pas dans les tests du moteur : ils vivent ici.
+ * Ses messages — départ déplacé, rues ou relief manquants, note élargie, météo —
+ * ne doivent **paraître que s'ils sont vrais**, un seul à la fois. Un message qui
+ * s'affiche à tort apprend à ne plus les lire ; un message manquant laisse croire
+ * à un bug. Leur ordre et leurs mots sont dans `Messages.test.jsx`.
  *
  * Et deux chiffres doivent rester honnêtes quand le moteur n'a rien su dire :
  * une note absente s'écrit « — », pas « A », et un dénivelé inconnu ne s'écrit
@@ -75,27 +74,20 @@ function afficher(props = {}) {
 
 describe('les avertissements de l’écran', () => {
   it('se taisent quand tout s’est bien passé', () => {
-    afficher()
-    expect(screen.queryByText(/posé sur la rue/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/relief n'a pas répondu/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/bord de la zone/)).not.toBeInTheDocument()
+    const { container } = afficher()
+    expect(container.querySelector('.msg')).toBeNull()
   })
 
-  it('disent quand la note en écarte, et où changer d’avis', () => {
-    // Sans cette phrase, deux boucles au lieu de cinq passaient pour un coin
-    // sans rues.
-    afficher({ meta: { fewer: true, message: 'Peu de boucles ici : les autres ont une note plus basse.' } })
-    expect(screen.getByText(/^Peu de boucles ici/)).toBeInTheDocument()
-  })
-
-  it('disent de combien le départ a rejoint la rue', () => {
-    afficher({ snapped: 118 })
-    expect(screen.getByText(/posé sur la rue, à 118 m/)).toBeInTheDocument()
-  })
-
-  it('disent que le relief manque — et pourquoi le classement s’en est passé', () => {
-    afficher({ meta: { elevation_skipped: true } })
-    expect(screen.getByText(/relief n'a pas répondu à temps/)).toBeInTheDocument()
+  it.each([
+    [{ meta: { fewer: true } }, 'Peu de boucles ici', 'les autres ont une note plus basse'],
+    [{ snapped: 118 }, 'Départ déplacé', 'sur la rue, à 118 m'],
+    [{ meta: { elevation_skipped: true } }, 'Montée inconnue', 'le relief n’est pas arrivé'],
+    [{ meta: { partial: true } }, 'Rues incomplètes', 'le bord n’est pas arrivé'],
+    [{ meta: { weather: { temp_c: 1.6, rain_mm: 0 } } }, '2 °C', 'gants, bonnet, et une couche de plus'],
+  ])('disent ce qui est arrivé : %o', (props, title, sub) => {
+    afficher(props)
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.getByText(sub)).toBeInTheDocument()
   })
 
   it('disent l’heure de retour si l’on part maintenant', () => {
@@ -111,16 +103,6 @@ describe('les avertissements de l’écran', () => {
     }
   })
 
-  it('disent la météo du départ et la tenue qui va avec', () => {
-    afficher({ meta: { weather: { temp_c: 1.6, rain_mm: 0 } } })
-    expect(screen.getByText(/2 °C au départ : gants, bonnet/)).toBeInTheDocument()
-  })
-
-  it('disent qu’une bordure de la zone n’est pas arrivée', () => {
-    afficher({ meta: { partial: true } })
-    expect(screen.getByText(/bord de la zone n'est pas encore arrivé/)).toBeInTheDocument()
-  })
-
   it('proposent la recherche qui répond, en un toucher', () => {
     const onSearchWith = vi.fn()
     const onSearch = vi.fn()
@@ -130,10 +112,11 @@ describe('les avertissements de l’écran', () => {
       meta: { partial: true },
       params: { sport: 'run', surface: 'mixed', elevation: 'rolling', climb_m: 300, safety: 'safe', distance_km: 10, mode: 'distance' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Viser 66 m' }))
-    expect(onSearchWith).toHaveBeenCalledWith({ climb_m: 66 })
     fireEvent.click(screen.getByRole('button', { name: 'Relancer' }))
     expect(onSearch).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Message suivant/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Viser 66' }))
+    expect(onSearchWith).toHaveBeenCalledWith({ climb_m: 66 })
   })
 
   it('n’inventent pas de note quand le moteur n’a pas pu juger', () => {
@@ -269,7 +252,7 @@ describe('l’accueil : la distance en grand', () => {
 describe('une boucle importée', () => {
   it('se signale à son arrivée', () => {
     afficher({ routes: [boucle({ imported: true, matched: true })], freshImport: true })
-    expect(screen.getByRole('status')).toHaveTextContent('importé et analysé')
+    expect(screen.getByRole('status')).toHaveTextContent('Parcours importénoté et analysé')
   })
 })
 

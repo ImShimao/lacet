@@ -49,6 +49,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       </div>
 
       <div>
+        <Go icon="shield" label="La note A, B ou C" onClick={() => onPage('grades')} />
         <Go icon="lock" label="Confidentialité" value={t('ni compte, ni pub')} onClick={() => onPage('privacy')} />
         <Go icon="info" label="Conditions d'utilisation" onClick={() => onPage('terms')} />
         <Go icon="layers" label="Sources des cartes" onClick={() => onPage('sources')} />

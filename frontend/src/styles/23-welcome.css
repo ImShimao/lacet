@@ -1,389 +1,366 @@
-/* L'accueil de première ouverture, en plein écran : une barre (retour, passer),
-   une illustration, un titre, un texte, puis les points et le bouton en bas,
-   à portée de pouce. Les couleurs viennent des jetons, comme le reste. */
+/* La première ouverture (`Welcome.jsx`) : une carte dessinée, et le panneau du bas,
+   le même que partout. Sur un petit iPhone, le panneau défile et la carte cède. */
 .welcome {
   position: fixed;
   inset: 0;
   z-index: 60;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 16px);
-  background: var(--bg);
-  animation: welcome-fade 0.3s ease both;
+  justify-content: flex-end;
+  background: var(--pic-ground);
+}
+.welcome__map {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 56%;
+}
+.welcome__trace {
+  stroke-dasharray: 1;
+  animation: welcome-draw 1.2s 1.3s cubic-bezier(0.45, 0, 0.2, 1) backwards;
 }
 .welcome__bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 44px;
+  position: relative;
+  flex: 1 0 calc(env(safe-area-inset-top) + 68px);
+  padding: calc(env(safe-area-inset-top) + 10px) 12px 0;
 }
 .welcome__back,
-.welcome__skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  /* `--dim` est un filtre (brightness), pas une couleur : la valeur était
-     invalide et le texte retombait sur la couleur héritée, en blanc plein. */
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--t15);
-}
-.welcome__back span {
-  font-size: 1.5em;
-  line-height: 1;
-  margin-top: -2px;
-}
-.welcome__page {
-  flex: 1;
+.welcome__lang {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  /* `safe` : si le texte déborde (iPhone SE, page sécurité), le haut reste
-     visible et la page défile, au lieu de pousser le bouton hors de l'écran. */
-  justify-content: safe center;
+  gap: 9px;
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  font-size: var(--t15);
+  font-weight: 650;
+}
+.welcome__back {
+  width: 48px;
+}
+.welcome__lang {
+  margin-left: auto;
+  padding: 0 17px 0 14px;
+}
+.welcome__lang .icon {
+  color: var(--accent-text);
+}
+.welcome__panel {
+  position: relative;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  max-width: 400px;
-  width: 100%;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 20px calc(env(safe-area-inset-bottom) + 14px);
+  border-radius: var(--r-28) var(--r-28) 0 0;
+  background: var(--surface);
+  box-shadow: var(--lift-up);
+  animation: welcome-in 0.28s var(--ease) both;
 }
-/* Sans ça, le flex écrase l'illustration sous le titre au lieu de défiler. */
-.welcome__page > * {
+/* Sans ça, le flex écrase les dessins au lieu de défiler. */
+.welcome__panel > * {
   flex-shrink: 0;
 }
-.welcome__page--fwd {
-  animation: welcome-from-right 0.36s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-.welcome__page--back {
-  animation: welcome-from-left 0.36s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-.welcome__art {
-  display: grid;
-  place-items: center;
-  min-height: 150px;
-  margin-bottom: 24px;
-}
-.welcome__title {
-  margin: 0 0 10px;
+.welcome__panel h2 {
+  margin: 0 0 12px;
   font-size: var(--t24);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.035em;
 }
-.welcome__text {
-  margin: 0;
+.welcome__panel .welcome__title {
+  font-size: var(--t30);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.welcome__panel > :is(.welcome__rides, .seg) {
+  margin-bottom: 22px;
+}
+.welcome__says {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.welcome__says li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.welcome__says svg {
+  flex: none;
+}
+.welcome__says span {
+  min-width: 0;
+  display: grid;
+}
+.welcome__says b {
   font-size: var(--t17);
-  line-height: 1.5;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.welcome__says small {
+  font-size: var(--t15);
+  line-height: 1.3;
   color: var(--text-2);
 }
-/* `--text-3` plutôt qu'une opacité : sa couleur est mesurée (AA dans les deux
-   thèmes), une opacité sur un gris le ferait passer sous 4,5:1. */
-.welcome__note {
+.welcome__rides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.welcome__rides button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 8px 13px;
+  overflow: hidden;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.welcome__rides b {
+  font-size: var(--t17);
+  font-weight: 650;
+}
+.welcome__rides [aria-checked='true'] {
+  background: var(--pic-on);
+  box-shadow: inset 0 0 0 2.5px var(--accent-text);
+}
+.welcome__other {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 9px;
+}
+.welcome__other .btn {
+  min-height: 52px;
+  padding: 6px 8px;
+}
+.welcome__fine {
   margin: 14px 0 0;
   font-size: var(--t13);
-  line-height: 1.45;
-  color: var(--text-3);
-}
-.welcome__foot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding-top: 12px;
-  max-width: 400px;
-  width: 100%;
-  margin: 0 auto;
-}
-.welcome__dots {
-  display: flex;
-  gap: 6px;
-}
-.welcome__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-  transition: width 0.25s ease, background 0.25s ease;
-}
-.welcome__dot--on {
-  width: 20px;
-  background: var(--accent);
-}
-.welcome__next {
-  width: 100%;
-  min-height: 52px;
-  justify-content: center;
-  font-size: var(--t17);
-}
-
-/* Page 1 : la boucle se trace depuis la porte. */
-.welcome__loop {
-  width: 220px;
-  height: auto;
-}
-.welcome__streets {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.welcome__trace {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: welcome-draw 1.4s 0.2s cubic-bezier(0.45, 0, 0.2, 1) forwards;
-}
-.welcome__home {
-  fill: var(--accent);
-  stroke: var(--bg);
-  stroke-width: 4;
-}
-
-/* Page 2 : les trois notes, avec leurs seuils. */
-.welcome__badges {
-  display: flex;
-  gap: 14px;
-}
-.welcome__badges .grade {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--r-18);
-  font-size: var(--t30);
-}
-.welcome__badges .grade:nth-child(2) {
-  animation-delay: 0.08s;
-}
-.welcome__badges .grade:nth-child(3) {
-  animation-delay: 0.16s;
-}
-.welcome__grades {
-  list-style: none;
-  margin: 18px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-  width: 100%;
-}
-.welcome__grades li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 12px;
-  align-items: start;
-  font-size: var(--t15);
   line-height: 1.4;
-}
-.welcome__grades .grade {
-  min-width: 32px;
   text-align: center;
-}
-.welcome__grades li:nth-child(2) .grade {
-  animation-delay: 0.08s;
-}
-.welcome__grades li:nth-child(3) .grade {
-  animation-delay: 0.16s;
-}
-
-/* Page 3 : une annonce, et l'écran verrouillé. */
-.welcome__voice {
-  position: relative;
-  display: grid;
-  place-items: center;
-  gap: 18px;
-}
-.welcome__bubble {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
-  border-radius: var(--r-18);
-  background: var(--accent);
-  /* Le texte posé sur l'accent prend `--on-accent` : `--accent-text` est la
-     couleur de l'accent lui-même, et se lisait à peine sur son propre fond. */
-  color: var(--on-accent);
-  font-weight: 600;
-  font-size: var(--t17);
-  animation: welcome-pop 0.5s 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-.welcome__lock {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--r-28);
-  border: 1px solid var(--line);
+  text-wrap: balance;
   color: var(--text-2);
 }
-
-/* Écrans courts (iPhone SE) : l'illustration cède la place au texte. */
-@media (max-height: 680px) {
-  .welcome__art {
-    min-height: 0;
+.welcome__langs {
+  max-height: 46vh;
+  overflow-y: auto;
+  margin: 14px 0;
+}
+/* iPhone SE : on reprend les marges et la taille des dessins, pas celle des mots. */
+@media (max-height: 700px) {
+  .welcome__panel {
+    padding-top: 18px;
+  }
+  .welcome__panel h2 {
+    margin-bottom: 9px;
+    font-size: var(--t20);
+  }
+  .welcome__panel .welcome__title {
+    font-size: var(--t24);
+  }
+  .welcome__says {
+    gap: 9px;
+    margin: 6px 0 14px;
+  }
+  .welcome__panel > :is(.welcome__rides, .seg) {
     margin-bottom: 14px;
   }
-  .welcome__loop {
-    width: 150px;
+  .welcome__rides button {
+    padding: 8px 8px 9px;
+    gap: 3px;
   }
-  .welcome__badges .grade {
-    width: 48px;
-    height: 48px;
-    border-radius: var(--r-14);
-    font-size: var(--t20);
+  .welcome__rides svg {
+    height: 52px;
   }
-  .welcome__title {
-    font-size: var(--t20);
-  }
-  .welcome__foot {
-    gap: 12px;
-    padding-top: 10px;
+  .welcome__fine {
+    margin-top: 10px;
   }
 }
-@keyframes welcome-fade {
+@keyframes welcome-in {
   from {
-    opacity: 0;
-  }
-}
-@keyframes welcome-from-right {
-  from {
-    transform: translateX(28px);
-    opacity: 0;
-  }
-}
-@keyframes welcome-from-left {
-  from {
-    transform: translateX(-28px);
+    transform: translateY(24px);
     opacity: 0;
   }
 }
 @keyframes welcome-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes welcome-pop {
   from {
-    transform: scale(0.9);
-    opacity: 0;
+    stroke-dashoffset: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .welcome,
-  .welcome__page--fwd,
-  .welcome__page--back,
-  .welcome__bubble {
-    animation: none;
-  }
+  .welcome__panel,
   .welcome__trace {
     animation: none;
-    stroke-dashoffset: 0;
-  }
-  .welcome__dot {
-    transition: none;
   }
 }
 
-/* ══ les réglages de la première page ═══════════════════════════════════════ */
-
-/* En haut plutôt qu'au centre : la page est plus longue que les autres, et le
-   titre doit rester sous les yeux quand on la parcourt. */
-.welcome__page:has(.welcome__setup) {
-  justify-content: flex-start;
-  padding-top: 12px;
+/* ══ une sortie coupée (`ResumePanel.jsx`) ════════════════════════════════ */
+.panel--resume h2 {
+  margin: 0;
+  font-size: var(--t24);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
-.welcome__setup {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 24px;
-  padding-bottom: 16px;
-}
-/* Le sport d'abord, et en grand : c'est le seul choix qui change les boucles. */
-.welcome__sports {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.welcome__sport {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 104px;
-  border-radius: var(--r-18);
-  border: 1.5px solid var(--line-soft);
-  background: var(--surface-2);
+.panel--resume div > p {
+  margin: 3px 0 0;
+  font-size: var(--t15);
   color: var(--text-2);
+}
+.panel > .resume__big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin: 0;
   font-size: var(--t17);
-  font-weight: 600;
-  transition: transform 0.12s ease;
+  color: var(--text-2);
 }
-.welcome__sport:active {
-  transform: scale(0.98);
-}
-.welcome__sport[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.resume__big b {
+  font-size: var(--t38);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
-.welcome__sport[aria-pressed='true'] .icon {
-  color: var(--accent-text);
+.resume__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
 }
-.welcome__row {
+.resume__bar u {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--k-sure);
+}
+.resume__acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.resume__acts .btn {
+  min-height: 56px;
+}
+
+/* ══ un message (`Messages.jsx`) ══════════════════════════════════════════ */
+.msg {
   display: flex;
-  /* En grand texte, le choix passe sous son nom au lieu de déborder. */
+  /* Petit iPhone, grand texte : le bouton passe dessous plutôt que d'écraser les mots. */
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  min-height: 62px;
-  padding: 8px 10px 8px 18px;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
 }
-.welcome__row .prow__text {
-  flex: 1 0 auto;
+.side__body > .msg {
+  margin: 14px 16px 0;
 }
-.welcome__row .seg {
-  flex: none;
-  margin-left: auto;
-  grid-auto-columns: auto;
-  background: var(--bg);
+/* Celui de l'app passe avant ceux des boucles : jamais deux à la fois. */
+.side__body > .msg ~ * .msg {
+  display: none;
 }
-.welcome__row .seg button {
-  min-height: 38px;
-  padding: 0 13px;
-  font-size: var(--t15);
-}
-.welcome__swatches {
+.msg__text {
+  flex: 1 1 11em;
+  min-width: 0;
   display: flex;
-  margin-left: auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
 }
-.welcome__swatches button {
+.msg__text > i {
+  flex: none;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  background: var(--pic-on-2);
+  color: var(--text);
+}
+.msg--warn .msg__text > i {
+  background: var(--sign-yellow);
+  color: var(--sign-yellow-ink);
+}
+.msg__text > span {
+  min-width: 0;
+  display: grid;
+}
+.msg b {
+  font-size: var(--t17);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.msg small {
+  font-size: var(--t15);
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.msg em {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.msg em u {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.msg em .on {
+  background: var(--text-2);
+}
+.msg__act {
+  flex: none;
+  margin-left: auto;
+  min-height: 46px;
+  padding: 6px 14px;
+  border-radius: var(--r-14);
+  background: var(--pic-on-2);
+  font-size: var(--t15);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.msg__close {
+  flex: none;
   width: 44px;
   height: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: -6px;
+  color: var(--text-2);
 }
-.welcome__swatches i {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
+
+/* ══ ce que veut dire la note (`GradesPage.jsx`) ══════════════════════════ */
+.gradespage p {
+  margin: 0;
+  font-size: var(--t15);
+  line-height: 1.45;
+  color: var(--text-2);
 }
-.welcome__swatches button[aria-pressed='true'] i {
-  box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 5px var(--accent);
+.gradespage ul {
+  display: grid;
+  gap: 18px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
 }
-/* iPhone SE : la page s'arrête au-dessus du bouton et coupait le menu des
-   langues. Quatre choix et demi, pour qu'on voie qu'il défile. */
-@media (max-height: 680px) {
-  .welcome .pop {
-    max-height: 240px !important;
-  }
+.gradespage li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  font-size: var(--t15);
+  line-height: 1.45;
 }

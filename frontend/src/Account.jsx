@@ -26,6 +26,7 @@ import { AutoPage, SafetyPage, ScreenPage, VoicePage } from './AccountRun.jsx'
 import { Gains } from './Paywall.jsx'
 import { ActionRow, InfoRow, LinkRow, PrefsCard } from './Prefs.jsx'
 import { Avatar, ProfileSettings, useIdentity } from './Profile.jsx'
+import GradesPage from './GradesPage.jsx'
 import { SECTIONS, isAvailable, parentOf } from './accountSections.js'
 import { ACCENTS, THEMES, useAppearance } from './appearance'
 import { circlePolygon, zoneShape } from './circle'
@@ -221,6 +222,8 @@ function SectionPage({ page, onPage, mapStyle, cycleways = false, onMap = () => 
       return <MyZones zones={zones} onZones={onZones} mapStyle={mapStyle} />
     case 'about':
       return <About version={<BuildStamp />} diagnostic={<LastSearch />} onPage={onPage} onReplayTour={onReplayTour} />
+    case 'grades':
+      return <GradesPage sport={params.sport} />
     case 'legal':
       return <Legal />
     case 'terms':

@@ -224,14 +224,16 @@ const PREFETCH_DELAY_MS = 600
  * réseau, ni quand le téléphone demande d'économiser les données : préparer est
  * un confort, et il ne doit jamais coûter un forfait.
  */
-export function usePrefetch(key, paused = false) {
+export function usePrefetch(key, paused = false, online = true) {
   const [prepared, setPrepared] = useState(null)
   const [preparing, setPreparing] = useState(false)
 
   useEffect(() => {
     if (!key || paused) return undefined
     const reseau = typeof navigator !== 'undefined' ? navigator : {}
-    if (reseau.onLine === false || reseau.connection?.saveData) return undefined
+    // Sans réseau, on essaie quand même : les rues déjà sur le téléphone se
+    // relisent, et l'accueil peut dire qu'elles sont là.
+    if (reseau.connection?.saveData) return undefined
     // Hors de la zone de lancement, la recherche sera refusée : rien à préparer.
     const { lat, lon } = JSON.parse(key)
     if (!inLaunchZone(lat, lon)) return undefined
@@ -251,7 +253,7 @@ export function usePrefetch(key, paused = false) {
       setPreparing(false)
       clearTimeout(minuteur)
     }
-  }, [key, paused])
+  }, [key, paused, online])
 
   return useMemo(() => ({ prepared, preparing }), [prepared, preparing])
 }

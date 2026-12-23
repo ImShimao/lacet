@@ -228,6 +228,7 @@ export default function Home({
   onOpenFilters,
   onSearch,
   onFreeRun = null,
+  locating = false,
 }) {
   const bike = params.sport === 'bike'
   const terrain = (TERRAINS[params.sport] ?? TERRAINS.run).find((x) => x.key === params.surface)
@@ -286,7 +287,7 @@ export default function Home({
               <Icon name="sliders" size={20} />{!bike && <span>{t('Filtres')}</span>}{count > 0 && <em>{count}</em>}
             </button>
           </div>
-          <button className="btn btn--primary btn--big" onClick={onSearch} disabled={!start}>
+          <button className="btn btn--primary btn--big" onClick={onSearch} disabled={!start && locating}>
             {journey ? (destination ? t('Trouver mon trajet') : t('Choisir l\'arrivée')) : t('Trouver ma boucle')}
           </button>
         </>

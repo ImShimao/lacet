@@ -11,10 +11,10 @@ import { useEffect, useState } from 'react'
 import { getLogo, Mark } from './Logo.jsx'
 
 import { t } from './i18n'
-// Le fil se dessine en 1,8 s, puis reste un instant à l'écran : à 1,5 s en tout,
-// le dessin était à peine fini qu'il s'effaçait.
-const SHOWN_MS = 2900
-const FADE_MS = 450
+// Le fil se dessine en 0,8 s et l'on part. Il restait 3,3 s : c'était long pour qui
+// a déjà ses chaussures aux pieds.
+const SHOWN_MS = 1100
+const FADE_MS = 300
 
 export default function Launch() {
   const [stage, setStage] = useState('wait')
@@ -48,7 +48,7 @@ export default function Launch() {
         <Mark logo={logo} />
       </svg>
       <b className="launch__name">Lacet</b>
-      <span className="launch__tag">{t('Des boucles sûres, depuis ta porte')}</span>
+      <span className="launch__tag">{t('Des boucles qui reviennent à ta porte')}</span>
     </div>
   )
 }

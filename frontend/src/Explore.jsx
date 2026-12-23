@@ -44,6 +44,7 @@ export default function Explore({
   folded = false,
   onUnfold = null,
   onMoveStart = null,
+  locating = false,
   // Ce qui ne regarde que les résultats passe tel quel à `Results`.
   ...rest
 }) {
@@ -96,14 +97,14 @@ export default function Explore({
           </span>
         </button>
         {(!journey || destination) && (
-          <button className="btn btn--primary" onClick={onSearch} disabled={!start}>{t('Trouver')}</button>
+          <button className="btn btn--primary" onClick={onSearch} disabled={!start && locating}>{t('Trouver')}</button>
         )}
       </div>
     )
   }
 
   if (!result) {
-    return <Home {...{ start, params, history, learned, goal, onGoal, destination, tripKind, onTripKind, onQuickParams, onOpenFilters, onSearch, onFreeRun }} />
+    return <Home {...{ start, params, history, learned, goal, onGoal, destination, tripKind, onTripKind, onQuickParams, onOpenFilters, onSearch, onFreeRun, locating }} />
   }
 
   if (!result.routes.length) {

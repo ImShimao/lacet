@@ -1,92 +1,108 @@
 /** @vitest-environment jsdom */
 /**
- * L'accueil de première ouverture : il attend la fin du lancement, commence par
- * les réglages déjà devinés, se parcourt en quatre pages dans les deux sens, et
- * ne revient plus une fois terminé. Le stockage peut être refusé (navigation
- * privée) : l'accueil reste utilisable.
+ * La première ouverture : deux pages — ce que fait Lacet, puis d'où l'on part —,
+ * une seule fois. La position ne se demande qu'au toucher de « Ma position », et
+ * un refus laisse deux autres façons de partir.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Welcome, { guessUnits } from './Welcome.jsx'
-import { setAppearance } from './appearance'
 import { setLang } from './i18n'
-import { setUnits, units } from './units'
+import { units } from './units'
 
-const titre = () => screen.getByRole('heading').textContent
-const ouvrir = () => {
-  render(<Welcome />)
-  act(() => vi.advanceTimersByTime(1900))
-}
+const titre = () => screen.getAllByRole('heading')[0].textContent
+const toucher = (name) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('Welcome', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    cleanup()
-    vi.useRealTimers()
-  })
+  beforeEach(() => localStorage.clear())
+  afterEach(cleanup)
 
-  it("n'apparaît qu'après le lancement, puis se parcourt jusqu'au bout", () => {
-    render(<Welcome />)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    act(() => vi.advanceTimersByTime(1900))
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(titre()).toBe('Règle Lacet pour toi')
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Commencer' }))
+  it('dit ce que fait Lacet, puis demande d’où l’on part', () => {
+    const onDone = vi.fn()
+    render(<Welcome onDone={onDone} />)
+    expect(titre()).toBe('Des boucles qui reviennent à ta porte')
+    expect(screen.getByText('La note est une estimation, pas une garantie.')).toBeTruthy()
+    toucher('Commencer')
+    expect(titre()).toBe('Tu cours ou tu roules ?')
+    toucher('Une adresse')
+    expect(onDone).toHaveBeenCalledWith('address')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(localStorage.getItem('lacet.accueil')).toBe('oui')
   })
 
-  it('revient à la page précédente', () => {
-    ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    const deuxieme = titre()
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(titre()).toBe('Chaque boucle est notée')
-    fireEvent.click(screen.getByRole('button', { name: /Retour/ }))
-    expect(titre()).toBe(deuxieme)
+  it('revient à la première page', () => {
+    render(<Welcome />)
+    toucher('Commencer')
+    toucher('Retour')
+    expect(titre()).toBe('Des boucles qui reviennent à ta porte')
   })
 
-  it('règle le sport et les unités dès la première page', () => {
+  it('ne demande la position qu’au toucher, et s’ouvre une fois trouvée', () => {
+    const onLocate = vi.fn()
+    const onDone = vi.fn()
+    const page = (geo) => <Welcome geo={geo} onLocate={onLocate} onDone={onDone} />
+    const { rerender } = render(page('idle'))
+    toucher('Commencer')
+    expect(onLocate).not.toHaveBeenCalled()
+    toucher('Ma position')
+    expect(onLocate).toHaveBeenCalledTimes(1)
+    rerender(page('locating'))
+    expect(screen.getByRole('button', { name: 'Je te cherche…' }).disabled).toBe(true)
+    expect(onDone).not.toHaveBeenCalled()
+    rerender(page('ready'))
+    expect(onDone).toHaveBeenCalledWith('here')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('après un refus, dit où changer d’avis et laisse partir d’ailleurs', () => {
+    const onDone = vi.fn()
+    const page = (geo) => <Welcome geo={geo} onDone={onDone} />
+    const { rerender } = render(page('idle'))
+    toucher('Commencer')
+    toucher('Ma position')
+    rerender(page('locating'))
+    rerender(page('denied'))
+    expect(screen.getByRole('status').textContent).toMatch(/Réglages/)
+    toucher('Sur la carte')
+    expect(onDone).toHaveBeenCalledWith('map')
+  })
+
+  it('sans signal, ne parle pas de refus', () => {
+    const { rerender } = render(<Welcome geo="idle" />)
+    toucher('Commencer')
+    toucher('Ma position')
+    rerender(<Welcome geo="error" />)
+    expect(screen.getByRole('status').textContent).not.toMatch(/Réglages/)
+    expect(screen.getByRole('button', { name: 'Ma position' }).disabled).toBe(false)
+  })
+
+  it('règle le sport, et demande si l’on court souvent — pas à vélo', () => {
     const onSport = vi.fn()
-    render(<Welcome sport="run" onSport={onSport} />)
-    act(() => vi.advanceTimersByTime(1900))
-    fireEvent.click(screen.getByRole('button', { name: /Vélo/ }))
-    expect(onSport).toHaveBeenCalledWith('bike')
-    fireEvent.click(screen.getByRole('button', { name: 'Miles' }))
-    expect(screen.getByRole('button', { name: 'Miles' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
-    expect(units()).toBe('mi')
-  })
-
-  it('demande si l’on court souvent, pour une première durée juste — pas à vélo', () => {
     const onPace = vi.fn()
-    const { rerender } = render(<Welcome sport="run" pace={390} onPace={onPace} />)
-    act(() => vi.advanceTimersByTime(1900))
+    const { rerender } = render(<Welcome sport="run" onSport={onSport} pace={390} onPace={onPace} />)
+    toucher('Commencer')
     expect(screen.getByRole('button', { name: 'Parfois' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Je débute' }))
     expect(onPace).toHaveBeenCalledWith(450)
-    rerender(<Welcome sport="bike" pace={390} onPace={onPace} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Vélo' }))
+    expect(onSport).toHaveBeenCalledWith('bike')
+    rerender(<Welcome sport="bike" onSport={onSport} pace={390} onPace={onPace} />)
     expect(screen.queryByText('Tu cours souvent ?')).toBeNull()
   })
 
-  it('règle la langue, le thème et la couleur, qui s’appliquent au toucher', () => {
-    ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Clair' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Vert' }))
-    expect(document.documentElement.dataset.theme).toBe('light')
-    expect(document.documentElement.dataset.accent).toBe('green')
-    fireEvent.click(screen.getByRole('button', { name: /Langue/ }))
-    fireEvent.click(screen.getByRole('option', { name: 'Deutsch' }))
-    expect(screen.queryByText('Langue')).toBeNull()
+  it('change la langue et les unités dès la première page', () => {
+    render(<Welcome />)
+    toucher(/^Langue et unités/)
+    fireEvent.click(screen.getByRole('button', { name: 'Miles' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }))
+    expect(screen.queryByText('Kilomètres')).toBeNull()
     act(() => setLang('fr'))
-    act(() => setAppearance({ theme: 'auto', accent: 'blue' }))
+    toucher('Valider')
+    expect(screen.getByRole('button', { name: 'Langue et unités : Français, mi' })).toBeTruthy()
+    toucher('Commencer')
+    toucher('Une adresse')
+    expect(units()).toBe('mi')
   })
 
   it('devine les miles à la région de l’iPhone, pas à sa langue', () => {
@@ -98,53 +114,19 @@ describe('Welcome', () => {
     expect(guessUnits('')).toBe('km')
   })
 
-  it('détaille les trois notes sur la page sécurité', () => {
-    ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    const lignes = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(lignes.map((l) => l[0])).toEqual(['A', 'B', 'C'])
-    expect(lignes[0]).toMatch(/au plus 5 %/)
-    expect(lignes[1]).toMatch(/au plus 15 %/)
-    expect(screen.getByText(/30 km\/h/)).toBeTruthy()
-  })
-
-  it('garde aux cyclistes leur propre règle : un trottoir ne les concerne pas', () => {
-    render(<Welcome sport="bike" />)
-    act(() => vi.advanceTimersByTime(1900))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
-    const lignes = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(lignes[0]).toMatch(/Au plus 1 %/)
-    expect(lignes[1]).toMatch(/Au plus 3 %/)
-    expect(screen.getByText(/80 km\/h/)).toBeTruthy()
-  })
-
   it('ne revient pas une fois vu', () => {
     localStorage.setItem('lacet.accueil', 'oui')
     render(<Welcome />)
-    act(() => vi.advanceTimersByTime(5000))
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('se rejoue à la demande, aussitôt, sans changer les unités choisies', () => {
-    localStorage.setItem('lacet.accueil', 'oui')
-    setUnits('mi')
-    const onDone = vi.fn()
-    render(<Welcome replay onDone={onDone} />)
-    expect(titre()).toBe('Règle Lacet pour toi')
-    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
-    expect(units()).toBe('mi')
-    expect(onDone).toHaveBeenCalled()
-    setUnits('km')
   })
 
   it('reste utilisable quand le stockage refuse', () => {
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota')
     })
-    ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
+    render(<Welcome />)
+    toucher('Commencer')
+    toucher('Une adresse')
     expect(screen.queryByRole('dialog')).toBeNull()
     set.mockRestore()
   })

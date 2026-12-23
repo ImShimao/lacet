@@ -906,23 +906,6 @@
   mask-image: none;
 }
 
-.banner > span {
-  flex: 1;
-  min-width: 0;
-}
-.banner > .icon {
-  color: var(--risk);
-}
-.banner .banner__act {
-  margin-left: 0;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text);
-  font-size: var(--t13);
-  font-weight: 700;
-  white-space: nowrap;
-}
 
 /* Les intitulés de réglage en phrase, pas en petites capitales : ils se lisent
    comme les questions qu'ils posent (« Terrain ? ») plutôt que comme les

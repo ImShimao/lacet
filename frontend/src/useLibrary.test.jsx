@@ -78,7 +78,7 @@ describe('ce que l’app garde', () => {
     expect(load().history[0].id).toBe('h1000')
     expect(load().history.at(-1).id).toBe('h998')
     expect(api.notice.list).toBe('history')
-    expect(api.notice.text).toMatch(/celle du \d+ \S+ 2021, la plus ancienne, a laissé sa place/)
+    expect(api.notice.sub).toMatch(/^celle du \d+ \S+ 2021, la plus ancienne$/)
     act(() => api.dismiss())
     expect(api.notice).toBeNull()
   })
@@ -91,7 +91,7 @@ describe('ce que l’app garde', () => {
     expect(api.saved.at(-1).id).toBe('r39')
     expect(api.isFavorite(parcours(500))).toBe(false)
     expect(api.notice.list).toBe('favorites')
-    expect(api.notice.text).toMatch(/« Boucle 500 » n'est pas gardé/)
+    expect(api.notice.sub).toBe('« Boucle 500 » n’est pas gardé')
     // Un import refusé de même ; remplacer un favori déjà là, non.
     act(() => api.keepRoute(parcours(501)))
     expect(api.saved).toHaveLength(40)

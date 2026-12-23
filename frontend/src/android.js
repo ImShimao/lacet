@@ -17,6 +17,10 @@ const WORDING = {
   "Dénivelé tiré de l'altitude du GPS, qui tremble de plusieurs mètres : un ordre de grandeur{v1}. Pour le mesurer au baromètre, autorise l'accès dans Réglages › Lacet › Mouvements et forme.":
     "Dénivelé tiré de l'altitude du GPS, qui tremble de plusieurs mètres : un ordre de grandeur{v1}. Cet appareil n'a pas de baromètre pour le mesurer.",
   'Dans le menu de partage, « Enregistrer dans Fichiers ».': 'Dans le menu de partage, choisis Drive ou ton app de fichiers.',
+  'Ton iPhone te demandera l’accès à ta position.': 'Ton téléphone te demandera l’accès à ta position.',
+  'Position refusée. Pour changer d’avis : Réglages, puis Lacet. Sinon, choisis une adresse.':
+    'Position refusée. Pour changer d’avis : Paramètres, Applications, puis Lacet. Sinon, choisis une adresse.',
+  'position refusée : Réglages, puis Lacet': 'position refusée : Paramètres, Applications, puis Lacet',
   'Ouvre Strava dans Safari': 'Ouvre le site de Strava',
   'La page d’import du site, dans Safari.': 'La page d’import du site.',
 }

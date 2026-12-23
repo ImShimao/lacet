@@ -453,30 +453,6 @@ input:focus-visible {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
   scrollbar-width: none;
 }
-/* Sur la carte, le titre seul : l'explication complète prenait cinq lignes
-   et repoussait les propositions hors de l'écran. Le bouton d'à côté porte
-   la solution qui compte. */
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 10px 18px 0;
-  padding: 8px 8px 8px 11px;
-  border-radius: var(--r);
-  background: var(--risk-soft);
-  border: 1px solid var(--risk-line);
-  font-size: var(--t13);
-  line-height: 1.4;
-  color: var(--text-2);
-}
-.banner button {
-  margin-left: auto;
-  color: var(--text-3);
-  font-size: var(--t13);
-  line-height: 1;
-  padding: 2px;
-  flex: none;
-}
 /* Les onglets : posés dans le panneau, sans cadre à eux. L'actif se lit à son
    texte plein et à son icône en couleur. */
 .side__tabs {

@@ -45,7 +45,7 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
     // L'écriture suit, fichier par fichier : un téléphone plein se dit ici, pas
     // des mois plus tard dans une liste trouée.
     settled().then(() => {
-      if (vaultFailure()) setNotice({ list: 'storage', text: t('Ton téléphone est plein : Lacet n’a pas pu tout enregistrer. Fais de la place, puis rouvre l’app.') })
+      if (vaultFailure()) setNotice({ list: 'storage', title: t('Plus de place'), sub: t('Lacet n’a pas pu tout enregistrer') })
     })
     return gardee
   }
@@ -54,7 +54,8 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
   const favoritesFull = (route) => {
     setNotice({
       list: 'favorites',
-      text: t('{MAX_FAVORITES} favoris, c\'est le plafond : « {name} » n\'est pas gardé. Retire d\'abord un favori — glisse sa ligne vers la gauche.', { MAX_FAVORITES, name: route.name }),
+      title: t('{n} favoris, c’est plein', { n: MAX_FAVORITES }),
+      sub: t('« {name} » n’est pas gardé', { name: route.name }),
     })
     return saved
   }
@@ -106,7 +107,8 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
         const jour = new Date(partie.ranAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
         setNotice({
           list: 'history',
-          text: t('Lacet garde les {v1} dernières sorties : celle du {jour}, la plus ancienne, a laissé sa place à celle-ci.', { v1: MAX_HISTORY.toLocaleString(locale()), jour }),
+          title: t('Une sortie est partie'),
+          sub: t('celle du {jour}, la plus ancienne', { jour }),
         })
       }
       return entry

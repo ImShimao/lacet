@@ -126,21 +126,18 @@ export function reliefBadge(key, reachable, climbPerKm = null) {
 }
 
 /**
- * La météo du départ, et ce qu'elle change à la tenue. Rend `{ icon, text }`,
- * ou `null` sans température. Les seuils sont ceux des guides de tenue de
+ * Ce que la météo du départ change à la tenue : `{ icon, short, text }`, ou `null`
+ * quand elle n'y change rien. Les seuils sont ceux des guides de tenue de
  * course : sous 4 °C les extrémités gèlent, au-dessus de 26 °C la chaleur
  * coûte de l'allure, et 0,2 mm dans l'heure suffit à tremper un t-shirt.
  */
 export function weatherAdvice(weather) {
   if (!Number.isFinite(weather?.temp_c)) return null
   const temp = `${Math.round(weather.temp_c)} °C`
-  // `short` tient dans une pastille ; `advice` dit que la phrase change la tenue.
-  if (weather.rain_mm >= 0.2) {
-    return { icon: 'rain', short: t('{temp} · pluie', { temp }), advice: true, text: t('{temp}, pluie annoncée dans l\'heure : une veste imperméable, et prudence sur les pavés et les feuilles.', { temp }) }
-  }
-  if (weather.temp_c < 4) return { icon: 'moon', short: temp, advice: true, text: t('{temp} au départ : gants, bonnet et une couche de plus — tu l\'enlèveras après l\'échauffement.', { temp }) }
-  if (weather.temp_c > 26) return { icon: 'sun', short: temp, advice: true, text: t('{temp} au départ : emporte de l\'eau, et ralentis l\'allure plutôt que de la tenir.', { temp }) }
-  return { icon: 'sun', short: t('{temp} · sec', { temp }), advice: false, text: t('{temp} et sec au départ.', { temp }) }
+  if (weather.rain_mm >= 0.2) return { icon: 'rain', short: t('{temp} · pluie', { temp }), text: t('une veste, et attention aux pavés et aux feuilles') }
+  if (weather.temp_c < 4) return { icon: 'info', short: temp, text: t('gants, bonnet, et une couche de plus') }
+  if (weather.temp_c > 26) return { icon: 'sun', short: temp, text: t('emporte de l’eau, et va moins vite') }
+  return null
 }
 
 /**
