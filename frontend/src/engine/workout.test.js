@@ -103,6 +103,21 @@ describe('placer les parties sur un bout de chemin', () => {
   })
 })
 
+describe('une partie plus longue que tout chemin calme', () => {
+  it('fait demi-tour au bout, et le compte', () => {
+    expect(layOut(1000, [4000])).toBeNull()
+    const laid = layOut(1000, [4000, 300, 4000], { bounce: true })
+    expect(laid.views).toHaveLength(2)
+    expect(laid.turns.filter((x) => x.part === 0)).toHaveLength(3)
+    expect(laid.end).toBeGreaterThanOrEqual(0)
+    expect(laid.end).toBeLessThanOrEqual(1000)
+  })
+
+  it('ne le fait pas pour une partie qui tient', () => {
+    expect(layOut(1000, [400, 200, 400], { bounce: true })).toEqual(layOut(1000, [400, 200, 400]))
+  })
+})
+
 describe('le chemin d’une séance', () => {
   const graph = town([...streets, track, crossing, hill])
 
@@ -129,6 +144,33 @@ describe('le chemin d’une séance', () => {
     expect(route.duration_s).toBeGreaterThan(15 * 60 + 2 * 900 * 0.39)
     expect(route.duration_s).toBeLessThan(45 * 60)
     expect(route.workout.parts).toEqual(eight.parts)
+  })
+
+  it('deux fois 4 km : sur la même piste, en y allant et venant', async () => {
+    const graph = town([...streets, track, crossing])
+    const { routes } = await planWorkout({ ...from, workout: { kind: 'fast', parts: [{ fast: true, m: 4000 }, { s: 120 }, { fast: true, m: 4000 }] } }, deps(graph))
+    expect(routes[0].workout.bounce).toBe(true)
+    expect(routes[0].workout.turns).toBeGreaterThan(5)
+    expect(routes[0].distance_m).toBeGreaterThan(9500)
+  })
+
+  it('ne monte pas en montagne pour trouver un chemin plus long : il fait demi-tour en bas', async () => {
+    // Un kilomètre et demi de plat, mais cent cinquante mètres plus haut ; en bas, sept cents.
+    const bas = [{ highway: 'cycleway', name: 'Piste du bas' }, [0, 1000], ...line(100, 700, 100).map((x) => [x, 1060])]
+    const lacet = [{ highway: 'track', surface: 'gravel', name: 'Montée' }, ...line(1000, 2000, 50).map((x) => [x, 0])]
+    const haut = [{ highway: 'track', surface: 'gravel', name: 'Crête' }, ...line(2000, 3500, 100).map((x) => [x, 0])]
+    const relief = ([lon]) => 200 + 0.15 * Math.max(0, Math.min(1000, (lon - LON) / M_LON - 1000))
+    const { routes } = await planWorkout({ ...from, workout: { kind: 'fast', warm_s: 1000, parts: [{ fast: true, m: 1000 }, { s: 120 }, { fast: true, m: 1000 }] } }, deps(town([...streets, bas, lacet, haut]), relief))
+    expect(routes[0].name).toBe('Piste du bas')
+    expect(routes[0].workout.bounce).toBe(true)
+  })
+
+  it('cherche plus loin quand l’échauffement demandé est plus long', async () => {
+    const graph = town([...streets, track, crossing])
+    const aller = async (warm_s) => (await planWorkout({ ...from, ...place(0, 800), workout: { ...eight, warm_s } }, deps(graph))).routes[0].workout.from_m
+    const court = await aller(120)
+    expect(court).toBeLessThan(500)
+    expect(await aller(600)).toBeGreaterThan(court + 500)
   })
 
   it('n’emprunte jamais une zone à éviter', async () => {

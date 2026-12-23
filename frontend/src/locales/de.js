@@ -1811,4 +1811,6 @@ export default {
   "Pas de côte qui convienne à moins de trois kilomètres. Essaie des montées plus courtes, ou un autre départ.": "Kein passender Anstieg im Umkreis von drei Kilometern. Versuch kürzere Anstiege oder einen anderen Start.",
   "Pas de chemin plat et sans voitures assez long près d'ici. Essaie des parties plus courtes, ou un autre départ.": "Kein ausreichend langer flacher Weg ohne Autos in der Nähe. Versuch kürzere Abschnitte oder einen anderen Start.",
   "Le relief n'a pas répondu : sans lui, pas de côte. Réessaie avec du réseau.": "Die Höhendaten fehlen: Ohne sie kein Anstieg. Versuch es mit Netz noch einmal.",
+  "La mienne": "Mein eigenes",
+  "allure {v1}": "Tempo {v1}",
 }

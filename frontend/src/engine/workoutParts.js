@@ -30,17 +30,23 @@ export function workoutPaces(kind, easy) {
   return { easy, fast: easy * 0.81, slow: easy * 1.31 }
 }
 
+/**
+ * L'allure d'une partie : celle qu'on a écrite (`pace`), sinon celle de son genre.
+ * `drift` : en course, de combien on la tient vraiment.
+ */
+export const paceOf = (p, paces) => (p.pace ? p.pace * (paces.drift ?? 1) : p.fast ? paces.fast : paces.slow)
+
 /** La longueur de chaque partie, en mètres. */
 export function partLengths(parts, paces) {
   const out = []
-  for (const p of parts) out.push(p.back ? out[out.length - 1] : (p.m ?? (p.s / (p.fast ? paces.fast : paces.slow)) * 1000))
+  for (const p of parts) out.push(p.back ? out[out.length - 1] : (p.m ?? (p.s / paceOf(p, paces)) * 1000))
   return out
 }
 
 /** Le temps de toutes les parties, en secondes. */
 export function workoutSeconds(parts, paces) {
   const metres = partLengths(parts, paces)
-  return parts.reduce((sum, p, i) => sum + (p.s ?? (metres[i] / 1000) * (p.fast ? paces.fast : paces.slow)), 0)
+  return parts.reduce((sum, p, i) => sum + (p.s ?? (metres[i] / 1000) * paceOf(p, paces)), 0)
 }
 
 // Le pas des demi-tours essayés, et celui où deux places n'en font qu'une.
@@ -55,13 +61,14 @@ const TURN_COST_M = 60
  * de la sortie : le début du chemin, ou l'autre bout (`far`).
  *
  * `at`, `dir`, `fast` : d'où l'on part, dans quel sens, et si la première partie
- * est rapide — pour replacer la suite en course.
+ * est rapide — pour replacer la suite en course. `bounce` : une partie rapide plus
+ * longue que le chemin fait demi-tour à ses bouts, plutôt que de ne pas se courir.
  *
  * @returns `{ views, turns, end, dir, rest, half }`, ou `null` si ça ne tient pas :
  *   les parties rapides de… à…, les demi-tours `{ part, at }`, où l'on finit, ce
  *   qui reste jusqu'à la sortie et s'il faut encore s'y retourner
  */
-export function layOut(length, lengths, { at = 0, dir = 1, fast = true, far = false } = {}) {
+export function layOut(length, lengths, { at = 0, dir = 1, fast = true, far = false, bounce = false } = {}) {
   let states = [{ p: at, s: dir, turns: 0, prev: null }]
   for (let i = 0; i < lengths.length; i += 1) {
     const L = lengths[i]
@@ -76,6 +83,15 @@ export function layOut(length, lengths, { at = 0, dir = 1, fast = true, far = fa
       const p = e.p + e.s * L
       if ((i % 2 === 0) === fast) {
         if (inside(p)) keep({ p, s: e.s, turns: e.turns, prev: e, view: [e.p, p] })
+        else if (bounce) {
+          let [q, s, n] = [p, e.s, 0]
+          while (!inside(q)) {
+            q = q > length ? 2 * length - q : -q
+            s = -s
+            n += 1
+          }
+          keep({ p: q, s, turns: e.turns + n, prev: e, view: [0, length], bounces: n, part: i })
+        }
         continue
       }
       if (inside(p)) keep({ p, s: e.s, turns: e.turns, prev: e })
@@ -102,6 +118,7 @@ export function layOut(length, lengths, { at = 0, dir = 1, fast = true, far = fa
   for (let e = best.e; e; e = e.prev) {
     if (e.view) views.unshift(e.view)
     if (e.turn) turns.unshift(e.turn)
+    for (let k = 0; k < (e.bounces ?? 0); k += 1) turns.unshift({ part: e.part })
   }
   return { views, turns, end: best.e.p, dir: best.e.s, rest: best.rest, half: best.half }
 }

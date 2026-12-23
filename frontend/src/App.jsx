@@ -5,6 +5,7 @@ import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
 import FreeSpace from './FreeSpace.jsx'
 import WorkoutSheet from './WorkoutSheet.jsx'
+import MiloSheet from './MiloSheet.jsx'
 import OldRuns from './OldRuns.jsx'
 import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
@@ -404,7 +405,7 @@ export default function App() {
   }
   // La séance réglée devient celle qu'on retrouvera sur sa carte, et part chercher son chemin.
   const findWorkout = (w) => {
-    keepWorkouts({ ...workouts, last: { ...workouts.last, [w.kind]: w } })
+    keepWorkouts({ ...workouts, last: { ...workouts.last, [w.text ? 'mine' : w.kind]: w } })
     setWorkout(w)
     setTuned(null)
     search(undefined, { drill: w })
@@ -949,6 +950,8 @@ export default function App() {
 
   // Ce qu'on a demandé, dans la barre du haut.
   const asking = (how) => (session && workout ? workoutLine(workout) : askLine(params, how))
+  // Écrite, elle se rouvre chez Milo ; réglée à la main, sur ses compteurs.
+  const Tuning = tuned?.text != null ? MiloSheet : WorkoutSheet
   // La séance se règle dans sa page, pas dans les filtres.
   const openFilters = () => (session && workout ? setTuned(workout) : setFiltersOpen(true))
 
@@ -1626,7 +1629,7 @@ export default function App() {
         />
       )}
       {tuned && (
-        <WorkoutSheet
+        <Tuning
           workout={tuned}
           easy={secondsPerKm(params)}
           kept={workouts.kept}

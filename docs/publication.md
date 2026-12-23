@@ -129,7 +129,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 | Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
 | | Défis, séries, records détaillés, trace coloriée par allure |
 | | Douze logos pour l'app et son ouverture |
-| | Séances : courir et marcher, vite et doucement, en côte |
+| | Séances : courir et marcher, vite et doucement, en côte, ou écrites à Milo |
 
 À régler en bêta : si trop peu passent à Lacet+, limiter le gratuit (par exemple
 trois sorties guidées par semaine) plutôt que d'enfermer une fonction de plus.

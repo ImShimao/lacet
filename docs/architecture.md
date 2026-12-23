@@ -76,6 +76,10 @@ la frise et les séances gardées. Pendant la course, `workoutRun.js` tient le c
 des parties et rend des phrases à dire : il ne connaît ni la voix ni l'écran, ce qui
 permet de faire courir une séance entière dans un essai.
 
+`milo.js` lit une phrase et rend la même séance que les compteurs (`readWorkout`, puis
+`understood` avec les réponses données) ; il ne lit que le français, comme `phrase.js`.
+Ses essais portent 104 phrases.
+
 ## Une boucle dans un lien
 
 `loopLink.js` écrit tout le parcours dans le lien, après le `#` : les navigateurs

@@ -103,6 +103,23 @@ describe('la séance dite à voix haute', () => {
     expect(dehors).toEqual([])
   })
 
+  it('deux fois 2 km sur un chemin de 500 m : la voix fait tourner à chaque bout', () => {
+    const route = seance({ kind: 'fast', n: 2, fast: { m: 2000 }, slow: { s: 120 } })
+    route.workout.bounce = true
+    const { places, drill } = courir(route)
+    expect(drill.phase).toBe('home')
+    expect(Math.max(...places.map((p) => Math.max(-p.x, p.x - L)))).toBeLessThan(20)
+  })
+
+  it('l’allure visée se dit, et l’allure tenue sert à placer la suite', () => {
+    const route = seance(eight)
+    route.workout.parts = route.workout.parts.map((p) => (p.fast ? { ...p, pace: 240 } : p))
+    const { texts, drill } = courir(route, { easy: 2.6, fast: 3.4, slow: 2 })
+    expect(texts).toContain('Vite, 1 minute, allure 4 minutes. 1 sur 8.')
+    // 4:00 visé, 4:54 tenu.
+    expect(drill.save().paces.drift).toBeCloseTo(294 / 240, 1)
+  })
+
   it('en mètres, change à la distance courue', () => {
     const { cues } = courir(seance({ kind: 'fast', n: 4, fast: { m: 400 }, slow: { s: 90 } }))
     const vite = cues.filter((c) => c.text.startsWith('Vite, 400 mètres'))

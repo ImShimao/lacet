@@ -3,9 +3,12 @@
  *
  * Une séance réglée : `{ kind, n, fast, slow }`, chaque partie en secondes (`s`)
  * ou en mètres (`m`). Le moteur, lui, ne reçoit que des parties à la file
- * (`engine/workoutParts.js`) : il saura placer une pyramide sans rien apprendre.
+ * (`engine/workoutParts.js`) : une pyramide se place comme le reste.
+ *
+ * Écrite à Milo (`milo.js`), elle garde sa phrase (`text`) et ses réponses, son nom,
+ * et ses propres `parts` quand elles ne se ressemblent pas ; `warm_s` : l'échauffement demandé.
  */
-import { WARM_S, partLengths, workoutPaces, workoutParts } from './engine/workoutParts'
+import { WARM_S, paceOf, partLengths, workoutPaces, workoutParts } from './engine/workoutParts'
 import { t } from './i18n'
 
 /** Les trois séances : leur nom, et les mots de leurs deux moitiés. */
@@ -28,11 +31,11 @@ export const TIMES = [2, 30]
 
 const good = (part) => part && (part.s > 0 || part.m > 0)
 
-const whole = (w, kind = w?.kind) => Boolean(w && KINDS[kind] && Number.isInteger(w.n) && good(w.fast) && (kind === 'hill' || good(w.slow)))
+const whole = (w, kind = w?.kind) => Boolean(w && KINDS[kind] && Number.isInteger(w.n) && good(w.fast) && (kind === 'hill' || good(w.slow)) && (!w.parts || (Array.isArray(w.parts) && w.parts.every((p) => p?.back || good(p)))))
 
 /** Ce que le téléphone a gardé : les derniers réglages, et les séances au cœur. Une séance abîmée est laissée de côté. */
 export const keptWorkouts = (stored) => ({
-  last: Object.fromEntries(Object.entries(stored?.last ?? {}).filter(([kind, w]) => whole(w, kind))),
+  last: Object.fromEntries(Object.entries(stored?.last ?? {}).filter(([kind, w]) => whole(w, kind === 'mine' ? w?.kind : kind))),
   kept: (stored?.kept ?? []).filter((w) => whole(w)),
 })
 
@@ -73,9 +76,9 @@ export function partWords({ s, m }) {
   return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ''}`
 }
 
-export const workoutName = (w) => `${w.n} × ${partWords(w.fast)}`
-export const workoutLine = (w) => `${workoutName(w)} · ${t(KINDS[w.kind].label)}`
-export const workoutAsk = (w) => ({ kind: w.kind, parts: workoutParts(w) })
+export const workoutName = (w) => w.name ?? `${w.n} × ${partWords(w.fast)}`
+export const workoutLine = (w) => `${workoutName(w)} · ${w.text ? t('La mienne') : t(KINDS[w.kind].label)}`
+export const workoutAsk = (w) => ({ kind: w.kind, parts: w.parts ?? workoutParts(w), ...(w.warm_s && { warm_s: w.warm_s }) })
 export const warmSeconds = (kind) => WARM_S[kind] ?? WARM_S.default
 /** Jusqu'où mène l'échauffement, en mètres : c'est là que Lacet cherche le bon chemin. */
 export const warmMetres = (kind, easy) => (warmSeconds(kind) / workoutPaces(kind, easy).easy) * 1000
@@ -85,13 +88,16 @@ function bars(kind, parts, paces, before, after) {
   const metres = partLengths(parts, paces)
   return [
     { tone: 'calm', s: before },
-    ...parts.map((p, i) => ({ tone: p.fast ? 'fast' : kind === 'walk' ? 'walk' : 'slow', s: p.s ?? (metres[i] / 1000) * (p.fast ? paces.fast : paces.slow) })),
+    ...parts.map((p, i) => ({ tone: p.ask ? 'ask' : p.fast ? 'fast' : kind === 'walk' ? 'walk' : 'slow', s: p.s ?? (metres[i] / 1000) * paceOf(p, paces) })),
     { tone: 'calm', s: after },
   ]
 }
 
 /** Le dessin d'une séance qu'on règle : l'aller et le retour y sont supposés. */
-export const friezeOf = (w, easy) => bars(w.kind, workoutParts(w), workoutPaces(w.kind, easy), warmSeconds(w.kind), warmSeconds(w.kind))
+export const friezeOf = (w, easy) => {
+  const warm = w.warm_s ?? warmSeconds(w.kind)
+  return bars(w.kind, w.parts ?? workoutParts(w), workoutPaces(w.kind, easy), warm, warm)
+}
 
 /** Le dessin d'une séance trouvée, avec ses vrais temps d'aller et de retour. */
 export const friezeOfRoute = ({ kind, parts, paces, warm_s, home_s }) => bars(kind, parts, paces, warm_s, home_s)

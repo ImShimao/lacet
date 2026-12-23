@@ -1811,4 +1811,6 @@ export default {
   "Pas de côte qui convienne à moins de trois kilomètres. Essaie des montées plus courtes, ou un autre départ.": "No hay ninguna cuesta adecuada a menos de tres kilómetros. Prueba con subidas más cortas u otra salida.",
   "Pas de chemin plat et sans voitures assez long près d'ici. Essaie des parties plus courtes, ou un autre départ.": "No hay cerca ningún camino llano y sin coches lo bastante largo. Prueba con partes más cortas u otra salida.",
   "Le relief n'a pas répondu : sans lui, pas de côte. Réessaie avec du réseau.": "El relieve no ha respondido: sin él, no hay cuesta. Vuelve a intentarlo con conexión.",
+  "La mienne": "El mío",
+  "allure {v1}": "ritmo {v1}",
 }

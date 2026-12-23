@@ -24,6 +24,12 @@ import { WARM_S, WORKOUT_ZONE_KM, layOut, partLengths, workoutPaces, workoutSeco
 const INF = Infinity
 const MIN_REACH_M = 1500
 const STRETCH_MAX_M = 1600
+// Une partie plus longue que tous les chemins calmes du coin — quatre kilomètres — se
+// court en y allant et venant, sur le plus long qu'on trouve.
+const BOUNCE_FROM_M = 500
+const BOUNCE_MAX_M = 4000
+// L'aller échauffe : au-delà, à Buhl, il montait de 200 mètres pour trouver un long plat.
+const WARM_CLIMB_M = 80
 // Le coureur du jour va un peu plus vite que prévu : une marge pour ne pas finir
 // une partie rapide au bout du chemin.
 const ROOM = 1.05
@@ -151,7 +157,7 @@ function coordsAlong(graph, node, edges) {
 }
 
 /** Les bouts de chemin qui conviennent, les mieux placés d'abord. */
-function stretches(graph, { hill, start, tree, z, closed, need, work, warm }) {
+function stretches(graph, { hill, start, tree, z, closed, need, work, warm, bounce }) {
   const shut = (e) => closed?.has(e) || graph.edgeTunnel[e]
   const goes = hill
     ? (e, n, to) => {
@@ -160,7 +166,7 @@ function stretches(graph, { hill, start, tree, z, closed, need, work, warm }) {
       }
     : (e, n, to) => !shut(e) && carfree(graph.edgeSafety[e]) && (!z || Math.abs(z[to] - z[n]) <= FLAT_GRADE * graph.edgeLen[e] + 1.5)
   const stops = hill ? (s) => MAJOR.test(s.highway) : isStreet
-  const max = hill ? need + HILL_BEFORE_M : STRETCH_MAX_M
+  const max = hill ? need + HILL_BEFORE_M : bounce ? BOUNCE_MAX_M : STRETCH_MAX_M
   const found = []
   for (const node of tree.reached) {
     const d = tree.dist[node]
@@ -181,8 +187,8 @@ function stretches(graph, { hill, start, tree, z, closed, need, work, warm }) {
 }
 
 /**
- * @param input  la demande d'une boucle, plus `workout: { kind, parts }` — voir
- *   `workoutParts.js`
+ * @param input  la demande d'une boucle, plus `workout: { kind, parts, warm_s }` — voir
+ *   `workoutParts.js` ; `warm_s` : l'échauffement demandé, sinon celui de la séance
  * @param deps  comme pour `planJourney`
  * @returns `{ routes, rejected: [], meta }`. Le tracé d'une séance passe une fois
  *   sur le bon morceau ; `distance_m` et `duration_s` comptent les allers-retours,
@@ -211,7 +217,7 @@ export async function planWorkout(input, { loadGraph, fetchElevations = fetchMan
   const wide = lengths.map((m, i) => (parts[i].fast && !hill ? m * ROOM : m))
   const need = Math.max(...wide.filter((_, i) => parts[i].fast))
   const work = lengths.reduce((a, b) => a + b, 0)
-  const warm = ((WARM_S[kind] ?? WARM_S.default) / paces.easy) * 1000
+  const warm = ((workout.warm_s ?? WARM_S[kind] ?? WARM_S.default) / paces.easy) * 1000
   const weights = easyWeights(
     graph,
     buildProfile('mixed', 'safe', night, 'run', { avoid: req.avoid, blocked, carfree: req.carfree, nature: req.nature, side: req.side }).precompute(graph),
@@ -220,60 +226,67 @@ export async function planWorkout(input, { loadGraph, fetchElevations = fetchMan
   )
   const tree = dijkstra(graph, start, weights, { maxDist: Math.max(MIN_REACH_M, warm * 1.7), slack: 1 })
   const shut = new Set([...(blocked ?? []), ...(closed ?? [])])
-  const tries = stretches(graph, { hill, start, tree, z, closed: shut, need, work, warm })
+  let found = await tryStretches(false)
+  if (!found.length && !hill && need > BOUNCE_FROM_M) found = await tryStretches(true)
 
-  const lines = tries.map((t) => coordsAlong(graph, t.node, t.edges))
-  const reliefs = z && tries.length ? await read(lines.map((c) => resample(c, PROFILE_STEP_M).map(([, p]) => p))) : []
+  /** Chaque bout de chemin essayé en entier : l'aller, la séance dessus, le retour. */
+  async function tryStretches(bounce) {
+    const tries = stretches(graph, { hill, start, tree, z, closed: shut, need: bounce ? BOUNCE_FROM_M : need, work, warm, bounce })
+    const lines = tries.map((t) => coordsAlong(graph, t.node, t.edges))
+    const reliefs = z && tries.length ? await read(lines.map((c) => resample(c, PROFILE_STEP_M).map(([, p]) => p))) : []
 
-  const found = []
-  tries.forEach((t, i) => {
-    const profile = reliefs[i]?.values ? shapeRelief(reliefs[i], PROFILE_STEP_M).values : null
-    const out = reconstruct(tree, t.node)
-    const climb = hill ? profile && bestClimb(profile, need) : null
-    if (hill && !climb) return
-    const top = hill ? climb.from + need : 0
-    for (const far of hill ? [false] : [false, true]) {
-      const laid = hill ? { views: parts.filter((p) => p.fast).map(() => [climb.from, top]), turns: parts.slice(1), end: top, rest: top, half: true } : layOut(t.length, wide, { far })
-      if (!laid) continue
-      // Du chemin, on ne garde que ce qui sert : revenu par où l'on est entré, le
-      // reste ne serait qu'un trait de trop sur la carte.
-      const reach = far ? t.length : Math.max(top, ...laid.views.flat(), ...laid.turns.map((x) => x.at ?? 0))
-      const edges = []
-      let length = 0
-      for (const e of t.edges) {
-        if (length >= reach - 1) break
-        edges.push(e)
-        length += graph.edgeLen[e]
-      }
-      const leave = far ? t.end : t.node
+    const found = []
+    tries.forEach((t, i) => {
+      const profile = reliefs[i]?.values ? shapeRelief(reliefs[i], PROFILE_STEP_M).values : null
+      const out = reconstruct(tree, t.node)
+      const climb = hill ? profile && bestClimb(profile, need) : null
+      if (hill && !climb) return
+      const top = hill ? climb.from + need : 0
+      for (const far of hill ? [false] : [false, true]) {
+        const laid = hill ? { views: parts.filter((p) => p.fast).map(() => [climb.from, top]), turns: parts.slice(1), end: top, rest: top, half: true } : layOut(t.length, wide, { far, bounce })
+        if (!laid) continue
+        // Du chemin, on ne garde que ce qui sert : revenu par où l'on est entré, le
+        // reste ne serait qu'un trait de trop sur la carte.
+        const reach = far ? t.length : Math.max(top, ...laid.views.flat(), ...laid.turns.map((x) => x.at ?? 0))
+        const edges = []
+        let length = 0
+        for (const e of t.edges) {
+          if (length >= reach - 1) break
+          edges.push(e)
+          length += graph.edgeLen[e]
+        }
+        const leave = far ? t.end : t.node
+        const rise = climbOf(z, nodeSequence(graph, start, out ?? []))
+      if (!hill && rise > WARM_CLIMB_M) continue
       const used = new Map([...out, ...t.edges].map((e) => [e, REUSED]))
-      const back = reconstruct(dijkstra(graph, leave, weights, { target: start, penalties: used, slack: 1 }), start)
-      if (!back || !out) continue
-      const all = [...out, ...edges, ...(far ? [] : [...edges].reverse()), ...back]
-      const nodes = nodeSequence(graph, start, all)
-      const cand = new Candidate(all, nodes)
-      measure(graph, start, cand, { night })
-      const [grade] = gradeRoute(cand.stats)
-      if (grade === 'C' || (grade === 'B' && req.safety === 'strict')) continue
-      const quiet = hill || !profile ? laid.views.length : laid.views.filter((v) => isFlat(profile, v)).length
-      if (quiet < laid.views.length * QUIET_SHARE) continue
-      const turns = laid.turns.length + (laid.half ? 1 : 0)
-      const home = lengthOf(graph, back)
-      const again = back.reduce((sum, e) => sum + (used.has(e) ? graph.edgeLen[e] : 0), 0)
-      const cars = !t.edges.every((e) => carfree(graph.edgeSafety[e]))
-      const score =
-        Math.abs(t.d - warm) / warm +
-        (hill ? Math.abs(climb.grade - HILL_BEST) / 0.04 + (cars ? 0.6 : 0) : 0.1 * turns + 0.2 * Math.max(0, turns - 3) + laid.rest / 500) +
-        (quiet < laid.views.length ? 10 : 0) +
-        (grade === 'A' ? 0 : 1.5) +
-        Math.max(0, home + laid.rest - 2000) / 1000 +
-        again / 300 +
-        Math.max(0, climbOf(z, nodeSequence(graph, start, out)) - 10) / 20 +
-        Math.max(0, climbOf(z, nodeSequence(graph, leave, back)) - 25) / 40
-      found.push({ t, i, far, laid, climb, out: t.d, edges, length, all, nodes, quiet, turns, home, cars, score })
-    }
-  })
-  found.sort((a, b) => a.score - b.score)
+        const back = reconstruct(dijkstra(graph, leave, weights, { target: start, penalties: used, slack: 1 }), start)
+        if (!back || !out) continue
+        const all = [...out, ...edges, ...(far ? [] : [...edges].reverse()), ...back]
+        const nodes = nodeSequence(graph, start, all)
+        const cand = new Candidate(all, nodes)
+        measure(graph, start, cand, { night })
+        const [grade] = gradeRoute(cand.stats)
+        if (grade === 'C' || (grade === 'B' && req.safety === 'strict')) continue
+        const quiet = hill || !profile ? laid.views.length : laid.views.filter((v) => isFlat(profile, v)).length
+        if (quiet < laid.views.length * QUIET_SHARE) continue
+        const turns = laid.turns.length + (laid.half ? 1 : 0)
+        const home = lengthOf(graph, back)
+        const again = back.reduce((sum, e) => sum + (used.has(e) ? graph.edgeLen[e] : 0), 0)
+        const cars = !t.edges.every((e) => carfree(graph.edgeSafety[e]))
+        const score =
+          Math.abs(t.d - warm) / warm +
+          (hill ? Math.abs(climb.grade - HILL_BEST) / 0.04 + (cars ? 0.6 : 0) : 0.1 * turns + 0.2 * Math.max(0, turns - 3) + laid.rest / 500) +
+          (quiet < laid.views.length ? 10 : 0) +
+          (grade === 'A' ? 0 : 1.5) +
+          Math.max(0, home + laid.rest - 2000) / 1000 +
+          again / 300 +
+          Math.max(0, rise - 10) / 20 +
+          Math.max(0, climbOf(z, nodeSequence(graph, leave, back)) - 25) / 40
+        found.push({ t, i, far, laid, climb, out: t.d, edges, length, all, nodes, quiet, turns, home, cars, score, bounce })
+      }
+    })
+    return found.sort((a, b) => a.score - b.score)
+  }
 
   const kept = []
   for (const f of found) {
@@ -327,6 +340,7 @@ export async function planWorkout(input, { loadGraph, fetchElevations = fetchMan
         clear: !hill,
         grade: f.climb ? Math.round(f.climb.grade * 1000) / 1000 : null,
         beside,
+        ...(f.bounce && { bounce: true }),
         far: f.far,
         from_m: Math.round(from * 10) / 10,
         to_m: Math.round((f.climb ? from + need : f.out + f.length) * 10) / 10,

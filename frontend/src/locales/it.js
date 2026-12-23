@@ -1811,4 +1811,6 @@ export default {
   "Pas de côte qui convienne à moins de trois kilomètres. Essaie des montées plus courtes, ou un autre départ.": "Nessuna salita adatta entro tre chilometri. Prova salite più corte o un’altra partenza.",
   "Pas de chemin plat et sans voitures assez long près d'ici. Essaie des parties plus courtes, ou un autre départ.": "Nessun sentiero piano e senza auto abbastanza lungo qui vicino. Prova parti più corte o un’altra partenza.",
   "Le relief n'a pas répondu : sans lui, pas de côte. Réessaie avec du réseau.": "Il rilievo non ha risposto: senza, niente salite. Riprova con la rete.",
+  "La mienne": "Il mio",
+  "allure {v1}": "passo {v1}",
 }

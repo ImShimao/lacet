@@ -88,7 +88,8 @@ function WorkoutFound({ route, onNext, heart }) {
         <Frieze bars={friezeOfRoute(w)} />
         <p>
           <span>{t('aller')} <b>{time(w.warm_s)}</b></span>
-          <span>{`${w.count} × ${partWords(w.parts[0])}`}</span>
+          {/* Une pyramide n'a pas de nom court : ses barres le disent. */}
+          <span>{w.parts.every((p) => !p.fast || partWords(p) === partWords(w.parts[0])) ? `${w.count} × ${partWords(w.parts[0])}` : t('{n} fois', { n: w.count })}</span>
           <span>{t('retour')} <b>{time(w.home_s)}</b></span>
         </p>
       </div>

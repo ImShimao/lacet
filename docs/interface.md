@@ -23,6 +23,10 @@ rapide, une basse pour chaque partie douce, une vague pour une côte. La même f
 sert à choisir, à régler (`WorkoutSheet.jsx`), sur la boucle trouvée et pendant la
 course, où elle se remplit.
 
+« La mienne » ouvre Milo (`MiloSheet.jsx`) : un champ comme celui de la recherche,
+sa réponse, la frise. Une durée qui manque y est un contour jaune en pointillé, et
+le bouton « Trouver où » n'apparaît qu'une fois la réponse donnée.
+
 Une fois les boucles trouvées, la barre dit la demande (« 6 km · Mixte ·
 Vallonné », `ResultBar.jsx`), et le panneau porte une vignette par boucle avec
 son dessin (`RouteCards.jsx`), puis celle qu'on regarde (`Results.jsx`) : sa

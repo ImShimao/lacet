@@ -1811,4 +1811,6 @@ export default {
   "Pas de côte qui convienne à moins de trois kilomètres. Essaie des montées plus courtes, ou un autre départ.": "Geen geschikte klim binnen drie kilometer. Probeer kortere klimmen of een ander startpunt.",
   "Pas de chemin plat et sans voitures assez long près d'ici. Essaie des parties plus courtes, ou un autre départ.": "Geen vlak, autovrij pad in de buurt dat lang genoeg is. Probeer kortere delen of een ander startpunt.",
   "Le relief n'a pas répondu : sans lui, pas de côte. Réessaie avec du réseau.": "De hoogtegegevens kwamen niet binnen: zonder kan ik geen klim vinden. Probeer het opnieuw met verbinding.",
+  "La mienne": "Mijn eigen",
+  "allure {v1}": "tempo {v1}",
 }

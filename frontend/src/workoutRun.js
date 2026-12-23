@@ -9,12 +9,13 @@
 // Ce module ne connaît ni la voix ni l'écran : `step` rend des phrases à dire,
 // `view` de quoi dessiner. Le temps est celui du chrono, pauses déduites.
 
-import { layOut, partLengths } from './engine/workoutParts'
+import { layOut, paceOf, partLengths } from './engine/workoutParts'
 import { spliceRoute } from './detour'
 import { distanceWords } from './guidance'
 import { buildTrack, locate } from './routeTracker'
 import { duration } from './format'
 import { lineBetween } from './stretches'
+import { spoken } from './runFormat'
 import { friezeOfRoute, partWords } from './workouts'
 import { t, tn } from './i18n'
 
@@ -42,8 +43,9 @@ const LEARN_S = 15
 // La place qu'on laisse aux parties rapides en les replaçant.
 const ROOM = 1.05
 
-/** « 1 minute 30 », « 45 secondes », « 400 mètres » : une partie, dite. */
-function partSpeech({ s, m }) {
+/** « 1 minute 30 », « 45 secondes », « 400 mètres » : une partie, dite, avec l'allure qu'on s'est donnée. */
+const partSpeech = (p) => (p.pace ? `${sizeSpeech(p)}, ${t('allure {v1}', { v1: spoken(p.pace) })}` : sizeSpeech(p))
+function sizeSpeech({ s, m }) {
   if (m) return t('{v1} mètres', { v1: m })
   if (s < 60) return t('{n} secondes', { n: s })
   const min = Math.floor(s / 60)
@@ -80,7 +82,7 @@ export function workoutRun(route, saved = null) {
   /** Où se retourner pendant la partie douce qui commence, à l'allure qu'on tient vraiment. */
   function planTurn() {
     const rest = lengths.slice(s.part)
-    const fits = (k) => layOut(length, rest.map((m, i) => (parts[s.part + i].fast ? m * k : m)), { at: s.p, dir: s.dir, fast: false, far })
+    const fits = (k) => layOut(length, rest.map((m, i) => (parts[s.part + i].fast ? m * k : m)), { at: s.p, dir: s.dir, fast: false, far, bounce: Boolean(w.bounce) })
     const laid = fits(ROOM) ?? fits(1)
     if (laid) {
       const turn = laid.turns.find((x) => x.part === 0)
@@ -97,8 +99,10 @@ export function workoutRun(route, saved = null) {
     const seconds = now.seconds - s.at.seconds
     const metres = now.covered - s.at.covered
     if (seconds < LEARN_S || metres < 20 || part().back) return
+    const real = (seconds / metres) * 1000
     const key = part().fast ? 'fast' : 'slow'
-    s.paces[key] = (s.paces[key] + (seconds / metres) * 1000) / 2
+    if (part().pace) s.paces.drift = ((s.paces.drift ?? 1) + real / part().pace) / 2
+    else s.paces[key] = (s.paces[key] + real) / 2
     lengths = partLengths(parts, s.paces)
   }
 
@@ -139,11 +143,11 @@ export function workoutRun(route, saved = null) {
     let [metres, seconds] = [0, 0]
     for (let i = s.part; i < parts.length; i += 1) {
       metres += lengths[i]
-      seconds += parts[i].s ?? (lengths[i] / 1000) * (parts[i].fast ? s.paces.fast : s.paces.slow)
+      seconds += parts[i].s ?? (lengths[i] / 1000) * paceOf(parts[i], s.paces)
     }
     if (!s.at) return [metres, seconds]
     const k = 1 - share(now)
-    const own = parts[s.part].s ?? (lengths[s.part] / 1000) * (part().fast ? s.paces.fast : s.paces.slow)
+    const own = parts[s.part].s ?? (lengths[s.part] / 1000) * paceOf(part(), s.paces)
     return [metres - lengths[s.part] * (1 - k), seconds - own * (1 - k)]
   }
 

@@ -906,8 +906,12 @@ sans rue à traverser —, puis on y va et on en revient par d'autres rues. Trop
 court, on y va et vient : les demi-tours tombent dans les parties douces. Pour une
 côte, une montée régulière de 4 à 12 %.
 
-Sur neuf villes et neuf séances, 74 demandes sur 81 trouvent leur chemin, en 0,2 s
-le plus souvent et 0,7 s au pire sur un PC, rues déjà gardées. Les sept autres :
-Colmar n'a pas de côte, et cinq fois 1 km ou trois fois 8 minutes ne trouvent pas
-de chemin assez long à Annecy, Buhl et Clermont. L'app le dit et propose de
-raccourcir, plutôt que d'envoyer courir vite entre les voitures.
+Une partie plus longue que tous les chemins calmes du coin — quatre kilomètres — se
+court en y allant et venant : c'est le seul cas où l'on se retourne en courant vite,
+et l'app ne l'essaie qu'après avoir cherché assez long. Un aller plat ne monte pas de
+plus de 80 m : à Buhl, il partait en montagne chercher un long plat.
+
+Sur neuf villes et neuf séances, 79 demandes sur 81 trouvent leur chemin ; les deux
+autres sont des côtes à Colmar, qui n'en a pas : l'app le dit. Onze séances écrites à
+Milo, les longues comprises, le trouvent partout (99 sur 99, dont 26 en y allant et
+venant). Au pire 2,4 s sur un PC qui en cherchait six à la fois.

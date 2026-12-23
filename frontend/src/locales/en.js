@@ -1774,6 +1774,8 @@ export default {
   "Pas de côte qui convienne à moins de trois kilomètres. Essaie des montées plus courtes, ou un autre départ.": "No suitable hill within three kilometers. Try shorter climbs, or another start.",
   "Pas de chemin plat et sans voitures assez long près d'ici. Essaie des parties plus courtes, ou un autre départ.": "No flat, car-free path long enough nearby. Try shorter parts, or another start.",
   "Le relief n'a pas répondu : sans lui, pas de côte. Réessaie avec du réseau.": "Hill data didn’t load, so no hill can be found. Try again with a connection.",
+  "La mienne": "My own",
+  "allure {v1}": "pace {v1}",
   // Les pluriels : un modèle au singulier, un au pluriel (`tn`).
   "{favorites} favori (plafond de {MAX_FAVORITES})": "{favorites} favorite (limit {MAX_FAVORITES})",
   "{favorites} favoris (plafond de {MAX_FAVORITES})": "{favorites} favorites (limit {MAX_FAVORITES})",

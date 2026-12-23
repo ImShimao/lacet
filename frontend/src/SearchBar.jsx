@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { RELIEFS, TERRAINS } from './FiltersSheet.jsx'
 import Icon from './Icon.jsx'
 import { GroundPic, ReliefPic } from './Pictos.jsx'
@@ -13,11 +13,9 @@ import { unitLabel } from './units'
 import { CATEGORIES, fold } from './engine/geocode'
 import { haversineM } from './engine/geo'
 
+import useAboveKeyboard from './useAboveKeyboard'
 import { lang, t } from './i18n'
-// L'air entre la liste et le clavier, et la hauteur de deux lignes, gardée même
-// sur un écran minuscule.
-const KEYBOARD_GAP = 12
-const MIN_LIST = 120
+
 // Les lieux de l'appareil qui répondent à la frappe passent devant ceux du
 // réseau, mais n'en prennent pas toute la place.
 const LOCAL_MAX = 3
@@ -231,25 +229,8 @@ export default function SearchBar({
     field.current?.focus()
   }
 
-  // Le clavier de l'iPhone recouvre la page sans la réduire : seul
-  // `visualViewport` dit ce qui reste visible. La liste s'arrête là et défile —
-  // ses dernières lignes passaient sous les touches, hors d'atteinte.
   const list = useRef(null)
-  useLayoutEffect(() => {
-    const view = window.visualViewport
-    if (!view) return undefined
-    const fit = () => {
-      const room = view.offsetTop + view.height - list.current.getBoundingClientRect().top - KEYBOARD_GAP
-      list.current.style.maxHeight = `${Math.max(MIN_LIST, room)}px`
-    }
-    fit()
-    view.addEventListener('resize', fit)
-    view.addEventListener('scroll', fit)
-    return () => {
-      view.removeEventListener('resize', fit)
-      view.removeEventListener('scroll', fit)
-    }
-  }, [])
+  useAboveKeyboard(list)
 
   return (
     <div className="search">

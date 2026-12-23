@@ -110,6 +110,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - la musique baisse à chaque phrase, puis remonte
 - s'arrêter pour souffler : le chrono continue, pas de pause automatique
 - à la fin, « Rentre tranquillement », et les virages reprennent
+- « La mienne » : le clavier ouvert, la réponse de Milo et « Trouver où » restent visibles
 - l'app fermée en pleine séance, puis rouverte : elle repart de la même partie
 
 ## Envoyer à un ami, par un lien

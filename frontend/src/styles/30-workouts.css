@@ -262,6 +262,124 @@
   min-width: 0;
 }
 
+/* ══ l'écrire à Milo ═══════════════════════════════════════════════════ */
+
+.works__write {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  align-self: center;
+  max-width: 100%;
+  min-height: 40px;
+  /* La hauteur des frises voisines, pour que les noms s'alignent. */
+  margin-block: 8px;
+  padding: 0 0.7em;
+  border-radius: 999px;
+  background: var(--pic-block);
+  font-size: var(--t13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.works__write i {
+  width: 2px;
+  height: 20px;
+  margin-left: 3px;
+  border-radius: 1px;
+  background: var(--pic-lace);
+}
+.milo .search__body > * + * {
+  margin-top: 16px;
+}
+.milo__says {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+.milo__says .logo {
+  flex: none;
+  border-radius: var(--r-14);
+}
+.milo__says p {
+  flex: 1;
+  margin: 0;
+  font-size: var(--t17);
+  line-height: 1.3;
+}
+.milo__says small {
+  display: block;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.milo__choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.milo__choices button,
+.milo__examples button {
+  min-height: 54px;
+  border-radius: var(--r-18);
+  background: var(--pic-on);
+  font-size: var(--t17);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.milo__examples {
+  display: grid;
+  gap: 8px;
+}
+.milo__examples button {
+  padding: 8px 16px;
+  background: var(--surface-2);
+  font-weight: 500;
+  text-align: left;
+}
+.milo__read {
+  padding: 18px 16px 13px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.milo__read p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  font-size: var(--t15);
+  line-height: 1.25;
+  color: var(--text-2);
+}
+.milo__read p span:nth-child(2) {
+  text-align: center;
+}
+.milo__read p span:first-child,
+.milo__time {
+  white-space: nowrap;
+}
+.milo__lost,
+.milo__note {
+  margin-bottom: 0;
+  font-size: var(--t15);
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.milo__lost b {
+  color: var(--caution);
+}
+.milo .btn--big {
+  width: 100%;
+}
+.frieze--mid {
+  height: 88px;
+}
+/* Le chiffre qu'il manque encore : la place est là, pas la durée. */
+.frieze i[data-tone='ask'] {
+  height: 100%;
+  border: 2px dashed var(--caution);
+  background: none;
+}
+
 /* ══ le chemin trouvé ══════════════════════════════════════════════════ */
 
 .friezed p {
@@ -310,6 +428,9 @@
   .works .frieze,
   .hillpic {
     height: 42px;
+  }
+  .works__write {
+    margin-block: 1px;
   }
   .frieze--big {
     height: 92px;

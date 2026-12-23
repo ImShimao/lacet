@@ -31,6 +31,11 @@ rapides, ou une montée régulière. L'aller sert d'échauffement, le retour de
 retour au calme, et la voix dit quand changer et quand se retourner, écran
 verrouillé. Une séance se garde d'un cœur pour la revoir d'un toucher.
 
+**Milo lit la séance qu'on lui écrit** (en français) : « 8 fois 1 min vite, 1 min
+doucement », ou celle d'un carnet d'entraîneur. Il la dessine à mesure, demande le
+chiffre qui manque et dit le mot qu'il n'a pas compris. Ce sont des règles écrites,
+pas une intelligence artificielle : gratuit à faire tourner, et sans réseau.
+
 **Il aide à choisir.** « Comparer », au bout des vignettes, met toutes les boucles
 côte à côte : note, distance, durée, montée, part sans voitures, longueur à
 surveiller, la meilleure valeur en bleu.

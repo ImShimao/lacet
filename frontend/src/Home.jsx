@@ -24,7 +24,7 @@ import { filterCount } from './request'
 import { minutes } from './runFormat'
 import { fromKm, speedIn, speedLabel, toKm, unitLabel, units } from './units'
 import { KINDS, friezeOf, workoutLine, workoutName, workoutOf } from './workouts'
-import { dec, t, tn } from './i18n'
+import { dec, lang, t, tn } from './i18n'
 
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
 // et une grande graduation tous les `major` pas.
@@ -235,6 +235,14 @@ function Workouts({ workouts: { last, kept }, easy, onWorkout }) {
             </button>
           )
         })}
+        {/* Milo ne lit que le français. */}
+        {lang() === 'fr' && (
+          <button onClick={() => onWorkout(last.mine ?? { text: '' })}>
+            <span className="works__write">5 fois 400 m<i /></span>
+            <b>{t('La mienne')}</b>
+            <small>{last.mine?.name ?? 'je l’écris'}</small>
+          </button>
+        )}
       </div>
       {kept.length > 0 && (
         <div className="works__kept" role="group" aria-label={t('Séances gardées')}>

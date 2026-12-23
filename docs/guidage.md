@@ -321,9 +321,10 @@ venir sur le même chemin, il y lirait « Tu reviens sur tes pas ». La voix dit
 partie qui commence, prévient dix secondes avant d'accélérer, et place les demi-tours
 dans les parties douces, d'après l'allure vraiment tenue et non celle qu'on avait
 supposée. Les kilomètres et la pause automatique attendent la fin : souffler sans
-bouger fait partie de la séance. « Rentrer » l'arrête. Essayé sur 146 séances trouvées
-dans neuf villes, avec un GPS qui tremble : à l'allure prévue, 0,04 % des mètres
-rapides sortent du bon chemin ; 2,3 % pour qui court ses parties rapides une fois et
+bouger fait partie de la séance. « Rentrer » l'arrête. L'allure écrite à Milo se
+dit avec la partie. Essayé sur 348 courses simulées dans neuf villes, avec un GPS qui
+tremble : à l'allure prévue, 0,04 % au plus des mètres rapides sortent du bon chemin ;
+2 % pour qui court ses parties rapides une fois et
 demie plus vite que prévu. Le coureur est simulé : reste à le vivre dehors.
 
 **Écarté du parcours**, des points blancs mènent en ligne droite à l'endroit le
