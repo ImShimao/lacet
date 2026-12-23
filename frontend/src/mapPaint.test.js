@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
-import { paintMap, shadeRelief } from './mapPaint'
+import { paintMap, paintNight, shadeRelief } from './mapPaint'
 
 /** Les fonds repeints : un style que MapLibre refuserait laisse une carte vide. */
 
@@ -40,5 +40,46 @@ describe('les fonds repeints', () => {
     const before = JSON.stringify(LIBERTY)
     paintMap(LIBERTY, 'forest')
     expect(JSON.stringify(LIBERTY)).toBe(before)
+  })
+})
+
+describe('« Nuit »', () => {
+  const place = (id) => ({ id, type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-transform': 'uppercase' }, paint: { 'text-color': '#666' } })
+  const DARK = {
+    ...LIBERTY,
+    layers: [
+      { id: 'background', type: 'background', paint: { 'background-color': '#0c0c0c' } },
+      fill('landuse_residential'),
+      { ...fill('landcover_wood'), paint: { 'fill-color': '#202020', 'fill-pattern': 'wood-pattern' } },
+      line('waterway'),
+      line('highway_path'),
+      line('highway_minor'),
+      { ...place('highway_name_other'), layout: { ...place('x').layout, 'symbol-placement': 'line' } },
+      place('road_oneway'),
+      place('place_town'),
+    ],
+  }
+
+  it('reste un style que MapLibre accepte', () => {
+    expect(validateStyleMin(paintNight(DARK)).map((e) => e.message)).toEqual([])
+  })
+
+  it('éclaircit le fond, montre les bois en aplat et écrit les noms sans capitales', () => {
+    const layer = (id) => paintNight(DARK).layers.find((l) => l.id === id)
+    expect(layer('background').paint['background-color']).toBe('#151b20')
+    expect(layer('landcover_wood').paint).not.toHaveProperty('fill-pattern')
+    for (const id of ['highway_name_other', 'place_town']) {
+      expect(layer(id).layout['text-transform']).toBe('none')
+      expect(layer(id).layout['text-size']).toBeGreaterThanOrEqual(13)
+    }
+    expect(layer('road_oneway')).toBeUndefined()
+  })
+
+  it('pose le relief sous les rues, et ne modifie pas le style reçu', () => {
+    const before = JSON.stringify(DARK)
+    const ids = paintNight(DARK).layers.map((l) => l.id)
+    expect(ids.indexOf('relief')).toBeGreaterThan(ids.indexOf('landcover_wood'))
+    expect(ids.indexOf('relief')).toBeLessThan(ids.indexOf('highway_path'))
+    expect(JSON.stringify(DARK)).toBe(before)
   })
 })

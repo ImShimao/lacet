@@ -18,60 +18,13 @@
 .startmenu b,
 .acct__label {
   font-family: var(--display);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: none;
   color: var(--text-2);
 }
 
-/* ══ choix segmentés ═════════════════════════════════════════════════════ */
-
-/* Comme ceux d'iOS : le choix actif est une pastille pleine qui se soulève,
-   pas un cadre coloré — deux sélecteurs empilés sur l'accueil faisaient deux
-   rectangles d'accent de plus, et l'écran paraissait chargé. */
-.seg {
-  background: var(--surface-2);
-  border: 0;
-  /* En gélule, comme les puces de distance et « Trouver ma boucle » juste
-     dessous : l'accueil ne mêle plus coins ronds et coins presque droits. */
-  border-radius: 999px;
-}
-.seg button {
-  border-radius: 999px;
-}
-/* La pastille glisse jusqu'au choix touché, comme les sélecteurs d'iOS, au lieu
-   de s'éteindre d'un côté pour s'allumer de l'autre. */
-.seg--slide {
-  position: relative;
-}
-.seg--slide::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px - (var(--n) - 1) * 3px) / var(--n));
-  border-radius: 999px;
-  background: var(--surface-3);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px var(--line);
-  transform: translateX(calc(var(--at) * (100% + 3px)));
-  transition: transform 0.3s var(--ease);
-}
-.seg button[aria-pressed='true'],
-.seg button[aria-checked='true'] {
-  background: var(--surface-3);
-  color: var(--accent-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 0.5px var(--line);
-}
-.seg--slide button[aria-pressed='true'] {
-  background: none;
-  box-shadow: none;
-}
-/* Boucle / Aller à : la première question, sans prendre la hauteur d'un bouton. */
-.panel > .seg button {
-  padding-block: 10px;
-}
 /* Le départ, sur l'accueil : une ligne d'information, pas une carte. */
 .panel > .origin,
 .panel > div > .origin:only-child {
@@ -83,7 +36,7 @@
 .panel > div > .origin:only-child .origin__pin {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--r-14);
 }
 /* « Courir libre » : un geste secondaire, sobre — les pointillés le faisaient
    passer pour une zone de dépôt. Un filet discret quand même : sans contour,
@@ -91,8 +44,6 @@
    L'action principale garde son aplat : reprise ici, « Retirer » s'écrivait en
    blanc sur gris clair. */
 .panel .row .btn:not(.btn--primary) {
-  border-style: solid;
-  border-color: var(--line-soft);
   background: var(--surface-2);
 }
 
@@ -117,11 +68,11 @@
   padding: 9px 9px 10px;
   text-align: left;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   background: var(--surface-2);
 }
 .stats:not(.stats--live) b {
-  font-size: calc(18px * var(--text-scale));
+  font-size: var(--t17);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -129,7 +80,7 @@
   display: flex;
   align-items: flex-start;
   gap: 4px;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1.25;
 }
 
@@ -173,7 +124,7 @@
 
 /* Les chiffres de course : plus grands, l'unité en petit à côté. */
 .stats--live b {
-  font-size: calc(22px * var(--text-scale));
+  font-size: var(--t20);
   letter-spacing: -0.02em;
 }
 .stats--live b small {
@@ -184,7 +135,7 @@
   color: var(--text-3);
 }
 .stats--live span {
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
 }
 /* « Signaler un problème ici » : un geste rare, dit en une ligne discrète et
    non plus en cadre pointillé — mais toujours assez haut pour le pouce. */

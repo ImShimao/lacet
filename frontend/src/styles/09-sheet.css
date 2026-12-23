@@ -24,9 +24,9 @@
   left: 50%;
   transform: translateX(-50%);
   width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface-3);
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pick);
   transition: background 0.12s ease, transform 0.12s ease;
 }
 /* S'allonge par l'échelle, pas par la largeur : compositeur seulement. */
@@ -69,28 +69,9 @@
 /* ── repliée ── */
 .shell[data-sheet='peek'] .side {
   max-height: 78cqh;
-  background: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-/* Le panneau transparent ne doit pas confisquer la carte : seuls ses
-   éléments visibles répondent au doigt, le reste laisse passer le geste. */
-.shell[data-sheet='peek'] .side,
-.shell[data-sheet='peek'] .side__head,
-.shell[data-sheet='peek'] .side__body,
-.shell[data-sheet='peek'] .panel {
-  pointer-events: none;
-}
-.shell[data-sheet='peek'] .sportpill,
-.shell[data-sheet='peek'] .banner,
-.shell[data-sheet='peek'] .panel > *,
-.shell[data-sheet='peek'] .panel:not(.panel--results),
-.shell[data-sheet='peek'] .side__tabs {
-  pointer-events: auto;
 }
 .shell[data-sheet='peek'] .side__head {
-  padding: 0 12px 8px;
+  padding: 0;
   border-bottom: none;
 }
 /* L'activité et ses réglages : une pastille posée **sous la recherche**,
@@ -113,11 +94,7 @@
   min-height: 44px;
   padding: 8px 13px;
   background: var(--glass);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 26px -12px var(--shadow);
-}
-.shell[data-sheet='peek'] .side__head {
-  padding-bottom: 0;
+  box-shadow: var(--lift);
 }
 .shell[data-sheet='peek'] .sportpill__spec {
   margin-left: 6px;
@@ -126,23 +103,14 @@
   mask-image: none;
 }
 .shell[data-sheet='peek'] .banner {
-  margin: 0 12px 8px;
-  background: color-mix(in srgb, var(--risk-vivid) 8%, var(--surface));
-  box-shadow: 0 10px 26px -12px var(--shadow);
+  margin: 14px 16px 0;
 }
 .shell[data-sheet='peek'] .panel {
-  padding: 0 0 2px;
-  gap: 8px;
+  padding: 14px 0 6px;
+  gap: 10px;
 }
-/* Sans propositions — accueil, recherche en cours, erreur — le contenu
-   devient lui-même une carte flottante. */
 .shell[data-sheet='peek'] .panel:not(.panel--results) {
-  margin: 0 12px;
-  padding: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: 0 18px 40px -18px var(--shadow);
+  padding: 16px 20px 8px;
 }
 .shell[data-sheet='peek'] .panel:not(.panel--results) .origin {
   padding: 0;
@@ -202,29 +170,17 @@
      carte, il la rayait d'un trait. */
   border-top: none;
 }
-.shell[data-sheet='peek'] .actionbar .btn--icon {
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-}
-/* Les gestes secondaires sont des ronds, à côté de la gélule « Démarrer » :
-   trois formes nettes au lieu de deux carrés et un rectangle aux coins
-   presque pareils. */
 .actionbar .btn--icon {
-  /* Rond aussi sur petit écran, où la largeur passe à 44 px. */
+  /* Carré aussi sur petit écran, où la largeur passe à 44 px. */
   aspect-ratio: 1;
   padding: 0;
-  border-radius: 50%;
 }
 
-/* ── feuille opaque : le détail, les pages, la sortie ── */
-.shell[data-sheet='full'] .side,
-.shell[data-sheet='page'] .side,
-.shell[data-sheet='live'] .side {
+/* ── le panneau : le même partout, posé au bord bas ── */
+.side {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-bottom: none;
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -14px 44px -14px var(--shadow);
+  border-radius: var(--r-28) var(--r-28) 0 0;
+  box-shadow: var(--lift-up);
 }
 .shell[data-sheet='full'] .side {
   height: 88cqh;
@@ -268,9 +224,7 @@
 .shell[data-sheet='page'] .side {
   height: 100cqh;
   border-radius: 0;
-  border-left: none;
-  border-right: none;
-  border-top: none;
+  box-shadow: none;
 }
 
 .shell[data-sheet='page'] .side__title {
@@ -350,10 +304,10 @@
     padding-right: 2px;
   }
   .stats b {
-    font-size: calc(15px * var(--text-scale));
+    font-size: var(--t15);
   }
   .stats span {
-    font-size: calc(9.5px * var(--text-scale));
+    font-size: var(--t13);
   }
   .sheet {
     padding: 10px;
@@ -367,7 +321,7 @@
     padding-inline: 13px;
   }
   .rcard__km b {
-    font-size: 31px;
+    font-size: var(--t30);
   }
 }
 
@@ -384,7 +338,7 @@
     margin-bottom: 4px;
   }
   .rcard__km b {
-    font-size: 30px;
+    font-size: var(--t30);
   }
   .rcard__stats {
     margin-top: 7px;

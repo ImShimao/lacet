@@ -4,8 +4,9 @@
 
 ## Interface
 
-La carte occupe tout l'écran, et le reste flotte dessus : les cartes de
-parcours, qu'on fait défiler du pouce, la barre d'action et les onglets.
+La carte occupe tout l'écran. Dessus, trois choses seulement : la recherche en
+haut, une colonne de boutons à droite, et un panneau posé au bord bas, qui porte
+les cartes de parcours, la barre d'action et les onglets.
 Toucher la carte de parcours choisie, ou la tirer vers le haut, déplie son
 détail — profil, note de sécurité, points d'eau. On le replie en le tirant
 vers le bas, ou en touchant la poignée grise. Comme une feuille d'iOS, un coup
@@ -43,6 +44,14 @@ distincts en deutéranopie et en protanopie : le vert tire vers le bleu, le
 jaune reste le plus clair, le rouge le plus sombre — et la note se lit aussi
 en lettre (A, B, C).
 
+**Neuf tailles de texte** (de 13 à 78 px, `--t13`…`--t78`), quatre arrondis
+(`--r-6`, `-14`, `-18`, `-28`) plus le rond, et deux ombres (`--lift` pour ce qui
+flotte, `--lift-up` pour le panneau, aucune en sombre). L'app en était à 46
+tailles, dont beaucoup sous 13 px. `styles.test.js` refuse une taille ou un
+arrondi de plus, et mesure les contrastes dans les deux thèmes et les quatre
+accents. Le segment, la tuile et le nombre à − et + vivent dans `Controls.jsx`,
+les lignes de réglage dans `Prefs.jsx`.
+
 Toutes les couleurs passent par des jetons CSS (`styles/01-base.css`), carte
 comprise : MapLibre ne lisant pas le CSS, `MapView.jsx` relit les jetons
 `--map-…` (`mapToken`, `traceColors` dans `mapStyles.js`) et repeint le
@@ -64,8 +73,8 @@ parce que les deux ne se lisent pas séparément : savoir qu'il y a 200 m
 d'exposition ne sert à rien tant qu'on ignore *où*. En la parcourant du
 doigt, le point correspondant s'allume sur la carte.
 
-**Fonds de carte** — six styles sans clé d'API : Nuit (le sombre d'OpenFreeMap
-aux couleurs de l'app), Fjord, Forêt, Rues, Clair et Papier, plus Satellite et
+**Fonds de carte** — six styles sans clé d'API : Nuit (sombre, avec les
+bois et le relief), Fjord, Forêt, Rues, Clair et Papier, plus Satellite et
 Nature (Mapbox) avec un jeton. Le bouton « calques » de la colonne de droite
 ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque **Pistes cyclables** : les voies réservées aux
 vélos en trait bleu plein, et les chemins goudronnés où les vélos sont admis en
@@ -324,9 +333,9 @@ Elle coupe aussi les infos de l'écran verrouillé et de la Dynamic Island.
 **Recherche › Au lancement** choisit ce que l'accueil propose à l'ouverture :
 Boucle, Aller à…, ou le dernier utilisé.
 
-**L'interface**, refaite à la manière des apps récentes (Revolut) : boutons
-principaux et choix segmentés en gélule, gestes secondaires en ronds à côté de
-« Démarrer », pastille de l'onglet actif autour de son icône seulement. Toucher
+**Les boutons** : un seul bleu par écran, haut de 56 px ; les autres sont gris, et
+ce qui efface est rouge et le dit. L'onglet actif se lit à son texte plein et à
+son icône en couleur. Un « + » bleu marque une option de Lacet+. Toucher
 la carte ne réduit rien : l'accueil et les propositions restent comme on les a
 laissés.
 
@@ -360,6 +369,7 @@ personnel. Leur feuille de style vectorielle, elle, désigne ses données par de
 adresses `mapbox://` que MapLibre ne sait pas lire.
 
 Sans jeton, le fond par défaut est **Nuit** (ou **Clair** en thème clair) : la
-carte sombre d'OpenFreeMap, recolorée au chargement dans l'ardoise de l'interface —
-elle ne prend pas la couleur de l'accent — gratuit, mondial, sans clé. Tous ces
+carte sombre d'OpenFreeMap, repeinte au chargement (`paintNight`, `mapPaint.js`) :
+fond éclairci, bois en vert, relief ombré, noms de rues en 13 px. Gratuit,
+mondial, sans clé. Tous ces
 fonds dessinent les mêmes données OpenStreetMap ; ce qui change, c'est le rendu.

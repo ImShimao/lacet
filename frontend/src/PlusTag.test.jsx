@@ -25,13 +25,13 @@ describe('l’étiquette Lacet+', () => {
   ])('%s', (_name, state, shown) => {
     setPlusState(state)
     render(<PlusTag />)
-    expect(Boolean(screen.queryByText('Lacet+'))).toBe(shown)
+    expect(Boolean(screen.queryByRole('img', { name: 'Lacet+' }))).toBe(shown)
   })
 
   it('disparaît dès l’achat', () => {
     setPlusState({ channel: 'store', subscribed: false })
     render(<PlusTag />)
     act(() => setPlusState({ subscribed: true }))
-    expect(screen.queryByText('Lacet+')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'Lacet+' })).toBeNull()
   })
 })

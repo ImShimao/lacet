@@ -31,13 +31,13 @@
 }
 .paywall__head h3 {
   margin: 8px 0 0;
-  font-size: calc(26px * var(--text-scale));
+  font-size: var(--t24);
   letter-spacing: -0.03em;
 }
 .paywall__head p {
   margin: 0;
   color: var(--text-2);
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
   text-wrap: balance;
 }
 .benefits {
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  font-size: calc(14.5px * var(--text-scale));
+  font-size: var(--t15);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -77,7 +77,7 @@
   min-height: 62px;
   padding: 10px 14px;
   border: 1.5px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-18);
   background: var(--surface-2);
   text-align: left;
 }
@@ -101,29 +101,29 @@
 }
 .offer__name {
   flex: 1;
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
   font-weight: 700;
 }
 .offer__name em {
   display: block;
   color: var(--safe);
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   font-style: normal;
   font-weight: 600;
 }
 .offer__price {
   color: var(--text-2);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   text-align: right;
 }
 .offer__price b {
   color: var(--text);
-  font-size: calc(17px * var(--text-scale));
+  font-size: var(--t17);
 }
 .paywall__due {
   margin: -4px 0 0;
   color: var(--text-2);
-  font-size: calc(14px * var(--text-scale));
+  font-size: var(--t15);
   text-align: center;
 }
 .paywall__links {
@@ -137,20 +137,26 @@
   border: 0;
   padding: 6px 0;
   color: var(--accent-text);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* L'étiquette des options réservées (`PlusTag.jsx`). */
+/* L'étiquette des options réservées (`PlusTag.jsx`) : un « + » dessiné, pour
+   qu'il tombe au centre exact de son carré. */
 .plustag {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
   margin-left: 6px;
-  padding: 1px 5px;
-  white-space: nowrap;
-  border-radius: 6px;
+  vertical-align: -3px;
+  border-radius: var(--r-6);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: calc(10px * var(--text-scale));
-  font-weight: 700;
+}
+.plustag svg {
+  display: block;
 }
 
 /* La page Lacet+ de « Mon compte » : la marque, l'état, puis l'offre. */
@@ -160,19 +166,19 @@
   align-items: center;
   gap: 4px;
   padding: 22px 18px 18px;
-  border-radius: 20px;
+  border-radius: var(--r-18);
   border: 1px solid var(--accent-line);
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   text-align: center;
 }
 .plus__hero > b {
   margin-top: 8px;
-  font-size: calc(26px * var(--text-scale));
+  font-size: var(--t24);
   letter-spacing: -0.03em;
 }
 .plus__hero > span {
   color: var(--text-2);
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
   text-wrap: balance;
 }
 .plus__hero > span.plus__state,

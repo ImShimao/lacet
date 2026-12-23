@@ -16,7 +16,7 @@
   display: block;
   width: 100%;
   font-family: var(--display);
-  font-size: calc(17px * var(--text-scale));
+  font-size: var(--t17);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -27,7 +27,7 @@
 .rundet__name input {
   background: none;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--r-14);
   padding: 3px 7px;
   margin-left: -7px;
 }
@@ -44,7 +44,7 @@
 .rundet__head em {
   display: block;
   font-style: normal;
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
   margin-top: 2px;
 }
@@ -54,7 +54,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text-2);
@@ -66,7 +66,7 @@
 .rundet__big b {
   display: block;
   font-family: var(--display);
-  font-size: 54px;
+  font-size: var(--t52);
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -74,7 +74,7 @@
 .rundet__big span {
   display: block;
   margin-top: 6px;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   letter-spacing: 0.14em;
   color: var(--text-3);
 }
@@ -89,13 +89,13 @@
 }
 .rundet__plan span {
   display: block;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .rundet__plan b {
   display: block;
   margin-top: 3px;
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
   font-variant-numeric: tabular-nums;
 }
 .rundet__plan .grade {
@@ -124,7 +124,7 @@
 }
 .weeks__head em {
   font-style: normal;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .weeks__plot {
@@ -172,7 +172,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  font-size: calc(10.5px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 
@@ -190,7 +190,7 @@
 }
 .standing__head b {
   display: block;
-  font-size: calc(14.5px * var(--text-scale));
+  font-size: var(--t15);
 }
 .standing--record .standing__head b {
   color: var(--safe);
@@ -198,7 +198,7 @@
 .standing__head em {
   display: block;
   font-style: normal;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
   margin-top: 3px;
 }
@@ -210,13 +210,13 @@
 }
 .standing__gaps span {
   display: block;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .standing__gaps b {
   display: block;
   margin-top: 2px;
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
   font-variant-numeric: tabular-nums;
 }
 .standing__up {
@@ -238,7 +238,7 @@
 }
 .splits__head em {
   font-style: normal;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .splits__row {
@@ -248,7 +248,7 @@
   gap: 9px;
 }
 .splits__row span {
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -264,7 +264,7 @@
   border-color: var(--safe-line);
 }
 .splits__row b {
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
@@ -272,7 +272,7 @@
 /* Ce que la voix a dit : une ligne par phrase, l'heure et le kilomètre en
    colonne, pour retrouver d'un coup d'œil où elle s'est tue. */
 .spoken summary {
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-2);
   cursor: pointer;
 }
@@ -287,7 +287,7 @@
   display: grid;
   grid-template-columns: auto auto 1fr;
   gap: 8px;
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1.35;
 }
 .spoken time,
@@ -309,11 +309,11 @@
   width: 100%;
   padding: 9px;
   margin-bottom: 10px;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   border: 1px dashed var(--line);
   background: none;
   color: var(--text-3);
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 600;
 }
 .signal:disabled {
@@ -328,11 +328,12 @@
   flex-basis: 100%;
   font-style: normal;
   font-weight: 400;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
 }
 .signal--open {
   display: grid;
   grid-template-columns: repeat(3, 1fr) auto;
+  align-items: stretch;
   gap: 6px;
   padding: 0;
   border: none;
@@ -341,13 +342,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 11px 4px;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   border: 1px solid var(--caution-line);
   background: var(--caution-soft);
   color: var(--text);
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 650;
 }
 .signal__kind .icon {
@@ -356,7 +358,7 @@
 .signal__cancel {
   align-self: stretch;
   padding-inline: 10px;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--text-3);
@@ -372,7 +374,7 @@
 .runctl .runctl__sos {
   height: 58px;
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--r-18);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
@@ -382,7 +384,7 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -408,7 +410,7 @@
   place-items: center;
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: 0 12px 30px -12px var(--shadow);
+  box-shadow: var(--lift);
 }
 .runctl__main--paused {
   background: var(--safe-fill);
@@ -417,7 +419,7 @@
   color: var(--on-color);
   /* La même ombre neutre qu'en marche : un halo vert flou bavait sur la
      carte et faisait un dégradé autour du bouton. */
-  box-shadow: 0 12px 30px -12px var(--shadow);
+  box-shadow: var(--lift);
 }
 
 /* Séries et défis : la flamme des semaines, puis la barre du défi du mois. */
@@ -426,7 +428,7 @@
   gap: 14px;
   margin: 14px 0 4px;
   padding: 14px;
-  border-radius: 20px;
+  border-radius: var(--r-18);
   background: var(--surface);
   border: 1px solid var(--line);
 }
@@ -444,7 +446,7 @@
   color: var(--accent-text);
 }
 .challenges__streak b {
-  font-size: calc(26px * var(--text-scale));
+  font-size: var(--t24);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -456,7 +458,7 @@
 .challenges__streak em {
   font-style: normal;
   font-weight: 400;
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-2);
 }
 .challenges__head {
@@ -510,7 +512,7 @@
   align-content: start;
   gap: 8px;
   padding: 14px;
-  border-radius: 20px;
+  border-radius: var(--r-18);
   background: var(--surface);
   border: 1px solid var(--line);
 }
@@ -535,7 +537,7 @@
   text-align: left;
 }
 .statstrip .statstrip__card .stats b {
-  font-size: calc(22px * var(--text-scale));
+  font-size: var(--t20);
 }
 .statstrip__card:empty {
   display: none;
@@ -554,10 +556,10 @@
   grid-column: 1 / -1;
 }
 .statstrip .statstrip__card .stats--four > div:first-child b {
-  font-size: calc(40px * var(--text-scale));
+  font-size: var(--t38);
   letter-spacing: -0.03em;
   line-height: 1.05;
 }
 .statstrip .statstrip__card .stats--four > div:not(:first-child) b {
-  font-size: calc(19px * var(--text-scale));
+  font-size: var(--t20);
 }

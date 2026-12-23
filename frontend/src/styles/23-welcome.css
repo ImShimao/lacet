@@ -30,7 +30,7 @@
      invalide et le texte retombait sur la couleur héritée, en blanc plein. */
   color: var(--text-2);
   font: inherit;
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
 }
 .welcome__back span {
   font-size: 1.5em;
@@ -69,14 +69,14 @@
 }
 .welcome__title {
   margin: 0 0 10px;
-  font-size: calc(26px * var(--text-scale));
+  font-size: var(--t24);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
 .welcome__text {
   margin: 0;
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -84,7 +84,7 @@
    thèmes), une opacité sur un gris le ferait passer sous 4,5:1. */
 .welcome__note {
   margin: 14px 0 0;
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1.45;
   color: var(--text-3);
 }
@@ -117,7 +117,7 @@
   width: 100%;
   min-height: 52px;
   justify-content: center;
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
 }
 
 /* Page 1 : la boucle se trace depuis la porte. */
@@ -157,8 +157,8 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border-radius: 18px;
-  font-size: calc(28px * var(--text-scale));
+  border-radius: var(--r-18);
+  font-size: var(--t30);
 }
 .welcome__badges .grade:nth-child(2) {
   animation-delay: 0.08s;
@@ -179,7 +179,7 @@
   grid-template-columns: auto 1fr;
   gap: 12px;
   align-items: start;
-  font-size: calc(14px * var(--text-scale));
+  font-size: var(--t15);
   line-height: 1.4;
 }
 .welcome__grades .grade {
@@ -205,13 +205,13 @@
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-18);
   background: var(--accent);
   /* Le texte posé sur l'accent prend `--on-accent` : `--accent-text` est la
      couleur de l'accent lui-même, et se lisait à peine sur son propre fond. */
   color: var(--on-accent);
   font-weight: 600;
-  font-size: calc(17px * var(--text-scale));
+  font-size: var(--t17);
   animation: welcome-pop 0.5s 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 .welcome__lock {
@@ -219,7 +219,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 26px;
+  border-radius: var(--r-28);
   border: 1px solid var(--line);
   color: var(--text-2);
 }
@@ -236,11 +236,11 @@
   .welcome__badges .grade {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
-    font-size: calc(22px * var(--text-scale));
+    border-radius: var(--r-14);
+    font-size: var(--t20);
   }
   .welcome__title {
-    font-size: calc(22px * var(--text-scale));
+    font-size: var(--t20);
   }
   .welcome__foot {
     gap: 12px;
@@ -319,11 +319,11 @@
   justify-content: center;
   gap: 8px;
   min-height: 104px;
-  border-radius: 18px;
+  border-radius: var(--r-18);
   border: 1.5px solid var(--line-soft);
   background: var(--surface-2);
   color: var(--text-2);
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
   font-weight: 600;
   transition: transform 0.12s ease;
 }
@@ -359,7 +359,7 @@
 .welcome__row .seg button {
   min-height: 38px;
   padding: 0 13px;
-  font-size: calc(14px * var(--text-scale));
+  font-size: var(--t15);
 }
 .welcome__swatches {
   display: flex;

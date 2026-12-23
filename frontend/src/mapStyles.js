@@ -22,7 +22,7 @@
 // kits — sans compter qu'une carte gardée consommerait d'un coup des centaines de tuiles du quota gratuit. Les cartes
 // hors ligne prennent alors le fond par défaut, et le disent.
 
-import { paintMap, shadeRelief } from './mapPaint'
+import { paintMap, paintNight, shadeRelief } from './mapPaint'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 
@@ -370,78 +370,6 @@ export function traceColors(contrast) {
   }
 }
 
-// --- « Nuit » : la carte sombre d'OpenFreeMap, aux couleurs de l'interface ---
-
-const WATER_LAYERS = /^water/
-
-/** La teinte du fond « Nuit », et celle de son eau, prises dans les jetons. */
-const nightHues = () => ({
-  hue: Number(mapToken('--map-night-hue')),
-  water: Number(mapToken('--map-water-hue')),
-  chroma: Number(mapToken('--map-night-chroma') || 1),
-})
-
-/**
- * Chaque couleur garde sa **clarté** et ne change que de teinte : les routes
- * restent plus claires que le fond, les grands axes plus que les petites rues,
- * et toute la hiérarchie du dessin de CARTO est intacte. Seul le gris neutre
- * prend la teinte des surfaces de l'app (`--map-night-hue`), et s'accorde au
- * panneau au lieu de le faire paraître sorti d'une autre application.
- * `chroma` dose la saturation : 1 pour la dose d'origine.
- *
- * Le style reçu n'est pas modifié : on en rend une copie.
- */
-export function tintNight(style, { hue, water: waterHue, chroma = 1 }) {
-  const layers = style.layers.map((layer) => {
-    if (!layer.paint) return layer
-    const water = WATER_LAYERS.test(layer.id)
-    const paint = {}
-    for (const [key, value] of Object.entries(layer.paint)) {
-      paint[key] = key.includes('color') ? recolor(value, water ? waterHue : hue, water, chroma) : value
-    }
-    return { ...layer, paint }
-  })
-  return { ...style, layers }
-}
-
-// Descend dans les paliers (`stops`) et les expressions : une couleur peut s'y
-// trouver à n'importe quelle profondeur. Les autres chaînes — noms d'opérateurs,
-// `transparent` — ne se lisent pas comme des couleurs et passent telles quelles.
-function recolor(value, hue, water, chroma) {
-  if (typeof value === 'string') return tint(value, hue, water, chroma) ?? value
-  if (Array.isArray(value)) return value.map((v) => recolor(v, hue, water, chroma))
-  if (value && typeof value === 'object') {
-    const out = {}
-    for (const [k, v] of Object.entries(value)) out[k] = recolor(v, hue, water, chroma)
-    return out
-  }
-  return value
-}
-
-function tint(css, hue, water, chroma) {
-  const rgba = parseColor(css)
-  if (!rgba) return null
-  const [r, g, b, a] = rgba
-  const light = (Math.max(r, g, b) + Math.min(r, g, b)) / 2 / 255
-  // Saturation dosée selon la clarté : un soupçon dans les noirs, davantage
-  // dans les gris moyens (les routes), presque rien dans les clairs (les
-  // libellés), qui doivent rester lisibles avant d'être jolis.
-  const sat = (water ? 30 : light < 0.12 ? 24 : light < 0.5 ? 18 : 10) * chroma
-  const l = Math.min(1, light + (water ? 0.02 : 0))
-  return `hsla(${hue}, ${Math.round(sat)}%, ${(l * 100).toFixed(1)}%, ${a})`
-}
-
-function parseColor(css) {
-  const s = css.trim().toLowerCase()
-  let m = /^#([0-9a-f]{3})$/.exec(s)
-  if (m) return [...m[1]].map((c) => parseInt(c + c, 16)).concat(1)
-  m = /^#([0-9a-f]{6})$/.exec(s)
-  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).concat(1)
-  m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(s)
-  if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]]
-  return null
-}
-
 // --- les libellés en français ------------------------------------------------
 
 // Le nom français quand OpenStreetMap le connaît, le nom local sinon — en
@@ -499,11 +427,12 @@ export const MAP_STYLES = [
   {
     key: 'dark',
     label: 'Nuit',
-    swatch: '#15121d',
+    swatch: '#151b20',
     contrast: 'dark',
     description: "Sombre, aux couleurs de l'app : le tracé ressort, et l'écran éblouit moins le soir.",
+    // Gardé hors ligne sans ses ombres, comme « Forêt ».
     style: `${OPENFREEMAP}/dark`,
-    transform: (style) => tintNight(frenchLabels(style), nightHues()),
+    transform: (style) => paintNight(frenchLabels(style)),
   },
   {
     key: 'fiord',

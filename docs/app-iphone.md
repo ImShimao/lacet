@@ -215,7 +215,7 @@ les vingt secondes.
 
 Six fonds gratuits et sans clé, tous d'OpenFreeMap : Nuit, Fjord, Forêt,
 Rues, Clair et Papier. Fjord, Forêt, Rues et Papier partent du même style « Liberty »,
-repeint par `mapPaint.js` ; Forêt ajoute le relief ombré, absent hors ligne. Le
+repeint par `mapPaint.js` ; Nuit repeint le style « Dark ». Nuit et Forêt ajoutent le relief ombré, absent hors ligne. Le
 satellite et Nature (Mapbox Outdoors, avec courbes de niveau) s'ajoutent avec un
 jeton Mapbox : huit fonds dans l'app, deux rangées pleines. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
 

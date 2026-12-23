@@ -11,16 +11,16 @@
 .lapcount {
   text-align: center;
   font-family: var(--mono);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-2);
   padding: 7px;
-  border-radius: 9px;
+  border-radius: var(--r-14);
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
 }
 .lapcount b {
   color: var(--text);
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
 }
 
 .live__alert {
@@ -30,7 +30,7 @@
   padding: 11px 13px;
   border-radius: var(--r);
   font-weight: 600;
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -40,12 +40,12 @@
   border: 1px solid var(--risk-line);
   padding: 11px 13px;
   border-radius: var(--r);
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
 }
 .live__wait {
   text-align: center;
   font-family: var(--mono);
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 
@@ -67,7 +67,7 @@
 .live__eta {
   margin: -2px 0 0;
   text-align: center;
-  font-size: calc(12.5px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .live__eta b {
@@ -110,20 +110,18 @@
   position: relative;
 }
 .btn--sos__label {
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .btn--ghost {
-  background: transparent;
-  border-style: dashed;
   color: var(--text-2);
 }
 
 .linkish {
   align-self: center;
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -137,10 +135,10 @@
   gap: 8px;
   margin-top: 8px;
   padding: 8px 11px;
-  border-radius: 10px;
+  border-radius: var(--r-14);
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1.4;
   color: var(--text-2);
 }
@@ -170,7 +168,7 @@
   border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--line);
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-2);
 }
 .facts .icon {
@@ -206,17 +204,17 @@
 .sheet__panel {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-18);
   width: min(460px, 100%);
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 30px 70px -20px var(--shadow);
+  box-shadow: var(--lift);
 }
 .sheet__panel h3 {
   margin: 0;
-  font-size: calc(17px * var(--text-scale));
+  font-size: var(--t17);
   letter-spacing: -0.02em;
 }
 
@@ -228,7 +226,7 @@ input.field {
   border-radius: var(--r);
   padding: 12px 14px;
   /* Seize pixels : voir `.search input`. */
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
   font-family: inherit;
   color: var(--text);
   width: 100%;
@@ -240,13 +238,13 @@ input.field:focus {
 
 .section {
   margin: 8px 0 0;
-  font-size: calc(15px * var(--text-scale));
+  font-size: var(--t15);
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--text);
 }
 .small {
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
 }
 
 .rows__num {
@@ -263,7 +261,7 @@ input.field:focus {
 .rows__num button {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--r-6);
   background: var(--surface-3);
   display: grid;
   place-items: center;

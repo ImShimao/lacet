@@ -11,7 +11,7 @@
    joue pas encore. */
 .tour__hole {
   position: absolute;
-  border-radius: 16px;
+  border-radius: var(--r-18);
   /* Un filet fin et clair, puis un halo d'accent qui se fond dans le voile :
      le trait plein de 2 px faisait un cadre de sélection d'éditeur. */
   box-shadow:
@@ -54,7 +54,7 @@
   position: absolute;
   padding: 14px 16px 12px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-18);
   background: var(--surface);
   animation: tour-in 0.25s ease 0.05s both;
 }
@@ -91,13 +91,13 @@
 .tour__bubble h2 {
   flex: 1;
   margin: 0;
-  font-size: calc(16px * var(--text-scale));
+  font-size: var(--t17);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 .tour__bubble p {
   margin: 0;
-  font-size: calc(14px * var(--text-scale));
+  font-size: var(--t15);
   line-height: 1.45;
   color: var(--text-2);
 }
@@ -136,7 +136,7 @@
 }
 .tour__skip {
   min-height: 36px;
-  font-size: calc(13.5px * var(--text-scale));
+  font-size: var(--t15);
   color: var(--text-3);
 }
 .tour__next {

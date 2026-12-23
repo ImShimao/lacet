@@ -8,69 +8,54 @@
 }
 .btn {
   flex: 1;
+  min-height: 48px;
   background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 13px 15px;
-  font-weight: 700;
+  border-radius: var(--r-18);
+  padding: 8px 15px;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  font-size: calc(14px * var(--text-scale));
+  font-size: var(--t15);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition:
-    background 0.12s ease,
-    border-color 0.12s ease;
+  transition: transform 0.12s ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .btn:disabled {
   opacity: 0.4;
   cursor: default;
 }
-/* L'action principale : un aplat de l'accent, sans lueur ni dégradé — une ombre
-   colorée floue se lit en bandes sur l'écran (2026-11-26). Elle s'enfonce
-   légèrement au toucher, comme un bouton iOS. */
-/* Plein de nouveau (2026-12-14), après un passage par une teinte douce : elle
-   était celle des choix allumés, et « Trouver ma boucle » ne ressortait plus
-   sous la pastille « 10 km ». Un seul par écran, sans quoi il n'est plus
-   principal. */
+/* L'action principale : un seul aplat de couleur par écran, 56 px de haut. Sans
+   lueur ni dégradé — une ombre colorée floue se lit en bandes (2026-11-26). */
 .btn--primary {
+  min-height: 56px;
   background: var(--accent);
-  border-color: transparent;
   color: var(--on-accent);
-  /* En gélule, comme les apps bancaires récentes : l'action principale ne se
-     confond plus avec les tuiles carrées des réglages posées à côté. */
-  border-radius: 999px;
-  transition: transform 0.12s ease;
+  font-size: var(--t17);
+  font-weight: 650;
 }
-.btn--primary:active:not(:disabled) {
-  transform: scale(0.98);
-}
-/* À côté de l'action principale, la même gélule : « Annuler » restait carré
-   contre « Rechercher » tout rond. */
-.btn:has(~ .btn--primary),
-.btn--primary ~ .btn {
-  border-radius: 999px;
+/* À côté d'un autre bouton, elle prend la plus grande part : son texte est plus
+   grand, et se coupait en deux lignes. */
+.row .btn--primary {
+  flex-grow: 1.7;
 }
 /* Confirmer un effacement : en rouge, pas dans le bleu de « Démarrer ». */
 .list__confirm .btn--primary,
 .rundet__remove .btn--primary {
   background: var(--risk-fill);
 }
-/* Celui qui mène à l'achat, seul sur son écran : plein lui aussi, plus haut. */
+/* Celui qui mène à l'achat, seul sur son écran. */
 .btn--solid {
   flex: none;
-  min-height: 52px;
-  border-color: transparent;
-  border-radius: 999px;
+  min-height: 56px;
   background: var(--accent);
   color: var(--on-accent);
 }
-.btn--solid:active:not(:disabled) {
-  transform: scale(0.98);
-}
 .btn--big {
-  font-size: calc(15.5px * var(--text-scale));
+  font-size: var(--t17);
 }
 /* Le geste secondaire d'une rangée prend la place de son mot, pas la moitié :
    à parts égales, « Refaire ce parcours » passait sur deux lignes. */
@@ -79,48 +64,66 @@
 }
 .btn--icon {
   flex: none;
-  width: 48px;
-  padding: 13px 0;
+  width: 56px;
+  padding: 0;
 }
 /* Allumé, un bouton prend une teinte douce : le filet d'accent vif seul
    faisait un anneau criard à côté de l'action principale. */
 .btn--on {
   color: var(--accent-text);
-  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 
+/* Deux à quatre mots : le choix fait est une pastille pleine, qui glisse. */
 .seg {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  background: var(--surface-3);
-  border-radius: var(--r);
-  padding: 3px;
-  gap: 3px;
+  min-height: 44px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
 }
 .seg button {
   position: relative;
-  padding: 13px 8px;
-  border-radius: 11px;
-  font-size: calc(13px * var(--text-scale));
+  padding: 4px 6px;
+  border-radius: var(--r-14);
+  font-size: var(--t15);
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--text-2);
 }
-/* La cible déborde jusqu'au bord du rail (3 px autour) : 39 px de bouton
-   répondent sur 45, sans changer l'allure du segment. */
+/* La cible déborde jusqu'au bord du rail, sans changer l'allure du segment. */
 .seg button::after {
   content: '';
   position: absolute;
-  inset: -3px -1.5px;
+  inset: -4px -2px;
+}
+.seg--slide::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
+  border-radius: var(--r-14);
+  background: var(--pick);
+  box-shadow: var(--lift);
+  transform: translateX(calc(var(--at) * (100% + 4px)));
+  transition: transform 0.3s var(--ease);
 }
 /* `aria-pressed` pour les boutons-bascules, `aria-checked` pour les groupes de
    boutons radio (la pause automatique) : sans le second, son choix ne se
    voyait pas — les deux moitiés restaient grises. */
 .seg button[aria-pressed='true'],
 .seg button[aria-checked='true'] {
-  background: var(--surface);
+  background: var(--pick);
   color: var(--text);
+}
+.seg--slide button[aria-pressed='true'] {
+  background: none;
 }
 
 /* L'avancement d'une recherche calculée sur l'appareil. La barre suit les
@@ -150,7 +153,7 @@ html.native textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: calc(13.5px * var(--text-scale));
+  font-size: var(--t15);
   color: var(--text-2);
 }
 .progress__label span {

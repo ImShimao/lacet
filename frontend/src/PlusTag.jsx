@@ -8,5 +8,11 @@ import { usePlus } from './plus'
  */
 export default function PlusTag() {
   const { active, channel } = usePlus()
-  return active || !channel ? null : <span className="plustag">Lacet+</span>
+  return active || !channel ? null : (
+    <span className="plustag" role="img" aria-label="Lacet+">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M5 1v8M1 5h8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </span>
+  )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
-import { Segmented } from './FiltersSheet.jsx'
+import { Segmented } from './Controls.jsx'
 import PlusTag from './PlusTag.jsx'
 import { ZONE_RADIUS, ZONE_REASONS } from './zones'
 

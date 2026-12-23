@@ -6,15 +6,15 @@
      « Apparence », et c'est à lui seul de ressortir. Contrastes mesurés
      (WCAG) : --text-3 tient 5,2:1 sur la surface la plus claire (--surface-3),
      --text plus de 13:1 partout, au-delà du 7:1 voulu pour les chiffres de course. */
-  --bg: #0b0d10;
-  --surface: #121519;
-  --surface-2: #1a1e23;
-  --surface-3: #252a31;
-  --line: #2a2f36;
-  --line-soft: #1e2227;
-  --text: #f3f5f7;
-  --text-2: #b6bfc9;
-  --text-3: #929ca8;
+  --bg: #0f1215;
+  --surface: #0f1215;
+  --surface-2: #1a1f25;
+  --surface-3: #242b33;
+  --line: #2c343d;
+  --line-soft: #20262d;
+  --text: #f5f7f9;
+  --text-2: #b8c1cb;
+  --text-3: #94a0ac;
 
   /* L'accent : un aplat qui porte du blanc à 4,5:1 au moins, une variante
      claire pour le texte sur fond sombre, une soutenue pour le texte sur fond
@@ -54,7 +54,7 @@
   --glass: var(--surface);
   --scrim: rgba(0, 0, 0, 0.6);
   --scrim-strong: rgba(11, 13, 16, 0.86);
-  --shadow: rgba(0, 0, 0, 0.85);
+  --shadow: transparent;
   --shadow-soft: rgba(0, 0, 0, 0.5);
   --marker-ring: #fff;
   --runbar-note: #fff2b3;
@@ -67,7 +67,7 @@
      thème : un fond clair reste clair sous un thème sombre. Sur fond clair, le
      tracé est cerné de sombre : le jaune s'y lit, et les trois niveaux se
      distinguent aussi par leur clarté. */
-  --map-dark-halo: #0b0d10;
+  --map-dark-halo: #0a0d11;
   --map-dark-safe: #2ed38a;
   --map-dark-caution: #ffd426;
   --map-dark-risk: #ff5c57;
@@ -85,12 +85,6 @@
   --map-relief-shadow: rgba(0, 0, 0, 0.7);
   --map-relief-light: rgba(255, 255, 255, 0.16);
   --map-relief-accent: rgba(11, 13, 16, 0.2);
-  /* Le fond « Nuit » prend l'ardoise des surfaces, à faible dose : il ne vire
-     plus à la couleur de l'accent. */
-  --map-night-hue: 214;
-  --map-water-hue: 205;
-  --map-night-chroma: 0.6;
-
   --display: 'Inter Variable', 'Inter', -apple-system, system-ui, 'Helvetica Neue', Arial, sans-serif;
   /* Les chiffres : la même police, en chasse fixe (`.mono`). */
   --mono: var(--display);
@@ -98,7 +92,30 @@
      espacée, en capitales, donnait à chaque écran un air de tableau de bord. */
   --eyebrow: var(--display);
 
-  --r: 14px;
+  /* Neuf tailles de texte, et pas une de plus (`styles.test.js`) : du détail
+     (13 px, jamais moins) au grand chiffre qu'on lit en courant. Les trois
+     plus grandes ne suivent pas « Taille du texte » : elles se lisent déjà. */
+  --t13: calc(13px * var(--text-scale));
+  --t15: calc(15px * var(--text-scale));
+  --t17: calc(17px * var(--text-scale));
+  --t20: calc(20px * var(--text-scale));
+  --t24: calc(24px * var(--text-scale));
+  --t30: calc(30px * var(--text-scale));
+  --t38: 38px;
+  --t52: 52px;
+  --t78: 78px;
+  /* Quatre arrondis, plus le rond (999px) : la pastille, la case, le bouton, le panneau. */
+  --r-6: 6px;
+  --r-14: 14px;
+  --r-18: 18px;
+  --r-28: 28px;
+  --r: var(--r-14);
+  /* Deux ombres : ce qui flotte sur la carte, et le panneau qui monte du bas.
+     Aucune en sombre : le noir sur le noir ne détachait rien. */
+  --lift: none;
+  --lift-up: none;
+  /* Le choix allumé d'un segment. */
+  --pick: #35404b;
   --side: 400px;
   /* « Taille du texte » dans Apparence : chaque taille de police s'y multiplie. */
   --text-scale: 1;
@@ -112,30 +129,33 @@
    fond gris très pâle ; les couleurs de sécurité prennent une version foncée
    pour le texte (4,5:1 au moins sur --surface-3), et gardent leurs aplats vifs. */
 :root[data-theme='light'] {
-  --bg: #eef1f4;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f4f6f8;
-  --surface-3: #e7eaee;
-  --line: #dce1e6;
-  --line-soft: #e9ecef;
+  --surface-2: #eff2f5;
+  --surface-3: #e2e7ec;
+  --line: #dce2e8;
+  --line-soft: #e7ebef;
   --text: #0f1419;
-  --text-2: #3c4653;
-  --text-3: #586270;
+  --text-2: #45515e;
+  --text-3: #56626f;
   --accent-text: var(--accent-deep);
   --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
   --safe: #08704b;
-  --caution: #8f5f00;
+  --caution: #7d5300;
   --risk: #c8231b;
   --info: #1b62c2;
   --safe-vivid: #0e9f6e;
-  --caution-vivid: #f5c000;
-  --risk-vivid: #d92d20;
+  --caution-vivid: #ffcf1a;
+  --risk-vivid: #e0352b;
   --trail: #a8692b;
   --water: #1b6fc2;
   --glass: var(--surface);
+  --lift: 0 2px 16px rgba(16, 34, 58, 0.17);
+  --lift-up: 0 -3px 26px rgba(16, 34, 58, 0.13);
+  --pick: #ffffff;
   --scrim: rgba(15, 20, 25, 0.4);
   --scrim-strong: rgba(244, 246, 248, 0.92);
-  --shadow: rgba(16, 24, 40, 0.22);
+  --shadow: rgba(16, 34, 58, 0.17);
   --shadow-soft: rgba(16, 24, 40, 0.18);
   --attrib-icon: opacity(0.7);
   --dim: brightness(0.94) contrast(0.8);
@@ -172,7 +192,7 @@
 :root[data-theme='light'],
 [data-theme='light'][data-accent='blue'],
 [data-theme='light'] [data-accent='blue'] {
-  --accent: #1d5fe0;
+  --accent: #1f63ea;
   --accent-press: #1a4fc9;
 }
 [data-theme='light'][data-accent='violet'],
@@ -266,7 +286,7 @@ body {
   #root {
     width: 390px;
     height: min(844px, calc(100dvh - 24px));
-    border-radius: 36px;
+    border-radius: var(--r-28);
     overflow: hidden;
     transform: translateZ(0);
     box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -276,7 +296,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--display);
-  font-size: calc(14.5px * var(--text-scale));
+  font-size: var(--t15);
   line-height: 1.45;
   /* Chiffres à chasse fixe partout : une distance, une allure ou une heure qui
      changent ne font plus danser la ligne, et les colonnes s'alignent sans
@@ -298,7 +318,7 @@ button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-6);
 }
 /* Lu par les lecteurs d'écran, invisible à l'œil. `display: none` ne
    conviendrait pas : le contenu en serait aussi retiré de l'arbre
@@ -328,7 +348,7 @@ input:focus-visible {
 }
 .muted {
   color: var(--text-3);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   margin: 0;
   line-height: 1.5;
 }
@@ -410,68 +430,50 @@ input:focus-visible {
   border-radius: var(--r);
   background: var(--risk-soft);
   border: 1px solid var(--risk-line);
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1.4;
   color: var(--text-2);
 }
 .banner button {
   margin-left: auto;
   color: var(--text-3);
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   line-height: 1;
   padding: 2px;
   flex: none;
 }
-/* Les onglets : une gélule flottante. */
-/* 4 px autour, 5 px dans chaque onglet : la gélule passe de 62 à 57 px de
-   haut, rendus à la carte, et chaque onglet garde ses 44 px de cible. */
+/* Les onglets : posés dans le panneau, sans cadre à eux. L'actif se lit à son
+   texte plein et à son icône en couleur. */
 .side__tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: 4px 12px calc(10px + env(safe-area-inset-bottom));
-  padding: 4px;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 14px 34px -14px var(--shadow);
+  padding: 4px 10px calc(4px + env(safe-area-inset-bottom));
+  background: var(--surface);
 }
 .tab {
-  min-height: 44px;
-  padding: 5px 4px;
-  border-radius: 999px;
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: calc(11px * var(--text-scale));
-  font-weight: 600;
-  /* `--text-2`, pas `--text-3` : sur le verre de la gélule, un libellé de
-     11 px en gris clair se perdait sur une carte claire. */
-  color: var(--text-2);
+  justify-content: center;
+  gap: 3px;
+  font-size: var(--t13);
+  font-weight: 550;
+  line-height: 1.2;
+  color: var(--text-3);
 }
-.tab .icon {
-  box-sizing: content-box;
-  padding: 3px 16px;
-  border-radius: 999px;
-}
-/* La pastille de l'onglet actif ne couvre que l'icône, à la manière des apps
-   récentes (Revolut, Material 3) : sur tout l'onglet, elle faisait de la
-   gélule un bloc lourd de trois boutons. Le libellé reste en accent et en
-   gras, pour qu'on ne lise pas l'état à la couleur seule. */
 .tab--on {
-  color: var(--accent-text);
-  font-weight: 700;
+  color: var(--text);
+  font-weight: 650;
 }
 .tab--on .icon {
-  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .side__title {
   display: none;
   margin: 0;
-  font-size: calc(22px * var(--text-scale));
+  font-size: var(--t20);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -494,7 +496,7 @@ input:focus-visible {
 }
 .sportpill__spec {
   margin-left: auto;
-  font-size: calc(13px * var(--text-scale));
+  font-size: var(--t13);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-2);

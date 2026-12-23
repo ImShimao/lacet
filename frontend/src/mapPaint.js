@@ -1,15 +1,13 @@
 /**
- * Quatre fonds dessinés par Lacet sur les mêmes tuiles : « Fjord », « Rues »,
- * « Forêt » et « Papier ».
+ * Les fonds dessinés par Lacet, sur des tuiles vectorielles gratuites : gardables
+ * hors ligne, et nettes à tous les zooms. « Nuit » repeint le style « Dark »
+ * d'OpenFreeMap (`paintNight`).
  *
- * Ils partent tous du style « Liberty » d'OpenFreeMap, qu'on repeint une fois
- * téléchargé. Tel quel, il cernait les rues d'orange, hachurait les bâtiments et
- * posait un arrêt de bus à chaque coin : le tracé s'y perdait (capture du
- * 12 décembre 2026, l'île Saint-Louis). Une carte pour courir montre les rues,
- * les chemins, le vert et l'eau ; le reste se tait.
- *
- * Des tuiles vectorielles gratuites plutôt que des images Mapbox : les mêmes
- * pour les quatre, gardables hors ligne, et nettes à tous les zooms.
+ * « Fjord », « Rues », « Forêt » et « Papier » partent du style « Liberty », qu'on
+ * repeint une fois téléchargé. Tel quel, il cernait les rues d'orange, hachurait
+ * les bâtiments et posait un arrêt de bus à chaque coin : le tracé s'y perdait
+ * (capture du 12 décembre 2026, l'île Saint-Louis). Une carte pour courir montre
+ * les rues, les chemins, le vert et l'eau ; le reste se tait.
  */
 
 const PALETTES = {
@@ -110,7 +108,7 @@ const FILLS = {
   building: 'building',
 }
 
-const ROAD = /^(road|tunnel|bridge)_/
+const ROAD = /^(road|tunnel|bridge|highway)_/
 const MAJOR = /(motorway|trunk|primary|secondary|tertiary)/
 
 function roadColor(id, p) {
@@ -178,7 +176,7 @@ export function paintMap(style, name) {
   return { ...style, layers }
 }
 
-// Le relief du survol et de « Forêt » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
+// Le relief du survol, de « Forêt » et de « Nuit » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
 // Au-delà du zoom 12, elles n'apportent rien en France (mesuré le 19 octobre
 // 2026 : les zooms 13 et 14 ne font qu'agrandir les mêmes données).
 export const DEM = {
@@ -190,23 +188,75 @@ export const DEM = {
   attribution: 'Relief : Mapzen / Copernicus EU-DEM',
 }
 
-/** Le relief ombré sous les routes, pour « Forêt ». */
-export function shadeRelief(style) {
+const FOREST_SHADE = {
+  'hillshade-exaggeration': 0.5,
+  'hillshade-shadow-color': '#0c1a13',
+  'hillshade-highlight-color': '#7fa98c',
+  'hillshade-accent-color': '#14261c',
+}
+
+/** Le relief ombré sous les routes, pour « Forêt » et « Nuit ». */
+export function shadeRelief(style, paint = FOREST_SHADE) {
   const at = style.layers.findIndex((layer) => ROAD.test(layer.id))
-  const shade = {
-    id: 'relief',
-    type: 'hillshade',
-    source: 'relief',
-    paint: {
-      'hillshade-exaggeration': 0.5,
-      'hillshade-shadow-color': '#0c1a13',
-      'hillshade-highlight-color': '#7fa98c',
-      'hillshade-accent-color': '#14261c',
-    },
-  }
   return {
     ...style,
     sources: { ...style.sources, relief: DEM },
-    layers: [...style.layers.slice(0, at), shade, ...style.layers.slice(at)],
+    layers: [...style.layers.slice(0, at), { id: 'relief', type: 'hillshade', source: 'relief', paint }, ...style.layers.slice(at)],
   }
+}
+
+// « Nuit », couche par couche : celles du style « Dark » d'OpenFreeMap. Tel quel,
+// ses rues ne se détachaient presque pas du noir, et les bois pas du tout.
+const NIGHT_LAND = '#151b20'
+const NIGHT_HALO = 'rgba(13, 17, 21, 0.85)'
+const NIGHT = {
+  background: { 'background-color': NIGHT_LAND },
+  landcover_wood: { 'fill-color': '#1c3429', 'fill-opacity': 0.85 },
+  landuse_park: { 'fill-color': '#1c3a29' },
+  landuse_residential: { 'fill-color': '#232c35', 'fill-opacity': 0.75 },
+  water: { 'fill-color': '#1b3d5a' },
+  waterway: { 'line-color': '#28587f' },
+  building: { 'fill-color': '#20282f', 'fill-outline-color': '#20282f' },
+  road_area_pier: { 'fill-color': NIGHT_LAND },
+  road_pier: { 'line-color': NIGHT_LAND },
+  highway_path: { 'line-color': '#3a4853' },
+  highway_minor: { 'line-color': '#36424d', 'line-opacity': 1 },
+  highway_major_casing: { 'line-color': NIGHT_LAND },
+  highway_major_inner: { 'line-color': '#55636f' },
+  highway_major_subtle: { 'line-color': '#4a5762' },
+  highway_motorway_casing: { 'line-color': NIGHT_LAND },
+  highway_motorway_inner: { 'line-color': '#6b7a88' },
+  highway_motorway_subtle: { 'line-color': '#55636f' },
+  highway_name_other: { 'text-color': '#b9c4ce', 'text-halo-color': NIGHT_LAND, 'text-halo-width': 1.8 },
+  highway_name_motorway: { 'text-color': '#8f9ca9' },
+  water_name: { 'text-color': '#8fb8da', 'text-halo-color': NIGHT_LAND },
+}
+const NIGHT_SHADE = {
+  'hillshade-exaggeration': 0.62,
+  'hillshade-shadow-color': '#05080b',
+  'hillshade-highlight-color': '#4b6170',
+  'hillshade-accent-color': '#0b1115',
+}
+
+/** Le style « Dark » repeint pour « Nuit » : plus clair, avec les bois et le relief. Rend une copie. */
+export function paintNight(style) {
+  const layers = []
+  for (const layer of style.layers) {
+    const { id } = layer
+    // Les flèches de sens unique et les limites de communes : du bruit pour qui court.
+    if (/oneway|^boundary_state/.test(id)) continue
+    const paint = { ...layer.paint, ...NIGHT[id] }
+    if (id === 'landcover_wood') delete paint['fill-pattern']
+    const painted = { ...layer, paint }
+    // Les quartiers bâtis à tous les zooms : sans eux, un village ne se voyait qu'à ses rues.
+    if (id === 'landuse_residential') delete painted.maxzoom
+    if (id === 'highway_name_other') painted.layout = { ...layer.layout, 'text-size': 13, 'text-transform': 'none', 'symbol-spacing': 260 }
+    if (/^place_(village|town|city|suburb|other)/.test(id)) {
+      const town = /town|city/.test(id)
+      painted.layout = { ...layer.layout, 'text-transform': 'none', 'text-font': [town ? 'Noto Sans Bold' : 'Noto Sans Regular'], 'text-size': town ? 14 : 13 }
+      painted.paint = { ...paint, 'text-color': town ? '#eef2f6' : '#c6d0d9', 'text-halo-color': NIGHT_HALO, 'text-halo-width': 1.7, 'text-halo-blur': 0.3 }
+    }
+    layers.push(painted)
+  }
+  return shadeRelief({ ...style, layers }, NIGHT_SHADE)
 }

@@ -35,16 +35,16 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-14);
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
 .elevsheet__stats span {
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
   color: var(--text-3);
 }
 .elevsheet__stats b {
-  font-size: calc(18px * var(--text-scale));
+  font-size: var(--t17);
   font-variant-numeric: tabular-nums;
 }
 
@@ -64,7 +64,7 @@
   gap: 9px;
 }
 .live__clock {
-  font-size: 46px;
+  font-size: var(--t52);
 }
 .stats--live > div {
   padding-block: 7px;
@@ -73,7 +73,7 @@
   padding: 7px 12px;
 }
 .live__paused span {
-  font-size: calc(12px * var(--text-scale));
+  font-size: var(--t13);
 }
 .signal {
   padding: 7px;

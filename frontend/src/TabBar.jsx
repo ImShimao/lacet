@@ -1,7 +1,7 @@
 import Icon from './Icon.jsx'
 
 import { t } from './i18n'
-/** Les trois onglets, en gélule flottante au bas de l'écran. */
+/** Les trois onglets, posés au bas du panneau. */
 export default function TabBar({ tab, sportIcon, onChange }) {
   return (
     <nav className="side__tabs">
@@ -11,7 +11,7 @@ export default function TabBar({ tab, sportIcon, onChange }) {
         ['account', 'user', t('Mon compte')],
       ].map(([key, icon, label]) => (
         <button key={key} className={`tab ${tab === key ? 'tab--on' : ''}`} onClick={() => onChange(key)}>
-          <Icon name={icon} size={19} />
+          <Icon name={icon} size={23} />
           {label}
         </button>
       ))}
