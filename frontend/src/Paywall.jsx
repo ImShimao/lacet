@@ -29,6 +29,7 @@ export const privacyUrl = () => `https://lacet.lacet.workers.dev/${lang() === 'f
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
 export const GAINS = [
   ['count', '20 boucles', 'au lieu de 3'],
+  ['workout', 'Séances', 'vite, doucement'],
   ['journey', 'Aller à…', 'de A à B'],
   ['via', 'Passer par là', 'un lieu choisi'],
   ['zones', 'Zones à éviter', 'contournées'],
@@ -42,6 +43,7 @@ export const GAINS = [
 // Le titre selon la fonction qui a ouvert la page : on sait ce qu'on voulait.
 const HEADLINES = {
   count: 'Plus de boucles à chaque recherche',
+  workout: 'Des séances sur le bon chemin',
   journey: 'Aller d’un point à un autre',
   via: 'Passer par un point choisi',
   zones: 'Éviter une zone',
@@ -61,7 +63,7 @@ async function openLink(url) {
   window.open(url, '_blank', 'noopener')
 }
 
-/** Les neuf fonctions en images : on reconnaît celle qu'on voulait sans lire la liste. */
+/** Les dix fonctions en images : on reconnaît celle qu'on voulait sans lire la liste. */
 export const Gains = () => (
   <ul className="gains">
     {GAINS.map(([name, label, sub]) => (

@@ -279,6 +279,7 @@ const GAINS = {
       <circle cx="72" cy="10" r="4.8" fill="var(--surface-2)" stroke={DOT} strokeWidth="3.4" />
     </>
   ),
+  workout: [0, 1, 2, 3, 4, 5, 6].map((i) => <rect key={i} x={7 + i * 10.4} y={i % 2 ? 27 : 4} width="7.6" height={i % 2 ? 12 : 35} rx="3" fill={i % 2 ? SOFT : LACE} />),
   via: <><Wire d="M4 36C22 36 26 14 42 14s20 22 38 22" /><Me x="42" y="14" /></>,
   zones: <ZonesGain />,
   offline: squares.map(([x, y]) => {

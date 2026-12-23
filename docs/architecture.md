@@ -68,6 +68,14 @@ plus que les réglages, les départs et les zones (`storage.js`).
 - **Les anciennes sorties** (`oldRuns.js`) : GPX, TCX, FIT et ZIP, sans
   bibliothèque. Une sortie finie à moins de dix minutes d'une autre est la même.
 
+## Une séance
+
+`engine/workoutParts.js` découpe la demande en parties et dit où tombent les
+demi-tours ; `engine/workout.js` cherche le chemin ; `workouts.js` porte les mots,
+la frise et les séances gardées. Pendant la course, `workoutRun.js` tient le compte
+des parties et rend des phrases à dire : il ne connaît ni la voix ni l'écran, ce qui
+permet de faire courir une séance entière dans un essai.
+
 ## Une boucle dans un lien
 
 `loopLink.js` écrit tout le parcours dans le lien, après le `#` : les navigateurs

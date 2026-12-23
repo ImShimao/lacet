@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import Explore from './Explore.jsx'
@@ -21,7 +21,15 @@ import Explore from './Explore.jsx'
 // pas faire défiler, et n'a de toute façon pas de largeur à faire défiler.
 Element.prototype.scrollTo = () => {}
 
-afterEach(cleanup)
+// À midi, toujours : une heure avant la nuit, l'écran la dit avant tout le reste,
+// et ces essais échouaient chaque fin d'après-midi d'hiver.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T12:00:00') })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  cleanup()
+})
 
 const boucle = (extra = {}) => ({
   id: 'r1',
@@ -91,16 +99,8 @@ describe('les avertissements de l’écran', () => {
   })
 
   it('disent l’heure de retour si l’on part maintenant', () => {
-    // À midi : près de la tombée de la nuit, l'écran dit la nuit à la place, et
-    // ce test échouait chaque fin d'après-midi d'hiver.
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-06-15T12:00:00'))
-    try {
-      afficher()
-      expect(screen.getByText('retour prévu')).toBeInTheDocument()
-    } finally {
-      vi.useRealTimers()
-    }
+    afficher()
+    expect(screen.getByText('retour prévu')).toBeInTheDocument()
   })
 
   it('proposent la recherche qui répond, en un toucher', () => {
@@ -383,5 +383,77 @@ describe('hors de la zone de lancement', () => {
     expect(screen.queryByText('Réessayer')).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('Essayer à Annecy'))
     expect(onTryDemo).toHaveBeenCalledOnce()
+  })
+})
+
+describe('le chemin trouvé pour une séance', () => {
+  const parts = Array.from({ length: 15 }, (_, i) => (i % 2 ? { s: 60 } : { fast: true, s: 60 }))
+  const seance = (workout = {}, extra = {}) =>
+    boucle({
+      id: 'seance-1',
+      name: 'Avenue du Maréchal Foch',
+      distance_m: 5480,
+      duration_s: 2130,
+      ...extra,
+      workout: {
+        kind: 'fast', parts, paces: { easy: 390, fast: 316, slow: 511 }, count: 8, quiet: 8, turns: 7,
+        carfree: true, flat: true, clear: true, grade: null, beside: true, far: false,
+        from_m: 1200, to_m: 1680, end_m: 1680, path_m: 3900, warm_s: 490, home_s: 740, ...workout,
+      },
+    })
+  const montrer = (route, props = {}) => afficher({ routes: [route], sheet: 'peek', meta: { workout: true }, goal: 'workout', ...props })
+
+  it('dit où courir vite, et ce que le chemin tient', () => {
+    montrer(seance())
+    expect(screen.getByText('sur le chemin à côté : 480 m, 7 demi-tours')).toBeInTheDocument()
+    for (const held of ['Sans voitures', 'Plat', 'Rien à traverser', '8 sur 8', '8 × 1 min', '36 min', '8 min', '12 min']) expect(screen.getByText(held)).toBeInTheDocument()
+  })
+
+  it('ne promet que ce qu’il sait : relief inconnu, ou un bout pas tout à fait plat', () => {
+    montrer(seance({ flat: null }))
+    expect(screen.queryByText('Plat')).toBeNull()
+    expect(screen.getByText('Relief inconnu')).toBeInTheDocument()
+    cleanup()
+    montrer(seance({ flat: false, quiet: 6 }))
+    expect(screen.queryByText('Plat')).toBeNull()
+    expect(screen.getByText('6 sur 8')).toBeInTheDocument()
+    expect(screen.getByText('à plat')).toBeInTheDocument()
+  })
+
+  it('en côte, dit la pente et la montée, jamais « rien à traverser »', () => {
+    montrer(seance({ kind: 'hill', parts: parts.map((p) => (p.fast ? { fast: true, s: 45 } : { back: true })), grade: 0.062, carfree: false, flat: null, clear: false, beside: false, from_m: 900, to_m: 1040 }, { ascent_m: 84 }))
+    expect(screen.getByText('8 montées de 140 m')).toBeInTheDocument()
+    expect(screen.getByText('Ça monte à 6 %')).toBeInTheDocument()
+    expect(screen.getByText('+84 m')).toBeInTheDocument()
+    expect(screen.queryByText('Rien à traverser')).toBeNull()
+    expect(screen.queryByText('Sans voitures')).toBeNull()
+  })
+
+  it('en propose un autre, quand il y en a', () => {
+    const onSelect = vi.fn()
+    const [one, two] = [seance(), seance({}, { id: 'seance-2' })]
+    montrer(one, { routes: [one, two], onSelect })
+    fireEvent.click(screen.getByLabelText('Un autre chemin'))
+    expect(onSelect).toHaveBeenCalledWith(two)
+    cleanup()
+    montrer(one)
+    expect(screen.queryByLabelText('Un autre chemin')).toBeNull()
+  })
+
+  it('n’a ni autre sens, ni comparaison, ni effort « facile » dans sa fiche', () => {
+    const one = seance()
+    montrer(one, { routes: [one, seance({}, { id: 'seance-2' })], sheet: 'full', onCompare: () => {}, history: Array.from({ length: 4 }, (_, i) => ({ actual_distance_m: 9000, distance_m: 9000, ranAt: new Date(Date.now() - i * 86400000).toISOString() })) })
+    expect(screen.queryByText(/Comparer/)).toBeNull()
+    expect(screen.queryByText('Autres boucles')).toBeNull()
+    expect(document.querySelector('.effort, .efforts')).toBeNull()
+  })
+})
+
+describe('les séances introuvables', () => {
+  it('ramènent aux réglages de la séance plutôt que de réessayer la même', () => {
+    const onTuneWorkout = vi.fn()
+    afficher({ result: null, goal: 'workout', error: { message: 'Pas de côte qui convienne à moins de trois kilomètres.' }, onTuneWorkout })
+    fireEvent.click(screen.getByText('Changer la séance'))
+    expect(onTuneWorkout).toHaveBeenCalled()
   })
 })

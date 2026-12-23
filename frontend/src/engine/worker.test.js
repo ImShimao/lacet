@@ -57,6 +57,13 @@ vi.mock('./service', () => {
   }
 })
 
+vi.mock('./workout', () => ({
+  planWorkout: async (payload, { loadGraph }) => {
+    await loadGraph({ lat: payload.lat, lon: 0, radiusM: 1000, targetM: 1000, sport: 'run', allowTrail: false })
+    return { routes: [{ id: payload.workout.kind }], meta: { workout: true } }
+  },
+}))
+
 const posted = []
 globalThis.self = { postMessage: (message) => posted.push(message) }
 await import('./worker.js')
@@ -85,6 +92,16 @@ describe('le fil du moteur', () => {
     const { result } = posted.find((m) => m.id === 1 && m.type === 'result')
     expect(result.meta.partial).toBeUndefined()
     expect(result.meta.sources).toEqual({ livrée: 4 })
+  })
+
+  it('confie une séance à son propre moteur, et dit si le bord de la zone manque', async () => {
+    const zone = state.deferred()
+    zone.resolve({ partial: true })
+    state.zones.set(9, zone)
+    await send({ id: 9, type: 'plan', payload: { lat: 9, workout: { kind: 'fast', parts: [] } } })
+    const { result } = posted.find((m) => m.id === 9 && m.type === 'result')
+    expect(result.routes).toEqual([{ id: 'fast' }])
+    expect(result.meta.partial).toBe(true)
   })
 
   it('garde les boucles de la dernière recherche, même finie la première', async () => {

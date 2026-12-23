@@ -125,6 +125,11 @@ describe('le bout de rue pris à l’aller et au retour est coupé', () => {
 })
 
 describe('rien n’est touché quand ce n’est pas sûr', () => {
+  it('laisse une séance où elle est : son bon chemin se compte depuis le départ', () => {
+    expect(startHere(carre, at(60, 6), 8)).not.toBeNull()
+    expect(startHere({ ...carre, workout: { from_m: 100, to_m: 200 } }, at(60, 6), 8)).toBeNull()
+  })
+
   it('au départ même, trop loin, ou hors de la boucle', () => {
     expect(startHere(carre, at(3, 2), 8)).toBeNull()
     expect(startHere(carre, at(60, 300), 8)).toBeNull()

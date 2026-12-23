@@ -36,6 +36,8 @@ export function spliceRoute(route, detour, joinAlong, { home = false } = {}) {
   return {
     ...route,
     geometry,
+    // Recalculé pendant l'aller, le bon chemin d'une séance est toujours devant, plus près ou plus loin.
+    workout: home || !route.workout ? undefined : moved(route.workout, shift),
     instructions: [...detour.steps, ...kept],
     home: home || Boolean(route.home),
     segments: rest ? [...connector, ...rest] : [],
@@ -51,6 +53,8 @@ export function spliceRoute(route, detour, joinAlong, { home = false } = {}) {
     plan_offset_m: (route.plan_offset_m ?? 0) - shift,
   }
 }
+
+const moved = (w, shift) => ({ ...w, from_m: w.from_m + shift, to_m: w.to_m + shift, end_m: w.end_m + shift, path_m: w.path_m + shift })
 
 /**
  * Les tronçons d'un favori ne gardent que leur longueur : leur tracé se relit sur

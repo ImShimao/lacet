@@ -62,7 +62,7 @@ const round1 = (x) => Math.round(x * 10) / 10
 export function startHere(route, position, accuracy = null) {
   const g = route?.geometry
   if (!g || g.length < 3 || !position) return null
-  if ((route.laps ?? 1) > 1 || route.figure_eight || route.home || route.rerouted) return null
+  if ((route.laps ?? 1) > 1 || route.figure_eight || route.workout || route.home || route.rerouted) return null
   if ((route.instructions || []).some((s) => s.turn === 'lap')) return null
   if (accuracy != null && accuracy > MAX_ACCURACY_M) return null
   const gap = haversine(g[g.length - 1], g[0])

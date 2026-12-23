@@ -316,6 +316,16 @@ s'affiche quelques secondes avec sa longueur (`goHome` dans `LiveRun.jsx`,
 `wayBackRequest` dans `request.js`). « Annuler » rend la course libre. Trente-trois
 retours simulés de 1 à 5 km dans onze villes : tous trouvés, 32 A et un C.
 
+**Pendant une séance** (`workoutRun.js`), le guidage ordinaire se tait : aller et
+venir sur le même chemin, il y lirait « Tu reviens sur tes pas ». La voix dit la
+partie qui commence, prévient dix secondes avant d'accélérer, et place les demi-tours
+dans les parties douces, d'après l'allure vraiment tenue et non celle qu'on avait
+supposée. Les kilomètres et la pause automatique attendent la fin : souffler sans
+bouger fait partie de la séance. « Rentrer » l'arrête. Essayé sur 146 séances trouvées
+dans neuf villes, avec un GPS qui tremble : à l'allure prévue, 0,04 % des mètres
+rapides sortent du bon chemin ; 2,3 % pour qui court ses parties rapides une fois et
+demie plus vite que prévu. Le coureur est simulé : reste à le vivre dehors.
+
 **Écarté du parcours**, des points blancs mènent en ligne droite à l'endroit le
 plus proche où le retrouver, le temps du compte à rebours ; c'est un repère, pas
 un chemin.

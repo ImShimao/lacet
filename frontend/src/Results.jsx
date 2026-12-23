@@ -7,9 +7,10 @@ import { useMemo, useState } from 'react'
 import Icon, { SolidIcon } from './Icon.jsx'
 import Compare from './Compare.jsx'
 import EffortBars from './EffortBars.jsx'
+import Frieze from './Frieze.jsx'
 import RouteCards from './RouteCards.jsx'
 import RouteStrip, { MiniProfile } from './RouteStrip.jsx'
-import SafetyPanel, { Dodged, Grade, SafetyRow } from './SafetyPanel.jsx'
+import SafetyPanel, { Dodged, Grade, SafetyRow, metres } from './SafetyPanel.jsx'
 import { SendModal } from './SendSheet.jsx'
 import { StopsList } from './Stops.jsx'
 import { DEFAULTS, formatDistance } from './FiltersSheet.jsx'
@@ -25,8 +26,9 @@ import { capitalize, clockTime, minutes, turnIcon } from './runFormat'
 import { routeName, stepWords } from './stepText'
 import { speedIn, speedLabel, unitLabel } from './units'
 import { droppable, heldWishes, holdsRequest } from './wishes'
+import { friezeOfRoute, partWords } from './workouts'
 
-import { t } from './i18n'
+import { t, tn } from './i18n'
 
 const time = (seconds) => minutes(Math.round((seconds || 0) / 60))
 
@@ -40,6 +42,57 @@ function Figure({ value, unit = null, label, main = false }) {
       </b>
       {label && <span>{label}</span>}
     </p>
+  )
+}
+
+/**
+ * Le chemin trouvé pour une séance : ce qu'il tient, ses chiffres, et la séance
+ * dessinée avec ses vrais temps d'aller et de retour. Ce que Lacet ne sait pas
+ * — un relief qui n'a pas répondu — se dit, au lieu de passer pour du plat.
+ */
+function WorkoutFound({ route, onNext, heart }) {
+  const { workout: w } = route
+  const hill = w.kind === 'hill'
+  const m = metres(w.to_m - w.from_m)
+  const where = hill
+    ? t('{n} montées de {m}', { n: w.count, m })
+    : w.turns ? tn('{m}, {n} demi-tour', '{m}, {n} demi-tours', w.turns, { m, n: w.turns }) : t('{m}, sans demi-tour', { m })
+  const holds = [
+    hill && t('Ça monte à {n} %', { n: Math.round(w.grade * 100) }),
+    w.carfree ? t('Sans voitures') : t('Rue calme'),
+    w.flat && t('Plat'),
+    w.clear && t('Rien à traverser'),
+  ].filter(Boolean)
+  return (
+    <>
+      <div className="loop__title">
+        <h2>{routeName(route.name)}</h2>
+        {onNext && <button className="heart" onClick={onNext} aria-label={t('Un autre chemin')}><Icon name="shuffle" size={23} /></button>}
+        {heart}
+      </div>
+      <p className="loop__why">{w.beside ? t('sur le chemin à côté : {what}', { what: where }) : where}</p>
+      <ul className="wishes">
+        {holds.map((label) => <li key={label}><i><Icon name="check" size={13} /></i><b>{label}</b></li>)}
+        {!hill && w.flat === null && <li className="wishes--miss"><i>?</i><b>{t('Relief inconnu')}</b></li>}
+      </ul>
+      <div className="figures">
+        <Figure main value={km(route.distance_m, 1)} unit={unitLabel()} />
+        <Figure value={time(route.duration_s)} label={t('en tout')} />
+        {hill ? (
+          <Figure value={route.ascent_m == null ? '—' : `+${Math.round(route.ascent_m)} m`} label={t('de montée')} />
+        ) : (
+          <Figure value={t('{a} sur {b}', { a: w.quiet, b: w.count })} label={w.flat === false ? t('à plat') : t('au calme')} />
+        )}
+      </div>
+      <div className="friezed">
+        <Frieze bars={friezeOfRoute(w)} />
+        <p>
+          <span>{t('aller')} <b>{time(w.warm_s)}</b></span>
+          <span>{`${w.count} × ${partWords(w.parts[0])}`}</span>
+          <span>{t('retour')} <b>{time(w.home_s)}</b></span>
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -78,12 +131,14 @@ export default function Results({
   const { routes, meta } = result
   const { sport } = params
   const isJourney = Boolean(meta.journey)
+  const workout = Boolean(selected.workout)
   // Un favori rouvert ou un fichier importé ne répond à aucune demande : lui
   // reprocher de « rater » les réglages du jour n'aurait pas de sens.
-  const searched = Boolean(result.request) && !isJourney
+  const searched = Boolean(result.request) && !isJourney && !workout
   const known = useMemo(() => new Map(routes.map((r) => [r.id, alreadyRun(r, history)]).filter(([, found]) => found)), [routes, history])
   const held = useMemo(() => new Set(searched ? routes.filter((r) => holdsRequest(r, params)).map((r) => r.id) : []), [routes, params, searched])
-  const effort = useMemo(() => effortFor(selected, history, sport), [selected, history, sport])
+  // Une séance est plus dure que ses kilomètres : « facile » y mentirait.
+  const effort = useMemo(() => (workout ? null : effortFor(selected, history, sport)), [selected, workout, history, sport])
   // Sur un réglage d'origine jamais touché, ce n'est encore l'allure de personne.
   const own = sport === 'run' && (params.pace_sec_per_km !== DEFAULTS.pace_sec_per_km || learnedPace(history) !== null)
 
@@ -97,6 +152,7 @@ export default function Results({
   }
   const send = sharing && <SendModal route={selected} sport={sport} onSend={exportGpx} busy={exporting} onClose={() => onSharing(false)} />
 
+  const next = routes.length > 1 ? () => onSelect(routes[(routes.findIndex((r) => r.id === selected.id) + 1) % routes.length]) : null
   const heart = (
     <button
       className={`heart ${isFavorite ? 'heart--on' : ''}`}
@@ -133,6 +189,18 @@ export default function Results({
   const duration = <Figure value={time(selected.duration_s)} label={own ? t('à ton rythme') : t('estimée')} />
   const climb = <Figure value={selected.ascent_m == null ? '—' : `+${Math.round(selected.ascent_m)} m`} label={t('de montée')} />
   const message = <Messages list={resultMessages({ meta, params, routes, selected, snapped, known: known.get(selected.id), freshImport, searched, all: sheet === 'full', onSearch, onSearchWith })} />
+
+  if (sheet !== 'full' && workout) {
+    return (
+      <div className="panel panel--results">
+        <WorkoutFound route={selected} onNext={next} heart={heart} />
+        <SafetyRow route={selected} sport={sport} onOpen={onOpenDetail} />
+        {message}
+        {go}
+        {send}
+      </div>
+    )
+  }
 
   if (sheet !== 'full') {
     const wishes = searched ? heldWishes(selected, params) : []
@@ -198,7 +266,7 @@ export default function Results({
       {message}
       <Laps route={selected} chosen={(params.form ?? 'auto') !== 'auto' || routes.some((r) => r.laps === 1)} />
       {detour?.before && <Dodged before={detour.before} route={selected} sport={sport} onUndo={detour.undo} />}
-      <SafetyPanel route={selected} sport={sport} onShow={onShowStep} detour={detour} />
+      <SafetyPanel route={selected} sport={sport} onShow={onShowStep} detour={workout ? null : detour} />
       {effort && <EffortBars effort={effort} />}
       <RouteStrip route={selected} onScrub={onScrub} sport={sport} />
 
@@ -227,10 +295,12 @@ export default function Results({
             </button>
           )
         ) : (
-          <button className="loopact" onClick={onRegenerate ?? onSearch}>
-            <Icon name="shuffle" size={21} />
-            <span>{t('Autres boucles')}</span>
-          </button>
+          (!workout || next) && (
+            <button className="loopact" onClick={workout ? next : (onRegenerate ?? onSearch)}>
+              <Icon name="shuffle" size={21} />
+              <span>{workout ? t('Un autre chemin') : t('Autres boucles')}</span>
+            </button>
+          )
         )}
       </div>
 
@@ -247,7 +317,7 @@ export default function Results({
         )}
         <StopsList {...stops} prefs={poiPrefs} distance={selected.distance_m} />
         {selected.instructions?.length > 2 && <RouteSteps steps={selected.instructions} onShow={onShowStep} />}
-        {routes.length > 1 && onCompare && (
+        {routes.length > 1 && onCompare && !workout && (
           <button className="sheetrow" onClick={() => requirePlus('compare') && onCompare()}>
             <Icon name="chart" size={21} />
             <b>{t('Comparer les {length} boucles', { length: routes.length })}<PlusTag /></b>
@@ -311,19 +381,21 @@ function BeforeGoing({ meta: { weather, wind }, duration }) {
 }
 
 /** « 80 % bitume · 20 % chemin ». */
-function Surfaces({ route: { surfaces: s, distance_m } }) {
+function Surfaces({ route: { surfaces: s, distance_m, workout } }) {
+  // Une séance refait plusieurs fois le même bout : les parts se comptent sur le chemin.
+  const total = workout?.path_m ?? distance_m
   const parts = [
     [s?.paved_m, 'bitume'],
     [s?.gravel_m, 'chemin'],
     [s?.trail_m, 'sentier'],
     [s?.unknown_m, 'indéterminé'],
-  ].filter(([m]) => m / distance_m >= 0.005)
+  ].filter(([m]) => m / total >= 0.005)
   if (!parts.length) return null
   return (
     <p className="sheetrow">
       <Icon name="road" size={21} />
       <b>{t('Surface')}</b>
-      <span>{parts.map(([m, name]) => `${percent(m / distance_m)} ${t(name)}`).join(' · ')}</span>
+      <span>{parts.map(([m, name]) => `${percent(m / total)} ${t(name)}`).join(' · ')}</span>
     </p>
   )
 }

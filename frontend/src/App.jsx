@@ -4,6 +4,7 @@ import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
 import FreeSpace from './FreeSpace.jsx'
+import WorkoutSheet from './WorkoutSheet.jsx'
 import OldRuns from './OldRuns.jsx'
 import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
@@ -63,6 +64,8 @@ import { watchList } from './stretches'
 import { keyOf } from './offlineMaps'
 import { oldGrade, regrade } from './regrade'
 import { learnedPace } from './effort'
+import { keptWorkouts, toggleKept, warmMetres, workoutAsk, workoutLine } from './workouts'
+import { WORKOUT_ZONE_KM } from './engine/workoutParts'
 import { DEMO_START } from './zone'
 import Paywall from './Paywall.jsx'
 import { plusActive, requirePlus, usePlus } from './plus'
@@ -255,17 +258,26 @@ export default function App() {
   // Le choix reste d'une ouverture à l'autre ; l'arrivée, non : c'est celle d'un jour.
   // Au lancement : la boucle ou le trajet choisis dans « Parcours » (`launchGoal`),
   // sinon le dernier utilisé.
-  const [goal, setGoal] = useState(() => {
+  const [wanted, setGoal] = useState(() => {
     const first = stored.launchGoal === 'loop' || stored.launchGoal === 'journey' ? stored.launchGoal : stored.goal
     return first === 'journey' ? 'journey' : 'loop'
   })
+  // Pas de séance à vélo : l'accueil revient à la boucle.
+  const goal = wanted === 'workout' && params.sport === 'bike' ? 'loop' : wanted
+  // Les séances : les derniers réglages de chacune, celles qu'on garde ; celle qu'on
+  // règle en pleine page, et celle dont on a demandé le chemin.
+  const [workouts, setWorkouts] = useState(() => keptWorkouts(stored.workouts))
+  const [tuned, setTuned] = useState(null)
+  const [workout, setWorkout] = useState(null)
   const [destination, setDestination] = useState(null)
   const [placingDest, setPlacingDest] = useState(false)
   // Au plus court, plus long (à la distance ou la durée des réglages), ou
   // aller-retour par d'autres rues : un choix d'habitude, gardé.
   const [tripKind, setTripKind] = useState(['stretch', 'round'].includes(stored.tripKind) ? stored.tripKind : 'oneway')
   const journey = goal === 'journey'
-  const free = goal === 'free'
+  const session = goal === 'workout'
+  // Les étapes, le côté et le reste des filtres ne servent qu'aux boucles.
+  const looping = goal === 'loop'
   // Il s'arrête de lui-même dès qu'on change d'écran ou de boucle : laissé
   // allumé, il serait reparti au retour sur la carte.
   useEffect(() => setFlying(false), [running, tab, viewing, summary, selected?.id])
@@ -287,7 +299,7 @@ export default function App() {
   // faire autour — ranger les filtres, revenir à l'onglet, replier la feuille.
   // Le calcul, son jeton et son élargissement sont dans `useSearch.js`.
   const search = useCallback(
-    async (next, { regenerate = false, through = stages, from = start, to = destination, trip = journey, kind = tripKind } = {}) => {
+    async (next, { regenerate = false, through = stages, from = start, to = destination, trip = journey, kind = tripKind, drill = session ? workout : null } = {}) => {
       const active = next || params
       if (next) {
         setParams(next)
@@ -310,7 +322,9 @@ export default function App() {
       // même demande relancée sur ses propres propositions — les filtres
       // rouverts et validés sans rien changer — en est une aussi : refaite à
       // l'identique, elle rendait exactement les mêmes boucles.
-      const request = trip
+      const request = drill
+        ? { ...toRequest(active, from), workout: workoutAsk(drill) }
+        : trip
         ? {
             ...toRequest(active, from),
             to: { lat: to.lat, lon: to.lon, ...(to.label ? { label: to.label } : {}) },
@@ -356,10 +370,10 @@ export default function App() {
           onStart: (point) => here.setPoint({ ...point, asked }),
         },
       )
-      if (shown?.routes.length) rememberShown(asked, shown.routes)
+      if (shown?.routes.length && !drill) rememberShown(asked, shown.routes)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [params, start, result, stages, history, journey, destination, tripKind],
+    [params, start, result, stages, history, goal, destination, tripKind, workout],
   )
 
   // L'arrivée posée ou cherchée. Un point touché sur la carte n'a pas de nom :
@@ -379,10 +393,21 @@ export default function App() {
   }
   const chooseGoal = (next) => {
     setGoal(next)
-    // « Libre » est l'envie d'un jour : l'app rouvre sur une boucle ou un trajet.
-    if (next !== 'free') save({ goal: next })
+    // « Libre » et la séance sont l'envie d'un jour : l'app rouvre sur une boucle ou un trajet.
+    if (next === 'loop' || next === 'journey') save({ goal: next })
     setPlacingDest(false)
     found.forget()
+  }
+  const keepWorkouts = (next) => {
+    setWorkouts(next)
+    save({ workouts: next })
+  }
+  // La séance réglée devient celle qu'on retrouvera sur sa carte, et part chercher son chemin.
+  const findWorkout = (w) => {
+    keepWorkouts({ ...workouts, last: { ...workouts.last, [w.kind]: w } })
+    setWorkout(w)
+    setTuned(null)
+    search(undefined, { drill: w })
   }
   const chooseTripKind = (next) => {
     setTripKind(next)
@@ -514,13 +539,13 @@ export default function App() {
   // quand le téléphone demande d'économiser les données.
   const prefetchKey = useMemo(() => {
     if (!start || start === PARIS) return null
-    return JSON.stringify(toRequest(params, start))
-  }, [start, params])
+    return JSON.stringify(toRequest(session ? { ...params, mode: 'distance', distance_km: WORKOUT_ZONE_KM, range_km: null } : params, start))
+  }, [start, params, session])
   const { prepared, preparing } = usePrefetch(prefetchKey, running, online)
   const streetsReady = prefetchKey !== null && prepared === prefetchKey
   // Les rues d'ici, déjà là : les réglages qu'on essaie dans les filtres se
   // jugent sur elles, sans rien télécharger.
-  const tryHere = streetsReady && !journey ? (draft) => tryWishesOnDevice({ ...toRequest(draft, start), ...stagesAsked(stages), ...fieldNotes() }) : null
+  const tryHere = streetsReady && looping ? (draft) => tryWishesOnDevice({ ...toRequest(draft, start), ...stagesAsked(stages), ...fieldNotes() }) : null
 
   // --- favoris et historique --------------------------------------------------
   // La même clé que celle des cartes hors ligne, et pour cause : c'est elle
@@ -624,6 +649,7 @@ export default function App() {
   const canReverse = Boolean(
     selected &&
       !selected.oneway &&
+      !selected.workout &&
       !result?.meta?.journey &&
       result?.meta?.engine === 'local' &&
       result.routes.some((r) => r.id === selected.id),
@@ -843,8 +869,8 @@ export default function App() {
         },
         onCloseGeo: () => setGeoNoticeOpen(false),
       })
-  const quiet = !welcomed || cut || messages.length || busy || error || tuning || placing || placingDest || finding || filtersOpen || zoneDraft || !onMapTab
-  const tipScreen = quiet ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' ? 'results' : null) : folded || goal !== 'loop' ? null : 'home'
+  const quiet = !welcomed || cut || messages.length || busy || error || tuning || placing || placingDest || finding || filtersOpen || tuned || zoneDraft || !onMapTab
+  const tipScreen = quiet ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' && !selected?.workout ? 'results' : null) : folded || !looping ? null : 'home'
   useEffect(() => {
     if (onMapTab) return
     setSpot(null)
@@ -892,25 +918,27 @@ export default function App() {
   )
 
   // Jusqu'où vont les ondes de l'attente : une boucle ronde qui part de la porte
-  // s'en éloigne au plus de son diamètre ; un trajet, jusqu'à l'arrivée.
+  // s'en éloigne au plus de son diamètre ; un trajet, jusqu'à l'arrivée ; une
+  // séance, le temps de s'échauffer.
+  const roundM = session ? warmMetres((tuned ?? workout)?.kind, secondsPerKm(params)) : (expectedKm(params) * 1000) / Math.PI
   const sweepM =
     busy !== 'search' || !start
       ? null
       : journey && destination
         ? haversineM([start.lon, start.lat], [destination.lon, destination.lat])
-        : (expectedKm(params) * 1000) / Math.PI
+        : roundM
   // Le même rayon, dessiné sur l'accueil dès qu'on règle la distance.
-  const reachM = onMapTab && !busy && !journey && !free && (siding || !result) && start && !zoneDraft ? (expectedKm(params) * 1000) / Math.PI : null
+  const reachM = onMapTab && !busy && (looping || session) && (siding || !result) && start && !zoneDraft ? roundM : null
   // Les points d'un trajet pas encore cherché, reliés à vol d'oiseau ; les étapes aussi.
   const crow = useMemo(() => {
-    if (!onMapTab || busy || result || free || !start) return null
+    if (!onMapTab || busy || result || !start) return null
     const at = (p) => [p.lon, p.lat]
     if (journey) return destination ? [at(start), at(destination)] : null
-    return stages.length ? [at(start), ...stages.map(at), at(start)] : null
+    return looping && stages.length ? [at(start), ...stages.map(at), at(start)] : null
     // Le panneau change de hauteur avec les étapes et le type de trajet : une
     // liste neuve, et la carte se recadre au-dessus de lui.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onMapTab, busy, result, free, journey, start, destination, stages, stagesOpen, tripKind])
+  }, [onMapTab, busy, result, goal, start, destination, stages, stagesOpen, tripKind])
 
   // Le fond de carte, choisi sur la carte ou dans « Apparence ».
   const pickMap = (key, cycles) => {
@@ -918,6 +946,11 @@ export default function App() {
     setCycleways(cycles)
     save({ mapStyle: key, cycleways: cycles })
   }
+
+  // Ce qu'on a demandé, dans la barre du haut.
+  const asking = (how) => (session && workout ? workoutLine(workout) : askLine(params, how))
+  // La séance se règle dans sa page, pas dans les filtres.
+  const openFilters = () => (session && workout ? setTuned(workout) : setFiltersOpen(true))
 
   const openAccount = (page) => {
     setFiltersOpen(false)
@@ -984,7 +1017,7 @@ export default function App() {
           onUncover={running || tab !== 'explore' || tuning ? null : (pin) => (pin || !result) && setFolded(true)}
           flyover={flying}
           onFlyoverEnd={() => setFlying(false)}
-          via={running || journey || free ? undefined : stages}
+          via={running || !looping ? undefined : stages}
           placingVia={stagesOpen && stages.length < MAX_STOPS}
           onVia={running || tab !== 'explore' ? null : (point, i) => (i === undefined ? addStage(point) : moveStage(point, i))}
           spot={spot}
@@ -1044,10 +1077,10 @@ export default function App() {
         {browsing && (
           <ResultBar
             sheet={sheetMode}
-            ask={result.request ? askLine(params, result.meta) : t('Ce parcours')}
+            ask={result.request ? asking(result.meta) : t('Ce parcours')}
             onHome={backHome}
             onPeek={() => setSheet('peek')}
-            onOpenFilters={() => setFiltersOpen(true)}
+            onOpenFilters={openFilters}
             onShare={() => setSharing(true)}
           />
         )}
@@ -1075,7 +1108,7 @@ export default function App() {
         )}
         {onMapTab && !browsing && !siding && (
           busy === 'search' ? (
-            <ResultBar sheet="peek" ask={askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })} onHome={found.cancel} waiting />
+            <ResultBar sheet="peek" ask={asking({ journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })} onHome={found.cancel} waiting />
           ) : (
             <StartBar
               start={start}
@@ -1129,7 +1162,7 @@ export default function App() {
               here.startFromHere()
             }}
             onKeepStart={start ? () => setNaming(true) : null}
-            onPlacingVia={journey ? null : () => {
+            onPlacingVia={journey || session ? null : () => {
               if (!requirePlus('via')) return
               setPlacing(false)
               setSpot(null)
@@ -1165,7 +1198,7 @@ export default function App() {
         )}
         {/* Les étapes, dites et retirables d'un geste : sans elles, on oublierait
             pourquoi toutes les boucles filent du même côté. */}
-        {stages.length > 0 && !running && !journey && !free && !tuning && tab === 'explore' && (
+        {stages.length > 0 && !running && looping && !tuning && tab === 'explore' && (
           <div className={`viapill ${result ? 'viapill--low' : ''}`}>
             <button className="viapill__open" onClick={() => setStagesOpen(true)}><Icon name="via" size={17} />{tn('{n} étape', '{n} étapes', stages.length, { n: stages.length })}</button>
             <button onClick={dropStages} aria-label={t('Retirer les étapes')}><Icon name="close" size={14} /></button>
@@ -1356,6 +1389,7 @@ export default function App() {
                   setPoiPrefs({ water: false })
                   setRunView('heading')
                   setStages([])
+                  setWorkouts(keptWorkouts())
                   run.dropPending()
                 }}
                 onRestored={() => {
@@ -1363,8 +1397,9 @@ export default function App() {
                   startAppearance()
                   startLang()
                   syncIcon()
-                  const restored = load().params
-                  if (restored) setParams({ ...DEFAULTS, ...restored })
+                  const restored = load()
+                  if (restored.params) setParams({ ...DEFAULTS, ...restored.params })
+                  setWorkouts(keptWorkouts(restored.workouts))
                 }}
               />
             </Suspense>
@@ -1383,7 +1418,7 @@ export default function App() {
                 setSpot(null)
                 applyStart(placeOf(spot), spot.label, false)
               }}
-              onThrough={journey ? null : () => addStage(spot)}
+              onThrough={journey || session ? null : () => addStage(spot)}
               onGo={() => {
                 if (!requirePlus('journey')) return
                 setSpot(null)
@@ -1450,7 +1485,10 @@ export default function App() {
               reversing={reversing}
               onReverse={canReverse ? reverseSelected : null}
               detour={detour}
-              onOpenFilters={() => setFiltersOpen(true)}
+              onOpenFilters={openFilters}
+              workouts={workouts}
+              onWorkout={setTuned}
+              onTuneWorkout={workout ? () => setTuned(workout) : null}
               onQuickParams={changeParams}
               onFavorite={() => {
                 haptic('tickHaptic')
@@ -1585,6 +1623,20 @@ export default function App() {
           onKeep={setKeeping}
           onApply={search}
           onClose={() => setFiltersOpen(false)}
+        />
+      )}
+      {tuned && (
+        <WorkoutSheet
+          workout={tuned}
+          easy={secondsPerKm(params)}
+          kept={workouts.kept}
+          onKeep={(w) => keepWorkouts({ ...workouts, kept: toggleKept(workouts.kept, w) })}
+          onFind={findWorkout}
+          onClose={() => {
+            setTuned(null)
+            // Rouverte depuis « Pas de chemin ici », elle rend l'accueil, pas l'impasse.
+            if (error) found.forget()
+          }}
         />
       )}
       {naming && (

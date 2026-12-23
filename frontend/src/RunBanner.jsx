@@ -48,6 +48,15 @@ const Dial = ({ n, of = 10 }) => (
   </i>
 )
 
+/** La partie en cours d'une séance : quoi faire, et combien de temps encore. */
+const Drill = ({ tone, word, next, index, count, timer, share }) => (
+  <div className="runbar__drill" data-tone={tone}>
+    <p><b>{word}</b><span>{tone === 'fast' ? t('{i} sur {n}', { i: index, n: count }) : t('{i} sur {n} faite', { i: index, n: count })}</span></p>
+    <p><b role="timer">{timer}</b><span>{next}</span></p>
+    <i aria-hidden="true"><u style={{ width: `${share * 100}%` }} /></i>
+  </div>
+)
+
 /**
  * La consigne du moment, en bandeau sur la carte — c'est ce qu'on regarde en
  * courant. Un seul message à la fois, le plus urgent : la flèche, la distance
@@ -62,12 +71,12 @@ const Dial = ({ n, of = 10 }) => (
  * chemin plus calme existe. `avoided` : les mètres que ce chemin vient d'ajouter.
  *
  * `guided` : faux en course libre, où seuls le GPS, la pause et un signalement
- * ont quelque chose à dire. `note` : pourquoi « Rentrer » n'a rien changé.
+ * ont quelque chose à dire. `drill` : la séance en cours (`workoutRun.js`). `note` : pourquoi « Rentrer » n'a rien changé.
  */
 export default function RunBanner({
   guided = true, step, offRoute, over = null, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance,
   waiting = false, lost = false, missed = false, about = false, running = null, paused = null, note = null, homeward = null, alert = null, stop = null, noted = false, onUndo,
-  road = null, onAvoid, avoided = null,
+  road = null, onAvoid, avoided = null, drill = null,
 }) {
   const now = step && (step.imminent || step.remaining < NOW_M)
   const main = () => {
@@ -91,6 +100,7 @@ export default function RunBanner({
     if (running != null) {
       return <Strip art={<Disc icon="play" blue />} title={t('C’est reparti')} line={t('tes {distance} comptent', { distance: roundedDistance(running) })} />
     }
+    if (drill?.phase === 'work') return <Drill {...drill} />
     if (waiting) return <Strip art={<Disc icon="locate" />} title="GPS…" line={t('je cherche ta position')} />
     if (lost && !about) return <Strip art={<Disc icon="locate" />} title={t('GPS perdu')} line={guided ? t('le guidage reprendra seul') : t('la distance reprendra seule')} />
     if (offRoute && missed) {
@@ -127,6 +137,9 @@ export default function RunBanner({
       )
     }
     if (!guided) return null
+    if (!step && drill?.phase === 'warm') {
+      return <Strip tone="blue" art={<Disc icon="clock" />} title={roundedDistance(drill.startsIn)} line={t('avant de commencer')} />
+    }
     if (!step) {
       return <Strip art={<Disc icon="routes" />} title={t('Suis la ligne bleue')} line={hasGuidance ? null : t('ce parcours n’a pas d’indications')} />
     }
@@ -156,6 +169,10 @@ export default function RunBanner({
       )
     }
     if (paused || over || offRoute || rerouting) return null
+    if (drill?.phase === 'work') {
+      if (drill.turnIn != null) return <div className="runbar__row"><Icon name="uturn" size={30} strokeWidth={2.4} /><span>{t('Demi-tour dans {v1}', { v1: roundedDistance(Math.max(10, drill.turnIn)) })}</span></div>
+      if (lost) return <div className="runbar__row"><Disc icon="satOff" /><span>{t('GPS perdu, le chrono continue')}</span></div>
+    }
     if (homeward) {
       return (
         <div className="runbar__row runbar__row--blue">

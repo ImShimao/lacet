@@ -271,3 +271,21 @@ describe('ce que l’extension reçoit', () => {
     expect(new TextEncoder().encode(JSON.stringify({ ...worst, words: lockScreenWords() })).length).toBeLessThan(2500)
   })
 })
+
+describe('une séance', () => {
+  const drill = { phase: 'work', tone: 'fast', word: 'Vite', what: '1 min', next: 'puis doucement', index: 3, count: 8, again: 5, share: 0.4, bars: [{ s: 600 }, { s: 900 }, { s: 500 }], now: 1000, leftM: 3000, leftS: 1140 }
+
+  it('dit quoi faire, où l’on en est, et combien de fois encore', () => {
+    const s = at({ drill })
+    expect(s).toMatchObject({ tone: 'blue', title: 'Vite, 1 min', line: '3 sur 8, puis doucement', short: '3/8', progress: 0.5, watch: [] })
+    expect(s.left).toBe('Encore *5 fois*')
+    expect(s.right).toBe(`Retour à *${clockTime(NOW + 1140_000)}*`)
+    expect(at({ drill: { ...drill, tone: 'slow', word: 'Doucement' } }).tone).toBe('dark')
+    expect(at({ drill: { ...drill, again: 0 } }).left).toBe('C’est la dernière')
+  })
+
+  it('laisse la pause passer devant, et se tait au retour', () => {
+    expect(at({ drill, paused: 'manual' }).title).toBe('En pause')
+    expect(at({ drill: { ...drill, phase: 'home' } }).title).toBe('80 m')
+  })
+})

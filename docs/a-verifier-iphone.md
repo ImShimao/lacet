@@ -104,6 +104,14 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - arrivé au départ, la sortie se termine seule
 - écarté d'une boucle : les points blancs, tant que le nouveau chemin n'est pas là
 
+## Une séance
+
+- écran verrouillé du début à la fin : « Vite », « Doucement » et « Demi-tour » à l'heure
+- la musique baisse à chaque phrase, puis remonte
+- s'arrêter pour souffler : le chrono continue, pas de pause automatique
+- à la fin, « Rentre tranquillement », et les virages reprennent
+- l'app fermée en pleine séance, puis rouverte : elle repart de la même partie
+
 ## Envoyer à un ami, par un lien
 
 - Partager › « À un ami » › « Envoyer le lien » : Messages ou WhatsApp s'ouvre

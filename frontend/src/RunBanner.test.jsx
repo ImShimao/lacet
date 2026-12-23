@@ -176,3 +176,29 @@ describe('le bandeau de course', () => {
     expect(banner({ guided: false, step: null }).innerHTML).toBe('')
   })
 })
+
+describe('le bandeau d’une séance', () => {
+  const drill = { phase: 'work', tone: 'fast', word: 'Vite', next: 'puis doucement', index: 3, count: 8, again: 5, timer: '0:38', share: 0.4, turnIn: null }
+
+  it('dit quoi faire et pour combien de temps', () => {
+    const el = banner({ step: null, drill })
+    expect(el.querySelector('.runbar__drill').textContent).toBe('Vite3 sur 80:38puis doucement')
+    expect(el.textContent).not.toMatch(/ligne bleue/)
+  })
+
+  it('doucement, compte ce qui est fait et prévient du demi-tour', () => {
+    const el = banner({ step: null, drill: { ...drill, tone: 'slow', word: 'Doucement', next: 'puis vite', index: 1, turnIn: 43 } })
+    expect(el.textContent).toMatch(/1 sur 8 faite/)
+    expect(el.textContent).toMatch(/Demi-tour dans 40 m/)
+  })
+
+  it('à l’aller, dit où ça commence quand il n’y a pas de virage avant', () => {
+    expect(banner({ step: null, drill: { phase: 'warm', startsIn: 420, count: 8 } }).textContent).toMatch(/420 m|400 m/)
+    cleanup()
+    expect(banner({ drill: { phase: 'warm', startsIn: 420, count: 8 } }).textContent).toMatch(/Rue du Lac/)
+  })
+
+  it('la pause passe devant', () => {
+    expect(banner({ step: null, drill, paused: 'manual' }).textContent).toMatch(/En pause/)
+  })
+})

@@ -12,7 +12,7 @@ import { clockTime, minutes, speed } from './runFormat'
 import { watchList } from './stretches'
 import { speedLabel, unitLabel, unitM } from './units'
 
-import { t, dec } from './i18n'
+import { t, tn, dec } from './i18n'
 
 /**
  * Les kilomètres en très grand, et deux chiffres à droite : c'est ce qu'on lit
@@ -25,9 +25,10 @@ import { t, dec } from './i18n'
  * `left` : les secondes qu'il reste, ou `null` quand on ne peut pas le dire.
  * `remaining` : les mètres qu'il reste, ou `null` en course libre.
  * `split` : le kilomètre qu'on vient de boucler, le temps d'un regard.
- * `line` : la ligne du parcours, entre les chiffres et ce qu'il reste.
+ * `line` : la ligne du parcours, entre les chiffres et ce qu'il reste ; pendant
+ * une séance (`drill`), sa frise.
  */
-export function RunStats({ bike, state, moving, left, remaining, paused, laps, lap, split = null, fromStart = null, startedAt = null, arrived = false, oneWay = false, tiles = null, line = null }) {
+export function RunStats({ bike, state, moving, left, remaining, paused, laps, lap, split = null, fromStart = null, startedAt = null, arrived = false, oneWay = false, tiles = null, line = null, drill = null }) {
   const keys = tileKeys(tiles, { bike, remaining })
   const [top, bottom] = keys.map((key) => liveTile(key, { state, moving, remaining }))
   const hasClock = keys.includes('elapsed')
@@ -64,6 +65,8 @@ export function RunStats({ bike, state, moving, left, remaining, paused, laps, l
           fromStart !== null && <span>{t('À {v1} du départ', { v1: `${km(fromStart, 1)} ${unitLabel()}` })}</span>
         ) : arrived ? (
           started
+        ) : drill && drill.phase !== 'home' ? (
+          drill.again ? <span>{t('Encore')} <b>{tn('{n} fois', '{n} fois', drill.again, { n: drill.again })}</b></span> : <span>{t('C’est la dernière')}</span>
         ) : (
           /* Sur un parcours à tours, les tours sont identiques : sans compteur,
              rien ne les distingue. */

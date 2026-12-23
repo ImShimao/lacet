@@ -387,6 +387,8 @@ export function slim(route) {
     // Un « 8 » : ses deux boucles, chacune de sa longueur — voir `figure_eight`.
     lap_distances_m: route.lap_distances_m,
     figure_eight: route.figure_eight ?? false,
+    // Où courir vite, et quand : sans elle, un favori rouvert serait un simple aller-retour.
+    workout: route.workout,
     segments: (route.segments || []).map((s) => ({
       length_m: s.length_m,
       level: s.level,

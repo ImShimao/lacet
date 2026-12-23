@@ -44,7 +44,7 @@ Légende : **Fait** · **En cours** · *À faire*.
 | Recalcul hors parcours, sans réseau | non | partiel | **Fait** |
 | SOS par SMS avec position | non | oui | **Fait** |
 | Allure visée, écarts annoncés | non | partiel | **Fait** |
-| Séance fractionnée (échauffement, répétitions, retour au calme) | non | non | Retirée le 11 décembre 2026, à refaire mieux (le code est dans l'historique git, avant ce retrait) |
+| Séance fractionnée (échauffement, répétitions, retour au calme) | non | non | Refaite le 23 décembre 2026 |
 | Arrivée à destination d'un trajet | — | — | **Fait** |
 
 ## 4. Après la sortie
@@ -61,5 +61,5 @@ Légende : **Fait** · **En cours** · *À faire*.
 1. **De A à B** — fait le 24 novembre 2026.
 2. **Aller-retour vers un point** — fait le 24 novembre 2026.
 3. **Comparer deux propositions** — fait le 24 novembre 2026.
-4. **Séance fractionnée guidée à la voix** — faite le 24 novembre 2026, retirée le 11 décembre 2026 : à repenser.
+4. **Séance fractionnée guidée à la voix** — retirée le 11 décembre 2026, refaite le 23 décembre 2026 autour du bon chemin.
 5. **Défis et séries** — fait le 24 novembre 2026.

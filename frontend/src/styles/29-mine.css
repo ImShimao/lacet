@@ -983,6 +983,10 @@
   align-items: center;
   justify-content: center;
 }
+/* La dixième, seule sur sa rangée : les logos s'y étalent. */
+.gains li:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
 .gains__logos > * + * {
   margin-left: -8px;
 }

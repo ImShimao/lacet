@@ -15,8 +15,13 @@ et l'allure que ça donne, montée comprise ; les toucher règle son rythme
 toi*, dès trois sorties dans le mois. Le cercle bleu, sur la carte, montre
 jusqu'où ira la boucle, à peu près : sa longueur divisée par π. En haut, une
 barre dit d'où l'on part et si les rues sont prêtes sans réseau (`StartBar.jsx`).
-Trois onglets : Boucle ; Aller à…, avec ses trois trajets dessinés ; Libre, pour
-courir sans parcours (dans l'app seulement).
+Quatre onglets : Boucle ; Séance ; Aller à…, avec ses trois trajets dessinés ;
+Libre, pour courir sans parcours (dans l'app seulement).
+
+Une séance se lit sur une frise (`Frieze.jsx`) : une barre haute pour chaque partie
+rapide, une basse pour chaque partie douce, une vague pour une côte. La même frise
+sert à choisir, à régler (`WorkoutSheet.jsx`), sur la boucle trouvée et pendant la
+course, où elle se remplit.
 
 Une fois les boucles trouvées, la barre dit la demande (« 6 km · Mixte ·
 Vallonné », `ResultBar.jsx`), et le panneau porte une vignette par boucle avec

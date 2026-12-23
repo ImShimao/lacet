@@ -26,6 +26,7 @@ import { matchTrace } from './matcher'
 import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor } from './overpass'
 import { ELEVATION_STEP_M, currentWind, fetchMany, reliefHint, shapeRelief } from './environment'
 import { journeyRequest, planJourney } from './journey'
+import { planWorkout } from './workout'
 import { loadServices } from './services'
 import { openDoor } from './door'
 import { Candidate, measure } from './loops'
@@ -262,13 +263,14 @@ self.onmessage = async ({ data }) => {
   const progress = (stage, fraction) => self.postMessage({ id, type: 'progress', stage, fraction })
   loadServices() // sans attendre : une recherche ne dépend jamais de lui
 
-  // De A à B : la même réponse qu'une recherche de boucles, pour que l'écran,
-  // l'enregistrement et le guidage n'aient rien à apprendre.
-  if (type === 'plan' && payload?.to) {
+  // De A à B, ou une séance : la même réponse qu'une recherche de boucles, pour que
+  // l'écran, l'enregistrement et le guidage n'aient rien à apprendre.
+  if (type === 'plan' && (payload?.to || payload?.workout)) {
     try {
       lastReversible = null
       const load = {}
-      const result = await planJourney(payload, { loadGraph: (args) => loadGraph(args, progress, load), onProgress: progress })
+      const plan = payload.workout ? planWorkout : planJourney
+      const result = await plan(payload, { loadGraph: (args) => loadGraph(args, progress, load), onProgress: progress })
       if (load.partial) result.meta.partial = true
       self.postMessage({ id, type: 'result', result })
     } catch (error) {

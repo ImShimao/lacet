@@ -13,7 +13,7 @@ import { watchList } from './stretches'
 import { simplify } from './trail'
 import { paceLabel, speedLabel, unitLabel, unitM } from './units'
 
-import { t } from './i18n'
+import { t, tn } from './i18n'
 import { turnPlace } from './stepText'
 // En dessous de cette distance parcourue, l'allure réelle ne dit encore rien :
 // le premier kilomètre part d'un feu rouge ou d'un lacet à renouer. On se fie à
@@ -62,10 +62,18 @@ export function paceEstimate({ route, travelled, elapsedS }) {
 }
 
 /** Le bandeau : un seul message, le plus urgent, dans l'ordre de `RunBanner.jsx`. */
-function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road }) {
+function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road, drill }) {
   if (rerouting) return { tone: 'dark', glyph: 'reroute', title: t('Nouveau chemin'), line: t('continue, il arrive') }
   if (paused) return { tone: 'dark', glyph: 'pause', title: paused === 'auto' ? t('Pause automatique') : t('En pause'), line: '' }
   if (over) return { tone: 'blue', glyph: 'finish', title: over === 'passed' ? t('C’était là') : t('Arrivée'), line: t('Le chrono tourne encore') }
+  if (drill?.phase === 'work') {
+    return {
+      tone: drill.tone === 'fast' ? 'blue' : 'dark',
+      glyph: 'free',
+      title: [drill.word, drill.what].filter(Boolean).join(', '),
+      line: `${t('{i} sur {n}', { i: drill.index, n: drill.count })}, ${drill.next}`,
+    }
+  }
   if (gps === 'lost') {
     return { tone: 'dark', glyph: 'gps', title: t('GPS perdu'), line: route ? t('le guidage reprendra seul') : t('la distance reprendra seule') }
   }
@@ -128,41 +136,47 @@ const share = (value) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10
  *
  * `route` : `null` en course libre. `missed`, `coming` : hors du parcours, le
  * virage raté est juste derrière ; un nouveau chemin se prépare. `gps` : `'lost'`,
- * ou `'about'` quand la place est supposée.
+ * ou `'about'` quand la place est supposée. `drill` : la séance en cours (`workoutRun.js`).
  *
  * Dans `left` et `right`, ce qui est entre étoiles s'écrit en gras.
  */
 export function lockScreenState({
   route, sport = 'run', step = null, along, travelled, elapsedS, tiles = null, oneWay = false,
   offRoute = false, missed = false, coming = false, rerouting = false, over = null, paused = null, gps = null, road = null,
-  fromStart = null, startedAt = null, now = Date.now(),
+  fromStart = null, startedAt = null, drill = null, now = Date.now(),
 }) {
   const done = along ?? travelled
-  const left = Math.max(0, (route?.distance_m || 0) - done)
-  const leftS = left * paceEstimate({ route, travelled, elapsedS })
+  // Une séance passe et repasse au même endroit : elle compte elle-même ce qu'il lui reste.
+  const drilling = drill && drill.phase !== 'home'
+  const working = drill?.phase === 'work'
+  const left = drilling ? drill.leftM : Math.max(0, (route?.distance_m || 0) - done)
+  const leftS = drilling ? drill.leftS : left * paceEstimate({ route, travelled, elapsedS })
   // Sur toute la sortie, détours compris : après un recalcul, `along` repart de zéro.
   const total = travelled + left
+  const asked = drill?.bars.reduce((sum, b) => sum + b.s, 0)
   const at = (m) => (total > 0 ? share((travelled + m - done) / total) : 0)
   const far = `${km(travelled, 1)} ${unitLabel()}`
-  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road })
+  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road, drill })
 
   return {
     ...top,
     // Dans la Dynamic Island repliée : le virage, l'alerte, sinon les kilomètres.
-    short: top.tone === 'warn' ? '!' : top.tone === 'blue' && step && !over ? top.title : far,
+    short: working && !paused && !over ? `${drill.index}/${drill.count}` : top.tone === 'warn' ? '!' : top.tone === 'blue' && step && !over ? top.title : far,
     km: km(travelled, travelled >= 100 * unitM() ? 1 : 2),
     unit: unitLabel(),
     figures: figures({ tiles, sport, travelled, elapsedS, remaining: route ? left : null }),
     // Le chrono défile seul sur l'écran verrouillé, depuis ce point de départ.
     since: Math.round(now - elapsedS * 1000),
-    left: route
+    left: working
+      ? again(drill.again)
+      : route
       ? `${t('Encore')} *${km(left, 1)} ${unitLabel()}*, *${minutes(Math.round(leftS / 60))}*`
       : fromStart === null ? '' : t('À {v1} du départ', { v1: `*${km(fromStart, 1)} ${unitLabel()}*` }),
     right: route
       ? `${oneWay ? t('Arrivée') : t('Retour à')} *${clockTime(now + leftS * 1000)}*`
       : startedAt === null ? '' : `${t('Départ')} *${clockTime(startedAt)}*`,
-    progress: route ? at(done) : 1,
-    watch: route
+    progress: drill ? share(drill.now / asked) : route ? at(done) : 1,
+    watch: route && !drilling
       ? passagesOf(route, sport)
           .filter((p) => p.from_m + p.length_m > done)
           .map((p) => ({ from: at(Math.max(p.from_m, done)), to: at(p.from_m + p.length_m), red: p.kind === 'route' }))
@@ -172,6 +186,9 @@ export function lockScreenState({
     done: false,
   }
 }
+
+/** « Encore *5 fois* » : ce qu'il reste d'une séance. */
+const again = (n) => (n ? `${t('Encore')} *${tn('{n} fois', '{n} fois', n, { n })}*` : t('C’est la dernière'))
 
 /** En course libre, un cran par kilomètre ; au-delà de vingt, un sur cinq, sinon ils se touchent. */
 function kmTicks(travelled) {

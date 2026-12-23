@@ -24,6 +24,13 @@ on veut en courir 10, ou 45 minutes — Lacet propose des chemins vers B qui fon
 ce compte, chacun par un côté différent (« Par le nord-ouest »), sans aller-retour au bout
 d'une rue pour faire le compte.
 
+**Il trouve où faire sa séance.** Courir et marcher en alternance, vite et
+doucement, ou en côte : on règle combien de fois et combien de temps (ou de
+mètres), et Lacet cherche un chemin plat et sans voitures pour les parties
+rapides, ou une montée régulière. L'aller sert d'échauffement, le retour de
+retour au calme, et la voix dit quand changer et quand se retourner, écran
+verrouillé. Une séance se garde d'un cœur pour la revoir d'un toucher.
+
 **Il aide à choisir.** « Comparer », au bout des vignettes, met toutes les boucles
 côte à côte : note, distance, durée, montée, part sans voitures, longueur à
 surveiller, la meilleure valeur en bleu.

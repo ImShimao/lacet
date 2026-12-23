@@ -110,3 +110,12 @@ describe('la page d’offre', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('les séances', () => {
+  it('ont leur image et leur titre sur la page d’offre', async () => {
+    act(() => openPaywall('workout'))
+    render(<Paywall />)
+    expect(await screen.findByText('Des séances sur le bon chemin')).toBeTruthy()
+    expect(screen.getByText('Séances').closest('li').querySelector('svg').innerHTML).not.toBe('')
+  })
+})

@@ -21,6 +21,8 @@ import { isNative } from './platform'
 import { simulatePosition, watchPosition } from './position'
 import { detourOnDevice } from './engine/client'
 import { spliceRoute } from './detour'
+import { homeRoute, workoutRun } from './workoutRun'
+import Frieze from './Frieze.jsx'
 import { keptIndices, simplify, trailRecorder } from './trail'
 import { clearRun, saveRun } from './runState'
 import { MILE_M, units } from './units'
@@ -273,7 +275,13 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   // Le tracé suivi : le parcours choisi, puis, après un recalcul, le raccord et
   // la fin de la boucle. Tenu aussi en référence : les relevés GPS arrivent
   // dans un rappel créé une fois pour toutes, qui doit lire le tracé du moment.
-  const [guide, setGuide] = useState(() => guideOf(planned))
+  // La séance, si c'en est une : elle dit quand changer et quand se retourner. Reprise
+  // sur le chemin du retour, le tracé n'est plus que ce retour.
+  const drill = useRef(undefined)
+  if (drill.current === undefined) drill.current = workoutRun(planned, resuming?.drill)
+  const drilling = () => drill.current?.phase === 'work'
+  const opening = () => guideOf(drill.current?.phase === 'home' ? homeRoute(planned, drill.current.homeAlong) : planned)
+  const [guide, setGuide] = useState(opening)
   const guideRef = useRef(guide)
   // `true` pendant un recalcul ; `'home'` quand il cherche le chemin du départ.
   const [rerouting, setRerouting] = useState(false)
@@ -496,7 +504,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
 
   // Un autre parcours — ce qui n'arrive qu'au démarrage : on repart de lui.
   useEffect(() => {
-    const g = guideOf(planned)
+    const g = opening()
     guideRef.current = g
     setGuide(g)
   }, [planned])
@@ -585,6 +593,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   function onTick() {
     if (!document.hidden) setState((s) => ({ ...s, elapsed: movingSeconds() }))
     timeTick()
+    runDrill()
     keepRun()
     guessAhead()
     if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
@@ -652,7 +661,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     // La pause automatique. Une pause mise à la main, elle, ne se lève pas
     // pour quelques pas : on peut marcher jusqu'à la fontaine sans que le
     // chrono reparte. Oubliée, elle se lève quand on recourt vraiment.
-    if (autoPause.current && pausedKind.current !== 'manual') {
+    // Pendant une séance, souffler sans bouger fait partie du compte : le chrono tourne.
+    if (autoPause.current && pausedKind.current !== 'manual' && !(drilling() && !pausedKind.current)) {
       const anchor = motion.current.anchor
       const event = motion.current.push({
         t: position.timestamp ?? Date.now(),
@@ -686,7 +696,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
         if (running) runOn(running)
       }
       setState((s) => (s.points ? s : { ...s, points: 1 }))
-      if (route) {
+      if (route && !drilling()) {
         // Arrêté à la main, on a le droit d'aller remplir sa gourde en face :
         // l'écran suit, mais rien ne se dit ni ne se recalcule.
         const quiet = pausedKind.current === 'manual'
@@ -732,8 +742,10 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       alt: baroAltitude(),
     })
     if (route) {
-      followRoute(point, { at, course })
-      warnCrossing(point)
+      // Pendant la séance, on va et vient : le guidage ordinaire y verrait quelqu'un de perdu.
+      if (!drilling()) followRoute(point, { at, course })
+      runDrill(point)
+      if (!drilling()) warnCrossing(point)
     } else {
       watchHome(point)
     }
@@ -766,6 +778,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       pausedS: pausedSeconds(now),
       rerouted: wasRerouted(),
       over: overRef.current,
+      drill: drill.current?.save(),
       ...measuredAscent(),
     })
   }
@@ -906,6 +919,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
 
   /** Où poser le repère : sur la rue du tracé quand on la suit, là où dit le GPS sinon. */
   function onLine(point) {
+    if (drilling()) return drill.current.offset <= SNAP_M ? pointAt(guideRef.current.track, drill.current.along) : point
     const found = lastFix.current?.fix
     const follows = route && found && !found.offRoute && !astray.current && found.offset <= SNAP_M
     return follows ? pointAt(guideRef.current.track, found.along) : point
@@ -920,7 +934,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   function guessAhead(now = Date.now()) {
     const since = lastGoodAt.current ? now - lastGoodAt.current : 0
     const from = lastFix.current?.fix
-    const steady = !pausedKind.current && !detouring.current && !overRef.current && !turnedBack.current && !strayCount.current
+    const steady = !pausedKind.current && !detouring.current && !overRef.current && !turnedBack.current && !strayCount.current && !drilling()
     if (!route || !from || !steady || since < GUESS_AFTER_MS || since > GUESS_FOR_MS) {
       if (!guess.current) return
       guess.current = null
@@ -980,6 +994,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       fromStart: here.current && origin.current ? haversine(here.current, origin.current) : null,
       startedAt: wallStart.current,
       road: road.current,
+      drill: drillView(),
     })
   }
 
@@ -1008,6 +1023,10 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
    * point retenu, et on ne répond rien tant qu'on n'a pas assez bougé.
    */
   function runHeading(point) {
+    if (drilling()) {
+      const way = headingAt(guideRef.current.track, drill.current.along)
+      return way === null || drill.current.dir > 0 ? way : (way + 180) % 360
+    }
     const onTrack = fix.current && strayCount.current < OFF_ROUTE_FIXES
     if (route && onTrack) {
       moved.current = point
@@ -1092,6 +1111,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
 
   /** Ce que la voix dit à une borne — kilomètre ou mile —, selon les réglages. */
   function sayMilestone({ done, previous, gap, each, elapsed, travelled, unit }) {
+    // Pendant la séance, une minute à courir n'en laisse pas dix secondes à écouter.
+    if (drilling()) return
     const { km, pace: average, total } = voicePrefs.current
     const every = (SPLIT_EVERY_KM[sport] ?? 1) * km
     const crossed = km > 0 && Math.floor(done / every) > Math.floor(previous / every)
@@ -1102,7 +1123,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       talk(`${done} ${unit === 'mi' ? tn('mile', 'miles', done) : tn('kilomètre', 'kilomètres', done)}.${average ? t(' Moyenne {v1}.', { v1: spokenSpeed(kmh) }) : ''}${ran}`, { priority: false, keep: true })
       return
     }
-    const said = milestoneSpeech(milestoneParts({ done, gap, each, elapsed, travelled, planned: plannedPerKm(request, false) }), voicePrefs.current, crossed)
+    const said = milestoneSpeech(milestoneParts({ done, gap, each, elapsed, travelled, planned: drill.current ? 0 : plannedPerKm(request, false) }), voicePrefs.current, crossed)
     if (said) talk(said, { priority: false, keep: true })
   }
 
@@ -1156,7 +1177,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     }
     if (found.offRoute && strayCount.current >= OFF_ROUTE_FIXES - 1) {
       const ahead = skippedAhead(track, point, lastOnAlong.current, course)
-      if (ahead) {
+      // Le retour d'une séance longe parfois l'aller : elle ne se saute pas.
+      if (ahead && !(drill.current?.phase === 'warm' && ahead.along > drill.current.from)) {
         found = ahead
         astray.current = false
       }
@@ -1287,13 +1309,60 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     guideAlong(found, { quiet, speed })
   }
 
+  /** Ce que la séance montre en ce moment ; `null` sans séance. */
+  const drillView = () =>
+    drill.current?.view({
+      covered: covered.current,
+      seconds: movingSeconds(),
+      along: fix.current?.along ?? 0,
+      homeLeft: (guideRef.current.route?.distance_m ?? 0) - (fix.current?.along ?? 0),
+    }) ?? null
+
+  /**
+   * Un pas de la séance : à chaque relevé, et à chaque seconde — une partie finit à
+   * l'heure même quand le GPS se tait.
+   */
+  function runDrill(point = null) {
+    const d = drill.current
+    if (!d || pausedKind.current || overRef.current) return
+    const before = d.phase
+    const on = point && fix.current && !fix.current.offRoute && !astray.current
+    const cues = d.step({ point, along: on ? fix.current.along : null, covered: covered.current, seconds: movingSeconds() })
+    if (!cues.length) return
+    cues.forEach((cue, i) => talk(cue.text, { priority: !cue.quiet && !i, keep: Boolean(cue.quiet) }))
+    if (!cues[0].quiet) haptic(cues.some((c) => c.uturn) ? 'warnHaptic' : 'pulseHaptic')
+    if (before === 'warm' && d.phase === 'work') {
+      // Le guidage se tait, et rien de ce qu'il attendait ne doit tomber pendant la séance.
+      mark('workout')
+      strayCount.current = 0
+      dueAt.current = null
+      turnedBack.current = null
+      road.current = null
+      setRoadShown(null)
+      setTurnBack(null)
+      setOffRoute(false)
+      setMissed(null)
+      setRerouteDue(null)
+      setCurrent(null)
+      upcomingStep.current = null
+    }
+    if (d.phase === 'home') {
+      mark('workout_end')
+      const back = homeRoute(guideRef.current.route, d.homeAlong)
+      adopt(back)
+      upcomingStep.current = null
+      onReroute?.(back)
+    }
+  }
+
   /**
    * La consigne à venir depuis cette place sur le tracé : à l'écran, à la voix, à
    * l'écran verrouillé. `about` : la place est supposée, faute de GPS.
    */
   function guideAlong(found, { quiet = false, speed, about = false }) {
     const { track, route: guided } = guideRef.current
-    const instructions = guided?.instructions || []
+    // Jusqu'au bon chemin seulement : après, c'est la séance qui parle.
+    const instructions = (guided?.instructions || []).filter((s) => drill.current?.phase !== 'warm' || s.dist_m < drill.current.from - SAME_PLACE_M)
     const next = nextInstruction(instructions, found.along, announced.current)
     const following = next ? followingStep(instructions, next.index) : null
     // Ce que lisent le bandeau et l'écran de verrouillage : « Maintenant » au
@@ -1426,7 +1495,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       talk(text, { priority: false, keep: true })
     }
     const half = (covered.current + left) / 2
-    if (!guideRef.current.route?.home && covered.current + left >= HALF_MIN_M && covered.current >= half && covered.current - half <= MILESTONE_SLACK_M) {
+    if (!guideRef.current.route?.home && !drill.current && covered.current + left >= HALF_MIN_M && covered.current >= half && covered.current - half <= MILESTONE_SLACK_M) {
       say('half', t('Mi-parcours.'))
     }
     if (covered.current + left >= LAST_KM_MIN_M && left <= LAST_KM_M && LAST_KM_M - left <= MILESTONE_SLACK_M) say('last', t('Il reste mille mètres.'))
@@ -1513,7 +1582,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       remaining: Math.max(0, (guided.distance_m || 0) - found.along),
       covered: covered.current,
       // Rentré plus tôt, on n'a pas couru la moitié prévue : l'arrivée compte quand même.
-      planned: guided.home ? null : plannedM || null,
+      // Une séance courue au temps ne fait pas la distance prévue non plus.
+      planned: guided.home || guided.drilled ? null : plannedM || null,
       accuracy: accuracyNow.current,
       // L'instant de l'arrivée est celui du point le plus proche : le relevé qui
       // le confirme vient quelques mètres ou quelques secondes plus tard, et ils
@@ -1584,7 +1654,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     haptic('pulseHaptic')
     const said = t(spoken)
     // L'arrivée derrière soi, il n'y a plus de chemin à chercher.
-    const around = canDetour && !overRef.current && !later
+    const around = canDetour && !overRef.current && !later && !drilling()
     talk(around ? t('{said} Je cherche un autre chemin.', { said }) : t('{said} J\'en tiendrai compte.', { said }))
     if (around) detour(here.current ?? point, { forced: true })
   }
@@ -1599,6 +1669,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   /** Demande au moteur un chemin depuis `point` : voir `engine/reroute.js`. */
   function askDetour(point, { homeward = false, around = null, guided = guideRef.current.route, request = askedRequest() } = {}) {
     const notes = fieldNotes()
+    // Écarté à l'aller d'une séance : on rejoint le tracé avant le bon chemin, jamais après.
+    const until = drill.current?.phase === 'warm' && !homeward ? guideRef.current.track.cumulative.findLastIndex((m) => m <= drill.current.from) + 1 : 0
     return detourOnDevice({
       // Les signalements sont relus ici, et non gardés avec la demande : le
       // plus utile des trois est celui qu'on vient de faire, il y a une
@@ -1617,13 +1689,13 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       // tracé. Qui ne suivait pas l'itinéraire proposé passait pour courir dans
       // l'autre sens, et « Fais demi-tour » tombait à contretemps.
       heading: lastCourse.current ?? heading.current,
-      geometry: guided.geometry,
+      geometry: until > 1 ? guided.geometry.slice(0, until) : guided.geometry,
       // Jamais le raccord d'avant : on vient de le quitter. Rejoué sur la sortie
       // du 19 décembre 2026, chaque recalcul ramenait au précédent, et la voix
       // en proposait un nouveau toutes les vingt secondes.
       fromAlong: around ? lastOnAlong.current : Math.max(lastOnAlong.current, guided.detour_m ?? 0),
       travelledM: covered.current,
-      plannedM,
+      plannedM: until > 1 ? drill.current.from : plannedM,
       onward: Boolean(proposed.current?.uturn && Date.now() - proposed.current.at < REROUTE_AGAIN_MS),
       // Le départ du parcours choisi : la porte, même après un recalcul.
       home: homeward ? doorstep() : null,
@@ -1772,6 +1844,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
 
   /** Suit désormais `next` : le guidage repart de son début. */
   function adopt(next) {
+    // Un nouveau chemin garde la séance devant soi ; « Rentrer » l'arrête.
+    if (drill.current && drill.current.phase !== 'home') drill.current = workoutRun(next, drill.current.save())
     const g = guideOf(next)
     guideRef.current = g
     setGuide(g)
@@ -1816,7 +1890,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
    */
   async function warnRoad(point, along) {
     const { route: guided } = guideRef.current
-    const next = roadAhead(guided, along, sport)
+    const seen = roadAhead(guided, along, sport)
+    const next = drill.current?.phase === 'warm' && seen?.from_m > drill.current.from ? null : seen
     if (!next || next.from_m !== road.current?.from_m) setRoadShown((road.current = next))
     else return
     if (!next) return
@@ -1919,7 +1994,9 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   const bike = sport === 'bike'
   const moving = state.distance > 50 ? state.elapsed / (state.distance / 1000) : 0
   const along = progress?.along ?? 0
-  const remaining = route ? Math.max(0, (guide.route?.distance_m || 0) - along) : null
+  const workout = drillView()
+  const drilled = workout && workout.phase !== 'home'
+  const remaining = drilled ? workout.leftM : route ? Math.max(0, (guide.route?.distance_m || 0) - along) : null
   // Sur le parcours prévu : un détour décale les distances du tracé suivi.
   const planAlong = along + (guide.route?.plan_offset_m ?? 0)
   const hasProfile = Boolean(route?.elevation_profile?.length > 1)
@@ -1933,22 +2010,28 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   // mesurée, à celle demandée au moteur avant. Sans l'une ni l'autre, rien —
   // une estimation tirée de cinquante mètres de course serait une invention.
   const perKm = moving > 0 ? moving : plannedPerKm(request, bike)
-  const left = remaining !== null && perKm > 0 ? (remaining / 1000) * perKm : null
+  const left = drilled ? workout.leftS : remaining !== null && perKm > 0 ? (remaining / 1000) * perKm : null
 
   // Ce que la carte montre du guidage. Au pas de 5 m : un rendu de plus par
   // relevé, toute la sortie, pour un trait qui bouge de moins d'un pixel.
-  const shownAlong = Math.round(along / 5) * 5
+  const working = workout?.phase === 'work'
+  const shownAlong = Math.round((working ? drill.current.from : along) / 5) * 5
   // Raté, c'est lui qu'on montre encore, et pas le suivant.
-  const turnAt = missed
+  const turnAt = working
+    ? null
+    : missed
     ? Math.round(missed.dist_m / 5) * 5
     : onTrack && current && !NOT_A_TURN.has(current.step.turn) ? Math.round((along + current.remaining) / 5) * 5 : null
   // Écarté du parcours : des points mènent à l'endroit le plus proche où le retrouver.
   const astrayNow = Boolean(route && offRoute && !over)
   const rejoin = astrayNow && progress ? pointAt(guide.track, progress.along) : null
+  const uturnAt = working ? drill.current.turnAlong(covered.current) : null
+  const uturnShown = uturnAt === null ? null : Math.round(uturnAt / 5) * 5
   useEffect(() => {
-    if (!document.hidden) onGuide?.({ along: shownAlong, turnAt, reports: activeReports(), rejoin })
+    const uturn = uturnShown === null ? null : pointAt(guide.track, uturnShown)
+    if (!document.hidden) onGuide?.({ along: shownAlong, turnAt, reports: activeReports(), rejoin, uturn })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownAlong, turnAt, noted, astrayNow, onGuide])
+  }, [shownAlong, turnAt, uturnShown, noted, astrayNow, onGuide])
 
   // Le bandeau et « Signaler » se posent sur la carte ; sans elle, à leur place.
   const onMap = (node) => (stage ? createPortal(node, stage) : node)
@@ -1985,6 +2068,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
             avoided={avoided}
             noted={noted?.kind}
             onUndo={undoReport}
+            drill={workout}
           />
           {/* Sans position, rien à signaler : le bandeau dit que le GPS cherche. */}
           {here.current && sheet !== 'report' && <ReportButton
@@ -2027,7 +2111,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
             arrived={Boolean(ended)}
             oneWay={Boolean(route) && !goingHome && endsElsewhere(route.geometry)}
             tiles={tiles}
-            line={<RouteLine route={guide.route} sport={sport} distance={state.distance} along={along} remaining={remaining} laps={goingHome ? 1 : laps} stops={stops} />}
+            drill={workout}
+            line={workout ? <Frieze bars={workout.bars} now={workout.now} size="run" /> : <RouteLine route={guide.route} sport={sport} distance={state.distance} along={along} remaining={remaining} laps={goingHome ? 1 : laps} stops={stops} />}
           />
           {error && <div className="live__error">{error}</div>}
           {demo && <div className="live__wait" role="status">{t('Sortie simulée')}</div>}

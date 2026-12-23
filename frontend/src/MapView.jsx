@@ -11,7 +11,8 @@ import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
-import { cutLine, streetKind } from './stretches'
+import { cutLine, lineBetween, streetKind } from './stretches'
+import { KINDS } from './workouts'
 import { REPORT_KINDS } from './reports'
 import { unitLabel } from './units'
 import { useAppearance } from './appearance'
@@ -1180,6 +1181,26 @@ export default function MapView({
     return () => cancelAnimationFrame(drawing.current)
   }, [route, ghost, revision, sport])
 
+  // --- le bout de chemin de la séance ------------------------------------------
+  const workout = route?.workout
+  // En courant, c'est le bandeau qui dit quoi faire : l'étiquette cacherait le chemin.
+  const labelled = !navigate
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !workout || !(route.geometry?.length > 1)) return undefined
+    const piece = lineBetween(route.geometry, workout.from_m, workout.to_m)
+    m.getSource('stretch')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: piece } })
+    const el = document.createElement('div')
+    el.className = 'herepin'
+    el.textContent = t(KINDS[workout.kind].here)
+    const pin = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -12] }).setLngLat(alongLine(piece).at((workout.to_m - workout.from_m) / 2))
+    if (labelled) pin.addTo(m)
+    return () => {
+      pin.remove()
+      if (m.style) m.getSource('stretch')?.setData(empty())
+    }
+  }, [route, workout, revision, labelled])
+
   // --- le guidage sur la carte ------------------------------------------------
   // En courant, le tracé est plus épais ; ce qu'on a fait s'éteint, et le
   // prochain virage se lit en blanc avant même le bandeau.
@@ -1261,6 +1282,7 @@ export default function MapView({
   return (
     <>
       <div ref={container} className="map" />
+      {navigate && revision > 0 && guide?.uturn && <TurnMarker map={map.current} at={guide.uturn} />}
       {navigate && revision > 0 && guide?.reports.filter((r) => ON_MAP.has(r.kind)).map((r) => <SignMarker key={r.id} map={map.current} lon={r.lon} lat={r.lat} kind={r.kind} />)}
       {flyover && <FlyHud hud={hud} ctl={flyCtl} route={route} onClose={() => handlers.current.onFlyoverEnd?.()} />}
       {navigate && !locked && (
@@ -1576,6 +1598,8 @@ function paintLayers(m, contrast) {
   set('avoided-line', 'line-color', c.caution)
   set('turn-edge', 'line-color', c.edge)
   set('turn-line', 'line-color', mapToken('--map-ink'))
+  set('stretch-edge', 'line-color', mapToken('--map-ink'))
+  set('stretch-line', 'line-color', c.safe)
   set('route-halo', 'line-color', c.halo)
   set('route-edge', 'line-color', c.edge)
   set('route-line', 'line-color', colorExpression(c))
@@ -1682,6 +1706,11 @@ function addLayers(m) {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-width': 5 },
   })
+
+  // Où se court la séance : le même bleu, cerné de blanc.
+  m.addSource('stretch', { type: 'geojson', data: empty() })
+  m.addLayer({ id: 'stretch-edge', type: 'line', source: 'stretch', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 13 } })
+  m.addLayer({ id: 'stretch-line', type: 'line', source: 'stretch', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 6 } })
 
   // En course : le chemin déjà fait ; le prochain virage vient plus haut.
   m.addSource('done', { type: 'geojson', data: empty() })
@@ -1994,6 +2023,17 @@ function SignMarker({ map, lon, lat, kind }) {
     return () => marker.remove()
   }, [map, el, lon, lat])
   return createPortal(<RunSign name={kind} size={38} />, el)
+}
+
+/** Où se retourner pendant une séance. */
+function TurnMarker({ map, at: [lon, lat] }) {
+  const [el] = useState(() => document.createElement('div'))
+  useEffect(() => {
+    el.className = 'turnpin'
+    const marker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map)
+    return () => marker.remove()
+  }, [map, el, lon, lat])
+  return createPortal(<Icon name="uturn" size={28} strokeWidth={2.6} />, el)
 }
 
 /** La pointe du départ : pleine, blanche cernée de sombre, tournée vers la droite. */

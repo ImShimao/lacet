@@ -41,6 +41,9 @@ export default function Explore({
   onStopPlacing = null,
   tripKind = 'oneway',
   onTripKind = null,
+  workouts,
+  onWorkout = null,
+  onTuneWorkout = null,
   folded = false,
   onUnfold = null,
   onMoveStart = null,
@@ -49,12 +52,13 @@ export default function Explore({
   ...rest
 }) {
   const journey = goal === 'journey'
+  const workout = goal === 'workout'
   if (busy) {
     return (
       <div className="panel panel--wait">
         {/* Hors des archives, l'écran annonce lui-même jusqu'à une minute
             d'attente : il faut pouvoir en sortir sans fermer l'app. */}
-        <SearchProgress progress={progress} journey={journey} onCancel={onCancel} />
+        <SearchProgress progress={progress} title={journey ? 'Recherche de ton trajet' : workout ? 'Recherche du bon chemin' : 'Recherche des boucles'} onCancel={onCancel} />
       </div>
     )
   }
@@ -68,6 +72,9 @@ export default function Explore({
         ) : error.offline ? (
           <button className="btn btn--primary" onClick={onOpenSaved}>
             <Icon name="routes" size={17} />{t('Voir mes parcours enregistrés')}</button>
+        ) : workout && onTuneWorkout ? (
+          // Pas de côte ici : la même demande rendrait la même réponse.
+          <button className="btn btn--primary" onClick={onTuneWorkout}>{t('Changer la séance')}</button>
         ) : (
           <button className="btn btn--primary" onClick={onSearch}>{t('Réessayer')}</button>
         )}
@@ -92,11 +99,11 @@ export default function Explore({
         <button className="folded__open" onClick={onUnfold} aria-expanded={false}>
           <Icon name="chevronUp" size={18} />
           <span>
-            <b>{askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
-            <em>{t('touche pour rouvrir les réglages')}</em>
+            <b>{workout ? t('Choisis ta séance') : askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
+            <em>{workout ? t('touche pour les revoir') : t('touche pour rouvrir les réglages')}</em>
           </span>
         </button>
-        {(!journey || destination) && (
+        {!workout && (!journey || destination) && (
           <button className="btn btn--primary" onClick={onSearch} disabled={!start && locating}>{t('Trouver')}</button>
         )}
       </div>
@@ -104,7 +111,7 @@ export default function Explore({
   }
 
   if (!result) {
-    return <Home {...{ start, params, history, learned, goal, onGoal, destination, tripKind, onTripKind, onQuickParams, onOpenFilters, onSearch, onFreeRun, locating }} />
+    return <Home {...{ start, params, history, learned, goal, onGoal, destination, tripKind, onTripKind, onQuickParams, onOpenFilters, onSearch, onFreeRun, workouts, onWorkout, locating }} />
   }
 
   if (!result.routes.length) {
@@ -120,7 +127,6 @@ const STAGES = {
   data: 'Lecture des rues',
   download: 'Téléchargement des rues',
   graph: 'Assemblage des rues',
-  routing: 'Recherche des boucles',
   elevation: 'Calcul du relief',
 }
 
@@ -138,14 +144,14 @@ const STAGES = {
 // on la ferme juste avant qu'elle aboutisse.
 const PATIENCE_MS = 12_000
 
-function SearchProgress({ progress, journey = false, onCancel }) {
+function SearchProgress({ progress, title, onCancel }) {
   const stage = progress?.stage ?? 'data'
   // Le pourcentage suit les tuiles téléchargées ; lues sur l'appareil, elles
   // arrivent toutes d'un coup.
   const fraction = stage === 'download' ? (progress?.fraction ?? 0) : null
   const [long, setLong] = useState(false)
-  const title = journey ? 'Recherche de ton trajet' : 'Recherche des boucles'
-  const step = STAGES[stage] ?? 'Calcul en cours'
+  // Pendant la recherche même, l'étape redirait le titre.
+  const step = stage === 'routing' ? 'Calcul en cours' : (STAGES[stage] ?? 'Calcul en cours')
 
   // Le compteur repart à chaque avancée réelle : c'est l'absence de mouvement
   // qui inquiète, pas la durée totale.
@@ -160,8 +166,7 @@ function SearchProgress({ progress, journey = false, onCancel }) {
       <div className="progress__label">
         <span>
           <b>{t(title)}</b>
-          {/* Pendant la recherche même, l'étape redirait le titre. */}
-          <small>{step === title ? t('Calcul en cours') : t(step)}{fraction !== null && fraction > 0 && ` · ${Math.round(fraction * 100)} %`}</small>
+          <small>{t(step)}{fraction !== null && fraction > 0 && ` · ${Math.round(fraction * 100)} %`}</small>
         </span>
         {onCancel && (
           <button className="btn" onClick={onCancel}>{t('Annuler')}</button>

@@ -448,6 +448,68 @@ export const graphRequest = (input) => graphArgs(normalizeRequest(input))
 // === orchestration ============================================================
 
 /**
+ * D'où l'on part : la porte, ou le carrefour le plus proche d'un réseau qui mène
+ * quelque part ; avec le graphe qui connaît ce départ, les rues signalées et les
+ * zones à éviter. Partagé par les boucles et les séances (`workout.js`).
+ */
+export function departFrom(area, req) {
+  let graph = area
+  let start = graph.nearestNode(req.lon, req.lat)
+  if (start === null) {
+    throw new PlanningError(
+      'Impossible de raccorder ce point de départ au réseau piéton (aucune voie à moins de 2 km).',
+    )
+  }
+
+  const probe = Math.max(2000, Math.trunc(graph.nodeCount / 20))
+  let component = null
+  const mainMask = () => (component ??= area.largestComponent())
+  if (graph.localComponentSize(start, probe) < probe) {
+    if (!mainMask()[start]) {
+      const relocated = graph.nearestNode(req.lon, req.lat, 2000, mainMask())
+      if (relocated === null) {
+        throw new PlanningError(
+          'Ce point de départ est sur une portion de réseau isolée, sans liaison praticable vers le reste. Décale-toi de quelques rues.',
+        )
+      }
+      start = relocated
+    }
+  }
+
+  // Les signalements se rapprochent des rues du graphe partagé : le graphe
+  // dérivé ci-dessous partage ses géométries, pas ses tranches de coordonnées.
+  let blocked = refused(graph, req)
+  // Les arêtes des zones à éviter, à part : le poids les rend chères, mais un
+  // point de passage du générateur tombé dans la zone y fait entrer la boucle
+  // quand même — mesuré à Beaune, de jour, 32 points d'une boucle dans un carré
+  // évité. Une zone se contourne toujours : ce qui y passe est écarté — sauf
+  // celle où l'on part, dont il faut bien sortir.
+  const here = [req.lon, req.lat]
+  const around = (z) => (z.polygon ? insideRing(here, z.polygon) : haversineM(here, [z.lon, z.lat]) <= z.radius_m)
+  let zone = withZones(graph, null, req.zones.filter((z) => !around(z)))
+
+  // Le départ devant la porte, sur la rue — voir `door.js`. Le graphe de la
+  // zone reste en cache tel quel ; la recherche travaille sur un dérivé qui
+  // connaît le seuil.
+  if (req.doorstep) {
+    const door = openDoor(area, req.lon, req.lat, {
+      inMain: (node) => area.localComponentSize(node, probe) >= probe || mainMask()[node] === 1,
+      mainMask,
+      sport: req.sport,
+      street: req.street,
+      connect: false,
+    })
+    if (door) {
+      graph = door.graph
+      start = door.start
+      blocked = carryBlocked(graph, blocked)
+      zone = carryBlocked(graph, zone)
+    }
+  }
+  return { graph, start, blocked, zone, mainMask }
+}
+
+/**
  * @param input  la demande, dans la forme de l'API
  * @param deps.loadGraph  async ({lat, lon, radiusM, targetM, sport, allowTrail}) → Graph
  * @param deps.onProgress (étape, fraction) — pour l'interface
@@ -509,58 +571,9 @@ export async function planLoops(input, deps) {
     )
   }
 
-  let start = graph.nearestNode(req.lon, req.lat)
-  if (start === null) {
-    throw new PlanningError(
-      'Impossible de raccorder ce point de départ au réseau piéton (aucune voie à moins de 2 km).',
-    )
-  }
-
-  const probe = Math.max(2000, Math.trunc(graph.nodeCount / 20))
-  let component = null
-  const mainMask = () => (component ??= area.largestComponent())
-  if (graph.localComponentSize(start, probe) < probe) {
-    if (!mainMask()[start]) {
-      const relocated = graph.nearestNode(req.lon, req.lat, 2000, mainMask())
-      if (relocated === null) {
-        throw new PlanningError(
-          'Ce point de départ est sur une portion de réseau isolée, sans liaison praticable vers le reste. Décale-toi de quelques rues.',
-        )
-      }
-      start = relocated
-    }
-  }
-
-  // Les signalements se rapprochent des rues du graphe partagé : le graphe
-  // dérivé ci-dessous partage ses géométries, pas ses tranches de coordonnées.
-  let blocked = refused(graph, req)
-  // Les arêtes des zones à éviter, à part : le poids les rend chères, mais un
-  // point de passage du générateur tombé dans la zone y fait entrer la boucle
-  // quand même — mesuré à Beaune, de jour, 32 points d'une boucle dans un carré
-  // évité. Une zone se contourne toujours : ce qui y passe est écarté — sauf
-  // celle où l'on part, dont il faut bien sortir.
-  const here = [req.lon, req.lat]
-  const around = (z) => (z.polygon ? insideRing(here, z.polygon) : haversineM(here, [z.lon, z.lat]) <= z.radius_m)
-  let zone = withZones(graph, null, req.zones.filter((z) => !around(z)))
-
-  // Le départ devant la porte, sur la rue — voir `door.js`. Le graphe de la
-  // zone reste en cache tel quel ; la recherche travaille sur un dérivé qui
-  // connaît le seuil.
-  if (req.doorstep) {
-    const door = openDoor(area, req.lon, req.lat, {
-      inMain: (node) => area.localComponentSize(node, probe) >= probe || mainMask()[node] === 1,
-      mainMask,
-      sport: req.sport,
-      street: req.street,
-      connect: false,
-    })
-    if (door) {
-      graph = door.graph
-      start = door.start
-      blocked = carryBlocked(graph, blocked)
-      zone = carryBlocked(graph, zone)
-    }
-  }
+  const departure = departFrom(area, req)
+  graph = departure.graph
+  const { start, blocked, zone, mainMask } = departure
 
   // Le point de passage, rattaché à la rue la plus proche du réseau principal.
   // Trop loin pour la distance demandée, il ne peut pas être atteint : mieux vaut

@@ -98,6 +98,11 @@ describe('slim', () => {
     expect(s.segments[0].length_m).toBe(500)
   })
 
+  it('garde la séance : sans elle, un favori rouvert ne dirait plus quand courir vite', () => {
+    const workout = { kind: 'fast', parts: [{ fast: true, s: 60 }], from_m: 900, to_m: 1400 }
+    expect(slim({ ...routeComplete, workout }).workout).toEqual(workout)
+  })
+
   it('supporte un parcours sans bloc de sécurité', () => {
     // Une sortie libre n'en a pas : `slim` ne doit pas s'y casser.
     expect(() => slim({ ...routeComplete, safety: null })).not.toThrow()

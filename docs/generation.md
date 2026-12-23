@@ -894,3 +894,20 @@ pendant toute la sortie : lissage de quatre secondes, seuil d'un mètre compté
 depuis le creux. L'altitude du GPS, qui tremble de plusieurs mètres, ne sert
 plus que de repli — iPhone qui refuse l'accès à « Mouvements et forme » — et le
 bilan dit alors que ce n'est qu'un ordre de grandeur.
+
+## Le chemin d'une séance
+
+`frontend/src/engine/workout.js`, `workoutParts.js` (propre à l'app)
+
+Posée sur une boucle ordinaire, une séance tombe dans les virages et les
+carrefours : 67 parties rapides au calme sur 256, mesuré sur huit villes et cinq
+séances. On cherche donc d'abord le chemin — sans voitures, plat (2,5 % au plus),
+sans rue à traverser —, puis on y va et on en revient par d'autres rues. Trop
+court, on y va et vient : les demi-tours tombent dans les parties douces. Pour une
+côte, une montée régulière de 4 à 12 %.
+
+Sur neuf villes et neuf séances, 74 demandes sur 81 trouvent leur chemin, en 0,2 s
+le plus souvent et 0,7 s au pire sur un PC, rues déjà gardées. Les sept autres :
+Colmar n'a pas de côte, et cinq fois 1 km ou trois fois 8 minutes ne trouvent pas
+de chemin assez long à Annecy, Buhl et Clermont. L'app le dit et propose de
+raccourcir, plutôt que d'envoyer courir vite entre les voitures.

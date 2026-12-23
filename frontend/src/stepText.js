@@ -135,6 +135,7 @@ const COMPASS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'oues
 /** « Boucle nord · Rue La Fayette » → « North loop · Rue La Fayette » : le nom que le moteur donne à une proposition. */
 export function routeName(name) {
   if (lang() === 'fr' || typeof name !== 'string') return name
+  if (name === 'Chemin sans nom') return t('Chemin sans nom')
   return name.replace(/^Boucle ([a-zé-]+)/i, (m, dir) => {
     if (!COMPASS.includes(dir.toLowerCase())) return m
     const named = t('Boucle {dir}', { dir: t(dir.toLowerCase()) })

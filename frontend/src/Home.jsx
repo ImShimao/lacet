@@ -1,16 +1,18 @@
 /**
  * L'accueil : ce qu'on veut courir aujourd'hui, en un grand chiffre.
  *
- * Trois façons de partir — une boucle, un trajet, ou libre —, la longueur à la
- * règle ou au clavier, et le temps qu'elle prendra à cette personne-là. Le départ
- * est dans la barre du haut, où il se cherche ; ici, il ne reste que la demande.
+ * Quatre façons de partir — une boucle, une séance, un trajet, ou libre —, la
+ * longueur à la règle ou au clavier, et le temps qu'elle prendra à cette
+ * personne-là. Le départ est dans la barre du haut, où il se cherche ; ici, il ne
+ * reste que la demande.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Segmented } from './Controls.jsx'
 import { EFFORTS, LEARN_RUNS, effortFor, monthRuns } from './effort'
 import { RELIEFS, TERRAINS, expectedKm, expectedMinutes, formatDistance, formatKm, secondsPerKm } from './FiltersSheet.jsx'
 import { pace } from './format'
-import Icon from './Icon.jsx'
+import Frieze, { HillPic } from './Frieze.jsx'
+import Icon, { SolidIcon } from './Icon.jsx'
 import NumberSheet from './NumberSheet.jsx'
 import PaceSheet from './PaceSheet.jsx'
 import { TripPic } from './Pictos.jsx'
@@ -21,6 +23,7 @@ import { presets } from './presets'
 import { filterCount } from './request'
 import { minutes } from './runFormat'
 import { fromKm, speedIn, speedLabel, toKm, unitLabel, units } from './units'
+import { KINDS, friezeOf, workoutLine, workoutName, workoutOf } from './workouts'
 import { dec, t, tn } from './i18n'
 
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
@@ -214,6 +217,36 @@ const TRIPS = [
   ['round', 'Aller-retour'],
 ]
 
+/** Les séances : un dessin, un nom, et le dernier réglage de chacune. */
+function Workouts({ workouts: { last, kept }, easy, onWorkout }) {
+  return (
+    <>
+      <div className="works">
+        {Object.keys(KINDS).map((kind) => {
+          const w = workoutOf(kind, last)
+          const { label, sub } = KINDS[kind]
+          return (
+            <button key={kind} onClick={() => onWorkout(w)}>
+              {/* Quelques barres suffisent à la reconnaître ; l'aller et le retour n'y disent rien. */}
+              {kind === 'hill' ? <HillPic /> : <Frieze bars={friezeOf({ ...w, n: Math.min(w.n, 5) }, easy).slice(1, -1)} />}
+              <b>{t(label)}</b>
+              {/* « pour commencer », tant qu'on n'y a pas touché : c'est la porte d'entrée. */}
+              <small>{sub && !last[kind] ? t(sub) : workoutName(w)}</small>
+            </button>
+          )
+        })}
+      </div>
+      {kept.length > 0 && (
+        <div className="works__kept" role="group" aria-label={t('Séances gardées')}>
+          {kept.map((w) => (
+            <button key={JSON.stringify(w)} onClick={() => onWorkout(w)} aria-label={workoutLine(w)}><SolidIcon name="heart" size={16} />{workoutName(w)}</button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function Home({
   start,
   params,
@@ -228,6 +261,8 @@ export default function Home({
   onOpenFilters,
   onSearch,
   onFreeRun = null,
+  workouts = { last: {}, kept: [] },
+  onWorkout = null,
   locating = false,
 }) {
   const bike = params.sport === 'bike'
@@ -242,13 +277,16 @@ export default function Home({
       <Segmented
         options={[
           { key: 'loop', label: t('Boucle') },
+          ...(onWorkout && !bike ? [{ key: 'workout', label: <>{t('Séance')}<PlusTag /></> }] : []),
           { key: 'journey', label: <>{t('Aller à…')}<PlusTag /></> },
           ...(onFreeRun ? [{ key: 'free', label: t('Libre') }] : []),
         ]}
         value={goal}
-        onChange={(next) => (next === 'journey' && !requirePlus('journey') ? null : onGoal(next))}
+        onChange={(next) => (['journey', 'workout'].includes(next) && !requirePlus(next) ? null : onGoal(next))}
       />
-      {goal === 'free' ? (
+      {goal === 'workout' ? (
+        <Workouts {...{ workouts, onWorkout }} easy={secondsPerKm(params)} />
+      ) : goal === 'free' ? (
         <>
           <div className="num" aria-hidden="true">
             <div className="num__big"><span className="num__value"><b>{`0${dec()}0`}</b></span><span className="num__unit">{units() === 'mi' ? t('miles') : t('kilomètres')}</span></div>

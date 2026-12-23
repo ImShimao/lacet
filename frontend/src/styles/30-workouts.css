@@ -1,0 +1,443 @@
+/* Les séances : la frise, les cartes de l'accueil, la page de réglage, et le
+   chemin trouvé. Haut et vif, c'est vite ; bas et éteint, c'est doucement. */
+
+:root {
+  --fz-slow: color-mix(in srgb, var(--pic-lace) 42%, var(--surface));
+}
+
+/* ══ la frise ══════════════════════════════════════════════════════════ */
+
+.frieze {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  width: 100%;
+  height: 40px;
+}
+.frieze--big {
+  height: 158px;
+  gap: 4px;
+}
+/* Trente fois quinze secondes : les écarts mangeraient les barres. */
+.frieze[data-many] {
+  gap: 1px;
+}
+.frieze i {
+  position: relative;
+  overflow: hidden;
+  flex: 1 1 0;
+  min-width: 1px;
+  height: 36%;
+  border-radius: 4px;
+  background: var(--fz-slow);
+}
+.frieze--big i {
+  border-radius: var(--r-6);
+}
+.frieze[data-many] i {
+  border-radius: 2px;
+}
+.frieze i[data-tone='fast'] {
+  height: 100%;
+  background: var(--pic-lace);
+}
+.frieze i[data-tone='walk'] {
+  height: 20%;
+}
+.frieze i[data-tone='calm'] {
+  background: var(--pic-block);
+}
+.hillpic {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+.hillpic__up {
+  stroke: var(--pic-lace);
+}
+.hillpic__down {
+  stroke: var(--fz-slow);
+}
+
+/* ══ l'accueil : les cartes ════════════════════════════════════════════ */
+
+.works {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.works button {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 146px;
+  padding: 16px 14px 13px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  text-align: left;
+}
+.works .frieze {
+  height: 56px;
+}
+/* Seule sur sa rangée, la dernière la prend toute. */
+.works button:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.works b {
+  font-size: var(--t17);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.works small {
+  margin-top: -8px;
+  font-size: var(--t15);
+  line-height: 1.25;
+  color: var(--text-2);
+}
+.works__kept {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-inline: -20px;
+  padding-inline: 20px;
+  scrollbar-width: none;
+}
+.works__kept button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--t15);
+  font-weight: 600;
+}
+.works__kept .icon {
+  color: var(--accent-text);
+}
+
+/* ══ régler ════════════════════════════════════════════════════════════ */
+
+.workout .modal__head {
+  grid-template-columns: 44px 1fr 44px;
+  padding-right: 8px;
+}
+.workout .modal__head h2 {
+  text-align: center;
+}
+.workout .modal__head .heart {
+  margin: 0;
+}
+.workout .modal__body {
+  padding: 16px 20px;
+  gap: 20px;
+}
+.workout__pic p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0 0;
+  font-size: var(--t15);
+  line-height: 1.25;
+  color: var(--text-2);
+}
+.workout__pic span:last-child {
+  text-align: right;
+}
+.counters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.counter {
+  display: grid;
+  justify-items: center;
+  padding: 18px 8px 8px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.counter--fast {
+  background: var(--pic-on-2);
+}
+.counter--slow {
+  background: var(--pic-on);
+}
+.counter p {
+  display: flex;
+  align-items: baseline;
+  height: 52px;
+  margin: 0;
+  white-space: nowrap;
+}
+.counter p b {
+  font-size: var(--t52);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.counter p b[data-long] {
+  font-size: var(--t38);
+}
+.counter p small {
+  margin-left: 4px;
+  font-size: var(--t17);
+  font-weight: 650;
+  color: var(--text-2);
+}
+.counter > span {
+  margin-top: 6px;
+  font-size: var(--t17);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.counter > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-top: 14px;
+}
+.counter button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: var(--r-14);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.counter button:disabled {
+  opacity: 0.35;
+}
+.workout__voice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+.workout__voice .icon {
+  flex: none;
+  color: var(--accent-text);
+}
+.workout__voice span {
+  display: grid;
+}
+.workout__voice b {
+  font-size: var(--t17);
+  font-weight: 600;
+}
+.workout__voice small {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.modal--page .workout__foot {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding-inline: 20px;
+}
+.workout__foot p {
+  display: grid;
+  flex: none;
+  margin: 0;
+}
+.workout__foot p b {
+  font-size: var(--t30);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.workout__foot p span {
+  margin-top: 3px;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.modal--page .workout__foot .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ══ le chemin trouvé ══════════════════════════════════════════════════ */
+
+.friezed p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0 0;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.friezed p b {
+  color: var(--text);
+  font-weight: 650;
+}
+/* « Vite ici » : le mot posé sur le bout de chemin de la séance. */
+.herepin {
+  padding: 7px 12px;
+  border-radius: var(--r-14);
+  background: #fff;
+  color: #0e1216;
+  font-size: var(--t15);
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+/* Quatre envies au lieu de trois : à parts égales, « Aller à… » passait à la ligne. */
+.panel--home .seg:has(> :nth-child(4)) {
+  grid-auto-columns: auto;
+  justify-content: stretch;
+}
+/* Des onglets de largeurs différentes : la pastille qui glisse tomberait à côté du mot. */
+.panel--home .seg:has(> :nth-child(4))::before {
+  content: none;
+}
+.panel--home .seg:has(> :nth-child(4)) button[aria-pressed='true'] {
+  background: var(--pick);
+  box-shadow: var(--lift);
+}
+
+@container lacet (max-height: 720px) {
+  .works button {
+    min-height: 118px;
+    padding: 12px 12px 10px;
+  }
+  .works .frieze,
+  .hillpic {
+    height: 42px;
+  }
+  .frieze--big {
+    height: 92px;
+  }
+  .workout .modal__body {
+    gap: 14px;
+    padding-block: 6px 12px;
+  }
+  .counter {
+    padding-top: 12px;
+  }
+}
+@container lacet (max-width: 360px) {
+  .counters {
+    gap: 6px;
+  }
+  .counter {
+    padding-inline: 5px;
+  }
+  .counter p b {
+    font-size: var(--t38);
+  }
+  .counter p b[data-long] {
+    font-size: var(--t24);
+  }
+  .counter p small {
+    margin-left: 3px;
+    font-size: var(--t13);
+  }
+}
+
+/* ══ pendant la course ═════════════════════════════════════════════════ */
+
+.runbar__drill {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px 28px;
+}
+.runbar__drill[data-tone='fast'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.runbar .runbar__drill p {
+  gap: 6px;
+}
+/* Le chrono garde sa place : c'est lui qu'on cherche des yeux. */
+.runbar .runbar__drill p + p {
+  flex: none;
+  text-align: right;
+}
+.runbar .runbar__drill p b {
+  font-size: var(--t38);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.runbar .runbar__drill p + p b {
+  font-size: var(--t52);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.runbar .runbar__drill p span {
+  font-size: var(--t17);
+  font-weight: 600;
+}
+.runbar .runbar__drill[data-tone='fast'] p span {
+  color: inherit;
+}
+.runbar__drill > i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  background: var(--surface-3);
+}
+.runbar__drill[data-tone='fast'] > i {
+  background: color-mix(in srgb, var(--accent) 68%, #000);
+}
+.runbar__drill u {
+  display: block;
+  height: 100%;
+  background: var(--pic-lace);
+}
+.runbar__drill[data-tone='fast'] u {
+  background: var(--on-accent);
+}
+/* « Redescends », au plus petit téléphone. */
+@media (max-width: 360px) {
+  .runbar__drill {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  .runbar .runbar__drill p b {
+    font-size: var(--t30);
+  }
+  .runbar .runbar__drill p + p b {
+    font-size: var(--t38);
+  }
+}
+
+/* La frise pendant la course : fait, en cours, à faire. */
+.frieze--run {
+  height: 34px;
+  margin-block: 12px 6px;
+}
+.frieze[data-live] i {
+  background: var(--surface-3);
+}
+.frieze[data-live] i[data-tone='fast'] {
+  background: var(--fz-slow);
+}
+.frieze[data-live] i[data-done] {
+  background: var(--pic-lace);
+}
+.frieze u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--text);
+}
+.turnpin {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #fff;
+  color: #0e1216;
+  pointer-events: none;
+}
