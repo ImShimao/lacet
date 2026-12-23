@@ -41,7 +41,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 
 ## 5 bis. Le nouveau rangement
 
-1. **Avant la mise à jour** : « Mon compte › Sauvegarde › Sauvegarder » (« Mes données › Sauvegarder » depuis la 1.1.79), et garde le fichier.
+1. **Avant la mise à jour** : « Mon compte › Sauvegarde › Sauvegarder » (« Mes données › Sauvegarder » depuis la 1.1.78), et garde le fichier.
 2. Mets à jour, ouvre « Mes parcours » : **attendu**, autant de sorties et de favoris qu'avant.
 3. Ouvre une vieille sortie et une récente : la trace, les kilomètres et la note y sont.
 4. Ferme complètement l'app, rouvre-la : rien n'a bougé.

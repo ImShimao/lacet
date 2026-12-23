@@ -64,7 +64,8 @@ const wordsOf = (lang) => {
   }
 }
 
-const browser = await chromium.launch()
+// La carte par la carte graphique, comme dans `ecrans.mjs` : bien plus rapide.
+const browser = await chromium.launch({ args: ['--use-angle=d3d11'] })
 
 /** Court la boucle de `from` à `to` mètres : une position toutes les cinq secondes de l'horloge de l'app. */
 const run = (page, from, to) =>
@@ -206,7 +207,8 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
     await run(page, metres, metres + 40)
     metres += 40
   }
-  await shot('course', 6000)
+  // Cinq secondes sans position, et l'app dit « GPS perdu » : la photo part avant.
+  await shot('course', 4000)
   await run(page, metres, Infinity)
   // L'arrivée, confirmée, ouvre le bilan toute seule.
   await page.locator('.rundet').waitFor()

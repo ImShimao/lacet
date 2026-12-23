@@ -31,7 +31,8 @@ export function roundedDistance(metres) {
     if (metres >= MILE_M / 10) return `${(metres / MILE_M).toFixed(1).replace('.', dec())} mi`
     return `${Math.round(metres / 0.3048 / 50) * 50} ft`
   }
-  if (metres >= 1000) return `${(metres / 1000).toFixed(1).replace('.', dec())} km`
+  // Dès 995 m, l'arrondi à dix mètres écrirait « 1000 m ».
+  if (metres >= 995) return `${(metres / 1000).toFixed(1).replace('.', dec())} km`
   return `${Math.round(metres / 10) * 10} m`
 }
 

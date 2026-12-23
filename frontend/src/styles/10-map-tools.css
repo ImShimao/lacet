@@ -245,7 +245,7 @@
   background: var(--surface-2);
 }
 .flyhud__views button {
-  min-height: 38px;
+  min-height: 44px;
   border-radius: var(--r-14);
   font-size: var(--t15);
   font-weight: 600;

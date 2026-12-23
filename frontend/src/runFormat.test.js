@@ -16,6 +16,8 @@ describe('ce que l’écran de course écrit', () => {
   it('arrondit la distance du prochain virage pour l’œil', () => {
     expect(roundedDistance(87)).toBe('90 m')
     expect(roundedDistance(1440)).toBe('1,4 km')
+    expect(roundedDistance(994)).toBe('990 m')
+    expect(roundedDistance(997)).toBe('1,0 km')
   })
 
   it('ne donne pas de vitesse sur cinquante mètres', () => {
