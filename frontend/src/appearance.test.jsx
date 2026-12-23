@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * avec « Tout effacer » comme le reste des réglages.
  */
 
+// MapLibre ne se charge pas sous jsdom : les vignettes de cartes ont leur essai dans la page (e2e).
+vi.mock('./MapTiles.jsx', () => ({ default: ({ onChange }) => <button onClick={() => onChange('fjord')}>Fjord</button> }))
 vi.mock('./platform', () => ({ isNative: () => false, haptic: vi.fn(), saveTextFile: vi.fn() }))
 
 // L'iPhone en mode clair, et de quoi le faire passer en sombre.
@@ -33,7 +35,7 @@ const { startAppearance } = await import('./appearance')
 
 const root = document.documentElement
 
-function page(key) {
+function page(key, props = {}) {
   return render(
     <div className="side__body">
       <Account
@@ -47,16 +49,14 @@ function page(key) {
         onProfile={() => {}}
         onClearData={async () => {}}
         onRestored={() => {}}
+        {...props}
       />
     </div>,
   )
 }
 
-/** Une ligne de réglage ouvre son menu ; on y touche le choix. */
-function choisir(ligne, choix) {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + ligne) }))
-  fireEvent.click(screen.getByRole('option', { name: choix }))
-}
+/** Chaque choix est une image : on la touche, elle s'applique. */
+const choisir = (choix) => fireEvent.click(screen.getAllByRole('radio', { name: choix })[0])
 
 describe('Apparence', () => {
   beforeEach(() => {
@@ -71,21 +71,19 @@ describe('Apparence', () => {
     expect(root.dataset.theme).toBe('light')
     expect(root.dataset.text).toBe('normal')
     page(null)
-    fireEvent.click(screen.getByRole('button', { name: "L'app" }))
-    expect(screen.getByText('Bleu · Thème auto · Texte normal')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Apparence/ }).textContent).toContain('Bleu, auto')
   })
 
   it('applique chaque choix au toucher et le garde', () => {
     page('appearance')
-    choisir('Thème', 'Sombre')
-    choisir("Couleur d'accent", 'Violet')
-    choisir('Taille du texte', 'Grande')
+    choisir('Sombre')
+    choisir('Violet')
+    fireEvent.click(screen.getByTitle('Grande'))
 
     expect(root.dataset.theme).toBe('dark')
     expect(root.dataset.accent).toBe('violet')
     expect(root.dataset.text).toBe('large')
-    fireEvent.click(screen.getByRole('button', { name: /^Couleur d'accent/ }))
-    expect(screen.getByRole('option', { name: 'Violet' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'Violet' }).getAttribute('aria-checked')).toBe('true')
     expect(load().appearance).toEqual({ accent: 'violet', theme: 'dark', text: 'large' })
 
     // Au lancement suivant, le choix revient du magasin.
@@ -101,14 +99,23 @@ describe('Apparence', () => {
     expect(root.dataset.theme).toBe('light')
 
     page('appearance')
-    choisir('Thème', 'Sombre')
+    choisir('Sombre')
     setOs(true)
     expect(root.dataset.theme).toBe('dark')
   })
 
+  it('change le fond de carte et les pistes cyclables sans feuille à valider', async () => {
+    const onMap = vi.fn()
+    page('appearance', { mapStyle: 'light', cycleways: false, onMap })
+    fireEvent.click(await screen.findByText('Fjord'))
+    expect(onMap).toHaveBeenLastCalledWith('fjord', false)
+    fireEvent.click(screen.getByRole('switch', { name: 'Pistes cyclables' }))
+    expect(onMap).toHaveBeenLastCalledWith('light', true)
+  })
+
   it('repart à zéro avec « Tout effacer »', () => {
     page('appearance')
-    choisir("Couleur d'accent", 'Vert')
+    choisir('Vert')
     expect(root.dataset.accent).toBe('green')
 
     wipe()

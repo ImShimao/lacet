@@ -73,7 +73,7 @@ Sur une tablette, même sans GPS :
 
 - l'ouverture, la barre d'état et le bas de l'écran (rien sous les barres du système) ;
 - une recherche de boucles, et le temps qu'elle prend ;
-- « Écouter la voix » dans Mon compte › Voix, avec de la musique qui baisse puis remonte ;
+- « Écouter » dans Mon compte › Voix, avec de la musique qui baisse puis remonte ;
 - « Essayer à Annecy » : la sortie y est simulée, avec voix et notification ;
 - l'export d'un GPX, puis son ouverture avec Lacet.
 

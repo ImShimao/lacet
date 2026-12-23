@@ -68,14 +68,13 @@ await open()
 await page.locator('.looks button').last().click()
 await shot('5-filtres')
 
-// Les réglages : le profil, puis les deux onglets ; et les fonds de carte.
+// Mon compte, puis les fonds de carte, dans « Apparence ».
 await open()
 await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-await button(/^Itinéraire/).waitFor()
+await button(/^Recherche/).waitFor()
 await shot('6-reglages')
-await page.getByRole('button', { name: "L'app", exact: true }).click()
 await button(/^Apparence/).click()
-await button(/^Style de carte/).click()
+await page.locator('.mapsheet__grid').scrollIntoViewIfNeeded()
 await page.waitForTimeout(8000)
 await shot('7-fonds')
 

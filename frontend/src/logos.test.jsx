@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const native = vi.hoisted(() => ({ setAppIcon: vi.fn() }))
 vi.mock('./platform', () => ({ isNative: () => true, haptic: vi.fn(), saveTextFile: vi.fn() }))
 vi.mock('./native', () => native)
+// MapLibre ne se charge pas sous jsdom ; les vignettes de cartes ont leur essai dans e2e.
+vi.mock('./MapTiles.jsx', () => ({ default: () => null }))
 window.matchMedia = () => ({ matches: false, addEventListener: () => {} })
 
 const Account = (await import('./Account.jsx')).default

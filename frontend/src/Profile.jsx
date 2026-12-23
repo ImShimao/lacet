@@ -11,7 +11,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
-import { PrefsCard } from './Prefs.jsx'
+import { Note } from './AccountParts.jsx'
+import { Segmented } from './Controls.jsx'
+import { Ruler } from './Home.jsx'
+import { km } from './format'
+import { goalProgress } from './monthSummary'
+import { weeksOf } from './progress'
+import { fromKm, toKm, unitLabel } from './units'
 import { load, save } from './storage'
 import { t } from './i18n'
 import { isNative } from './platform'
@@ -40,8 +46,63 @@ export function Avatar({ photo, icon = 'user', size = 24 }) {
   )
 }
 
-/** Qui l'on est, son corps, ses objectifs : trois cartes de réglages. */
-export function ProfileSettings({ params, onProfile }) {
+// Les deux objectifs : où ils sont gardés, et ce que montre leur règle.
+const GOALS = {
+  week: { key: 'weekly_km', cfg: { min: 0, max: 300, step: 1, major: 10 }, quick: [10, 20, 25, 40] },
+  month: { key: 'monthly_km', cfg: { min: 0, max: 1000, step: 5, major: 10 }, quick: [40, 80, 100, 160] },
+}
+
+/**
+ * L'objectif, sur la même règle que l'accueil, à côté de ce qu'on court déjà :
+ * un objectif posé sans repère est trop haut, ou ne sert à rien. Gardé en
+ * kilomètres, réglé dans l'unité affichée.
+ */
+function Goal({ params, history, onProfile }) {
+  const [span, setSpan] = useState('week')
+  const [typed, setTyped] = useState(null)
+  const { key, cfg, quick } = GOALS[span]
+  const value = Math.round(fromKm(params[key] || 0))
+  const set = (next) => onProfile({ [key]: Math.round(toKm(Math.min(cfg.max, Math.max(0, next))) * 1000) / 1000 })
+  const done = goalProgress(history)
+  const habit = span === 'week' ? weeksOf(history, 'run').habit_m : null
+  const what = span === 'week' ? t('{unit} par semaine', { unit: unitLabel() }) : t('{unit} par mois', { unit: unitLabel() })
+  return (
+    <section className="goal" aria-label={t('Objectif')}>
+      <Segmented options={[{ key: 'week', label: 'Par semaine' }, { key: 'month', label: 'Par mois' }]} value={span} onChange={setSpan} />
+      <div className="num">
+        <label className="num__big">
+          <input
+            className="goal__value"
+            inputMode="numeric"
+            enterKeyHint="done"
+            aria-label={what}
+            value={typed ?? value}
+            onChange={(e) => setTyped(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            onFocus={(e) => e.target.select()}
+            onBlur={() => {
+              if (typed) set(Number(typed))
+              setTyped(null)
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+          />
+          <span className="num__unit">{what}</span>
+        </label>
+        <div className="num__side">
+          <span><b>{km(span === 'week' ? done.week_m : done.month_m, 1)} {unitLabel()}</b><small>{t('déjà courus')}</small></span>
+          {habit > 0 && <span><b>{km(habit, 0)} {unitLabel()}</b><small>{t('d\'habitude')}</small></span>}
+        </div>
+      </div>
+      <Ruler key={span} value={value} cfg={cfg} label={t('Objectif')} text={`${value} ${what}`} onSet={set} />
+      <div className="quick">
+        {quick.map((n) => <button key={n} aria-pressed={n === value} onClick={() => set(n)}><span>{n}<small> {unitLabel()}</small></span></button>)}
+        <button aria-pressed={!value} onClick={() => set(0)}><span>{t('Aucun')}</span></button>
+      </div>
+    </section>
+  )
+}
+
+/** Qui l'on est, son objectif, son corps. */
+export function ProfileSettings({ params, history = [], onProfile }) {
   const [me, setMe] = useIdentity()
   const [picked, setPicked] = useState(null)
 
@@ -55,7 +116,7 @@ export function ProfileSettings({ params, onProfile }) {
         <label className="ident__photo" aria-label={me.photo ? t('Changer de photo') : t('Ajouter une photo')}>
           <Avatar photo={me.photo} size={34} />
           <span className="ident__badge" aria-hidden="true">
-            <Icon name={me.photo ? 'refresh' : 'plus'} size={15} />
+            <Icon name="camera" size={19} />
           </span>
           <input
             type="file"
@@ -91,18 +152,14 @@ export function ProfileSettings({ params, onProfile }) {
         )}
       </section>
 
-      <PrefsCard title={t('Corps')} foot={t('Le poids sert à estimer les calories d\'une sortie, et rien d\'autre. Rien n\'est envoyé.')}>
-        <NumberRow icon="ruler" label={t('Taille')} unit="cm" value={params.height_cm || 170} min={120} max={220} onChange={(height_cm) => onProfile({ height_cm })} />
-        <NumberRow icon="gauge" label={t('Poids')} unit={t('kg')} value={params.weight_kg || 70} min={30} max={200} onChange={(weight_kg) => onProfile({ weight_kg })} />
-      </PrefsCard>
+      {/* L'objectif se compte sur les sorties, que seule l'app enregistre. */}
+      {isNative() && <Goal params={params} history={history} onProfile={onProfile} />}
 
-      {/* Les objectifs se comptent sur les sorties, que seule l'app enregistre. */}
-      {isNative() && (
-      <PrefsCard title={t('Objectifs')} foot={t('Les objectifs s\'affichent en tête de tes sorties, avec ce qu\'il reste à courir. À 0, pas d\'objectif.')}>
-        <NumberRow icon="flag" label={t('Objectif par semaine')} unit="km" value={params.weekly_km || 0} min={0} max={300} onChange={(weekly_km) => onProfile({ weekly_km })} />
-        <NumberRow icon="trendUp" label={t('Objectif par mois')} unit="km" value={params.monthly_km || 0} min={0} max={1000} onChange={(monthly_km) => onProfile({ monthly_km })} />
-      </PrefsCard>
-      )}
+      <div className="bodyrows">
+        <NumberRow label={t('Poids')} unit={t('kg')} value={params.weight_kg || 70} min={30} max={200} onChange={(weight_kg) => onProfile({ weight_kg })} />
+        <NumberRow label={t('Taille')} unit="cm" value={params.height_cm || 170} min={120} max={220} onChange={(height_cm) => onProfile({ height_cm })} />
+      </div>
+      <Note icon="lock">{t('Le poids sert aux calories, à rien d\'autre. Rien ne part du téléphone.')}</Note>
 
       {picked && (
         <PhotoCropper
@@ -322,7 +379,7 @@ function useHold(step, delays = { first: 420, min: 55 }) {
  * ce soit. Ce qui est saisi n'est pris qu'à la validation, et ramené dans les
  * bornes — un champ vidé le temps de retaper ne doit pas valoir « 0 kg ».
  */
-function NumberRow({ icon, label, unit, value, min, max, onChange }) {
+function NumberRow({ label, unit, value, min, max, onChange }) {
   const [draft, setDraft] = useState(null)
   const moins = useHold(() => onChange(Math.max(min, value - 1)))
   const plus = useHold(() => onChange(Math.min(max, value + 1)))
@@ -338,7 +395,6 @@ function NumberRow({ icon, label, unit, value, min, max, onChange }) {
   return (
     <div className="prow">
       <div className="prow__btn prow__static">
-        {icon && <Icon name={icon} size={19} className="prow__icon" />}
         <span className="prow__text">
           <b>{label}</b>
         </span>
@@ -351,7 +407,7 @@ function NumberRow({ icon, label, unit, value, min, max, onChange }) {
               type="text"
               inputMode="numeric"
               enterKeyHint="done"
-              aria-label={t('{label} en {v2}', { label, v2: t({ kg: 'kilogrammes', km: 'kilomètres' }[unit] ?? 'centimètres') })}
+              aria-label={t('{label} en {v2}', { label, v2: t({ kg: 'kilogrammes' }[unit] ?? 'centimètres') })}
               value={draft ?? value}
               onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 3))}
               onFocus={(e) => e.target.select()}

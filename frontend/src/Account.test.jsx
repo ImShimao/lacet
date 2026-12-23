@@ -1,176 +1,319 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * Le sommaire de « Mon compte », et le retour depuis une de ses pages.
+ * « Mon compte » : un sommaire d'une seule page, et onze pages de réglages.
  *
- * Descendu jusqu'à « À propos », on ouvrait la page, on revenait… tout en haut
- * du sommaire, et il fallait redescendre. Une page s'ouvre en haut ; le
- * sommaire, lui, se retrouve là où on l'avait laissé.
+ * Les pages ont changé de forme, jamais les réglages : ce qu'une version d'avant
+ * a gardé doit s'y lire tel quel, et ce qu'on y touche doit s'écrire sous les
+ * mêmes noms. Le retour d'une page, lui, ramène là où l'on était.
  */
 
-vi.mock('./platform', () => ({ isNative: () => false, saveTextFile: vi.fn(), haptic: vi.fn() }))
+const phone = vi.hoisted(() => ({ on: false }))
+vi.mock('./platform', () => ({ isNative: () => phone.on, saveTextFile: vi.fn(), haptic: vi.fn() }))
+vi.mock('./native', () => ({
+  voicesNative: async () => [],
+  lockScreenStatus: async () => ({ supported: true, enabled: true, extension: true }),
+  appVersion: async () => null,
+}))
+const said = vi.hoisted(() => ({ text: null }))
+vi.mock('./voice', async (original) => ({ ...(await original()), preview: (text) => (said.text = text) }))
 
 const Account = (await import('./Account.jsx')).default
 const { DEFAULTS } = await import('./FiltersSheet.jsx')
-const { parentOf } = await import('./accountSections.js')
-const { voiceSettings } = await import('./voice')
-const { load } = await import('./storage')
+const { SECTIONS, parentOf } = await import('./accountSections.js')
+const { VOICE_DEFAULTS, voiceSettings } = await import('./voice')
+const { load, save, wipe } = await import('./storage')
+const { setUnits } = await import('./units')
 
-/** L'écran de l'app, réduit à ce qui compte ici : le corps qui défile, et le retour de l'en-tête. */
-function Ecran() {
-  const [page, setPage] = useState(null)
-  return (
-    <div className="side__body" data-testid="corps">
-      <button onClick={() => setPage(null)}>Retour au sommaire</button>
-      <Account
-        page={page}
-        onPage={setPage}
-        params={DEFAULTS}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={() => {}}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />
-    </div>
-  )
-}
+/** Une page de « Mon compte », avec ce que l'app lui donne. */
+const page = (key, props = {}) => (
+  <div className="side__body" data-testid="corps">
+    <Account page={key} onPage={() => {}} params={DEFAULTS} history={[]} saved={[]} poiPrefs={{}} onPoiPrefs={() => {}} onProfile={() => {}} onClearData={async () => {}} onRestored={() => {}} {...props} />
+  </div>
+)
+const toucher = (role, name) => fireEvent.click(screen.getByRole(role, { name }))
+/** Le choix d'un segment, sous son titre. */
+const dans = (titre) => within(screen.getByRole('region', { name: titre }))
+const choisi = (titre) => dans(titre).getAllByRole('button').find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent
 
-/** Une ligne de réglage ouvre son menu ; on y touche le choix. */
-function choisir(ligne, choix) {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + ligne) }))
-  fireEvent.click(screen.getByRole('option', { name: choix }))
-}
-const interrupteur = (nom) => screen.getByRole('switch', { name: new RegExp('^' + nom) })
+beforeEach(() => {
+  phone.on = false
+  localStorage.clear()
+  wipe()
+})
+afterEach(() => cleanup())
 
-describe('Mon compte', () => {
-  afterEach(() => cleanup())
-
+describe('le sommaire', () => {
   it('retrouve le sommaire là où on l’avait laissé', async () => {
+    function Ecran() {
+      const [key, setKey] = useState(null)
+      return (
+        <>
+          <button onClick={() => setKey(null)}>Retour</button>
+          {page(key, { onPage: setKey })}
+        </>
+      )
+    }
     render(<Ecran />)
     const corps = screen.getByTestId('corps')
     // jsdom ne fait pas défiler : le défilement est simulé par une valeur.
     Object.defineProperty(corps, 'scrollTop', { value: 0, writable: true, configurable: true })
-    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
     corps.scrollTop = 640
-
-    await act(async () => {
-      screen.getByText('À propos').closest('button').click()
-    })
+    await act(async () => toucher('button', /^À propos/))
     // La page s'ouvre en haut…
     expect(corps.scrollTop).toBe(0)
-    expect(screen.getByText('Sources')).toBeTruthy()
-
-    await act(async () => {
-      screen.getByText('Retour au sommaire').click()
-    })
+    expect(screen.getByRole('button', { name: /^Sources/ })).toBeTruthy()
+    await act(async () => toucher('button', 'Retour'))
     // … et le sommaire revient où l'on était.
     expect(corps.scrollTop).toBe(640)
-    // … sur l'onglet d'où l'on venait.
-    expect(screen.getByText('À propos')).toBeTruthy()
+  })
+
+  it('tient en une seule page : la course en images, puis avant de partir, puis l’app', () => {
+    phone.on = true
+    save({ emergencyContact: '06 12 34 56 78' })
+    const onPage = vi.fn()
+    render(page(null, { onPage }))
+    for (const [name, key] of [
+      [/^Ton profil/, 'profile'], [/^Lacet\+/, 'plus'],
+      [/^Voix/, 'voice'], [/^Écran de course/, 'screen'], [/^Automatique/, 'run'], [/^Contact d'urgence.*06 12 34 56 78/, 'safety'],
+      [/^Recherche/, 'search'], [/^Accueil.*3 · 5 · 10 · 15 km/, 'home'],
+      [/^Apparence/, 'appearance'], [/^Langue et unités.*Français, km/, 'language'], [/^Cartes hors ligne/, 'offline'], [/^Mes données/, 'data'], [/^À propos/, 'about'],
+    ]) {
+      toucher('button', name)
+      expect(onPage).toHaveBeenLastCalledWith(key)
+    }
+    expect(screen.queryByText('Strava')).toBeNull()
+  })
+
+  it('hors de l’app, ne montre rien de ce qui se règle pour la sortie guidée', () => {
+    render(page(null))
+    for (const name of [/^Voix/, /^Écran de course/, /^Automatique/, /^Contact/]) expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Recherche/ })).toBeTruthy()
+  })
+
+  it('garde un chemin de retour pour chaque page', () => {
+    for (const { key } of SECTIONS) expect(parentOf(key) === null || SECTIONS.some((s) => s.key === parentOf(key)), key).toBe(true)
+    // Ouvertes aussi depuis les filtres, elles se rangent dans « Mes données ».
+    expect([parentOf('zones'), parentOf('reports'), parentOf('legal')]).toEqual(['data', 'data', 'about'])
   })
 
   it('dit Lacet+ activé sans le vendre : rien à acheter hors App Store, une simple ligne en bêta', async () => {
     const { setPlusState } = await import('./plus')
-    const page = (key) => <Account page={key} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />
     act(() => setPlusState({ channel: 'other' }))
     const { rerender } = render(page('plus'))
     expect(screen.getByText('Activé, tout est inclus')).toBeTruthy()
     expect(screen.queryByText('Voir les offres')).toBeNull()
     act(() => setPlusState({ channel: 'beta' }))
-    expect(screen.getByText('Activé, offert pendant la bêta')).toBeTruthy()
+    expect(screen.getByText('Offert pendant la bêta')).toBeTruthy()
     // Le relecteur d'Apple doit trouver l'abonnement — sans gros bouton.
     expect(screen.getByText('Voir les offres').closest('.prow')).toBeTruthy()
     rerender(page(null))
-    expect(screen.getByText('Activé, offert pendant la bêta')).toBeTruthy()
+    expect(screen.getByText('Offert pendant la bêta')).toBeTruthy()
     act(() => setPlusState({ channel: null }))
   })
+})
 
-  it('ouvre les pages légales depuis « À propos »', () => {
+describe('la voix', () => {
+  it('se compose au doigt : la phrase montrée est celle qu’on entendra', () => {
+    render(page('voice'))
+    const phrase = dans('Ce que dit la voix')
+    expect(phrase.getByText(/Quatorzième kilomètre/)).toBeTruthy()
+    toucher('button', 'Écouter')
+    expect(said.text).toMatch(/^Quatorzième kilomètre à 6 minutes 35\. Allure moyenne .*En avance de/)
+
+    fireEvent.click(phrase.getByRole('button', { name: /^à 6 minutes 35/ }))
+    fireEvent.click(phrase.getByRole('button', { name: /de course/ }))
+    fireEvent.click(phrase.getByRole('button', { name: /En avance/ }))
+    expect(voiceSettings()).toMatchObject({ lap: false, pace: true, total: true, target: false })
+    toucher('button', 'Écouter')
+    expect(said.text).toMatch(/^Quatorzième kilomètre\. Allure moyenne [^.]+\. 1 heure 38 de course\.$/)
+  })
+
+  it('garde chaque réglage sous son nom, et le relit', () => {
+    save({ voice: { ...VOICE_DEFAULTS, km: 2, lead: 'late', music: 'pause', timeEvery: 15 } })
+    render(page('voice'))
+    expect([choisi('Quand'), choisi('Annonce des virages'), choisi('Ta musique')]).toEqual(['Tous les 2 km', 'Tard', 'Se met en pause'])
+    expect(screen.getByRole('button', { name: /^Rappel du temps/ }).textContent).toContain('Toutes les 15 min')
+    fireEvent.click(dans('Annonce des virages').getByText('Tôt'))
+    fireEvent.click(dans('Vitesse de la voix').getByText('Rapide'))
+    fireEvent.click(dans('Volume').getByText('Faible'))
+    expect(voiceSettings()).toEqual({ ...VOICE_DEFAULTS, km: 2, lead: 'early', music: 'pause', timeEvery: 15, rate: 'fast', volume: 'low' })
+    // Kilomètres tus : ce qu'ils diraient n'a plus à se régler, l'écart à l'allure si.
+    fireEvent.click(dans('Quand').getByText('Jamais'))
+    expect(voiceSettings().km).toBe(0)
+    expect(screen.queryByText(/Allure moyenne/)).toBeNull()
+    expect(screen.getByRole('button', { name: /En avance/ })).toBeTruthy()
+  })
+
+  it('compte en miles quand l’app est en miles', () => {
+    setUnits('mi')
+    render(page('voice'))
+    expect(screen.getByText(/Quatorzième mile/)).toBeTruthy()
+    expect(choisi('Quand')).toBe('Chaque mi')
+    setUnits('km')
+  })
+})
+
+describe('pendant la course', () => {
+  it('choisit le chiffre de chaque case en touchant l’aperçu', () => {
+    render(page('screen'))
+    const auto = () => screen.getByRole('button', { name: 'Automatique' })
+    // Rien de choisi : l'app décide, et l'aperçu montre ce qu'elle choisira.
+    expect(auto().getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radio', { name: /temps/ }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: /heure/ }))
+    expect(load().liveTiles).toEqual({ mid: 'time', right: 'auto' })
+    toucher('button', /^Case du bas/)
+    fireEvent.click(screen.getByRole('radio', { name: /restants/ }))
+    expect(load().liveTiles).toEqual({ mid: 'time', right: 'remaining' })
+    // Et l'on peut lui rendre la main.
+    fireEvent.click(auto())
+    expect(load().liveTiles).toEqual({ mid: 'time', right: 'auto' })
+  })
+
+  it('laisse l’écran se mettre en veille si on le demande', () => {
+    render(page('screen'))
+    const ligne = screen.getByRole('switch', { name: /^Écran toujours allumé/ })
+    expect(ligne.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(ligne)
+    toucher('switch', /^Infos sur l'écran verrouillé/)
+    expect(load()).toMatchObject({ keepScreenOn: false, lockScreen: false })
+  })
+
+  it('coupe un par un ce que Lacet fait tout seul', () => {
+    const onPoiPrefs = vi.fn()
+    render(page('run', { poiPrefs: { water: true }, onPoiPrefs }))
+    for (const name of [/^Nouveau chemin/, /^Pause aux arrêts/, /^Arrêt à l'arrivée/, /^Points d'eau/]) {
+      expect(screen.getByRole('switch', { name }).getAttribute('aria-checked')).toBe('true')
+      toucher('switch', name)
+    }
+    expect(load()).toMatchObject({ autoReroute: false, autoPause: false, autoFinish: false })
+    expect(onPoiPrefs).toHaveBeenCalledWith({ water: false })
+  })
+
+  it('montre au contact les messages tels qu’ils partiront, et rappelle le numéro manquant', () => {
+    render(page('safety'))
+    toucher('switch', /^Au départ et au retour/)
+    expect(load().notifyContact).toBe(true)
+    expect(screen.getByText(/sans lui, rien ne part/)).toBeTruthy()
+    fireEvent.change(screen.getByRole('textbox', { name: /Numéro du contact/ }), { target: { value: '06 12 34 56 78 ' } })
+    expect(load().emergencyContact).toBe('06 12 34 56 78')
+    expect(screen.queryByText(/sans lui, rien ne part/)).toBeNull()
+    expect(screen.getByText(/Je pars courir/)).toBeTruthy()
+    expect(screen.getByText(/De retour de ma sortie/)).toBeTruthy()
+  })
+})
+
+describe('avant de partir', () => {
+  it('garde un nombre de boucles choisi avant, même s’il n’est plus proposé', () => {
+    const onProfile = vi.fn()
+    const { rerender } = render(page('search', { onProfile, params: { ...DEFAULTS, count: 12 } }))
+    expect(choisi('Boucles proposées')).toBe('12')
+    fireEvent.click(dans('Boucles proposées').getByText('20'))
+    expect(onProfile).toHaveBeenLastCalledWith({ count: 20 })
+    rerender(page('search', { onProfile, params: { ...DEFAULTS, count: 5 } }))
+    expect(dans('Boucles proposées').getAllByRole('button').map((b) => b.textContent)).toEqual(['3', '5', '10', '20'])
+  })
+
+  it('sans Lacet+, montre trois boucles et ouvre l’offre au-delà', async () => {
+    vi.stubEnv('DEV', false)
+    const plus = await import('./plus')
+    act(() => plus.setPlusState({ channel: 'store', subscribed: false }))
+    const onProfile = vi.fn()
+    render(page('search', { onProfile }))
+    expect(choisi('Boucles proposées')).toContain('3')
+    fireEvent.click(dans('Boucles proposées').getByText('20'))
+    expect(plus.plusState().paywall).toBe('count')
+    expect(onProfile).not.toHaveBeenCalled()
+    act(() => plus.setPlusState({ channel: null, paywall: null }))
+    vi.unstubAllEnvs()
+  })
+
+  it('règle le moment, le côté de la route, la pente à vélo et l’ouverture', () => {
+    const onProfile = vi.fn()
+    save({ launchGoal: 'journey' })
+    render(page('search', { onProfile, params: { ...DEFAULTS, max_grade: 6 } }))
+    expect(screen.getByRole('radio', { name: /^À gauche/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: '6 %' }).getAttribute('aria-checked')).toBe('true')
+    expect(choisi('À l\'ouverture')).toBe('Aller à…')
+    toucher('radio', 'Nuit')
+    expect(onProfile).toHaveBeenLastCalledWith({ time_of_day: 'night' })
+    toucher('radio', /^À droite/)
+    expect(onProfile).toHaveBeenLastCalledWith({ side: 'right' })
+    toucher('radio', 'Libre')
+    expect(onProfile).toHaveBeenLastCalledWith({ max_grade: 0 })
+    fireEvent.click(dans('À l\'ouverture').getByText('Le dernier'))
+    expect(load().launchGoal).toBe('last')
+  })
+
+  it('ajoute et retire un raccourci, à pied comme à vélo', () => {
+    render(page('home'))
+    toucher('button', 'Retirer 3 km')
+    toucher('button', 'Ajouter une valeur, en km')
+    const champ = screen.getByRole('textbox', { name: 'Nouvelle valeur, en km' })
+    fireEvent.change(champ, { target: { value: '21,1' } })
+    fireEvent.blur(champ)
+    expect(JSON.parse(localStorage.getItem('lacet.presets')).run).toEqual([5, 10, 15, 21.1])
+    toucher('button', 'Vélo')
+    expect(screen.getByRole('button', { name: 'Retirer 100 km' })).toBeTruthy()
+  })
+
+  it('masque un filtre en le remettant à sa valeur par défaut', () => {
+    const onProfile = vi.fn()
+    const { rerender } = render(page('home', { onProfile, params: { ...DEFAULTS, surface: 'trail', carfree: false } }))
+    // Un « Sentier » masqué ne doit pas continuer d'agir sans qu'on le voie.
+    fireEvent.click(dans('Boutons affichés').getByRole('button', { name: 'Terrain' }))
+    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: ['terrain'], surface: 'mixed', carfree: true })
+    rerender(page('home', { onProfile, params: { ...DEFAULTS, hiddenFilters: ['terrain', 'presets'] } }))
+    expect(dans('Boutons affichés').getByRole('button', { name: 'Terrain' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(dans('Boutons affichés').getByRole('button', { name: 'Raccourcis' }))
+    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: ['terrain'] })
+  })
+})
+
+describe('ce que l’app garde', () => {
+  it('pèse tout, et mène au tri, aux cartes et aux zones', () => {
+    phone.on = true
     const onPage = vi.fn()
-    const page = (key) => <Account page={key} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />
-    const { rerender } = render(page('about'))
-    for (const [title, key] of [['Mentions légales', 'legal'], ['Conditions d\'utilisation', 'terms'], ['Confidentialité', 'privacy'], ['Sources', 'sources']]) {
-      fireEvent.click(screen.getByRole('button', { name: title }))
+    const onFreeSpace = vi.fn()
+    save({ history: [{ ranAt: '2026-12-01T09:00:00Z', actual_distance_m: 5000 }] })
+    render(page('data', { onPage, onFreeSpace, history: load().history, zones: [{ id: 'z', name: 'Chasse' }] }))
+    toucher('button', /^Faire de la place/)
+    expect(onFreeSpace).toHaveBeenCalled()
+    for (const [name, key] of [[/^Cartes/, 'offline'], [/^Passages signalés/, 'reports'], [/^Zones à éviter.*1/, 'zones']]) {
+      toucher('button', name)
       expect(onPage).toHaveBeenLastCalledWith(key)
-      expect(parentOf(key)).toBe('about')
     }
-    // La note n'est jamais présentée comme une garantie.
-    rerender(page('terms'))
-    expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
   })
 
-  it('écrit à l’assistance par la messagerie par défaut, et copie l’adresse au cas où', async () => {
-    const writeText = vi.fn().mockResolvedValue()
-    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
-    render(<Account page="about" onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} />)
-    const lien = screen.getByRole('link', { name: /Écris-moi/ })
-    expect(lien.getAttribute('href')).toBe('mailto:contact.lacetapp@gmail.com')
-    lien.addEventListener('click', (e) => e.preventDefault())
-    await act(async () => fireEvent.click(lien))
-    expect(writeText).toHaveBeenCalledWith('contact.lacetapp@gmail.com')
-    expect(screen.getByText(/Adresse copiée/)).toBeTruthy()
-    vi.unstubAllGlobals()
+  it('n’efface tout qu’au second toucher', async () => {
+    const onClearData = vi.fn().mockResolvedValue()
+    render(page('data', { onClearData }))
+    toucher('button', 'Tout effacer')
+    expect(onClearData).not.toHaveBeenCalled()
+    await act(async () => toucher('button', 'Confirmer l\'effacement'))
+    expect(onClearData).toHaveBeenCalled()
   })
 
-  it('range le sommaire en deux onglets, le profil ouvert par la carte du haut', () => {
-    const onPage = vi.fn()
-    render(<Account page={null} onPage={onPage} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={() => {}} />)
-    for (const name of [/^Itinéraire/, /^À éviter/, /^Zones à éviter/, /^Recherche/, /^Raccourcis de l'accueil/, /^Filtres affichés/]) {
-      expect(screen.getByRole('button', { name })).toBeTruthy()
-    }
-    // Hors de l'app, rien de ce qui se règle pour la sortie guidée.
-    expect(screen.queryByRole('button', { name: /^Voix/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Apparence/ })).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
-    for (const name of [/^Apparence/, /^Cartes hors ligne/, /^Stockage/, /^Sauvegarde/, /^Revoir la visite/, /^À propos/]) {
-      expect(screen.getByRole('button', { name })).toBeTruthy()
-    }
-    expect(screen.queryByRole('button', { name: /^Itinéraire/ })).toBeNull()
-
-    // Sans pseudo, la carte dit « Ton profil », et le toucher ouvre sa page.
-    fireEvent.click(screen.getByRole('button', { name: /^Ton profil/ }))
-    expect(onPage).toHaveBeenCalledWith('profile')
-    fireEvent.click(screen.getByRole('button', { name: /^Lacet\+/ }))
-    expect(onPage).toHaveBeenCalledWith('plus')
+  it('restaure un fichier et dit ce qui est revenu', async () => {
+    const { container } = render(page('data'))
+    const file = new File([JSON.stringify({ app: 'lacet', v: 1, data: { favorites: [], history: [{ ranAt: '2026-11-01T09:00:00Z', actual_distance_m: 8000 }], voice: { km: 2 }, liveTiles: { mid: 'time', right: 'auto' } } })], 's.json')
+    file.text = async () => JSON.stringify({ app: 'lacet', v: 1, data: { favorites: [], history: [{ ranAt: '2026-11-01T09:00:00Z', actual_distance_m: 8000 }], voice: { km: 2 }, liveTiles: { mid: 'time', right: 'auto' } } })
+    await act(async () => fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } }))
+    expect(screen.getByRole('status').textContent).toMatch(/Restauré/)
+    expect(load()).toMatchObject({ voice: { km: 2 }, liveTiles: { mid: 'time', right: 'auto' } })
   })
+})
 
-  it('rejoue la visite depuis l’onglet « L’app »', () => {
-    const onReplayTour = vi.fn()
-    render(<Account page={null} onPage={() => {}} params={DEFAULTS} poiPrefs={{}} onProfile={() => {}} onReplayTour={onReplayTour} />)
-    fireEvent.click(screen.getByRole('button', { name: 'L\'app' }))
-    fireEvent.click(screen.getByRole('button', { name: /^Revoir la visite/ }))
-    expect(onReplayTour).toHaveBeenCalled()
-  })
-
-  it('ne propose plus Strava', () => {
-    render(<Ecran />)
-    expect(screen.queryByText('Strava')).toBeNull()
-  })
-
+describe('le profil et « À propos »', () => {
   it('arrête de compter quand on lâche, même posé à deux doigts', async () => {
     vi.useFakeTimers()
     try {
       const onProfile = vi.fn()
-      render(
-        <Account
-          page="profile"
-          params={DEFAULTS}
-          geo={{ status: 'idle' }}
-          history={[]}
-          poiPrefs={{}}
-          onPoiPrefs={() => {}}
-          onProfile={onProfile}
-          onClearData={async () => {}}
-          onRestored={() => {}}
-        />,
-      )
+      render(page('profile', { onProfile }))
       const plus = screen.getByRole('button', { name: 'Augmenter poids' })
       fireEvent.pointerDown(plus)
       fireEvent.pointerDown(plus)
@@ -183,207 +326,35 @@ describe('Mon compte', () => {
     }
   })
 
-  it('garde les réglages de la voix pour la sortie suivante', () => {
-    localStorage.clear()
-    const page = (key) =>
-      render(
-        <Account
-          page={key}
-          params={DEFAULTS}
-          geo={{ status: 'idle' }}
-          history={[]}
-          poiPrefs={{}}
-          onPoiPrefs={() => {}}
-          onProfile={() => {}}
-          onClearData={async () => {}}
-          onRestored={() => {}}
-        />,
-      )
-    page('announce')
-    choisir('Kilomètres', 'Tous les 2 km')
-    fireEvent.click(interrupteur('Temps du km'))
-    fireEvent.click(interrupteur('Temps couru'))
-    cleanup()
-    page('voice')
-    choisir('Anticipation des instructions', /^Tôt/)
-    choisir('Débit', 'Rapide')
-    expect(voiceSettings()).toMatchObject({ km: 2, lap: false, pace: true, total: true, target: true, lead: 'early', rate: 'fast' })
-
-    // L'écart à l'allure visée se coupe à part, sans toucher aux kilomètres.
-    cleanup()
-    page('announce')
-    fireEvent.click(interrupteur("Écart à l'allure"))
-    expect(voiceSettings()).toMatchObject({ km: 2, target: false })
-
-    // Rouverte, la page montre ce qui a été gardé.
-    cleanup()
-    page('announce')
-    expect(screen.getByRole('button', { name: /^Kilomètres/ }).textContent).toContain('Tous les 2 km')
-    expect(interrupteur('Temps du km').getAttribute('aria-checked')).toBe('false')
-
-    // Kilomètres tus : ce qu'ils diraient n'a plus à se régler.
-    choisir('Kilomètres', 'Jamais')
-    expect(screen.queryByRole('switch', { name: /^Allure/ })).toBeNull()
-    expect(voiceSettings().km).toBe(0)
-    localStorage.clear()
-  })
-
-  it('coupe le recalcul et l’arrêt automatiques', () => {
-    localStorage.clear()
-    render(
-      <Account
-        page="run"
-        params={DEFAULTS}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={() => {}}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />,
-    )
-    expect(interrupteur('Recalcul automatique').getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(interrupteur('Recalcul automatique'))
-    fireEvent.click(interrupteur("Arrêt automatique à l'arrivée"))
-    expect(load()).toMatchObject({ autoReroute: false, autoFinish: false })
-    localStorage.clear()
-  })
-
-  it('masque un filtre en le remettant à sa valeur par défaut', () => {
-    const onProfile = vi.fn()
-    const page = (params) =>
-      render(
-        <Account
-          page="filters"
-          params={params}
-          geo={{ status: 'idle' }}
-          history={[]}
-          poiPrefs={{}}
-          onPoiPrefs={() => {}}
-          onProfile={onProfile}
-          onClearData={async () => {}}
-          onRestored={() => {}}
-        />,
-      )
-    page({ ...DEFAULTS, surface: 'trail', carfree: false })
-    // La longueur ne se décoche pas : sans elle, pas de recherche.
-    expect(screen.getByText(/La longueur et l'allure y restent toujours/)).toBeTruthy()
-
-    // Un « Sentier » masqué ne doit pas continuer d'agir sans qu'on le voie.
-    fireEvent.click(screen.getByRole('switch', { name: /^Terrain/ }))
-    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: ['terrain'], surface: 'mixed', carfree: true })
-
-    // Masqué, la case dit la valeur qui s'applique ; recochée, elle réapparaît.
-    cleanup()
-    page({ ...DEFAULTS, hiddenFilters: ['terrain'] })
-    const terrain = screen.getByRole('switch', { name: /^Terrain/ })
-    expect(terrain.getAttribute('aria-checked')).toBe('false')
-    expect(terrain.textContent).toContain('Masqué. Mixte')
-    fireEvent.click(terrain)
-    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: [] })
-  })
-
-  it('laisse l’écran se mettre en veille si on le demande', () => {
-    localStorage.clear()
-    render(
-      <Account
-        page="screen"
-        params={DEFAULTS}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={() => {}}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />,
-    )
-    expect(interrupteur('Écran toujours allumé').getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(interrupteur('Écran toujours allumé'))
-    expect(load().keepScreenOn).toBe(false)
-    localStorage.clear()
-  })
-
-  it('règle le côté de la route, à gauche par défaut, et dit pourquoi', async () => {
-    const onProfile = vi.fn()
-    render(
-      <Account
-        page="search"
-        onPage={() => {}}
-        params={DEFAULTS}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={onProfile}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />,
-    )
-    // Une ligne qui dit déjà le choix : « Côté de la route · Gauche », et pourquoi.
-    const ligne = screen.getByRole('button', { name: /^Côté de la route/ })
-    expect(ligne.textContent).toContain('Gauche')
-    fireEvent.click(ligne)
-    expect(screen.getByText(/R412-36/)).toBeTruthy()
-    expect(screen.getByRole('option', { name: /^Gauche/ }).getAttribute('aria-selected')).toBe('true')
-    fireEvent.click(screen.getByRole('option', { name: 'Droite' }))
-    expect(onProfile).toHaveBeenCalledWith({ side: 'right' })
-  })
-
-  it('laisse choisir les notes acceptées, et dit le choix dans le sommaire', () => {
-    const onProfile = vi.fn()
-    const page = (key, safety) => (
-      <Account
-        page={key}
-        onPage={() => {}}
-        params={{ ...DEFAULTS, safety }}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={onProfile}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />
-    )
-    // Les valeurs gardées par les versions d'avant (« Sûr », « Standard »)
-    // restent les mêmes : personne n'a rien à régler de nouveau.
-    const { rerender } = render(page('search', 'safe'))
-    expect(screen.getByRole('button', { name: /^Notes acceptées/ }).textContent).toContain('A et B')
-    choisir('Notes acceptées', /^A(?! et B)/)
-    expect(onProfile).toHaveBeenLastCalledWith({ safety: 'strict' })
-    choisir('Notes acceptées', /^Toutes/)
-    expect(onProfile).toHaveBeenLastCalledWith({ safety: 'standard' })
-    for (const [safety, dit] of [['strict', 'Note A'], ['safe', 'Notes A et B'], ['standard', 'Toutes les notes']]) {
-      rerender(page(null, safety))
-      expect(screen.getByRole('button', { name: /^Itinéraire/ }).textContent).toContain(dit)
+  it('ouvre les pages légales, et ne présente jamais la note comme une garantie', () => {
+    const onPage = vi.fn()
+    const { rerender } = render(page('about', { onPage }))
+    expect(screen.getByText('Une estimation, pas une garantie')).toBeTruthy()
+    for (const [title, key] of [[/^Mentions légales/, 'legal'], [/^Conditions/, 'terms'], [/^Confidentialité/, 'privacy'], [/^Sources/, 'sources']]) {
+      toucher('button', title)
+      expect(onPage).toHaveBeenLastCalledWith(key)
     }
+    rerender(page('terms'))
+    expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
   })
 
-  it('règle la direction, la forme et ce qu’on évite une fois pour toutes', () => {
-    const onProfile = vi.fn()
-    const page = (key) => (
-      <Account
-        page={key}
-        params={DEFAULTS}
-        geo={{ status: 'idle' }}
-        history={[]}
-        poiPrefs={{}}
-        onPoiPrefs={() => {}}
-        onProfile={onProfile}
-        onClearData={async () => {}}
-        onRestored={() => {}}
-      />
-    )
-    const { rerender } = render(page('search'))
-    // « NE » se lit « Nord-est » : deux lettres ne disent rien.
-    choisir('Direction', 'Nord-est')
-    expect(onProfile).toHaveBeenLastCalledWith({ direction: 'NE' })
-    choisir('Forme', /^Deux boucles/)
-    expect(onProfile).toHaveBeenLastCalledWith({ form: 'eight' })
-    rerender(page('avoid'))
-    fireEvent.click(interrupteur('Boucles déjà courues'))
-    expect(onProfile).toHaveBeenLastCalledWith({ avoid: ['known'] })
+  it('rejoue la visite', () => {
+    const onReplayTour = vi.fn()
+    render(page('about', { onReplayTour }))
+    toucher('button', 'Astuces')
+    expect(onReplayTour).toHaveBeenCalled()
+  })
+
+  it('écrit à l’assistance par la messagerie par défaut, et copie l’adresse au cas où', async () => {
+    const writeText = vi.fn().mockResolvedValue()
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(page('about'))
+    const lien = screen.getByRole('link', { name: 'M\'écrire' })
+    expect(lien.getAttribute('href')).toBe('mailto:contact.lacetapp@gmail.com')
+    lien.addEventListener('click', (e) => e.preventDefault())
+    await act(async () => fireEvent.click(lien))
+    expect(writeText).toHaveBeenCalledWith('contact.lacetapp@gmail.com')
+    expect(screen.getByText(/Adresse copiée/)).toBeTruthy()
+    vi.unstubAllGlobals()
   })
 })

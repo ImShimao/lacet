@@ -244,7 +244,7 @@ croisent sont décroisés (`ringOf`, « 2-opt »), si bien qu'une forme en L res
 un L et que des points posés en désordre ne font pas une étoile. Le « i » de la
 carte se pose au-dessus de la carte de réglage (`--zone-cover`). Ses rues pèsent comme un signalement (`engine/blocked.js`) : un mur,
 sauf quand le départ est dedans, où la boucle en sort par le plus court. Les
-zones gardées se gèrent dans « Mon compte › Zones à éviter », hachurées sur la carte
+zones gardées se gèrent dans « Mon compte › Mes données › Zones », hachurées sur la carte
 quand elles comptent, en pointillés quand elles sont désactivées.
 
 **Le sens de parcours** est marqué par des chevrons le long du tracé. Ce n'est
@@ -318,36 +318,40 @@ et « Trouver ma boucle ». La barre d'onglets, qui porte ses mots, n'a pas de b
 glisse d'un élément au suivant ; des points disent où l'on en est, « Retour »
 revient d'un cran, « Passer » (en haut de la bulle) ou Échap arrête. Mesurée dans
 le cadre de l'app, la bulle tombe juste aussi sur grand écran. Un élément absent
-est sauté. Une seule fois ; **Mon compte › L'app › Revoir la visite**
+est sauté. Une seule fois ; **Mon compte › À propos › Astuces**
 la rejoue, précédée des pages de la première ouverture (les propositions affichées sont refermées, pour montrer le générateur).
 
 ## Réglages
 
-**Mon compte** s'ouvre sur la carte du profil (photo, pseudo — « Ton profil »
-sans pseudo —, taille et poids) ; la toucher ouvre la page Profil (photo
-recadrée, pseudo, taille, poids, objectifs). Dessous, le bandeau **Lacet+**
-(« Activé » en bêta et hors App Store, l'état de l'abonnement sinon, « Découvrir » s'il manque), puis deux
-onglets : « Tes sorties » et « L'app », un seul sujet par page et
-des lignes en petits blocs sans titre. Chaque page s'ouvre sur une phrase
-qui dit à quoi elle sert (`intro`), et se quitte en glissant vers la droite
-(`useSwipeBack.js`). Tes sorties : Itinéraire, À éviter, Zones
-à éviter ; Recherche, Raccourcis de l'accueil, Filtres affichés ; Voix, Annonces,
-Écran de course, Pendant la sortie ; Contact d'urgence, Signalements (les six
-derniers dans l'app seulement). L'app : Apparence ; Cartes hors ligne, Stockage,
-Sauvegarde ; Revoir la visite, À propos, avec « M'offrir un café » juste dessous,
-dans l'app seulement. « À propos » mène à Noter
-l'application (la fenêtre d'avis d'iOS), Mentions légales, Conditions
-d'utilisation, Confidentialité et Sources, chacune sur sa page. Toutes les pages sont faites des mêmes cartes de `Prefs.jsx` —
-lignes à menu, interrupteurs, lignes d'information et lignes d'action, en
-rouge quand elles effacent — et les réglages à peu de choix s'ouvrent en menu
-posé sur la ligne. Aucune barre de
-défilement nulle part : sur l'iPhone, le contenu qui suit le doigt suffit.
+**Mon compte** tient sur une seule page : le profil, Lacet+, quatre tuiles
+« En course » (Voix, Écran de course, Automatique, Contact d'urgence — dans
+l'app seulement), puis « Avant de partir » (Recherche, Accueil) et « L'app »
+(Apparence, Langue et unités, Cartes hors ligne, Mes données, À propos).
+Chaque ligne montre le réglage du moment : on le lit sans ouvrir la page. Il y
+avait dix-sept pages sous deux onglets ; il en reste onze (`accountSections.js`).
+Une page se quitte en glissant vers la droite (`useSwipeBack.js`).
 
-**Mon compte › Écran de course** choisit les deux cases
-à droite de la distance, comme sur une montre de sport : allure du moment,
-allure moyenne, vitesse moyenne, restant ou heure (`liveTile`, `RunPanel.jsx`).
-« Auto » garde l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il
-reste. En course libre, une case « Restant » montre l'allure ou la vitesse.
+Un réglage se choisit sur une image de ce qu'il change plutôt que dans un menu
+(`AccountParts.jsx` pour les morceaux, `AccountPics.jsx` pour les dessins) :
+
+- **Voix** : la phrase dite au kilomètre, dont on touche les morceaux, et
+  « Écouter ». Elle sort de la fonction que la course emploie (`milestoneSpeech`) :
+  l'aperçu ne peut pas promettre autre chose.
+- **Écran de course** : le panneau de la sortie en petit, dont on règle les
+  deux cases à droite de la distance (`liveTile`, `RunPanel.jsx`). « Auto » garde
+  l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il reste. La page
+  laisse aussi l'écran se mettre en veille, et coupe les infos de l'écran
+  verrouillé et de la Dynamic Island.
+- **Accueil** : l'accueil en petit, où l'on montre ou cache les raccourcis et
+  les boutons. La longueur et l'allure restent toujours. Un filtre caché
+  revient à sa valeur habituelle, sauf l'activité, qui garde la sienne. « À
+  l'ouverture » choisit Boucle, Aller à…, ou le dernier utilisé.
+- **Mes données** : la place prise, la sauvegarde, les passages signalés et les
+  zones, puis « Tout effacer », en rouge et en deux temps.
+- **À propos** : Noter, M'écrire, Astuces, Un café, puis les textes légaux.
+
+Les notes acceptées, la direction, la forme et ce qu'on évite ne sont plus dans
+Mon compte : ils étaient en double avec la page des filtres.
 
 Les réglages d'accessibilité d'iOS sont suivis : **Réduire la transparence**
 rend pleines les surfaces posées sur la carte (plus de flou), **Augmenter le
@@ -355,24 +359,15 @@ contraste** renforce les filets et le texte secondaire (`01-base.css`).
 
 **Mon compte › Apparence** règle la couleur d'accent (bleu, violet, framboise,
 vert — chacune avec sa teinte pour le thème clair et pour le sombre, le blanc
-dessus à 4,5:1), le thème — sombre, clair, ou « Auto », qui
-suit l'iPhone en direct —, la langue — français, anglais, ou « Auto », par
-défaut, qui suit celle de l'iPhone (`languageChoice` dans `i18n.js`) — et la
-taille du texte (normale ou grande, +15 % ; les très grands chiffres de course
-ne bougent pas). Le choix se pose en
+dessus à 4,5:1), le thème — sombre, clair, ou « Auto », qui suit l'iPhone en
+direct —, le fond de carte, le logo et la taille du texte (normale ou grande,
++15 % ; les très grands chiffres de course ne bougent pas). **Langue et
+unités** règle la langue (« Comme l'iPhone » par défaut, `languageChoice` dans
+`i18n.js`) et les kilomètres ou les miles. Le choix se pose en
 attributs sur `<html>` avant le premier rendu (`appearance.js`, appelé par
 `main.jsx`), sans passer par les couleurs d'origine ; la barre d'état d'iOS
 suit le thème. Il est gardé dans le magasin de l'app : « Tout effacer » le
 remet à zéro, une restauration le reprend.
-
-**Mon compte › Filtres affichés** montre ou cache les raccourcis de distance de
-l'accueil, et trois filtres du panneau (Activité, Terrain, Relief). La longueur et
-l'allure restent toujours. Un filtre masqué revient à sa valeur par défaut, écrite
-sous la case — sauf l'activité, qui garde la sienne. **Écran de course** laisse
-l'écran se mettre en veille (téléphone au brassard) au lieu de rester allumé.
-Elle coupe aussi les infos de l'écran verrouillé et de la Dynamic Island.
-**Recherche › Au lancement** choisit ce que l'accueil propose à l'ouverture :
-Boucle, Aller à…, ou le dernier utilisé.
 
 **Les boutons** : un seul bleu par écran, haut de 56 px ; les autres sont gris, et
 ce qui efface est rouge et le dit. L'onglet actif se lit à son texte plein et à

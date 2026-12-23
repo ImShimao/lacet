@@ -1,5 +1,5 @@
 // Les raccourcis sous la règle de l'accueil : 3, 5, 10, 15 km, ou 30, 45, 60,
-// 90 min, réglés dans « Mon compte › Raccourcis de l'accueil ». La règle demande plusieurs
+// 90 min, réglés dans « Mon compte › Accueil ». La règle demande plusieurs
 // gestes pour aller de 5 à 15 km ; la distance de tous les jours en mérite un
 // seul (Roovr le fait, et c'est le geste le plus fréquent de l'app).
 //

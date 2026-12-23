@@ -23,9 +23,9 @@ import { spliceRoute } from './detour'
 import { keptIndices, simplify, trailRecorder } from './trail'
 import { clearRun, saveRun } from './runState'
 import { MILE_M, units } from './units'
-import { arrivalSpeech, capitalize, lapAt, ordinal, plannedPerKm, spoken, spokenDuration, spokenSpeed, targetSpeech } from './runFormat'
+import { arrivalSpeech, capitalize, lapAt, milestoneParts, milestoneSpeech, plannedPerKm, spokenDuration, spokenSpeed } from './runFormat'
 
-import { t, tn, dec, lang } from './i18n'
+import { t, tn, dec } from './i18n'
 /** Une vibration de l'iPhone — rien dans l'aperçu de développement. */
 const haptic = (kind) => {
   if (isNative()) import('./native').then((n) => n[kind]())
@@ -386,7 +386,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const autoPause = useRef(load().autoPause !== false)
   // Les cases choisies dans « Pendant la sortie », lues une fois au départ.
   const [tiles] = useState(() => load().liveTiles ?? null)
-  // Réglés dans « Mon compte › Pendant la sortie », lus au départ. Le recalcul coupé, on
+  // Réglés dans « Mon compte › Automatique », lus au départ. Le recalcul coupé, on
   // garde le bouton « Recalculer » ; l'arrêt coupé, l'arrivée propose de terminer.
   const autoReroute = useRef(load().autoReroute !== false)
   const autoFinish = useRef(load().autoFinish !== false)
@@ -1030,32 +1030,18 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
   /** Ce que la voix dit à une borne — kilomètre ou mile —, selon les réglages. */
   function sayMilestone({ done, previous, gap, each, elapsed, travelled, unit }) {
-    const { km, lap, pace: average, total, target } = voicePrefs.current
+    const { km, pace: average, total } = voicePrefs.current
     const every = (SPLIT_EVERY_KM[sport] ?? 1) * km
     const crossed = km > 0 && Math.floor(done / every) > Math.floor(previous / every)
-    // L'écart à l'allure visée se dit à chaque kilomètre plein, même kilomètres
-    // tus : c'est un réglage à part, et la course libre n'a pas d'allure visée.
-    const hint = target && sport !== 'bike' && gap === 1 ? targetSpeech(each, plannedPerKm(request, false)) : ''
-    if (!crossed && !hint) return
-    const ran = crossed && total ? t(' {v1} de course.', { v1: capitalize(spokenDuration(elapsed)) }) : ''
     if (sport === 'bike') {
+      if (!crossed) return
       const kmh = travelled / 1000 / (elapsed / 3600)
+      const ran = total ? t(' {v1} de course.', { v1: capitalize(spokenDuration(elapsed)) }) : ''
       talk(`${done} ${unit === 'mi' ? tn('mile', 'miles', done) : tn('kilomètre', 'kilomètres', done)}.${average ? t(' Moyenne {v1}.', { v1: spokenSpeed(kmh) }) : ''}${ran}`, { priority: false, keep: true })
       return
     }
-    // « Troisième kilomètre », et non « ce kilomètre » : en courant, on ne
-    // compte pas les annonces, et la borne dite par son rang répond d'un coup
-    // aux deux questions — où en suis-je, et à quelle allure.
-    let said = ''
-    if (crossed) {
-      const which = `${capitalize(ordinal(done, unit === 'mi' && ['de', 'es', 'pt'].includes(lang())))} ${unit === 'mi' ? t('mile') : t('kilomètre')}`
-      // Deux bornes franchies d'un coup n'ont pas de temps propre à dire ; et
-      // au premier, la moyenne répéterait le temps qu'on vient d'entendre.
-      const own = lap && gap === 1 && each > 0
-      said = own ? t('{which} à {v2}.', { which, v2: spoken(each) }) : `${which}.`
-      if (average && !(own && done === 1)) said += t(' Allure moyenne {v1}.', { v1: spoken(elapsed / (travelled / 1000)) })
-    }
-    talk([said, hint].filter(Boolean).join(' ') + ran, { priority: false, keep: true })
+    const said = milestoneSpeech(milestoneParts({ done, gap, each, elapsed, travelled, planned: plannedPerKm(request, false) }), voicePrefs.current, crossed)
+    if (said) talk(said, { priority: false, keep: true })
   }
 
   /**

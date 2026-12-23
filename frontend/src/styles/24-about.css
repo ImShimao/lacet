@@ -19,21 +19,6 @@
   font-size: var(--t15);
   color: var(--text-2);
 }
-.about__id {
-  min-width: 0;
-  margin-top: 6px;
-}
-.about__id .muted {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.about__id .muted {
-  font-size: var(--t13);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
 .about__diag:empty {
   display: none;
 }
@@ -128,67 +113,3 @@
   color: var(--text-3);
 }
 
-/* Un lien, pas un bouton : il garde l'allure des lignes voisines. */
-.about__mail {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* « M'offrir un café » : une carte à part, à la couleur du café. En ligne de
-   réglage, sous un cœur bleu, le don passait pour un réglage de plus. */
-.coffee {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--trail) 34%, transparent);
-  border-radius: var(--r-18);
-  background: color-mix(in srgb, var(--trail) 13%, var(--surface));
-  text-align: left;
-  transition: transform 0.12s ease;
-}
-.coffee:active {
-  transform: scale(0.985);
-}
-.coffee__cup {
-  flex: none;
-  fill: none;
-  stroke: var(--trail);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.coffee__body {
-  fill: var(--trail);
-}
-.coffee__text {
-  flex: 1;
-  min-width: 0;
-}
-.coffee__text b {
-  display: block;
-  font-size: var(--t17);
-  letter-spacing: -0.02em;
-}
-.coffee__text em {
-  display: block;
-  margin-top: 2px;
-  color: var(--text-2);
-  font-size: var(--t13);
-  font-style: normal;
-  line-height: 1.35;
-}
-.coffee__cta {
-  flex: none;
-  padding: 9px 15px;
-  border-radius: 999px;
-  background: var(--trail);
-  color: var(--bg);
-  font-size: var(--t15);
-  font-weight: 700;
-}
-:root[data-theme='light'] .coffee__cta {
-  background: color-mix(in srgb, var(--trail) 88%, #000);
-  color: #fff;
-}

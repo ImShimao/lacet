@@ -5,9 +5,8 @@ import '@testing-library/jest-dom/vitest'
 
 /**
  * Des écrans rendus en anglais, et la bascule à chaud : changer la langue dans
- * « Mon compte › Apparence » redessine l'écran, sans le recharger ni le
- * remonter — le réglage touché est celui qui garde son menu ouvert, et la voix
- * (`voice.test.js`) lit la même langue.
+ * « Mon compte › Langue et unités » redessine l'écran, sans le recharger ni le
+ * remonter, et la voix (`voice.test.js`) lit la même langue.
  */
 
 vi.mock('./platform', () => ({ isNative: () => false, haptic: vi.fn(), saveTextFile: vi.fn() }))
@@ -41,46 +40,35 @@ describe('l’app en anglais', () => {
     setLang('fr')
   })
 
-  it('bascule la page Apparence du français à l’anglais, et la langue est gardée', () => {
-    render(account('appearance'))
-    expect(screen.getByText('Affichage')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Langue/ })).toHaveTextContent('Auto')
+  it('change de langue sans recharger, et la garde', () => {
+    render(account('language'))
+    const langue = (name) => screen.getByRole('radio', { name })
+    expect(langue("Comme l'iPhone")).toHaveAttribute('aria-checked', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: /^Langue/ }))
-    fireEvent.click(screen.getByRole('option', { name: 'English' }))
-
+    fireEvent.click(langue('English'))
     expect(lang()).toBe('en')
     expect(load().language).toBe('en')
-    expect(screen.getByText('Display')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Language/ })).toHaveTextContent('English')
-    expect(screen.getByRole('button', { name: /^Theme/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Text size/ })).toHaveTextContent('Normal')
-    expect(screen.queryByText('Affichage')).toBeNull()
+    expect(langue('English')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('The voice speaks the same language as the app.')).toBeInTheDocument()
 
     // Et retour : la langue se change aussi depuis l'anglais.
-    fireEvent.click(screen.getByRole('button', { name: /^Language/ }))
-    fireEvent.click(screen.getByRole('option', { name: 'Français' }))
-    expect(screen.getByText('Affichage')).toBeInTheDocument()
+    fireEvent.click(langue('Français'))
+    expect(screen.getByText("La voix parle la même langue que l'app.")).toBeInTheDocument()
 
-    // « Auto » rend la main à l'iPhone (français sous jsdom, voir `test-setup.js`).
-    fireEvent.click(screen.getByRole('button', { name: /^Langue/ }))
-    fireEvent.click(screen.getByRole('option', { name: 'Auto' }))
-    expect(screen.getByRole('button', { name: /^Langue/ })).toHaveTextContent('Auto')
+    // La première ligne rend la main à l'iPhone (français sous jsdom, voir `test-setup.js`).
+    fireEvent.click(langue("Comme l'iPhone"))
+    expect(langue("Comme l'iPhone")).toHaveAttribute('aria-checked', 'true')
     expect(load().language).toBeNull()
   })
 
   it('montre le sommaire de Mon compte en anglais', () => {
     setLang('en')
     render(account(null))
-    for (const title of ['Your outings', 'Route', 'The app']) {
+    for (const title of ['Before leaving', 'The app', 'Appearance', 'My data', 'About']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
-    fireEvent.click(screen.getByRole('button', { name: 'The app' }))
-    for (const title of ['Appearance', 'Backup', 'About']) {
-      expect(screen.getByText(title)).toBeInTheDocument()
-    }
-    expect(screen.queryByText('Itinéraire')).toBeNull()
-    expect(screen.getByText('No account. Favorites, runs and settings never leave this device.')).toBeInTheDocument()
+    expect(screen.queryByText('Avant de partir')).toBeNull()
+    expect(screen.getByText('No account: everything stays on your phone.')).toBeInTheDocument()
   })
 
   it('montre le compte à rebours en anglais', () => {

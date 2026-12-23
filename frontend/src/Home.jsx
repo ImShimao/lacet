@@ -25,7 +25,7 @@ import { dec, t, tn } from './i18n'
 
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
 // et une grande graduation tous les `major` pas.
-const QUICK = {
+export const QUICK = {
   run: { min: 1, max: 42, step: 0.5, major: 10 },
   bike: { min: 5, max: 200, step: 5, major: 5 },
   duration: { min: 10, max: 300, step: 5, major: 6 },
@@ -34,7 +34,7 @@ const QUICK = {
 const TICK = 12
 
 /** La règle graduée : elle défile sous le pouce, l'aiguille reste au milieu. */
-function Ruler({ value, cfg, label, text, onSet }) {
+export function Ruler({ value, cfg, label, text, onSet }) {
   const ref = useRef(null)
   const clampStep = (v) => Math.min(cfg.max, Math.max(cfg.min, cfg.min + Math.round((v - cfg.min) / cfg.step) * cfg.step))
   const set = (v) => {
@@ -234,6 +234,8 @@ export default function Home({
   const relief = RELIEFS.find((r) => r.key === params.elevation)
   const count = filterCount(params)
   const journey = goal === 'journey'
+  // Un filtre caché dans « Mon compte › Accueil » n'a plus son bouton ici non plus.
+  const hidden = (key) => params.hiddenFilters?.includes(key)
   return (
     <div className="panel panel--home">
       <Segmented
@@ -274,8 +276,8 @@ export default function Home({
           {/* Ce qui est réglé, et la porte des filtres : les trois ouvrent la même page. */}
           <div className="looks" data-bike={bike || undefined}>
             {bike && <button className="looks__on" onClick={onOpenFilters} aria-label={t('À vélo')}><Icon name="bike" size={23} /></button>}
-            <button onClick={onOpenFilters}><Icon name={terrain?.icon} size={20} /><span>{t(terrain?.label)}</span></button>
-            {!journey && (
+            {!hidden('terrain') && <button onClick={onOpenFilters}><Icon name={terrain?.icon} size={20} /><span>{t(terrain?.label)}</span></button>}
+            {!journey && !hidden('relief') && (
               <button onClick={onOpenFilters}>
                 <Icon name={params.climb_m != null ? 'trendUp' : relief?.icon} size={20} /><span>{params.climb_m != null ? `${params.climb_most ? '≤ ' : ''}${params.climb_m} m` : t(relief?.label)}</span>
               </button>

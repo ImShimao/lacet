@@ -5,9 +5,11 @@ import {
   isStored,
   keepForRun,
   storedBytes,
+  storedRoutes,
   storedZoom,
   totalBytes,
 } from './offlineMaps'
+import { save } from './storage'
 
 /**
  * Le téléchargement d'une carte, et son plafond de place.
@@ -244,6 +246,17 @@ describe('au départ d’une sortie', () => {
     for (let n = 1; n <= 6; n += 1) await keepForRun(boucle(n), STYLE, Date.now() + n * 1000)
     expect(isStored(boucle(1))).toBe(false)
     for (let n = 2; n <= 6; n += 1) expect(isStored(boucle(n))).toBe(true)
+  })
+
+  it('garde le nombre de cartes choisi dans « Cartes hors ligne », ou toutes', async () => {
+    reseau(PETIT)
+    save({ keepMaps: 0 })
+    for (let n = 1; n <= 7; n += 1) await keepForRun(boucle(n), STYLE, Date.now() + n * 1000)
+    expect(storedRoutes()).toHaveLength(7)
+    save({ keepMaps: 2 })
+    await keepForRun(boucle(8), STYLE, Date.now() + 9000)
+    expect(storedRoutes()).toHaveLength(2)
+    expect(isStored(boucle(8))).toBe(true)
   })
 
   it('compte le rang à la dernière sortie, pas au téléchargement', async () => {

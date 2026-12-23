@@ -363,7 +363,7 @@ async function photograph(theme, colorScheme) {
       await shot('9-offre', 2500)
       await tap('Fermer')
       await tab('Mon compte')
-      await page.locator('.acct__plus').click()
+      await page.locator('.mine > .tinted').click()
       await scroll('9-lacetplus')
     })
   }
@@ -374,34 +374,22 @@ async function photograph(theme, colorScheme) {
       await tab('Mon compte')
       const back = () => page.locator('.side__back').click()
       await scroll('8-compte')
-      await page.locator('.acct__who').click()
-      await scroll('8-compte-profil')
-      await back()
-      await page.locator('.acct__plus').click()
-      await scroll('8-compte-lacetplus')
-      await back()
-      for (const group of ['Tes sorties', "L'app"]) {
-        await tap(group)
-        if (group !== 'Tes sorties') await scroll('8-compte-app')
-        const titles = await page.locator('.menu__row b').allInnerTexts()
-        for (const title of titles) {
-          // Celui-là n'ouvre pas une page : il rejoue la visite, déjà photographiée.
-          if (title === 'Revoir la visite') continue
-          await page.locator('.menu__row', { has: page.getByText(title, { exact: true }) }).click()
-          await scroll(`8-compte-${slug(title)}`)
-          if (title === 'Cartes hors ligne') {
-            await tap(/^Zones téléchargées/)
-            await shot('8-telecharger-une-zone', 3000)
-            await tap('Fermer')
-          }
-          if (title === 'À propos')
-            for (const page_ of ['Mentions légales', "Conditions d'utilisation", 'Confidentialité', 'Sources']) {
-              await tap(page_)
-              await scroll(`8-compte-${slug(page_)}`)
-              await back()
-            }
-          await back()
+      for (const [i, entry] of (await page.locator('.mine__who, .mine > .tinted, .mine__tiles button, .golink').all()).entries()) {
+        await entry.click()
+        const title = await page.locator('.side__nav h2').innerText()
+        await scroll(`8-compte-${String(i + 1).padStart(2, '0')}-${slug(title)}`)
+        if (title === 'Cartes hors ligne') {
+          await tap(/^Garder une zone/)
+          await shot('8-telecharger-une-zone', 3000)
+          await tap('Fermer')
         }
+        if (title === 'À propos')
+          for (const page_ of [/^Confidentialité/, /^Conditions/, /^Sources/, /^Mentions/]) {
+            await tap(page_)
+            await scroll(`8-compte-${slug(await page.locator('.side__nav h2').innerText())}`)
+            await back()
+          }
+        await back()
       }
     })
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
+import { GainPic } from './AccountPics.jsx'
 import { lang, t } from './i18n'
 import { isNative } from './platform'
 import { buy, closePaywall, packages, restore, usePlus, yearlySaving } from './plus'
@@ -26,13 +27,16 @@ export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/d
 export const privacyUrl = () => `https://lacet.lacet.workers.dev/${lang() === 'fr' ? '' : `${lang()}/`}confidentialite.html`
 
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
-export const BENEFITS = [
-  ['shuffle', 'Jusqu’à 20 boucles par recherche, au lieu de 3'],
-  ['routes', 'De A à B, aller-retour, point de passage et zones à éviter'],
-  ['download', 'Cartes hors ligne : des zones entières, sans réseau'],
-  ['mountain', 'Survol 3D et comparaison de deux boucles'],
-  ['layers', 'Fonds Satellite et Nature'],
-  ['palette', 'Douze logos pour l’app et son ouverture'],
+export const GAINS = [
+  ['count', '20 boucles', 'au lieu de 3'],
+  ['journey', 'Aller à…', 'de A à B'],
+  ['via', 'Passer par là', 'un lieu choisi'],
+  ['zones', 'Zones à éviter', 'contournées'],
+  ['offline', 'Hors ligne', 'zones entières'],
+  ['flyover', 'Survol 3D', 'avant de partir'],
+  ['compare', 'Comparer', 'côte à côte'],
+  ['styles', 'Satellite', 'et carte Nature'],
+  ['logos', '12 logos', 'pour l’app'],
 ]
 
 // Le titre selon la fonction qui a ouvert la page : on sait ce qu'on voulait.
@@ -43,7 +47,7 @@ const HEADLINES = {
   zones: 'Éviter une zone',
   offline: 'Les cartes hors ligne',
   flyover: 'Le survol 3D',
-  compare: 'Comparer deux boucles',
+  compare: 'Comparer les boucles',
   styles: 'Les fonds Satellite et Nature',
   logos: 'Choisir le logo de l’app',
 }
@@ -57,22 +61,18 @@ async function openLink(url) {
   window.open(url, '_blank', 'noopener')
 }
 
-/** Les avantages, une ligne chacun ; cochés quand on les a déjà. */
-export function Benefits({ owned = false }) {
-  return (
-    <ul className="benefits">
-      {BENEFITS.map(([icon, text]) => (
-        <li key={icon}>
-          <span className="menu__icon">
-            <Icon name={icon} size={18} />
-          </span>
-          <span>{t(text)}</span>
-          {owned && <Icon name="check" size={17} className="plus__check" />}
-        </li>
-      ))}
-    </ul>
-  )
-}
+/** Les neuf fonctions en images : on reconnaît celle qu'on voulait sans lire la liste. */
+export const Gains = () => (
+  <ul className="gains">
+    {GAINS.map(([name, label, sub]) => (
+      <li key={name}>
+        <GainPic name={name} />
+        <b>{t(label)}</b>
+        <small>{t(sub)}</small>
+      </li>
+    ))}
+  </ul>
+)
 
 export default function Paywall() {
   const { paywall, channel } = usePlus()
@@ -117,10 +117,10 @@ export default function Paywall() {
         <div className="paywall__head">
           <Logo size={76} />
           <h3>Lacet+</h3>
-          <p>{t(HEADLINES[paywall] ?? 'Plus de boucles, plus de cartes, plus loin.')}</p>
+          <p>{t(HEADLINES[paywall] ?? 'Plus de boucles, plus de cartes.')}</p>
         </div>
-        <Benefits />
-        <p className="muted small">{t('La note A, B, C, le guidage vocal et le SOS restent gratuits, toujours.')}</p>
+        <Gains />
+        <p className="paywall__free"><Icon name="check" size={17} />{t('Note A B C, voix et SOS : toujours gratuits')}</p>
 
         {offers === null ? (
           <p className="muted">{t('Chargement des offres…')}</p>
@@ -138,26 +138,24 @@ export default function Paywall() {
                   disabled={busy}
                   onClick={() => setChosen(offer.id)}
                 >
-                  <span className="offer__dot">{offer === pick && <Icon name="check" size={13} />}</span>
                   <span className="offer__name">
                     {t(NAMES[offer.period] ?? 'Lacet+')}
-                    {offer.period === 'ANNUAL' && saving > 0 && <em>{t('{saving} % d’économie', { saving })}</em>}
+                    {offer.period === 'ANNUAL' && saving > 0 && <em>−{saving} %</em>}
                   </span>
-                  <span className="offer__price">
-                    <b>{offer.price}</b> {t(PERIODS[offer.period] ?? '')}
-                  </span>
+                  <b>{offer.price}</b>
+                  <small>{t(PERIODS[offer.period] ?? '')}</small>
                 </button>
               ))}
             </div>
             <button className="btn btn--solid btn--big" disabled={busy} onClick={() => act(() => buy(pick), '')}>
-              {pick.trial ? t('Essayer gratuitement') : t('S’abonner')}
+              {pick.trial ? t('Essayer {n} {unit} gratuits', { n: pick.trial.count, unit: t(TRIAL_UNITS[pick.trial.unit] ?? '') }) : t('S’abonner')}
             </button>
             {/* Ce qui sera débité, et quand, au pied du bouton : Apple le veut
                 lisible avant l'achat, pas dans le paragraphe du bas. */}
             <p className="paywall__due">
               {pick.trial &&
                 `${t('{n} {unit} gratuits, puis', { n: pick.trial.count, unit: t(TRIAL_UNITS[pick.trial.unit] ?? '') })} `}
-              {pick.price} {t(PERIODS[pick.period] ?? '')}
+              {pick.price} {t(PERIODS[pick.period] ?? '')}{t(', sauf si tu arrêtes.')}
             </p>
           </>
         )}

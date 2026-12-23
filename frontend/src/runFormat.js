@@ -180,6 +180,46 @@ export function targetSpeech(secondsPerKm, planned) {
   return diff > 0 ? t('Trop lent de {ecart}.', { ecart }) : t('En avance de {ecart}.', { ecart })
 }
 
+/**
+ * Ce que la voix sait dire à une borne — kilomètre ou mile —, morceau par
+ * morceau. « Mon compte › Voix » montre ces morceaux et en fait le réglage : la
+ * phrase affichée et la phrase dite sortent donc du même endroit.
+ *
+ * « Troisième kilomètre », et non « ce kilomètre » : en courant, on ne compte
+ * pas les annonces, et la borne dite par son rang répond d'un coup aux deux
+ * questions — où en suis-je, et à quelle allure.
+ */
+export function milestoneParts({ done, gap = 1, each, elapsed, travelled, planned = 0 }) {
+  const mile = units() === 'mi'
+  const which = `${capitalize(ordinal(done, mile && ['de', 'es', 'pt'].includes(lang())))} ${mile ? t('mile') : t('kilomètre')}`
+  return {
+    done,
+    which,
+    // Deux bornes franchies d'un coup n'ont pas de temps propre à dire.
+    lap: gap === 1 && each > 0 ? t('{which} à {v2}.', { which, v2: spoken(each) }) : '',
+    pace: t(' Allure moyenne {v1}.', { v1: spoken(elapsed / (travelled / 1000)) }).trim(),
+    // L'écart à l'allure visée : la course libre n'en a pas.
+    target: gap === 1 ? targetSpeech(each, planned) : '',
+    total: t(' {v1} de course.', { v1: capitalize(spokenDuration(elapsed)) }).trim(),
+  }
+}
+
+/**
+ * La phrase entière, selon les réglages. `crossed` : la borne fait partie de
+ * celles qu'on veut entendre. L'écart à l'allure visée se dit à chaque borne,
+ * même bornes tues : c'est un réglage à part.
+ */
+export function milestoneSpeech(parts, { lap, pace: average, total, target }, crossed = true) {
+  const own = lap && parts.lap
+  return [
+    crossed && (own || `${parts.which}.`),
+    // À la première borne, la moyenne répéterait le temps qu'on vient d'entendre.
+    crossed && average && !(own && parts.done === 1) && parts.pace,
+    target && parts.target,
+    crossed && total && parts.total,
+  ].filter(Boolean).join(' ')
+}
+
 /** « 24,5 kilomètres-heure ». */
 export function spokenSpeed(kmh) {
   if (!Number.isFinite(kmh) || kmh <= 0) return t('inconnue')

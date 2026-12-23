@@ -625,7 +625,8 @@ export const zonesStreetTiles = () => storedZones().flatMap((z) => zoneStreetTil
 // laissant sa place. Une boucle de campagne pèse moins d'un mégaoctet : autour
 // de chez soi, quelques mégaoctets en tout. Les cartes gardées à la main, elles,
 // ne partent jamais.
-const AUTO_KEEP = 5
+// Cinq par défaut, vingt ou toutes (0) si on l'a réglé (`keepMaps`).
+export const autoKept = () => load().keepMaps ?? 5
 
 // Une rue change rarement : passé deux mois, la carte se reprend au départ
 // suivant, pas avant. La reprendre à chaque retour du réseau coûterait du
@@ -658,7 +659,7 @@ export async function keepForRun(route, mapStyle, now = Date.now()) {
   const autos = Object.entries(journal)
     .filter(([, e]) => e.auto)
     .sort(([, a], [, b]) => (b.ranAt || b.at).localeCompare(a.ranAt || a.at))
-  for (const [key] of autos.slice(AUTO_KEEP)) await removeKey(key)
+  for (const [key] of autos.slice(autoKept() || autos.length)) await removeKey(key)
 }
 
 /** Les tuiles d'altitude (Terrain Tiles, zoom 12) autour d'un parcours. */
@@ -685,6 +686,13 @@ export const storedZoom = (route) => entryFor(route)?.maxZoom ?? null
 export const storedStyleLabel = (route) => entryFor(route)?.styleLabel ?? null
 
 export { TILE_ZOOM, MIN_ZOOM, MAX_TILES, MAX_BYTES }
+
+/** Les parcours qui ont leur carte, le plus récent d'abord : `{ key, bytes, auto }`. */
+export const storedRoutes = () =>
+  Object.entries(load().offlineMaps || {})
+    .filter(([, e]) => !e.zone)
+    .sort(([, a], [, b]) => (b.ranAt || b.at || '').localeCompare(a.ranAt || a.at || ''))
+    .map(([key, e]) => ({ key, bytes: e.bytes || 0, auto: Boolean(e.auto) }))
 
 /** Combien de parcours ont leur carte — les zones se comptent à part. */
 export const storedCount = () => Object.values(load().offlineMaps || {}).filter((e) => !e.zone).length

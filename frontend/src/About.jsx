@@ -5,7 +5,7 @@ import { t } from './i18n'
 import { isNative } from './platform'
 import { isAndroid } from './android'
 import { TERMS_URL } from './Paywall.jsx'
-import { SECTIONS } from './accountSections.js'
+import { Go } from './AccountParts.jsx'
 import { tip } from './plus'
 
 /**
@@ -17,35 +17,46 @@ import { tip } from './plus'
  * L'essentiel (la note n'est pas une garantie, rien ne quitte le téléphone) se
  * lit maintenant d'un coup d'œil, le détail juste dessous.
  */
-export default function About({ version = null, diagnostic = null, onPage = () => {} }) {
+export default function About({ version = null, diagnostic = null, onPage = () => {}, onReplayTour = null }) {
+  // L'avis et le café passent par l'App Store : rien à montrer ailleurs.
+  const store = isNative() && !isAndroid()
+  const [note, setNote] = useState('')
   return (
     <>
-      {/* La marque d'abord, centrée comme l'écran « À propos » d'iOS : le nom,
-          ce que fait l'app, puis la version, lue en cas de souci. */}
       <div className="about__head">
         <Logo size={76} />
         <b className="about__name">Lacet</b>
         <span className="about__tagline">{t('Des boucles qui reviennent à ta porte')}</span>
-        <div className="about__id">{version}</div>
       </div>
 
-      {/* Une ligne par page, comme les Réglages d'iOS : tout tenait sur un seul
-          écran qu'on faisait défiler sans le lire. */}
-      <div className="menu">
-        {/* iOS décide de montrer ou non sa fenêtre d'avis, hors de l'app il n'y en a pas. */}
-        {isNative() && !isAndroid() && <Row icon="star" label={t('Noter l\'application')} onClick={rate} />}
-        {SECTIONS.filter((s) => s.parent === 'about').map((s) => (
-          <Row key={s.key} icon={s.icon} label={t(s.title)} onClick={() => onPage(s.key)} />
-        ))}
+      <div>
+        <div className="about__tiles">
+          {store && <button onClick={rate}><Icon name="star" size={26} /><b>{t('Noter')}</b></button>}
+          <Contact onNote={setNote} />
+          {onReplayTour && <button onClick={onReplayTour}><Icon name="bulb" size={26} /><b>{t('Astuces')}</b></button>}
+          {store && <Coffee onNote={setNote} />}
+        </div>
+        <p className="about__note" role="status">{note}</p>
       </div>
 
-      <div className="menu">
-        <Contact />
+      {/* La phrase qui compte avant toutes les autres : la note n'est pas une garantie. */}
+      <div className="about__callout">
+        <span className="about__grades" aria-hidden="true">{['A', 'B', 'C'].map((g) => <i key={g} className={`grade grade--${g}`}>{g}</i>)}</span>
+        <p>
+          <b>{t('Une estimation, pas une garantie')}</b>{' '}
+          {t('Des trottoirs ou des travaux peuvent manquer sur la carte. Regarde la route. En cas d\'urgence, appelle le 112.')}
+        </p>
       </div>
 
-      {/* Le temps du dernier calcul : utile quand une recherche traîne, mais
-          technique — en pied de page, pas sous le nom de l'app. */}
-      <div className="about__diag">{diagnostic}</div>
+      <div>
+        <Go icon="lock" label="Confidentialité" value={t('ni compte, ni pub')} onClick={() => onPage('privacy')} />
+        <Go icon="info" label="Conditions d'utilisation" onClick={() => onPage('terms')} />
+        <Go icon="layers" label="Sources des cartes" onClick={() => onPage('sources')} />
+        <Go icon="user" label="Mentions légales" onClick={() => onPage('legal')} />
+      </div>
+
+      {/* La version, lue en cas de souci, et le temps du dernier calcul. */}
+      <div className="about__diag">{version}{diagnostic}</div>
     </>
   )
 }
@@ -127,7 +138,7 @@ export function Privacy() {
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
         </Point>
         <Point icon="archive" title={t('Tout effacer')}>
-          {t('Dans Sauvegarde, supprime tout ce que l\'app a gardé.')}
+          {t('Dans Mes données, supprime tout ce que l\'app a gardé.')}
         </Point>
       </ul>
     </section>
@@ -173,11 +184,10 @@ const CONTACT = 'contact.lacetapp@gmail.com'
 /**
  * Écrire à l'assistance : un vrai lien e-mail, que le système confie à la
  * messagerie par défaut (Mail, Gmail…). Sans aucune messagerie installée, le
- * toucher ne faisait rien : l'adresse se copie alors, et la ligne le dit.
+ * toucher ne faisait rien : l'adresse se copie alors, et la page le dit.
  */
-function Contact() {
-  const [note, setNote] = useState('')
-  const copy = () => navigator.clipboard.writeText(CONTACT).then(() => setNote(t('Adresse copiée.')), () => {})
+function Contact({ onNote }) {
+  const copy = () => navigator.clipboard.writeText(CONTACT).then(() => onNote(`${CONTACT} · ${t('Adresse copiée.')}`), () => onNote(CONTACT))
   const write = async (event) => {
     // Un navigateur ne dit pas si une messagerie s'est ouverte : on copie toujours.
     if (!isNative()) return copy()
@@ -185,18 +195,7 @@ function Contact() {
     const { completed } = await openLink(event.currentTarget.href).catch(() => ({ completed: false }))
     if (!completed) await copy()
   }
-  return (
-    <a className="menu__row about__mail" href={`mailto:${CONTACT}`} onClick={write}>
-      <span className="menu__icon">
-        <Icon name="info" size={18} />
-      </span>
-      <span className="menu__text">
-        <b>{t('Une question, un souci ? Écris-moi')}</b>
-        <em>{note ? `${CONTACT} · ${note}` : CONTACT}</em>
-      </span>
-      <Icon name="chevronRight" size={17} className="menu__chev" />
-    </a>
-  )
+  return <a href={`mailto:${CONTACT}`} onClick={write}><Icon name="message" size={26} /><b>{t('M\'écrire')}</b></a>
 }
 
 /** Dans l'app, le lien s'ouvre par le lanceur natif : la WebView ne quitte pas l'app sur un simple lien. */
@@ -206,37 +205,22 @@ async function openLink(url) {
 }
 
 /** « M'offrir un café » : un don par achat dans l'app, qui ne débloque rien ; Lacet+ reste l'abonnement. */
-export function Coffee() {
-  const [note, setNote] = useState('')
+function Coffee({ onNote }) {
   const [busy, setBusy] = useState(false)
   const offer = async () => {
     setBusy(true)
     try {
       const result = await tip()
-      if (result === 'paid') setNote(t('Merci, vraiment. Ça aide Lacet à continuer.'))
-      else if (result === 'unavailable') setNote(t('Le café n\'est pas encore disponible.'))
-      else setNote('')
+      if (result === 'paid') onNote(t('Merci, vraiment. Ça aide Lacet à continuer.'))
+      else if (result === 'unavailable') onNote(t('Le café n\'est pas encore disponible.'))
+      else onNote('')
     } catch {
-      setNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.'))
+      onNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.'))
     } finally {
       setBusy(false)
     }
   }
-  return (
-    <button className="coffee" onClick={offer} disabled={busy}>
-      <svg className="coffee__cup" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <path className="coffee__steam" d="M20 17c-3-3 3-5 0-9M28 17c-3-3 3-5 0-9M36 17c-3-3 3-5 0-9" />
-        <path className="coffee__handle" d="M41 27h3.5a5.5 5.5 0 0 1 0 11H40" />
-        <path className="coffee__body" d="M12 22h31v12a11 11 0 0 1-11 11h-9a11 11 0 0 1-11-11z" />
-        <path className="coffee__steam" d="M10 50h35" />
-      </svg>
-      <span className="coffee__text">
-        <b>{t('M\'offrir un café')}</b>
-        <em role="status">{note || t('Un don pour soutenir Lacet, sans rien débloquer.')}</em>
-      </span>
-      <span className="coffee__cta">{t('Offrir')}</span>
-    </button>
-  )
+  return <button onClick={offer} disabled={busy}><Icon name="coffee" size={26} /><b>{t('Un café')}</b></button>
 }
 
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */

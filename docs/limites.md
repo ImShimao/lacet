@@ -47,7 +47,7 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
 - **Une reprise après coupure** : la date, le temps d'arrêt et le recalcul
   doivent survivre à l'app fermée en pleine sortie, et à « Pas fini ? Reprendre ».
 - **Le poids d'une sortie** : la trace porte désormais l'heure et l'altitude de
-  chaque point, environ un tiers de plus. À relire dans « Mon compte › Stockage ».
+  chaque point, environ un tiers de plus. À relire dans « Mon compte › Mes données ».
 - **Le nouveau rangement** (`vault.js`) : essayé avec un disque simulé — coupures,
   téléphone plein, liste abîmée —, pas encore avec le vrai historique d'un iPhone.
 - **Les anciennes sorties** : lues dans des GPX, TCX, FIT et ZIP fabriqués pour les
@@ -135,7 +135,7 @@ Décidée, mais pas maintenant. À faire dans cet ordre le jour où on la lance 
 - **Badge relief partout** : il ne s'affichait que là où une carte hors ligne
   était gardée. Les tuiles d'altitude AWS du départ se téléchargent maintenant
   une fois (`fetchTerrainTiles`, `environment.js`). Seuils calés le 21 novembre
-  (`explain.js`). Les miles existent aussi (« Mon compte › Apparence »).
+  (`explain.js`). Les miles existent aussi (« Mon compte › Langue et unités »).
 - **Fonds de carte vendables** : CARTO, Esri et openstreetmap.org retirés ;
   Nuit, Clair et Plan passent sur OpenFreeMap, Satellite sur Mapbox (avec jeton).
 

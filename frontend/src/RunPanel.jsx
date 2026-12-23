@@ -18,8 +18,8 @@ import { t, dec } from './i18n'
  * Les kilomètres en très grand, et deux chiffres à droite : c'est ce qu'on lit
  * à bout de bras, écran qui bouge.
  *
- * `tiles` : `{ mid, right }`, les deux chiffres choisis dans « Pendant la
- * sortie » (`LIVE_TILES`), celui du haut et celui du bas ; absents ou `'auto'`,
+ * `tiles` : `{ mid, right }`, les deux chiffres choisis dans « Écran de
+ * course » (`LIVE_TILES`), celui du haut et celui du bas ; absents ou `'auto'`,
  * le temps et l'allure — la vitesse à vélo.
  *
  * `left` : les secondes qu'il reste, ou `null` quand on ne peut pas le dire.
@@ -108,7 +108,7 @@ export function tileKeys(tiles, { bike, remaining }) {
 }
 
 /** Un chiffre et son mot : `key` parmi `LIVE_TILES`. */
-function liveTile(key, { state, moving, remaining }) {
+export function liveTile(key, { state, moving, remaining }) {
   const avg = state.distance >= 50 ? state.elapsed / (state.distance / 1000) : NaN
   switch (key) {
     case 'elapsed':

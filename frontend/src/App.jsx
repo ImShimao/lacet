@@ -842,6 +842,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onMapTab, busy, result, free, journey, start, destination, stages, stagesOpen, tripKind])
 
+  // Le fond de carte, choisi sur la carte ou dans « Apparence ».
+  const pickMap = (key, cycles) => {
+    setMapStyle(key)
+    setCycleways(cycles)
+    save({ mapStyle: key, cycleways: cycles })
+  }
+
   const openAccount = (page) => {
     setFiltersOpen(false)
     setAccountPage(page)
@@ -1096,8 +1103,9 @@ export default function App() {
             {(viewing || !summary) && <SheetGrabber open={sheetMode === 'full'} onSet={pullSheet} />}
             {!viewing && tab === 'account' && accountPage ? (
               <div className="side__nav">
-                <button className="side__back" onClick={() => setAccountPage(parentOf(accountPage))}>
-                  <Icon name="chevronLeft" size={19} />{sectionTitle(parentOf(accountPage))}</button>
+                <button className="side__back" onClick={() => setAccountPage(parentOf(accountPage))} aria-label={sectionTitle(parentOf(accountPage))}>
+                  <Icon name="chevronLeft" size={24} />
+                </button>
                 <h2 className="side__title">{sectionTitle(accountPage)}</h2>
               </div>
             ) : (
@@ -1254,7 +1262,9 @@ export default function App() {
             <Suspense fallback={null}>
               <Account
                 mapStyle={mapStyle}
-                onStyles={() => setStylesOpen(true)}
+                cycleways={cycleways}
+                onMap={pickMap}
+                saved={saved}
                 zones={zones}
                 onZones={onZones}
                 page={accountPage}
@@ -1601,9 +1611,7 @@ export default function App() {
           value={mapStyle}
           cycleways={cycleways}
           onSave={(key, cycles) => {
-            setMapStyle(key)
-            setCycleways(cycles)
-            save({ mapStyle: key, cycleways: cycles })
+            pickMap(key, cycles)
             setStylesOpen(false)
           }}
           onClose={() => setStylesOpen(false)}

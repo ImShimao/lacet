@@ -161,7 +161,7 @@ repassent au même endroit des kilomètres plus loin, comptent toujours chacun.
 piéton, hors agglomération et sans trottoir ni accotement praticable, de
 marcher **sur le bord gauche**, face aux voitures : il voit venir ce qui
 arrive et peut s'écarter. C'est le côté par défaut de l'app (`side`, réglé dans
-« Mon compte › Itinéraire ») ; on peut choisir la droite, ou « indifférent ».
+« Mon compte › Recherche ») ; on peut choisir la droite, ou « indifférent ».
 Là où les données le permettent, le tracé en tient compte : il fait le tour
 des ronds-points de ce côté (voir [generation.md](generation.md)), et la voix
 le rappelle à l'entrée. Ailleurs, OpenStreetMap ne dit presque jamais de quel
@@ -196,7 +196,7 @@ longeait près de quatre kilomètres de ces routes : elle vaut désormais C. Le
 routeur les évite aussi, à trois fois leur prix (`UNSURE_FACTOR`, `weights.py`).
 À vélo, on roule sur la chaussée : rien ne change.
 
-**Les notes acceptées** se choisissent dans « Mon compte » : « A », « A et B »
+**Les notes acceptées** se choisissent dans les filtres : « A », « A et B »
 (par défaut) ou « Toutes » — `strict`, `safe`, `standard` dans le code. Mesuré sur
 36 recherches à pied autour de Guebwiller, de Colmar et de Strasbourg, avec les
 cartes du 22 décembre 2026 : 164 boucles, 123 A et 41 B, et 0,36 km de route

@@ -485,8 +485,7 @@ sur l'altitude fine. Une boucle vallonnée est donc plus courte. Sur 7 villes et
 Le moteur choisissait seul : une boucle entière d'abord, des tours ou un « 8 »
 faute de mieux. Or on sait souvent ce qu'on veut faire — repasser à la porte
 pour boire au milieu de la sortie, tourner trois fois autour du parc qu'on
-connaît, ou au contraire ne jamais repasser au même endroit. « Mon compte ›
-Itinéraire » a donc une ligne « Forme » : **Auto**, **Une boucle**, **Étirée** (une
+connaît, ou au contraire ne jamais repasser au même endroit. La page des filtres a donc une ligne « Forme » : **Auto**, **Une boucle**, **Étirée** (une
 boucle qui part plus loin), **Deux boucles** (un « 8 » qui repasse au départ),
 **Trois boucles** (il y repasse deux fois) ou **Des tours**, de deux à dix
 (`LoopRequest.form`, `laps`, `models.py`). Elle marche avec une distance comme
@@ -743,7 +742,7 @@ fois ; 4 fois il dit « peu probable » à tort. L'écran s'en servira à l'éta
 `backend/app/routing/weights.py` (`STEEP_FACTOR`) · `frontend/src/engine/weights.js` ·
 `frontend/src/Account.jsx`
 
-Mon compte › Itinéraire, à vélo seulement : **Pente maximale**, Libre, 8 %,
+Mon compte › Recherche, à vélo seulement : **Pente maximale**, Libre, 8 %,
 6 % ou 4 %. Une rue plus raide que le seuil, sur le relief de la zone, coûte
 vingt-cinq fois sa longueur — un facteur, pas une interdiction : la côte qui
 seule mène au départ reste praticable. Le réglage s'ajoute à la préférence de

@@ -37,56 +37,43 @@ test("les filtres s'ouvrent depuis l'accueil, et leurs feuilles passent devant",
   await expect(page.getByRole('button', { name: /^Ton rythme/ }).last()).toContainText('6:35')
 })
 
-test('un menu de réglage passe devant les lignes qui suivent', async ({ page }) => {
+test('un thème choisi sur son image change tout de suite', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-  // « Voix » n'existe plus hors de l'app : Thème, suivi de l'accent et de la
-  // taille du texte, a lui aussi des lignes sous son menu.
-  await page.getByRole('button', { name: "L'app", exact: true }).click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
-  await page.getByRole('button', { name: /^Thème/ }).click()
-
-  // Le menu ouvert doit être l'élément qu'on touche au centre de sa première option.
-  const option = page.getByRole('option', { name: 'Sombre' })
-  await expect(option).toBeVisible()
-  const box = await option.boundingBox()
-  const topmost = await page.evaluate(
-    ({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="option"]')?.textContent ?? null,
-    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-  )
-  expect(topmost).toContain('Sombre')
+  await page.getByRole('radio', { name: 'Clair' }).first().click()
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light')
+  await page.getByRole('radio', { name: 'Sombre' }).click()
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
 })
 
 test("les fonds de carte tiennent sur l'écran, sans défilement latéral", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-  await page.getByRole('button', { name: "L'app", exact: true }).click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
-  await page.getByRole('button', { name: /^Style de carte/ }).click()
 
   // Six fonds toujours là, deux de plus quand une clé Mapbox est posée — la
-  // CI n'en a pas : ce qui compte, c'est que tous tiennent à l'écran.
+  // CI n'en a pas : ce qui compte, c'est que tous tiennent dans la largeur.
   await expect(page.locator('.mapsheet__tile').first()).toBeVisible()
   expect(await page.locator('.mapsheet__tile').count()).toBeGreaterThanOrEqual(6)
   for (const tile of await page.locator('.mapsheet__tile').all()) {
-    await expect(tile).toBeInViewport()
+    await tile.scrollIntoViewIfNeeded()
+    await expect(tile).toBeInViewport({ ratio: 0.95 })
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test("la langue se change dans Apparence, et tout l'écran suit sans recharger", async ({ page }) => {
+test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
-  await page.getByRole('button', { name: "L'app", exact: true }).click()
-  await page.getByRole('button', { name: /^Apparence/ }).click()
   await page.getByRole('button', { name: /^Langue/ }).click()
-  await page.getByRole('option', { name: 'English' }).click()
+  await page.getByRole('radio', { name: 'English' }).click()
 
-  await expect(page.getByRole('button', { name: /^Language/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Language and units' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'My routes', exact: true }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Explore', exact: true }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en')

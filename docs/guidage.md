@@ -83,12 +83,13 @@ de phrases : avec l'extension de synthèse d'avant, une seule fin de phrase
 perdue — une consigne qui en coupait une autre — la laissait en sourdine
 jusqu'au bout de la sortie.
 
-**La voix se règle** dans « Mon compte › Voix » et « Annonces » (`voice.js`,
+**La voix se règle** dans « Mon compte › Voix », sur la phrase elle-même : on touche un morceau pour
+l'ajouter ou l'enlever, « Écouter » la dit (`voice.js`,
 `voiceSettings`) : les kilomètres à chaque borne, une sur deux ou jamais ; ce
 qu'ils disent — temps du kilomètre, allure moyenne, temps couru ; et l'annonce
 d'un virage plus tôt (×1,5) ou plus tard (×0,6). Seul le confort se règle : le
 « maintenant », les alertes de traversée et d'écart se disent toujours.
-« Guidage et voix » règle aussi la voix de l'iPhone utilisée — seules les voix
+La même page règle aussi la voix de l'iPhone utilisée — seules les voix
 « améliorées » et « premium » sont proposées à côté de celle du système
 (`naturalVoices` dans `voice.js`) : les voix fantaisie, celles d'Eloquence (Eddy,
 Flo, Grandma, Jacques…) et les compactes sonnent comme des robots ; sans voix
@@ -367,7 +368,7 @@ noire.
 
 **Une zone entière se télécharge aussi, comme sur une montre de sport.** Pour
 un voyage, on sait où l'on va, pas encore quelle boucle on y courra. « Mon
-compte › Stockage › Zones téléchargées » ouvre une carte quadrillée : on touche
+compte › Cartes hors ligne › Garder une zone » ouvre une carte quadrillée : on touche
 les carrés voulus (ou « Tout ce qui est visible »), le bouton annonce leur
 nombre et leur poids estimé, et chacun garde **son fond (zoom 10 à 14), ses
 rues et son relief**. Les rues sont la raison d'être d'une zone : elles

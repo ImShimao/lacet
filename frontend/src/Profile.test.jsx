@@ -7,15 +7,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
  * le recadrage qui ne laisse jamais de bande vide dans le rond.
  */
 
-vi.mock('./platform', () => ({ isNative: () => false, haptic: vi.fn() }))
+const phone = { native: false }
+vi.mock('./platform', () => ({ isNative: () => phone.native, haptic: vi.fn() }))
 
 const { ProfileSettings, clampOffset } = await import('./Profile.jsx')
 const { load } = await import('./storage')
+const { setUnits } = await import('./units')
 
 describe('le profil', () => {
   afterEach(() => {
     cleanup()
     localStorage.clear()
+    phone.native = false
+    setUnits('km')
   })
 
   it('garde le pseudo et règle la taille', () => {
@@ -29,6 +33,24 @@ describe('le profil', () => {
     expect(onProfile).toHaveBeenCalledWith({ height_cm: 171 })
     // Sans photo, rien à retirer.
     expect(screen.queryByRole('button', { name: /^Retirer la photo/ })).toBeNull()
+  })
+
+  it('règle l\'objectif de la semaine et du mois, gardé en kilomètres même en miles', () => {
+    phone.native = true
+    setUnits('mi')
+    const onProfile = vi.fn()
+    render(<ProfileSettings params={{ weekly_km: 16.093 }} onProfile={onProfile} />)
+    expect(screen.getByRole('textbox', { name: 'mi par semaine' }).value).toBe('10')
+    fireEvent.click(screen.getByRole('button', { name: '20 mi' }))
+    expect(onProfile).toHaveBeenLastCalledWith({ weekly_km: 32.187 })
+
+    fireEvent.click(screen.getByText('Par mois'))
+    const month = screen.getByRole('textbox', { name: 'mi par mois' })
+    fireEvent.change(month, { target: { value: '100' } })
+    fireEvent.blur(month)
+    expect(onProfile).toHaveBeenLastCalledWith({ monthly_km: 160.934 })
+    fireEvent.click(screen.getByRole('button', { name: 'Aucun' }))
+    expect(onProfile).toHaveBeenLastCalledWith({ monthly_km: 0 })
   })
 
   it('un doigt levé au milieu d\'un pincement ne fait pas tomber l\'app', async () => {

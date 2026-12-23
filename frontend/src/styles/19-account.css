@@ -2,28 +2,6 @@
 
 /* ══ en-tête d'une page ════════════════════════════════════════════════ */
 
-/* Le retour au sommaire, au-dessus du titre de la page — là où l'iPhone le met
-   dans ses propres Réglages, et donc là où le pouce le cherche. */
-.side__nav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-.side__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  /* Une cible de 44 px de haut, sans décaler le titre : la marge négative
-     rend la place que le remplissage prend. */
-  min-height: 44px;
-  margin: -10px 0 -8px -9px;
-  padding: 0 10px 0 4px;
-  border-radius: var(--r-14);
-  color: var(--accent-text);
-  font-size: var(--t15);
-  font-weight: 600;
-}
 .side__back:active {
   background: var(--accent-soft);
 }
@@ -34,23 +12,6 @@
   gap: 18px;
 }
 
-/* L'en-tête du compte, à la manière des apps bancaires (Revolut, N26) : une
-   carte, l'avatar rond à gauche, le nom et l'état du profil à sa droite. Le
-   grand avatar centré prenait un tiers de l'écran pour ne rien dire de plus. */
-.acct__who {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: var(--r-18);
-  border: 1px solid var(--line-soft);
-  background: var(--surface-2);
-  text-align: left;
-}
-.acct__who:active {
-  background: var(--surface-3);
-}
 .acct__avatar {
   width: 60px;
   height: 60px;
@@ -63,84 +24,6 @@
   /* Un anneau net de la teinte douce, pas une ombre floue : il détache
      l'avatar du fond sans le faire briller. */
   box-shadow: 0 0 0 4px var(--accent-soft);
-}
-.acct__who .menu__text b {
-  font-size: var(--t17);
-  letter-spacing: -0.02em;
-}
-
-.acct__label {
-  margin: 0 0 0 4px;
-  font-size: var(--t13);
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-/* À quoi sert la page, en une phrase, avant ses réglages. */
-.acct__intro {
-  margin: 0 4px;
-  color: var(--text-2);
-  font-size: var(--t15);
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-.acct__tab {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-/* Le profil en pastilles : trois faits courts se lisent mieux qu'une phrase. */
-.acct__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
-}
-.acct__facts span {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text-2);
-  font-size: var(--t13);
-  font-weight: 600;
-}
-
-/* Lacet+, sous le profil : la marque de l'app dans son cadre, l'état à côté.
-   Teintée d'accent, la carte se détache des réglages sans crier. */
-.acct__plus {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: var(--r-18);
-  border: 1px solid var(--accent-line);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  text-align: left;
-}
-.acct__plus:active {
-  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
-}
-.acct__plus .menu__text b {
-  font-size: var(--t17);
-  letter-spacing: -0.02em;
-}
-.acct__plus .menu__text em {
-  color: var(--text-2);
-  font-size: var(--t13);
-  white-space: normal;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.acct__pluscta {
-  flex: none;
-  padding: 9px 15px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--t15);
-  font-weight: 700;
 }
 .menu {
   /* Le même bloc que les cartes de réglages des pages (18 px, filet discret) :
@@ -212,11 +95,6 @@
 .menu__chev {
   color: var(--text-3);
 }
-.acct__foot {
-  text-align: center;
-  padding: 0 12px;
-}
-
 /* ══ une page ═══════════════════════════════════════════════════════════ */
 
 /* Entre deux cartes, l'écart d'un groupe de Réglages : le nom gris de la
@@ -229,33 +107,6 @@
    qu'elle ne se décoche pas avant même d'avoir essayé. */
 .check:disabled {
   opacity: 0.6;
-}
-
-.swatch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--r);
-  border: 1.5px solid var(--line);
-  background: var(--surface-2);
-  font-size: var(--t15);
-  font-weight: 600;
-  color: var(--text-2);
-  text-align: left;
-}
-.swatch i {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 20%, transparent);
-}
-.swatch[aria-checked='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
 }
 
 /* ══ les pages, sur un seul modèle ═══════════════════════════════════════ */

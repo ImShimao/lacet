@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrivalSpeech, clock, lapAt, minutes, ordinal, plannedPerKm, roundedDistance, speed, spoken, spokenDuration, spokenSpeed, targetSpeech, turnIcon } from './runFormat'
+import { arrivalSpeech, clock, lapAt, milestoneParts, milestoneSpeech, minutes, ordinal, plannedPerKm, roundedDistance, speed, spoken, spokenDuration, spokenSpeed, targetSpeech, turnIcon } from './runFormat'
 
 describe('ce que l’écran de course écrit', () => {
   it('écrit une durée en heures et minutes, jamais comme un chrono', () => {
@@ -57,6 +57,36 @@ describe('ce que la voix dit', () => {
   it('dit une vitesse en kilomètres-heure', () => {
     expect(spokenSpeed(24.46)).toBe('24,5 kilomètres-heure')
     expect(spokenSpeed(0)).toBe('inconnue')
+  })
+})
+
+describe('la phrase d’une borne, dite en course et montrée dans « Voix »', () => {
+  const tout = { lap: true, pace: true, total: true, target: true }
+  const trois = milestoneParts({ done: 3, each: 380, elapsed: 1170, travelled: 3000, planned: 400 })
+
+  it('dit les morceaux choisis, dans l’ordre', () => {
+    expect(milestoneSpeech(trois, tout)).toBe(`${trois.lap} ${trois.pace} ${trois.target} ${trois.total}`)
+    expect(trois.lap).toMatch(/^Troisième kilomètre à 6 minutes 20/)
+    expect(milestoneSpeech(trois, { ...tout, pace: false, total: false, target: false })).toBe(trois.lap)
+  })
+
+  it('nomme encore la borne quand son temps est coupé', () => {
+    expect(milestoneSpeech(trois, { lap: false, pace: true })).toBe(`Troisième kilomètre. ${trois.pace}`)
+  })
+
+  it('ne répète pas le premier kilomètre en allure moyenne', () => {
+    const un = milestoneParts({ done: 1, each: 380, elapsed: 380, travelled: 1000 })
+    expect(milestoneSpeech(un, tout)).not.toContain(un.pace)
+  })
+
+  it('garde l’écart à l’allure visée quand les bornes sont tues', () => {
+    expect(milestoneSpeech(trois, tout, false)).toBe(trois.target)
+  })
+
+  it('n’invente pas de temps quand deux bornes passent d’un coup', () => {
+    const saut = milestoneParts({ done: 3, gap: 2, each: 380, elapsed: 1170, travelled: 3000, planned: 400 })
+    expect(milestoneSpeech(saut, tout)).toMatch(/^Troisième kilomètre\. Allure moyenne/)
+    expect(saut.target).toBe('')
   })
 })
 

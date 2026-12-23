@@ -101,7 +101,7 @@ cercle, ou un contour posé coin par coin, avec sa raison (dangereuse, travaux,
 privé, impraticable) — que toutes les boucles contournent, et le recalcul en
 course aussi. Elle reste
 d'une recherche à l'autre, et se renomme, se désactive ou se supprime dans
-« Mon compte › Zones à éviter ».
+« Mon compte › Mes données › Zones ».
 
 Et le reste, qui compte le jour où il sert : départs enregistrés (« Chez moi »,
 « Le club ») à une touche, pause automatique aux feux, alerte

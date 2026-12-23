@@ -20,7 +20,7 @@ import { t, locale } from './i18n'
 const nativeModule = () => import('./native')
 
 /**
- * Ce que la voix dit de confort, réglé dans « Mon compte › Voix » et « Annonces ».
+ * Ce que la voix dit de confort, réglé dans « Mon compte › Voix ».
  *
  * `km` : une borne sur combien (1, 2), 0 pour les taire. `lap`, `pace`,
  * `total` : le temps du dernier kilomètre, l'allure moyenne, le temps couru.

@@ -75,15 +75,14 @@ export const MAX_LAPS = 10
 /** La direction choisie, ou `null` pour « Auto » et une valeur inconnue. */
 export const directionOf = (key) => DIRECTIONS.find((d) => d.key === key && d.deg !== undefined) ?? null
 
-// Nombre d'itinéraires proposés. Trois, c'était trop peu pour choisir : on
-// prend le premier faute d'alternative. Seize et vingt, pour qui veut tout voir
-// autour de chez soi : le moteur trace alors plus de polygones (`wideSettings`).
+// Nombre d'itinéraires proposés : quatre choix qui se voient d'un coup, plutôt
+// que six dans un menu. Un 8, un 12 ou un 16 choisi avant reste tel quel, et
+// « Recherche » le montre (`AccountPlan.jsx`). À vingt, le moteur trace plus de
+// polygones (`wideSettings`).
 export const COUNTS = [
   { key: 3, label: '3' },
   { key: 5, label: '5' },
-  { key: 8, label: '8' },
-  { key: 12, label: '12' },
-  { key: 16, label: '16' },
+  { key: 10, label: '10' },
   { key: 20, label: '20' },
 ]
 
@@ -201,7 +200,7 @@ export const DEFAULTS = {
 }
 
 /**
- * Les filtres qu'on peut retirer du panneau, depuis « Mon compte › Filtres affichés ».
+ * Les filtres qu'on peut retirer du panneau, depuis « Mon compte › Accueil ».
  *
  * Qui court toujours sur la route, sans jamais toucher au cap, fait défiler
  * Terrain et Direction à chaque sortie pour atteindre « Rechercher ». La
@@ -265,7 +264,7 @@ function climbStep(m) {
   return 50
 }
 
-// Ce qu'on accepte de courir, en lettres : les mêmes valeurs que dans « Mon compte ».
+// Ce qu'on accepte de courir, en lettres : les valeurs que lit le moteur.
 const GRADES = [
   { key: 'strict', letters: ['A'], title: 'Seulement les A' },
   { key: 'safe', letters: ['A', 'B'], title: 'Les A et les B' },
