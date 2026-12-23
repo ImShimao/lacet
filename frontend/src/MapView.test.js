@@ -84,4 +84,9 @@ describe('les couleurs du tracé', () => {
   it('un tracé sans rues reconnues reste d’un seul tenant', () => {
     expect(routeToGeoJson({ geometry: line, segments: [] })).toMatchObject({ properties: { level: 'safe' }, geometry: { coordinates: line } })
   })
+
+  it('colorie une sortie selon l’allure, un bout par allure', () => {
+    const { features } = routeToGeoJson({ geometry: [[0, 0], [1, 0], [2, 0], [3, 0]], segments: [], paces: [0, 0, null] })
+    expect(features.map((f) => [f.properties.level, f.geometry.coordinates.length])).toEqual([['pace0', 3], ['safe', 2]])
+  })
 })

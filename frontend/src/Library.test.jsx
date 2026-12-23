@@ -1,23 +1,10 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import Library, { timeTotal } from './Library.jsx'
+import Library from './Library.jsx'
 import { keyOf } from './offlineMaps'
 import { load, save } from './storage'
 import useLibrary from './useLibrary'
-
-/** Le temps cumulé de « Mes parcours », dit dans l'unité qui convient. */
-describe('timeTotal', () => {
-  it('compte en minutes sous l’heure, plutôt que « 0 heures »', () => {
-    expect(timeTotal(57 * 60)).toEqual([57, 'minutes'])
-    expect(timeTotal(60)).toEqual([1, 'minute'])
-  })
-
-  it('accorde les heures', () => {
-    expect(timeTotal(65 * 60)).toEqual([1, 'heure'])
-    expect(timeTotal(5 * 3600)).toEqual([5, 'heures'])
-  })
-})
 
 /**
  * Renommer et retirer depuis la liste, d'un glissé.
@@ -53,6 +40,7 @@ describe('glisser une ligne de « Mes parcours »', () => {
 
   it('renomme un favori, qui garde sa carte et son cœur', () => {
     render(<Ecran stored={{ favorites: [favori], history: [], places: [] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plus de gestes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Renommer' }))
     const champ = screen.getByRole('textbox', { name: 'Nom du favori' })
     expect(document.activeElement).toBe(champ)
@@ -72,6 +60,7 @@ describe('glisser une ligne de « Mes parcours »', () => {
     // Échap enregistrait quand même : le champ, quitté aussitôt, gardait
     // l'état d'avant l'annulation.
     render(<Ecran stored={{ favorites: [favori], history: [], places: [] }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plus de gestes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Renommer' }))
     const champ = screen.getByRole('textbox', { name: 'Nom du favori' })
     fireEvent.change(champ, { target: { value: 'Faute de frappe' } })
@@ -85,6 +74,7 @@ describe('glisser une ligne de « Mes parcours »', () => {
     save({ favorites: [favori], offlineMaps: { [keyOf(favori)]: carte } })
     render(<Ecran stored={load()} />)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Plus de gestes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Retirer' }))
     const question = screen.getByRole('group', { name: 'Retirer le favori' })
     expect(question.textContent).toMatch(/Sa carte hors ligne \(1[.,]2 Mo\) part avec/)
@@ -92,6 +82,7 @@ describe('glisser une ligne de « Mes parcours »', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Annuler' }))
     expect(load().favorites).toHaveLength(1)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Plus de gestes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Retirer' }))
     fireEvent.click(within(screen.getByRole('group')).getByRole('button', { name: 'Retirer' }))
     expect(load().favorites).toHaveLength(0)
@@ -104,6 +95,7 @@ describe('glisser une ligne de « Mes parcours »', () => {
     render(<Ecran stored={load()} />)
     fireEvent.click(screen.getByRole('button', { name: /Favoris/ }))
 
+    fireEvent.click(screen.getByRole('button', { name: 'Plus de gestes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Retirer' }))
     const question = screen.getByRole('group', { name: 'Retirer le favori' })
     expect(question.textContent).toMatch(/Sa carte hors ligne reste/)
@@ -131,22 +123,35 @@ describe('glisser une ligne de « Mes parcours »', () => {
   })
 })
 
-/** L'objectif de la semaine, réglé dans « Mon compte → Profil », se lit sur le graphique. */
-describe('le volume par semaine', () => {
+/** La semaine en tête, et de quoi retrouver une sortie parmi des centaines. */
+describe('la semaine et la recherche', () => {
   afterEach(cleanup)
   const recente = { ...sortie, ranAt: new Date().toISOString() }
-  const ecran = (profile) =>
-    render(<Library saved={[]} history={[recente]} profile={profile} onOpen={() => {}} onOpenRun={() => {}} />)
+  const ecran = (profile, history = [recente]) =>
+    render(<Library saved={[]} history={history} profile={profile} onOpen={() => {}} onOpenRun={() => {}} />)
 
-  it('trace l’objectif quand il est réglé', () => {
-    const { container } = ecran({ weekly_km: 20 })
-    expect(screen.getByText(/pour un objectif de 20 km/)).toBeTruthy()
-    expect(container.querySelector('.weeks__goal')).not.toBeNull()
+  it('dit ce qu’il reste jusqu’à l’objectif, puis qu’il est atteint', () => {
+    ecran({ weekly_km: 20 })
+    expect(screen.getByRole('progressbar', { name: 'Objectif de la semaine' }).getAttribute('aria-valuenow')).toBe('10.4')
+    expect(screen.getByText('9,6 km')).toBeTruthy()
+    cleanup()
+    ecran({ weekly_km: 10 })
+    expect(screen.getByText('Objectif atteint')).toBeTruthy()
   })
 
-  it('ne trace rien sans objectif', () => {
-    const { container } = ecran({})
-    expect(container.querySelector('.weeks__goal')).toBeNull()
+  it('ne parle pas d’objectif à qui n’en a pas', () => {
+    ecran({})
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('retrouve une sortie sans ses accents, et rend tout en se refermant', () => {
+    const autre = { ...sortie, name: 'Allée des Tilleuls', ranAt: '2026-10-21T17:30:00.000Z' }
+    const { container } = ecran({}, [recente, autre])
+    fireEvent.click(screen.getByRole('button', { name: 'Retrouver' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Retrouver' }), { target: { value: 'allee' } })
+    expect([...container.querySelectorAll('.list__name')].map((e) => e.textContent)).toEqual(['Allée des Tilleuls'])
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(container.querySelectorAll('.list__name')).toHaveLength(2)
   })
 })
 
@@ -198,12 +203,12 @@ describe('sans aucun favori', () => {
     rerender(ecran([route]))
     // La même ligne, déplacée et non recréée : elle garde ce qu'elle affichait.
     expect(container.querySelector('.import')).toBe(ligne)
-    expect(apres(container.querySelector('.list'), ligne)).toBe(true)
+    expect(apres(container.querySelector('.favs'), ligne)).toBe(true)
     expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
-    // Une vraie liste : l'import remonte en tête, l'invitation s'efface.
+    // Une vraie liste : l'invitation s'efface, l'import reste à la fin.
     const quatre = ['a', 'b', 'c', 'd'].map((id) => ({ ...route, id, geometry: [[7.2, 47.9], [7.2 + id.charCodeAt(0) / 1e4, 47.91]] }))
     rerender(ecran(quatre))
-    expect(apres(container.querySelector('.import'), container.querySelector('.list'))).toBe(true)
+    expect(apres(container.querySelector('.favs'), container.querySelector('.import'))).toBe(true)
     expect(screen.queryByText('Trouver une boucle')).toBeNull()
   })
 })

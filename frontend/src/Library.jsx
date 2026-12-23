@@ -10,22 +10,24 @@
 import { oldGrade } from './regrade'
 import { locked } from './storage'
 import { useMemo, useRef, useState } from 'react'
-import { runEnergy } from './effort'
 import Icon from './Icon.jsx'
 import { Mark } from './Logo.jsx'
 import { duration, km, pace } from './format'
-import { offlineStyleFor } from './mapStyles'
 import * as offline from './offlineMaps'
 import { sketch } from './routeDraw'
+import OfflineControl from './OfflineControl.jsx'
 import { RenameField } from './RunDetail.jsx'
-import MonthReport from './MonthReport.jsx'
-import Challenges from './Challenges.jsx'
-import { dailyMetres, goalProgress, monthKey, monthLabel } from './monthSummary'
-import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
+import { Lace } from './Progress.jsx'
+import { LoopShape } from './RouteCards.jsx'
+import { weeksOf } from './progress'
+import { capitalize, minutes } from './runFormat'
+import { monthChallenge, streaks } from './streaks'
+import { goalProgress, monthKey, monthLabel, monthName } from './monthSummary'
+import { paceLabel, unitLabel } from './units'
 
-import { t, tn, locale, dec } from './i18n'
+import { t, tn, locale } from './i18n'
 import { routeName } from './stepText'
-export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle, onOldRuns = null }) {
+export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle, onOldRuns = null, onProgress = null, onReport = null }) {
   // S'ouvrir sur ce qui existe : un premier favori gardé avant toute sortie
   // tombait sinon sur « Aucune sortie enregistrée », et semblait perdu. Un avis
   // qui y mène (« 40 favoris, c'est le plafond ») ouvre là où il le dit.
@@ -37,13 +39,26 @@ export default function Library({ saved, history, runs = true, initialView, onOp
   // suivent — « combien ai-je couru en août » est la question qu'on se pose.
   const [sport, setSport] = useState('all')
   const [month, setMonth] = useState('all')
-  // Le bilan d'un mois, ouvert depuis son en-tête : le mois, ou rien.
-  const [report, setReport] = useState(null)
+  // « Retrouver » : un mot, une activité, un mois. Replié, il ne filtre plus rien.
+  const [finding, setFinding] = useState(false)
+  const [text, setText] = useState('')
+  const [sort, setSort] = useState('recent')
+  const stopFinding = () => {
+    setFinding(false)
+    setText('')
+    setSort('recent')
+    setSport('all')
+    setMonth('all')
+  }
   const months = useMemo(() => [...new Set(history.map((r) => monthKey(r.ranAt)).filter(Boolean))], [history])
+  const words = plain(text)
+  const named = (r) => !words || plain(routeName(r.name)).includes(words)
   const shown = history.filter(
-    (r) => (sport === 'all' || (r.sport || 'run') === sport) && (month === 'all' || monthKey(r.ranAt) === month),
+    (r) => named(r) && (sport === 'all' || (r.sport || 'run') === sport) && (month === 'all' || monthKey(r.ranAt) === month),
   )
-  const all = view === 'history' ? shown : saved
+  const paceS = (r) => (r.actual_duration_s > 0 && r.actual_distance_m >= 1000 ? r.actual_duration_s / r.actual_distance_m : Infinity)
+  const sorted = sort === 'recent' ? shown : [...shown].sort(sort === 'long' ? (a, b) => (b.actual_distance_m || 0) - (a.actual_distance_m || 0) : (a, b) => paceS(a) - paceS(b))
+  const all = view === 'history' ? sorted : saved.filter(named)
   // Soixante lignes d'abord : l'historique n'a pas de limite, et chacune
   // dessine sa vignette et interroge sa carte hors ligne. La suite vient au
   // bouton, en bas de liste.
@@ -63,58 +78,44 @@ export default function Library({ saved, history, runs = true, initialView, onOp
     for (const r of shown) groups.set(monthKey(r.ranAt), [...(groups.get(monthKey(r.ranAt)) ?? []), r])
     return groups
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history, sport, month])
-
-  if (report) {
-    return (
-      <MonthReport
-        history={history.filter((r) => sport === 'all' || (r.sport || 'run') === sport)}
-        month={report}
-        onClose={() => setReport(null)}
-      />
-    )
-  }
+  }, [history, sport, month, words])
 
   // Sans favori, chercher une boucle passe avant l'import, qui descend dessous.
   // La même clé aux deux places : le premier fichier importé remplit la liste,
   // et la ligne remonte sans perdre ce qu'elle affiche.
   const importRow = view === 'saved' && onImport && <ImportRow key="import" onImport={onImport} progress={importProgress} />
   // Un filtre qui ne rend rien n'est pas un premier passage : des sorties existent.
-  const filtered = view === 'history' && history.length > 0
+  const filtered = view === 'history' ? history.length > 0 : saved.length > 0
   // Peu de favoris : la liste d'abord, puis de quoi en garder d'autres. L'import
   // passait devant et deux lignes laissaient les deux tiers de l'écran vides.
   const few = view === 'saved' && saved.length > 0 && saved.length < FEW
 
   return (
     <div className="panel">
+      <div className="libhead">
       {runs && <div className="seg">
         <button aria-pressed={view === 'history'} onClick={() => setView('history')}>
-          {/* « (0) » sur un compte vide n'apprend rien : le compte vient avec la première. */}{t('Sorties{v1}', { v1: history.length > 0 && ` (${history.length})` })}</button>
-        <button aria-pressed={view === 'saved'} onClick={() => setView('saved')}>{t('Favoris{v1}', { v1: saved.length > 0 && ` (${saved.length})` })}</button>
+          {/* « (0) » sur un compte vide n'apprend rien : le compte vient avec la première. */}{t('Sorties{v1}', { v1: history.length > 0 && ` ${history.length}` })}</button>
+        <button aria-pressed={view === 'saved'} onClick={() => setView('saved')}>{t('Favoris{v1}', { v1: saved.length > 0 && ` ${saved.length}` })}</button>
       </div>}
+      {(history.length > 0 || saved.length > 0) && (
+        <button className="findbtn" onClick={finding ? stopFinding : () => setFinding(true)} aria-expanded={finding} aria-label={finding ? t('Fermer') : t('Retrouver')}>
+          <Icon name={finding ? 'close' : 'search'} size={22} />
+        </button>
+      )}
+      </div>
 
-      {/* Le bilan, la semaine et les défis côte à côte, au pouce : empilés, ils
-          poussaient la liste des sorties — ce qu'on vient chercher — sous le pli. */}
-      {view === 'history' && (profile?.weekly_km > 0 || profile?.monthly_km > 0) && <Goals history={history} profile={profile} />}
-
-      {view === 'history' && shown.length > 0 && (
-        <div className="statstrip" aria-label={t('Bilan')}>
-          <div className="statstrip__card">
-            <Totals history={shown} profile={profile} />
-          </div>
-          <div className="statstrip__card">
-            <WeeklyVolume history={history.filter((r) => sport === 'all' || (r.sport || 'run') === sport)} goalKm={profile?.weekly_km} />
-          </div>
-          {/* Les séries suivent le filtre d'activité ; le défi du mois, son sport — la course, si « Tout ». */}
-          <div className="statstrip__card">
-            <Challenges history={history.filter((r) => sport === 'all' || (r.sport || 'run') === sport)} sport={sport === 'bike' ? 'bike' : 'run'} />
-          </div>
-        </div>
+      {view === 'history' && history.length > 0 && !finding && (
+        <>
+          <Week history={history} goalKm={profile?.weekly_km} />
+          <Tiles history={history} goalKm={profile?.monthly_km} onProgress={onProgress} />
+        </>
       )}
 
-      {saved.length > 0 && !few && importRow}
-
-      {view === 'history' && history.length > 0 && (
+      {finding && (
+        <input className="field findname" type="search" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Un nom, une rue…')} aria-label={t('Retrouver')} />
+      )}
+      {finding && view === 'history' && (
         <div className="histfilter">
           <div className="chips" role="radiogroup" aria-label={t('Activité')}>
             {/* Sans icône : à 390 px, elles prenaient la place du nom du mois, à côté. */}
@@ -138,6 +139,13 @@ export default function Library({ saved, history, runs = true, initialView, onOp
           </select>
         </div>
       )}
+      {finding && view === 'history' && (
+        <div className="seg" role="radiogroup" aria-label={t('Trier')}>
+          {[['recent', t('Récentes')], ['long', t('Longues')], ['fast', t('Rapides')]].map(([key, label]) => (
+            <button key={key} role="radio" aria-checked={sort === key} aria-pressed={sort === key} onClick={() => setSort(key)}>{label}</button>
+          ))}
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <div className={`empty ${filtered ? '' : 'empty--first'}`}>
@@ -154,7 +162,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
           )}
           {/* Un titre court, puis une ligne : le bouton dessous dit déjà où aller. */}
           {filtered ? (
-            <p>{t('Aucune sortie pour ce filtre.')}</p>
+            <p>{view === 'history' ? t('Aucune sortie pour ce filtre.') : t('Aucun favori à ce nom.')}</p>
           ) : view === 'history' ? (
             <>
               <b>{locked() ? t('Tes sorties sont à l’abri') : t('Pas encore de sortie')}</b>
@@ -176,32 +184,26 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       ) : (
         <>
-          {/* Deux lignes, pas six : l'explication complète repoussait la liste
-              sous le pli à chaque ouverture de l'onglet. */}
-          <p className="muted small">{t('Ouverts sans réseau ; l\'icône à droite garde aussi')}{' '}<b>{t('le fond de carte')}</b>{' '}{t('(1 à 15 Mo).')}</p>
-          <div className="list">
-            {rows.map((r, i) => (
+          <div className={view === 'history' ? 'list list--runs' : 'favs'}>
+            {rows.map((r, i) => view === 'saved' ? (
+              <Favorite key={offline.keyOf(r)} route={r} shared={shared.get(offline.keyOf(r)) > 1} mapStyle={mapStyle} onOpen={() => onOpen(r)} onRename={onRename} onForget={onForget} />
+            ) : (
               // Une clé qui suit la ligne, pas sa place : retirer une ligne
               // faisait sinon hériter la suivante de sa confirmation ouverte.
               <div key={r.ranAt || offline.keyOf(r)} className="list__group">
-              {view === 'history' && monthKey(r.ranAt) !== monthKey(rows[i - 1]?.ranAt) && (
+              {sort === 'recent' && monthKey(r.ranAt) !== monthKey(rows[i - 1]?.ranAt) && (
                 <MonthHeader
-                  label={monthLabel(monthKey(r.ranAt))}
-                  month={monthKey(r.ranAt)}
+                  label={monthName(monthKey(r.ranAt))}
                   runs={byMonth.get(monthKey(r.ranAt)) ?? []}
-                  onReport={monthKey(r.ranAt) ? () => setReport(monthKey(r.ranAt)) : null}
+                  onReport={onReport && monthKey(r.ranAt) ? () => onReport(monthKey(r.ranAt)) : null}
                 />
               )}
               <Item
                 route={r}
-                run={view === 'history'}
                 shared={shared.get(offline.keyOf(r)) > 1}
                 mapStyle={mapStyle}
-                // Une sortie ouvre son bilan — ce qu'on a fait —, un favori
-                // ouvre le parcours sur la carte. Longtemps les deux menaient
-                // au même écran, qui montrait le plan : relire une sortie
-                // passée y était impossible.
-                onOpen={() => (view === 'history' ? onOpenRun(r) : onOpen(r))}
+                dated={sort !== 'recent'}
+                onOpen={() => onOpenRun(r)}
                 onRename={onRename}
                 onForget={onForget}
               />
@@ -227,7 +229,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       )}
 
-      {(saved.length === 0 || few) && importRow}
+      {importRow}
       {view === 'history' && onOldRuns && (
         <div className="import">
           <button className="btn" onClick={onOldRuns}>
@@ -258,7 +260,7 @@ const FEW = 4
  * Une sortie reçoit le même geste : la supprimer obligeait à ouvrir son bilan
  * et à descendre jusqu'en bas.
  */
-function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForget }) {
+function Item({ route, dated = false, shared: partagee, mapStyle, onOpen, onRename, onForget }) {
   const [naming, setNaming] = useState(false)
   const [asking, setAsking] = useState(false)
   const ruban = useRef(null)
@@ -273,7 +275,7 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
     return (
       <Forget
         route={route}
-        run={run}
+        run
         shared={partagee}
         onCancel={() => setAsking(false)}
         onConfirm={() => {
@@ -287,14 +289,14 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
 
   const contenu = (
     <>
-      <Thumb line={run ? (route.track ?? (route.traced ? route.geometry : null)) : route.geometry} sport={run ? route.sport : null} />
+      <Thumb line={route.track ?? (route.traced ? route.geometry : null)} sport={route.sport || 'run'} />
       {/* Le nom d'abord, sur toute la largeur ; les chiffres dessous. Côte à côte,
           ils le coupaient à « Boucle ouest · Boul… ». */}
       <span className="list__text">
         {naming ? (
           <RenameField
             name={routeName(route.name)}
-            label={run ? t('Nom de la sortie') : t('Nom du favori')}
+            label={t('Nom de la sortie')}
             autoFocus
             onRename={(nom) => onRename(route, nom)}
             onDone={() => setNaming(false)}
@@ -302,23 +304,13 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
         ) : (
           <span className="list__name">{routeName(route.name)}</span>
         )}
-        <span className="list__meta">
-          <em>
-            {run
-              ? `${dayLabel(route.ranAt)} · ${duration(route.actual_duration_s)} · ${paceOf(route)}${paceLabel()}`
-              : `D+ ${Math.round(route.ascent_m || 0)} m${oldGrade(route) ? ` · ${t('ancienne note')}` : ''}`}
-          </em>
-          {/* La distance à droite, en gras, comme un montant sur un relevé de
-              compte : c'est le chiffre qu'on cherche en parcourant la liste. */}
-          <span className="list__km">
-            <b>{km(run ? route.actual_distance_m : route.distance_m)}</b> {unitLabel()}
-          </span>
-          {route.grade ? (
-            <span className={`grade grade--${route.grade}`}>{route.grade}</span>
-          ) : (
-            <span className="grade grade--free">{t('libre')}</span>
-          )}
-        </span>
+        <em>{`${dated ? shortDate(route.ranAt) : dayLabel(route.ranAt)} · ${duration(route.actual_duration_s)} · ${paceOf(route)}${paceLabel()}`}</em>
+      </span>
+      {/* La distance à droite, en gras, comme un montant sur un relevé de
+          compte : c'est le chiffre qu'on cherche en parcourant la liste. */}
+      <span className="list__km">
+        <span><b>{km(route.actual_distance_m, 1)}</b> {unitLabel()}</span>
+        {route.grade ? <span className={`grade grade--${route.grade}`}>{route.grade}</span> : <span className="grade grade--free">{t('libre')}</span>}
       </span>
     </>
   )
@@ -337,10 +329,10 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
             {contenu}
           </button>
         )}
-        <OfflineControl route={route} mapStyle={mapStyle} />
       </div>
       {onRename && onForget && (
         <div className="list__acts">
+          <OfflineControl route={route} mapStyle={mapStyle} />
           <button
             className="list__act"
             onClick={() => {
@@ -355,9 +347,65 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
               setAsking(true)
             }}
           >
-            {run ? t('Supprimer') : t('Retirer')}
+            {t('Supprimer')}
           </button>
         </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Un favori : son dessin d'abord, qu'on reconnaît mieux qu'un nom. Les trois
+ * points ouvrent ses gestes ; un glissé ne se devine pas sur une vignette.
+ */
+function Favorite({ route, shared, mapStyle, onOpen, onRename, onForget }) {
+  // `menu`, `naming`, `asking`, ou rien.
+  const [mode, setMode] = useState(null)
+  if (mode === 'asking') {
+    return (
+      <Forget
+        route={route}
+        shared={shared}
+        onCancel={() => setMode(null)}
+        onConfirm={() => {
+          const carte = offline.isStored(route) && !shared
+          onForget(route)
+          if (carte) offline.remove(route).catch(() => {})
+        }}
+      />
+    )
+  }
+  const grade = route.grade ? <span className={`grade grade--${route.grade}`}>{route.grade}</span> : <span className="grade grade--free">{t('libre')}</span>
+  return (
+    <div className="fav">
+      <button className="fav__open" onClick={onOpen} aria-label={routeName(route.name)}>
+        <LoopShape geometry={route.geometry} size={96} />
+      </button>
+      <div className="fav__side">
+        {grade}
+        <OfflineControl route={route} mapStyle={mapStyle} />
+      </div>
+      {onRename && onForget && (
+        <button className="fav__more" onClick={() => setMode(mode === 'menu' ? null : 'menu')} aria-expanded={mode === 'menu'} aria-label={t('Plus de gestes')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+        </button>
+      )}
+      {mode === 'naming' ? (
+        <RenameField name={routeName(route.name)} label={t('Nom du favori')} autoFocus onRename={(nom) => onRename(route, nom)} onDone={() => setMode(null)} />
+      ) : (
+        <span className="fav__name">{routeName(route.name)}</span>
+      )}
+      {mode === 'menu' ? (
+        <div className="fav__acts">
+          <button onClick={() => setMode('naming')}>{t('Renommer')}</button>
+          <button className="fav__drop" onClick={() => setMode('asking')}>{t('Retirer')}</button>
+        </div>
+      ) : (
+        <span className="fav__km">
+          <b>{km(route.distance_m, 1)} {unitLabel()}</b>{' '}<i>+{Math.round(route.ascent_m || 0)}&nbsp;m</i>
+          {oldGrade(route) && <em>{t('ancienne note')}</em>}
+        </span>
       )}
     </div>
   )
@@ -498,333 +546,76 @@ function ImportProgress({ name, line, progress }) {
   )
 }
 
-/**
- * Rendre la carte d'un parcours disponible hors ligne, ou la retirer.
- *
- * Le téléchargement est **explicite, parcours par parcours**. Le réflexe aurait
- * été de garder automatiquement tous les favoris : c'est justement ce qu'il ne
- * faut pas faire. Quelques mégaoctets partent à chaque fois, souvent sur des
- * données mobiles, et personne n'a demandé à remplir son téléphone avec les
- * quarante boucles gardées depuis six mois. Un geste, un parcours, une taille
- * annoncée ensuite.
- *
- * Le retrait demande une confirmation, non parce que la perte serait grave —
- * tout se retélécharge — mais parce que le moment où l'on touche cette liste
- * est souvent celui où l'on n'a plus de réseau pour la reconstituer.
- */
-function OfflineControl({ route, mapStyle }) {
-  // Certains fonds ne se gardent pas hors ligne (OpenStreetMap l'interdit) : on
-  // garde alors le fond par défaut, et la pastille le dit.
-  const style = offlineStyleFor(mapStyle)
-  const [entry, setEntry] = useState(() => ({
-    stored: offline.isStored(route),
-    bytes: offline.storedBytes(route),
-    zoom: offline.storedZoom(route),
-    label: offline.storedStyleLabel(route),
-  }))
-  const [progress, setProgress] = useState(null)
-  const [confirm, setConfirm] = useState(false)
-  const [failed, setFailed] = useState(null)
 
-  const refresh = () =>
-    setEntry({
-      stored: offline.isStored(route),
-      bytes: offline.storedBytes(route),
-      zoom: offline.storedZoom(route),
-      label: offline.storedStyleLabel(route),
-    })
-
-  // Une sortie libre n'a pas de tracé : il n'y a pas de carte à délimiter. Une
-  // sortie ancienne réduite à son résumé n'en a plus, mais sa carte peut être
-  // restée : on la montre encore, pour pouvoir la retirer.
-  if (!offline.isAvailable() || (!route.geometry?.length && !entry.stored)) return null
-
-  async function start() {
-    setFailed(null)
-    setProgress(0)
-    try {
-      await offline.download(route, style, setProgress)
-      refresh()
-    } catch (e) {
-      setFailed(e.message || t('Le téléchargement a échoué.'))
-    } finally {
-      setProgress(null)
-    }
-  }
-
-  if (progress !== null) {
-    return (
-      <span
-        className="offline offline--busy"
-        role="progressbar"
-        aria-valuenow={Math.round(progress * 100)}
-        aria-label={t('Téléchargement de la carte de {name}', { name: route.name })}
-      >
-        <b>{Math.round(progress * 100)}%</b>
-        <i style={{ transform: `scaleX(${progress})` }} />
-      </span>
-    )
-  }
-
-  if (entry.stored) {
-    // La carte a été prise avec un fond donné ; sous un autre, elle ne servira
-    // pas. Le dire vaut mieux que d'afficher une pastille verte trompeuse.
-    const autreFond = entry.label && entry.label !== style.label
-    return confirm ? (
-      <button
-        className="offline offline--warn"
-        onClick={async () => {
-          await offline.remove(route)
-          setConfirm(false)
-          refresh()
-        }}
-        onBlur={() => setConfirm(false)}
-        title={t('Confirmer le retrait')}
-      >
-        <Icon name="close" size={14} />{t('Retirer ?')}</button>
-    ) : (
-      <button
-        className={`offline offline--on ${autreFond ? 'offline--other' : ''}`}
-        onClick={() => setConfirm(true)}
-        title={
-          autreFond
-            ? t('Carte gardée pour le fond « {label} » — {v2}', { label: entry.label, v2: offline.formatBytes(entry.bytes) })
-            : t('Carte disponible hors ligne — {v1}, zoom {zoom}', { v1: offline.formatBytes(entry.bytes), zoom: entry.zoom })
-        }
-      >
-        <Icon name={autreFond ? 'layers' : 'check'} size={14} />
-        {offline.formatBytes(entry.bytes)}
-      </button>
-    )
-  }
-
-  return (
-    <button
-      className={`offline ${failed ? 'offline--warn' : ''}`}
-      onClick={start}
-      title={failed || t('Garder le fond « {label} » hors ligne pour ce parcours', { label: style.label })}
-      aria-label={t('Rendre {name} disponible hors ligne', { name: route.name })}
-    >
-      <Icon name={failed ? 'warning' : 'download'} size={14} />
-    </button>
-  )
-}
-
-// Douze semaines : trois mois de préparation, ce qui tient à l'écran d'un
-// téléphone sans que les barres deviennent des traits.
-const WEEKS = 12
+/** Sans accents ni majuscules : « foret » trouve « Forêt ». */
+const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
 
 /**
- * Le volume des douze dernières semaines.
- *
- * Les totaux disaient « 22 km au total » et « 3 sorties » : des nombres justes
- * dont on ne peut rien faire. La question qu'on se pose en ouvrant cet écran
- * est autre — **est-ce que je tiens le rythme ?** —, et elle demande une forme,
- * pas un chiffre : douze barres se lisent d'un coup d'œil, et le creux de la
- * semaine où l'on était malade se voit sans être écrit.
- *
- * Une seule teinte, celle de l'app. La semaine en cours est distinguée par son
- * libellé et sa valeur affichée, jamais par une couleur à elle : une barre
- * d'une autre couleur se lirait comme une autre catégorie, et personne ne
- * devinerait laquelle.
+ * La semaine : ses kilomètres en grand, et l'objectif s'il y en a un, un trait par
+ * sortie. À pied ou à vélo selon ce qu'on y a fait le plus : les additionner ne
+ * dirait rien.
  */
-function WeeklyVolume({ history, goalKm = 0 }) {
-  const semaines = useMemo(() => lastWeeks(history, WEEKS), [history])
+function Week({ history, goalKm = 0 }) {
+  const { sport, week } = useMemo(() => {
+    const both = ['run', 'bike'].map((sport) => ({ sport, week: weeksOf(history, sport) }))
+    return both[1].week.m > both[0].week.m ? both[1] : both[0]
+  }, [history])
+  // L'objectif est réglé une fois, toutes activités confondues : son compte aussi.
+  const done = useMemo(() => goalProgress(history).week_m, [history])
   const goal = goalKm > 0 ? goalKm * 1000 : 0
-  // L'échelle englobe l'objectif : sinon, les semaines toutes en dessous, le trait sortirait du cadre.
-  const haut = Math.max(...semaines.map((s) => s.metres), goal, 1)
-  if (!semaines.some((s) => s.metres > 0)) return null
-
-  const total = semaines.reduce((m, s) => m + s.metres, 0)
-  const moyenne = total / WEEKS
-
+  const left = goal - done
   return (
-    <figure className="weeks">
-      <figcaption className="weeks__head">
-        {/* Court des deux côtés : à 390 px, « Douze dernières semaines » et
-            « par semaine en moyenne » se repliaient chacun sur deux lignes. La
-            période est déjà dite par l'axe, juste en dessous. */}
-        <span className="label">{t('Volume par semaine')}</span>
-        <em>{t('{v1} {v2} en moyenne{v3}', { v1: km(moyenne, 0), v2: unitLabel(), v3: goal > 0 && t(' · objectif {goalKm}', { goalKm: km(goal, 0) }) })}</em>
-      </figcaption>
-
-      {/* Douze dates sous douze barres ne tiennent pas dans la largeur d'un
-          téléphone : elles se chevauchaient. Les deux bornes suffisent à situer
-          la période, et chaque barre garde sa valeur au survol et dans le
-          tableau ci-dessous. */}
-      <div className="weeks__plot" aria-hidden="true">
-        {semaines.map((s, i) => (
-          <div className="weeks__col" key={s.key} title={`${s.label} : ${km(s.metres, 1)} ${unitLabel()}`}>
-            <i
-              style={{ height: `${s.metres ? Math.max(3, (s.metres / haut) * 100) : 0}%` }}
-              data-now={i === semaines.length - 1 || undefined}
-            />
+    <section className="week" aria-label={t('Cette semaine')}>
+      <p className="week__big"><b>{km(week.m, 1)}</b><span>{sport === 'bike' ? t('{unit} à vélo cette semaine', { unit: unitLabel() }) : t('{unit} cette semaine', { unit: unitLabel() })}</span></p>
+      <p><b>{week.count}</b><span>{week.count > 1 ? t('sorties') : t('sortie')}</span><b>{minutes(Math.round(week.time_s / 60))}</b><span>{t('temps')}</span></p>
+      {goal > 0 && (
+        <div className="week__goal">
+          <div className="week__bar" role="progressbar" aria-label={t('Objectif de la semaine')} aria-valuemin={0} aria-valuemax={goalKm} aria-valuenow={Math.round(done / 100) / 10}>
+            {[...week.runs].reverse().map((r) => <i key={r.ranAt} style={{ flexBasis: `${(100 * r.actual_distance_m) / Math.max(goal, done)}%` }} />)}
           </div>
-        ))}
-        {goal > 0 && <b className="weeks__goal" style={{ bottom: `${(goal / haut) * 100}%` }} />}
-      </div>
-      <div className="weeks__axis" aria-hidden="true">
-        <span>{semaines[0].short}</span>
-        <span>{t('cette semaine')}</span>
-      </div>
-
-      {/* Ce que le dessin montre, écrit : c'est la seule version lisible par
-          une synthèse vocale, et la seule consultable sans souris. */}
-      <table className="visually-hidden">
-        <caption>{t('Distance par semaine, les douze dernières{v1}', { v1: goal > 0 && t(', pour un objectif de {goalKm} {unit}', { goalKm: km(goal, 0), unit: unitLabel() }) })}</caption>
-        <tbody>
-          {semaines.map((s) => (
-            <tr key={s.key}>
-              <th scope="row">{s.label}</th>
-              <td>{km(s.metres, 1)} {unitLabel()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </figure>
-  )
-}
-
-/** Le lundi de la semaine d'une date, à minuit. */
-function monday(d) {
-  const out = new Date(d)
-  out.setHours(0, 0, 0, 0)
-  // `getDay()` rend 0 le dimanche : en France la semaine commence le lundi.
-  out.setDate(out.getDate() - ((out.getDay() + 6) % 7))
-  return out
-}
-
-/** Les `n` dernières semaines, la plus ancienne d'abord, avec leur distance. */
-function lastWeeks(history, n, now = new Date()) {
-  const debut = monday(now)
-  const seaux = []
-  for (let i = n - 1; i >= 0; i -= 1) {
-    const lundi = new Date(debut)
-    lundi.setDate(lundi.getDate() - i * 7)
-    seaux.push({
-      key: lundi.toISOString().slice(0, 10),
-      from: lundi.getTime(),
-      to: lundi.getTime() + 7 * 864e5,
-      label: t('Semaine du {v1}', { v1: lundi.toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) }),
-      short: lundi.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }).replace('.', ''),
-      metres: 0,
-    })
-  }
-  for (const sortie of history || []) {
-    const t = new Date(sortie.ranAt).getTime()
-    if (Number.isNaN(t)) continue
-    const seau = seaux.find((s) => t >= s.from && t < s.to)
-    if (seau) seau.metres += sortie.actual_distance_m || 0
-  }
-  return seaux
-}
-
-/**
- * Bilan des sorties enregistrées.
- *
- * La dépense en énergie est une **estimation**, et le dit. Sans capteur
- * cardiaque, on ne peut que multiplier une distance par un coefficient et une
- * masse : l'afficher comme une mesure serait un mensonge confortable, la cacher
- * priverait d'un repère que tout le monde utilise pour se situer. Le nombre de
- * pas, lui, est parti : il valait la distance multipliée par une constante,
- * c'est-à-dire la même information présentée comme une seconde.
- */
-function Totals({ history, profile }) {
-  const sums = history.reduce(
-    (acc, r) => {
-      acc.distance += r.actual_distance_m || 0
-      acc.time += r.actual_duration_s || 0
-      acc.count += 1
-      return acc
-    },
-    { distance: 0, time: 0, count: 0 },
-  )
-
-  const week = history
-    .filter((r) => Date.now() - new Date(r.ranAt).getTime() < 7 * 864e5)
-    .reduce((m, r) => m + (r.actual_distance_m || 0), 0)
-
-  // Chaque sport à sa mesure : une allure moyenne qui mêlait course et vélo
-  // n'était celle d'aucune sortie — 3:40 du kilomètre pour qui court à 5:50.
-  const of = (bike) =>
-    history
-      .filter((r) => (r.sport === 'bike') === bike)
-      .reduce((acc, r) => ({ m: acc.m + (r.actual_distance_m || 0), s: acc.s + (r.actual_duration_s || 0) }), { m: 0, s: 0 })
-  const [foot, wheel] = [of(false), of(true)]
-  const average = [
-    // Les deux sports mêlés, le grand total ne dit rien : 40 km de vélo ne valent
-    // pas 40 km courus.
-    foot.m > 0 && wheel.m > 0 ? t('Course : {v1} {unit} · Vélo : {v2} {unit}', { v1: km(foot.m, 1), v2: km(wheel.m, 1), unit: unitLabel() }) : null,
-    foot.m > 0 ? t('Allure moyenne {v1}{v2}', { v1: pace(foot.s / (foot.m / 1000)), v2: paceLabel() }) : null,
-    wheel.m > 0 && wheel.s > 0 ? `${foot.m > 0 ? t('à vélo') : t('Vitesse moyenne')} ${speedIn(wheel.m / wheel.s * 3.6).toFixed(1).replace('.', dec())} ${speedLabel()}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ')
-
-  return (
-    <>
-      <div className="stats stats--four">
-        <div>
-          <b>{km(sums.distance, 0)}</b>
-          <span>{t('{unit} au total', { unit: unitLabel() })}</span>
+          <span>{left > 0 ? <>{t('Encore')} <b>{km(left, 1)} {unitLabel()}</b></> : <b>{t('Objectif atteint')}</b>}</span>
+          <span>{t('Objectif')} <b>{km(goal, 0)} {unitLabel()}</b></span>
         </div>
-        <div>
-          <b>{sums.count}</b>
-          <span>{sums.count > 1 ? t('sorties') : t('sortie')}</span>
-        </div>
-        <div>
-          <b>{timeTotal(sums.time)[0]}</b>
-          <span>{timeTotal(sums.time)[1]}</span>
-        </div>
-        <div>
-          <b>{km(week, 0)}</b>
-          <span>{t('{unit} en 7 jours', { unit: unitLabel() })}</span>
-        </div>
-      </div>
-      <p className="muted small">
-        {[
-          average,
-          t('≈ {v1} kcal (estimées)', { v1: Math.round(history.reduce((sum, r) => sum + runEnergy(r, profile?.weight_kg), 0)).toLocaleString(locale()) }),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
-    </>
-  )
-}
-
-/**
- * Les objectifs de distance : où l'on en est cette semaine et ce mois-ci, en
- * barres pleines. Le repère sur « Volume par semaine » disait l'objectif, pas
- * ce qu'il restait à courir : ici, d'un coup d'œil, « 18 sur 25 km ». Toutes
- * activités confondues : l'objectif est réglé une fois, pas par sport.
- */
-function Goals({ history, profile }) {
-  const { week_m, month_m } = goalProgress(history)
-  const rows = [
-    profile.weekly_km > 0 && [t('Cette semaine'), week_m, profile.weekly_km],
-    profile.monthly_km > 0 && [t('Ce mois-ci'), month_m, profile.monthly_km],
-  ].filter(Boolean)
-  return (
-    <section className="goals" aria-label={t('Objectifs')}>
-      {rows.map(([label, metres, goal]) => {
-        const done = metres >= goal * 1000
-        return (
-          <div key={label} className={`goal ${done ? 'goal--done' : ''}`}>
-            <div className="goal__head">
-              <span>{label}</span>
-              <span>
-                <b>{km(metres, 0)}</b> / {km(goal * 1000, 0)} {unitLabel()}
-                {done && <Icon name="check" size={14} />}
-              </span>
-            </div>
-            <div className="goal__bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.round(metres / 100) / 10}>
-              <i style={{ transform: `scaleX(${Math.min(1, metres / (goal * 1000))})` }} />
-            </div>
-          </div>
-        )
-      })}
+      )}
     </section>
+  )
+}
+
+/** La série, le défi du mois et la progression : trois dessins, qui ouvrent la même page. */
+function Tiles({ history, goalKm = 0, onProgress }) {
+  const sport = history[0]?.sport === 'bike' ? 'bike' : 'run'
+  const s = useMemo(() => streaks(history), [history])
+  const c = useMemo(() => monthChallenge(history, sport), [history, sport])
+  const bars = useMemo(() => weeksOf(history, sport).bars, [history, sport])
+  const top = Math.max(1, ...bars.map((b) => b.m))
+  const goal = goalKm > 0 ? goalKm : c.target
+  const month = new Date().toLocaleDateString(locale(), { month: 'short' })
+  // Les jours d'affilée se disent tant qu'aucune semaine ne s'enchaîne.
+  const days = s.weeks.current < 2 && s.days.current >= 2
+  const n = days ? s.days.current : s.weeks.current
+  return (
+    <div className="tiles">
+      <button onClick={onProgress}>
+        <span className="tiles__pic">{n > 0 ? <Lace n={Math.min(n, 5)} /> : <Icon name="flame" size={26} />}</span>
+        <b>{days ? tn('{n} jour', '{n} jours', n, { n }) : tn('{n} semaine', '{n} semaines', n, { n })}</b>
+        <span>{t('d’affilée')}</span>
+      </button>
+      <button onClick={onProgress}>
+        <span className="tiles__pic">
+          <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+            <circle cx="22" cy="22" r="17" />
+            <circle cx="22" cy="22" r="17" pathLength="100" strokeDasharray={`${goal ? Math.min(100, (100 * c.km) / goal) : 100} 100`} />
+          </svg>
+        </span>
+        <b>{km(c.km * 1000, 0)} {unitLabel()}</b>
+        <span>{goal ? t('sur {goal} en {month}', { goal: km(goal * 1000, 0), month }) : month}</span>
+      </button>
+      <button onClick={onProgress}>
+        <span className="tiles__pic tiles__bars" aria-hidden="true">{bars.map((b) => <i key={+b.from} style={{ height: `${Math.max(4, (100 * b.m) / top)}%` }} />)}</span>
+        <b>{t('Progression')}</b>
+        <span>{t('12 semaines')}</span>
+      </button>
+    </div>
   )
 }
 
@@ -834,7 +625,7 @@ function Goals({ history, profile }) {
  * en a dix. Sans trace gardée, l'icône du sport.
  */
 function Thumb({ line, sport }) {
-  const drawn = useMemo(() => sketch(line, 32, 32, 4), [line])
+  const drawn = useMemo(() => sketch(line, 52, 52, 8), [line])
   if (!drawn) {
     return (
       <span className="list__sport" aria-hidden="true">
@@ -844,54 +635,34 @@ function Thumb({ line, sport }) {
   }
   return (
     <span className="list__sport" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="32" height="32">
+      <svg viewBox="0 0 52 52" width="52" height="52">
         <path d={drawn.d} />
+        <circle cx={drawn.start[0]} cy={drawn.start[1]} r="3" />
       </svg>
     </span>
   )
 }
 
-/** « mar. 16 sept. » */
+const shortDate = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: '2-digit' })
+
+/** « Hier », « Mardi » dans la semaine, « Dim. 13 » avant : le mois est en tête du bloc. */
 function dayLabel(iso) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
+  const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(d).setHours(12, 0, 0, 0)) / 864e5)
+  if (days === 0 || days === 1) return capitalize(new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(-days, 'day'))
+  return capitalize(d.toLocaleDateString(locale(), days > 1 && days < 7 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric' }))
 }
 
-/**
- * Le temps total, et son unité. Arrondi à l'heure, il affichait « 0 heures »
- * après trois sorties de vingt minutes, et « 1 heures » après cinquante-sept.
- */
-export function timeTotal(seconds) {
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return [minutes, minutes > 1 ? 'minutes' : 'minute']
-  const hours = Math.round(minutes / 60)
-  return [hours, hours > 1 ? 'heures' : 'heure']
-}
-
-/** L'en-tête d'un mois : combien de sorties, de kilomètres, d'heures, et le bilan du mois. */
-function MonthHeader({ label, month, runs, onReport }) {
+/** L'en-tête d'un mois : combien de sorties, de kilomètres, et son bilan. */
+function MonthHeader({ label, runs, onReport }) {
   const distance = runs.reduce((m, r) => m + (r.actual_distance_m || 0), 0)
-  const time = runs.reduce((m, r) => m + (r.actual_duration_s || 0), 0)
-  // Un jour par barre, même hauteur pour tous les mois : le jour le plus long
-  // donne la pleine hauteur, et un jour sans sortie reste une case vide.
-  const jours = month && runs.length ? dailyMetres(runs, month) : []
-  const haut = Math.max(...jours, 1)
   return (
     <div className="monthhead">
       <b>{label}</b>
-      <span>{t('{runs} · {v3} {v4} · {v5}', { runs: tn('{length} sortie', '{length} sorties', runs.length, { length: runs.length }), v3: km(distance, 1), v4: unitLabel(), v5: duration(time) })}</span>
+      <span>{t('{runs} · {v3} {v4}', { runs: tn('{length} sortie', '{length} sorties', runs.length, { length: runs.length }), v3: km(distance, 1), v4: unitLabel() })}</span>
       {onReport && (
-        <button className="monthhead__report" onClick={onReport}>{t('Bilan')}</button>
-      )}
-      {jours.length > 0 && (
-        <div className="monthdays weeks__plot" aria-hidden="true">
-          {jours.map((m, i) => (
-            <div className="weeks__col" key={i} title={`${i + 1} : ${km(m, 1)} ${unitLabel()}`}>
-              <i style={{ height: `${m ? Math.max(6, (m / haut) * 100) : 0}%` }} />
-            </div>
-          ))}
-        </div>
+        <button className="monthhead__report" onClick={onReport}>{t('Bilan')}<Icon name="chevronRight" size={15} /></button>
       )}
     </div>
   )

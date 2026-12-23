@@ -206,15 +206,25 @@ pas d'ici, l'app le dit au lieu d'en proposer une autre (voir
 **Mes parcours** montre le croquis de chaque sortie et de chaque favori à la
 place d'une icône : dix « Boucle sud-ouest » se reconnaissent à leur dessin. Une
 course libre prend le nom de son moment — « Course du soir », « Vélo du
-matin ». Chaque mois de l'historique a un bouton **Bilan** : kilomètres, D+,
-temps, plus longue sortie et régularité, partageables en image comme une sortie.
-Sous les onglets Sorties / Favoris, les **objectifs** de la semaine et du mois
-(réglés dans « Mon compte › Profil ») montrent ce qu'il reste à courir, en
-barres qui passent au vert une fois atteints (`goalProgress`, semaine depuis le
-lundi). Puis le total, en grand chiffre, le volume par semaine et les séries et
-défis tiennent sur une bande qu'on fait glisser au pouce (`.statstrip`) :
-empilés, ils poussaient la liste sous le pli. Chaque mois forme un seul bloc,
-comme un relevé de compte, la distance de chaque sortie en gros à droite.
+matin ». En tête, la semaine en grand et son objectif (réglé dans « Mon compte ›
+Profil », `goalProgress`), puis trois vignettes : série, défi du mois, progression.
+La loupe retrouve par nom, activité ou mois, et trie par date, longueur ou allure.
+Les favoris sont en vignettes, deux par ligne.
+
+**La progression** (`Progress.jsx`, calculs dans `progress.js`) : semaine, année ou
+tout, au toucher du grand chiffre ; l'allure des sorties tranquilles, ramenée à un
+temps sur 5 km ; les records. **Le bilan d'un mois** (`MonthReport.jsx`) est un
+calendrier de boucles, qui se partage en image.
+
+**Une sortie** (`RunDetail.jsx`) n'a qu'une page, à l'arrivée comme plus tard. La trace
+y est en cinq bleus, du plus clair, rapide, au plus foncé : le jaune et le rouge
+restent aux passages à surveiller. Une vieille sortie sans trace garde ses
+chiffres, et ne montre rien de ce qui lui manque.
+
+**Partager** (`ShareSheet.jsx`, `shareCard.js`) : cinq images. Le fond de carte de la
+première (`shareMap.js`) vient d'une carte dessinée hors de l'écran ; sans réseau, la
+trace part seule. La trace posée sur la carte s'arrête à 200 m du départ et de
+l'arrivée : une boucle part de chez soi.
 
 **Un appui long sur la carte** nomme le lieu et propose quatre choses : partir
 d'ici, passer par là, y aller, éviter ce coin (`MapPanels.jsx`). « Passer par là »

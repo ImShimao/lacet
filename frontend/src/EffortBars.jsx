@@ -28,17 +28,26 @@ function sentence({ now, best }) {
   return (gap ? t('{n} {unit} de moins que ta plus grosse sortie', said) : t('Autant de km que ta plus grosse sortie')) + (steeper ? t(', mais ça monte plus') : '')
 }
 
-export default function EffortBars({ effort }) {
+/** Une sortie courue se compare à une date ; une boucle à venir, à « ta plus grosse sortie ». */
+function ranSentence({ now, best }) {
+  const n = Math.round((now.m - best.m) / unitM())
+  const day = new Date(best.ranAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
+  if (n > 0) return t('{n} {unit} de plus que le {day}', { n, unit: unitLabel(), day })
+  return now.m > best.m ? t('{n} {unit} de plus que le {day}', { n: Math.round(now.m - best.m), unit: 'm', day }) : t('Plus de montée que le {day}', { day })
+}
+
+export default function EffortBars({ effort, entry = null }) {
+  const biggest = entry && effort.now.flat_m > effort.best.flat_m
   const bars = [
     ['habit', t('d’habitude'), effort.habit],
     ['best', dayName(effort.best.ranAt), effort.best],
-    ['now', t('cette boucle'), effort.now],
+    ['now', entry ? dayName(entry.ranAt) : t('cette boucle'), effort.now],
   ]
   const top = Math.max(...bars.map(([, , b]) => Math.max(b.m, b.flat_m)))
   return (
     <section className="effort">
-      <h3>{t('{level} pour toi', { level: capitalize(t(EFFORTS[effort.level])) })}</h3>
-      <p>{sentence(effort)}</p>
+      <h3>{biggest ? t('Ta plus grosse sortie du mois') : t('{level} pour toi', { level: capitalize(t(EFFORTS[effort.level])) })}</h3>
+      <p>{biggest ? ranSentence(effort) : sentence(effort)}</p>
       <div className="effort__bars">
         {bars.map(([key, name, { m, flat_m }]) => {
           const h = (Math.max(m, flat_m) / top) * H

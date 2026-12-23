@@ -1,179 +1,312 @@
-import { roundedDistance } from './runFormat'
-import { useMemo, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
-import { downloadRun, shareRunReport } from './api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Icon, { SolidIcon } from './Icon.jsx'
 import AscentNote from './AscentNote.jsx'
-import { runEnergy } from './effort'
-import { duration, km, lapTime, pace } from './format'
-import { standing } from './knownRoutes'
-import { climbProfile, paceBySlope } from './runTrace'
+import EffortBars from './EffortBars.jsx'
+import OfflineControl from './OfflineControl.jsx'
+import RunRhythm from './RunRhythm.jsx'
 import ShareSheet from './ShareSheet.jsx'
-import { paceLabel, speedIn, speedLabel, unitLabel, units } from './units'
+import { downloadRun, shareRunReport } from './api'
+import { announcing, arrivalText, contactOf, textTo } from './contact'
+import { effortOf, runEnergy } from './effort'
+import { duration, endsElsewhere, km, lapTime, pace, unitWords } from './format'
+import { distanceRecords, records, standing } from './knownRoutes'
+import { roundedDistance } from './runFormat'
+import { batteryUse } from './runLog'
+import { climbProfile, paceBySlope } from './runTrace'
+import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, tn, locale, dec, lang } from './i18n'
 import { stepText, routeName } from './stepText'
 /**
- * Une sortie déjà faite, rouverte.
+ * La page d'une sortie : la même à l'arrivée (`ending`) et des mois après.
  *
- * L'historique ne montrait qu'une ligne — date, distance, allure moyenne — et
- * ouvrir une sortie affichait le parcours *prévu*, avec sa note de sécurité et
- * son profil théorique. Ce qu'on avait réellement couru n'apparaissait nulle
- * part.
+ * Il y en avait deux, qui montraient presque les mêmes chiffres dans deux ordres
+ * différents. L'ordre est celui du regard, essoufflé : la distance, le temps, ce
+ * qui se fête ; puis les dessins ; et, repliés en bas, le plan, la voix et la
+ * façon dont c'est mesuré. La carte, derrière, montre la trace courue.
  *
- * Cet écran inverse l'ordre : **ce qu'on a fait d'abord**, le plan ensuite, et
- * seulement pour dire l'écart. La carte, derrière, dessine la trace
- * enregistrée — pas le tracé calculé.
+ * Une sortie ancienne peut n'avoir ni trace, ni altitudes, ni temps au
+ * kilomètre : chaque partie s'efface alors, rien ne s'invente.
  *
- * Les temps au kilomètre viennent des passages relevés pendant la sortie (voir
- * `LiveRun.jsx`). Les sorties d'avant ne les ont pas : on ne les invente pas à
- * partir de la trace, dont les points n'ont pas d'heure.
+ * `onKeep` : garder le parcours en favori ; `onReverse` : le préparer dans
+ * l'autre sens ; `onAnnotate` : noter le ressenti ; `sharing`, `onSharing` : le
+ * partage, que le bouton posé sur la carte ouvre aussi.
  */
-export default function RunDetail({ entry, history = [], weightKg = 70, onReplay, onRename, onAnnotate, onDelete, onClose }) {
+export default function RunDetail({
+  entry,
+  history = [],
+  weightKg = 70,
+  mapStyle,
+  ending = false,
+  onClose,
+  onReplay,
+  onRename,
+  onAnnotate,
+  onDelete,
+  onKeep,
+  kept = false,
+  onReverse,
+  sharing = false,
+  onSharing,
+}) {
   const [confirm, setConfirm] = useState(false)
-  const [sharing, setSharing] = useState(false)
-  // Où cette sortie se situe parmi celles qui ont emprunté le même chemin.
-  // Calculé à l'ouverture d'une sortie, pas à chaque rendu : c'est une
-  // comparaison de tracés point à point sur tout l'historique.
-  const rang = useMemo(() => standing(entry, history), [entry, history])
+  // Les sorties d'avant celle-ci : relue plus tard, elle reste la « 3ᵉ fois sur
+  // ce chemin » qu'elle était ce jour-là. Calculé une fois par sortie : c'est
+  // une comparaison de tracés point à point sur tout l'historique.
+  const { rang, effort, best, bests } = useMemo(() => {
+    const before = history.filter((r) => new Date(r.ranAt) < new Date(entry.ranAt))
+    return { rang: standing(entry, before), effort: effortOf(entry, before), best: records(entry, before), bests: distanceRecords(entry, before) }
+  }, [entry, history])
   const distance = entry.actual_distance_m || 0
   const seconds = entry.actual_duration_s || 0
   const bike = entry.sport === 'bike'
   const perKm = distance > 100 ? seconds / (distance / 1000) : 0
-  const speed = seconds > 0 ? speedIn((distance / seconds) * 3.6) : 0
+  const speed = (seconds > 0 ? speedIn((distance / seconds) * 3.6) : 0).toFixed(1).replace('.', dec())
   const planned = entry.free ? null : entry.distance_m || null
   const gap = planned ? distance - planned : null
-  const splits = entry.splits?.length ? entry.splits : null
   const kcal = Math.round(runEnergy(entry, weightKg))
+  const shown = useCountUp(distance, ending)
+  const verdict = ending ? verdictOf({ rang, bests, best, gap }) : null
+  const facts = [
+    entry.actual_ascent_m != null && [`+${entry.actual_ascent_m} m`, t('montée')],
+    entry.actual_descent_m != null && [`−${entry.actual_descent_m} m`, t('descente')],
+    kcal > 0 && [kcal.toLocaleString(locale()), t('kcal, est.')],
+    distance > 100 && (bike ? [pace(perKm), paceLabel()] : [speed, speedLabel()]),
+  ].filter(Boolean)
+  const feeling = onAnnotate && <Feeling key={entry.ranAt} entry={entry} onChange={onAnnotate} />
 
   return (
-    <div className="panel rundet">
-      <div className="rundet__head">
-        <button className="rundet__back" onClick={onClose} aria-label={t('Retour aux sorties')}>
-          <Icon name="chevronDown" size={18} />
-        </button>
+    <div className="panel panel--sheet rundet">
+      {sharing && <ShareSheet entry={entry} verdict={verdict} mapStyle={mapStyle} onClose={() => onSharing(false)} />}
+      <div className="sheet__head rundet__head">
+        {entry.grade && <span className={`grade grade--big grade--${entry.grade}`}>{entry.grade}</span>}
         <div className="rundet__name">
+          {ending && (
+            <h2>
+              {!entry.arrived ? t('Sortie enregistrée') : endsElsewhere(entry.track) ? t('Arrivé à destination') : t('Boucle bouclée')}
+              <em>{best.monthCount > 1 ? t('{n}ᵉ du mois', { n: best.monthCount }) : t('1ʳᵉ du mois')}</em>
+            </h2>
+          )}
           {/* Un champ, pas un bouton « renommer » : le nom se corrige là où on
               le lit. Il reprend sa forme de titre dès qu'on le quitte. */}
           {onRename ? (
-            <RenameField name={routeName(entry.name)} label={t('Nom de la sortie')} onRename={(nom) => onRename(entry, nom)} />
+            <label>
+              <RenameField name={routeName(entry.name)} label={t('Nom de la sortie')} onRename={(nom) => onRename(entry, nom)} />
+              <Icon name="pencil" size={18} />
+            </label>
           ) : (
             <b>{routeName(entry.name)}</b>
           )}
-          <em>{whenLabel(entry.ranAt)}</em>
         </div>
-        <span className="rundet__sport" aria-hidden="true">
-          <Icon name={bike ? 'bike' : 'run'} size={18} />
-        </span>
-      </div>
-
-      <div className="rundet__big">
-        <b>{km(distance)}</b>
-        <span>{units() === 'mi' ? t('MILES PARCOURUS') : t('KILOMÈTRES PARCOURUS')}</span>
-      </div>
-
-      <div className="stats stats--six rundet__stats">
-        <div>
-          <b>{duration(seconds)}</b>
-          <span>
-            <Icon name="clock" size={12} />{t('Temps')}</span>
-        </div>
-        <div>
-          <b>{bike ? speed.toFixed(1).replace('.', dec()) : pace(perKm)}</b>
-          <span>
-            <Icon name="gauge" size={12} />
-            {bike ? t('Vitesse ({v1})', { v1: speedLabel() }) : t('Allure ({v1})', { v1: paceLabel() })}
-          </span>
-        </div>
-        <div>
-          <b>{bike ? pace(perKm) : speed.toFixed(1).replace('.', dec())}</b>
-          <span>
-            <Icon name="gauge" size={12} />
-            {bike ? t('Allure ({v1})', { v1: paceLabel() }) : t('Vitesse ({v1})', { v1: speedLabel() })}
-          </span>
-        </div>
-        <div>
-          <b>{entry.actual_ascent_m != null ? `${entry.actual_ascent_m} m` : '—'}</b>
-          <span>
-            <Icon name="trendUp" size={12} />{t('Montée')}</span>
-        </div>
-        <div>
-          <b>{entry.actual_descent_m != null ? `${entry.actual_descent_m} m` : '—'}</b>
-          <span>
-            <Icon name="trendDown" size={12} />{t('Descente')}</span>
-        </div>
-        <div>
-          <b>{kcal > 0 ? kcal.toLocaleString(locale()) : '—'}</b>
-          <span title={t('Estimées d\'après ton poids')}>
-            <Icon name="flame" size={12} />kcal</span>
-        </div>
-      </div>
-
-      {/* Le temps, en clair : celui qui compte pour l'allure est le temps en
-          mouvement. Une sortie avec vingt minutes d'arrêts n'a pas duré une
-          heure, et l'allure affichée ne s'explique pas sans le dire. */}
-      {entry.paused_s > 0 && (
-        <p className="muted small">{t('Chrono arrêté {v1} — feux, pauses, attentes. Le temps ci-dessus est le temps en mouvement, et c\'est lui qui donne l\'allure.', { v1: duration(entry.paused_s) })}</p>
-      )}
-
-      {rang && <Standing rang={rang} bike={bike} />}
-
-      {splits && <Splits splits={splits} bike={bike} entry={entry} />}
-
-      <SlopePace entry={entry} bike={bike} />
-
-      <Climb entry={entry} />
-
-      {onAnnotate && <Feeling key={entry.ranAt} entry={entry} onChange={onAnnotate} />}
-
-      {entry.spoken?.length > 0 && <Spoken spoken={entry.spoken} />}
-
-      {gap !== null && <PlanGap entry={entry} planned={planned} gap={gap} />}
-
-      {entry.rerouted && (
-        <p className="muted small">{t('Un nouveau chemin a été calculé pendant cette sortie : l\'écart avec le prévu vient en partie de là.')}</p>
-      )}
-      {entry.actual_ascent_m == null ? (
-        <p className="muted small">{t('Pas de dénivelé mesuré : ni le baromètre ni le GPS du téléphone n\'ont donné l\'altitude pendant cette sortie.')}</p>
-      ) : (
-        <AscentNote entry={entry} />
-      )}
-      {!entry.track?.length && (
-        <p className="muted small">{t('La trace de cette sortie n\'est plus gardée — seules les vingt-cinq dernières le sont, avec leur parcours prévu, pour laisser de la place. Les chiffres, eux, restent.')}</p>
-      )}
-
-      {sharing && <ShareSheet entry={entry} onClose={() => setSharing(false)} />}
-      {/* L'action principale sur sa propre ligne : à quatre sur une seule, la
-          rangée dépassait de 100 px sur un iPhone, et toute la fiche glissait
-          de côté sous le doigt. */}
-      {!entry.free && entry.geometry?.length > 1 && (
-        <button className="btn btn--primary" onClick={() => onReplay(entry)}>
-          <Icon name="refresh" size={16} />{t('Refaire ce parcours')}</button>
-      )}
-      <div className="row">
-        <button className="btn" onClick={() => setSharing(true)} aria-label={t('Partager la sortie en image')}>
-          <Icon name="share" size={16} />{t('Partager')}</button>
-        {entry.track?.length > 1 && (
-          <button className="btn" onClick={() => downloadRun(entry)} aria-label={t('Exporter la trace en GPX')}>
-            <Icon name="fileExport" size={16} />{t('Exporter')}</button>
+        {/* La fiche montée cache les boutons posés sur la carte. */}
+        {!ending && onSharing && (
+          <button className="rundet__share" onClick={() => onSharing(true)} aria-label={t('Partager la sortie en image')}><Icon name="share" size={22} /></button>
         )}
-        <button className="btn" onClick={() => shareRunReport(entry)} aria-label={t('Envoyer le rapport de la sortie')}>
-          <Icon name="chart" size={16} />{t('Rapport')}</button>
+      </div>
+      <p className="rundet__when">{whenLabel(entry.ranAt)}</p>
+
+      <div className="rundet__top">
+        <p className="rundet__big">
+          <b>{km(shown)}</b>
+          <span>{unitWords()}</span>
+        </p>
+        <p><b>{duration(seconds)}</b><span>{t('temps')}</span></p>
+        {distance > 100 && (
+          <p><b>{bike ? speed : pace(perKm)}</b><span>{bike ? speedLabel() : t('par {unit}', { unit: unitLabel() })}</span></p>
+        )}
+      </div>
+
+      {ending && <Cheers rang={rang} best={best} bests={bests} verdict={verdict} bike={bike} distance={distance} />}
+      {ending && feeling}
+
+      {entry.splits?.length > 0 && <RunRhythm splits={entry.splits} entry={entry} />}
+
+      {facts.length > 0 && (
+        <div className="rundet__facts">
+          {facts.map(([value, name]) => <p key={name}><b>{value}</b><span>{name}</span></p>)}
+        </div>
+      )}
+
+      {effort && <EffortBars effort={effort} entry={entry} />}
+      <Climb entry={entry} />
+      <SlopePace entry={entry} bike={bike} />
+      {rang && <Standing entry={entry} rang={rang} />}
+      {!ending && feeling}
+
+      <div className="sheetrows">
+        {gap !== null && (
+          <Row icon="routes" name={t('Le parcours prévu')} value={`${km(planned, 1)} ${unitLabel()}`}>
+            <PlanGap entry={entry} planned={planned} gap={gap} />
+          </Row>
+        )}
+        {entry.spoken?.length > 0 && <Spoken spoken={entry.spoken} />}
+        <Measured entry={entry} />
+        {mapStyle && entry.geometry?.length > 1 && (
+          <div className="sheetrow">
+            <Icon name="offline" size={20} />
+            <b>{t('Garder la carte hors ligne')}</b>
+            <OfflineControl route={entry} mapStyle={mapStyle} />
+          </div>
+        )}
+        {/* Le départ a été annoncé : le retour se dit d'un geste, ici, où l'on
+            arrive. Pas tout seul — « Terminer » peut venir d'ailleurs que de
+            la porte, et un « tout va bien » parti trop tôt rassurerait à tort. */}
+        {ending && announcing() && (
+          <button className="sheetrow" onClick={() => textTo(contactOf(), arrivalText(entry), t('Lacet — de retour'))}>
+            <Icon name="home" size={20} />
+            <b>{t('Prévenir que je suis de retour')}</b>
+            <Icon name="chevronRight" size={18} />
+          </button>
+        )}
+      </div>
+
+      <div className="loopacts loopacts--row" role="group" aria-label={t('Cette sortie')}>
+        {onKeep && (
+          <button className={`loopact ${kept ? 'loopact--on' : ''}`} onClick={onKeep} aria-pressed={kept} aria-label={kept ? t('Retirer le parcours des favoris') : t('Garder ce parcours en favori')}>
+            {kept ? <SolidIcon name="heart" size={20} /> : <Icon name="heart" size={20} />}
+            <span>{t('Favori')}</span>
+          </button>
+        )}
+        {/* La même boucle à l'envers est une autre sortie — les côtes en
+            descente, le vent dans le dos : c'est en arrivant qu'on se le dit. */}
+        {onReverse && (
+          <button className="loopact" onClick={onReverse} aria-label={t('Préparer ce parcours dans l\'autre sens')}>
+            <Icon name="uturn" size={20} />
+            <span>{t('Autre sens')}</span>
+          </button>
+        )}
+        {entry.track?.length > 1 && (
+          <button className="loopact" onClick={() => downloadRun(entry)} aria-label={t('Exporter la trace en GPX')}>
+            <Icon name="fileExport" size={20} />
+            <span>GPX</span>
+          </button>
+        )}
+        <button className="loopact" onClick={() => shareRunReport(entry)} aria-label={t('Envoyer le rapport de la sortie')}>
+          <Icon name="chart" size={20} />
+          <span>{t('Rapport')}</span>
+        </button>
       </div>
 
       {/* Une sortie de test, un départ déclenché dans la poche : sans ça, le
           seul moyen de s'en débarrasser était d'effacer tout l'historique. */}
-      <div className="rundet__remove">
-        {confirm ? (
-          <div className="row">
-            <button className="btn" onClick={() => setConfirm(false)}>{t('Annuler')}</button>
-            <button className="btn btn--primary" onClick={() => onDelete(entry)}>{t('Supprimer définitivement')}</button>
+      {onDelete && (
+        <div className="rundet__remove">
+          {confirm ? (
+            <div className="row">
+              <button className="btn" onClick={() => setConfirm(false)}>{t('Annuler')}</button>
+              <button className="btn btn--primary" onClick={() => onDelete(entry)}>{t('Supprimer définitivement')}</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirm(true)}>{t('Supprimer cette sortie')}</button>
+          )}
+        </div>
+      )}
+
+      {ending ? (
+        <div className="actionbar">
+          <button className="btn btn--fit" onClick={() => onSharing?.(true)} aria-label={t('Partager la sortie en image')}>
+            <Icon name="share" size={18} />{t('Partager')}</button>
+          <button className="btn btn--primary" onClick={onClose}>{t('Terminer')}</button>
+        </div>
+      ) : (
+        !entry.free && entry.geometry?.length > 1 && (
+          <div className="actionbar">
+            <button className="btn btn--primary" onClick={() => onReplay(entry)}>
+              <Icon name="refresh" size={18} />{t('Refaire ce parcours')}</button>
           </div>
-        ) : (
-          <button className="linkish" onClick={() => setConfirm(true)}>{t('Supprimer cette sortie')}</button>
-        )}
-      </div>
+        )
+      )}
     </div>
   )
+}
+
+/** Une ligne de la fiche qui s'ouvre sur son détail. */
+function Row({ icon, name, value, children }) {
+  return (
+    <details className="more">
+      <summary>
+        <Icon name={icon} size={20} />
+        <b>{name}</b>
+        {value && <span>{value}</span>}
+        <Icon name="chevronDown" size={18} />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+/** Comment les chiffres sont mesurés, pour qui se le demande : dit en clair, mais replié. */
+function Measured({ entry }) {
+  const battery = batteryUse(entry.diag)
+  return (
+    <Row icon="clock" name={t('Comment c\'est mesuré')} value={entry.paused_s > 0 ? t('pauses {time}', { time: duration(entry.paused_s) }) : null}>
+      {entry.paused_s > 0 && (
+        <p>{t('Chrono arrêté {v1} — feux, pauses : le temps ci-dessus est celui en mouvement.', { v1: duration(entry.paused_s) })}</p>
+      )}
+      {battery && (
+        <p>
+          {t('Batterie : {from} % au départ, {to} % à l\'arrivée.', battery)}
+          {battery.charged && ` ${t('Le téléphone a chargé en route.')}`}
+        </p>
+      )}
+      {entry.rerouted && <p>{t('Un nouveau chemin a été calculé en route.')}</p>}
+      {entry.actual_ascent_m == null ? (
+        <p>{t('Pas de dénivelé mesuré : ni le baromètre ni le GPS du téléphone n\'ont donné l\'altitude pendant cette sortie.')}</p>
+      ) : (
+        <AscentNote entry={entry} />
+      )}
+      {!entry.track?.length && <p>{t('La trace de cette sortie n\'est plus gardée. Les chiffres, eux, restent.')}</p>}
+    </Row>
+  )
+}
+
+/** Ce qui mérite d'être fêté à l'arrivée ; à défaut, ce que la sortie vaut, en une phrase. */
+function Cheers({ rang, best, bests, verdict, bike, distance }) {
+  const won = [
+    rang?.record && [t('Ton meilleur passage ici, sur {count}', { count: rang.count }), gainText(rang, distance)],
+    best.list.includes('longest') && [t('Ta plus longue sortie {v1}', { v1: bike ? t('à vélo') : t('à pied') })],
+    best.list.includes('fastest') && [t('{v1}, sur 3 km ou plus', { v1: bike ? t('Ta vitesse la plus haute') : t('Ton allure la plus rapide') })],
+    ...bests.map((b) => [bestLabel(b)]),
+  ].filter(Boolean)
+  if (!won.length && !verdict) return null
+  return (
+    <ul className="cheers">
+      {(won.length ? won : [[verdict]]).map(([title, more]) => (
+        <li key={title}>
+          <Icon name={won.length ? 'medal' : 'check'} size={24} />
+          <span>
+            <b>{title}</b>
+            {more && <em>{more}</em>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const bestLabel = ({ km: n, seconds }) =>
+  n === 1 ? t('Ton kilomètre le plus rapide : {v1}', { v1: lapTime(seconds) }) : t('Ton meilleur {n} km : {v2}', { n, v2: duration(seconds) })
+
+// L'écart au plan qui se dit comme une réussite : au-delà, c'est un détour ou
+// un raccourci, et `PlanGap` le montre sans le fêter.
+const ON_PLAN_M = 150
+
+/**
+ * Ce que la sortie vaut, en une phrase — ou `null` quand il n'y a rien à dire
+ * de vrai. Du plus parlant au moins : se comparer à soi sur ce chemin, un
+ * record, la plus longue, puis la distance tenue.
+ */
+export function verdictOf({ rang, bests, best, gap }) {
+  if (rang?.record) return t('Ton meilleur passage ici, sur {count}', { count: rang.count })
+  if (rang) {
+    const s = Math.abs(rang.vsPrevious)
+    if (s < 2) return t('La même allure que la dernière fois ici')
+    return t('{s} s/km {v2} que la dernière fois ici', { s, v2: rang.vsPrevious < 0 ? t('plus vite') : t('plus lent') })
+  }
+  if (bests.length) return bestLabel(bests[bests.length - 1])
+  if (best.list.includes('longest')) return t('Ta plus longue sortie')
+  if (gap !== null && Math.abs(gap) <= ON_PLAN_M) return t('À {v1} m de la distance prévue', { v1: Math.abs(Math.round(gap)) })
+  return null
 }
 
 /**
@@ -253,136 +386,76 @@ export function PlanGap({ entry, planned, gap }) {
  *
  * L'allure est comparée plutôt que le temps brut : deux passages sur le même
  * chemin diffèrent de quelques centaines de mètres, et un temps brut ferait
- * passer un détour par la boulangerie pour un jour sans.
+ * passer un détour par la boulangerie pour un jour sans. Plus haut, plus vite.
  */
-export function Standing({ rang, bike }) {
-  const ecart = (s) => `${s <= 0 ? '−' : '+'}${pace(Math.abs(s))}`
+export function Standing({ entry, rang }) {
+  const runs = [entry, ...rang.others.slice(0, 3)].reverse()
+  const paces = runs.map(paceOf)
+  const [low, high] = [Math.min(...paces), Math.max(...paces)]
+  const at = (i) => [(100 * (i + 0.5)) / runs.length, high - low < 1 ? 50 : 15 + (70 * (paces[i] - low)) / (high - low)]
+  const speedy = (r) => (entry.sport === 'bike' ? `${speedIn(3600 / paceOf(r)).toFixed(1).replace('.', dec())} ${speedLabel()}` : `${pace(paceOf(r))}${paceLabel()}`)
   return (
-    <div className={`standing ${rang.record ? 'standing--record' : ''}`}>
-      <div className="standing__head">
-        <b>
-          {rang.record ? t('Ton meilleur passage') : t('{count}ᵉ fois sur ce chemin', { count: rang.count })}
-        </b>
-        <em>
-          {rang.record
-            ? t('Le plus rapide de tes {count} passages ici.', { count: rang.count })
-            : t('au mieux {v1}{v2}, le {v3}', { v1: pace(paceOf(rang.best)), v2: bike ? '' : paceLabel(), v3: jour(rang.best.ranAt) })}
-        </em>
+    <section className="runpart">
+      <h3>{t('{count}ᵉ fois sur ce chemin', { count: rang.count })}<em>{gainText(rang, entry.actual_distance_m)}</em></h3>
+      <div className="passes">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points={runs.map((_, i) => at(i).join(',')).join(' ')} />
+        </svg>
+        {runs.map((_, i) => <i key={i} style={{ left: `${at(i)[0]}%`, top: `${at(i)[1]}%` }} />)}
       </div>
-      {!rang.record && (
-        <div className="standing__gaps">
-          <div>
-            <span>{t('contre la dernière')}</span>
-            <b className={rang.vsPrevious <= 0 ? 'standing__up' : ''}>{ecart(rang.vsPrevious)}</b>
-          </div>
-          <div>
-            <span>{t('contre la meilleure')}</span>
-            <b className={rang.vsBest <= 0 ? 'standing__up' : ''}>{ecart(rang.vsBest)}</b>
-          </div>
-        </div>
-      )}
-    </div>
+      <ol className="passes__names">
+        {runs.map((r) => (
+          <li key={r.ranAt}>
+            <b>{speedy(r)}</b>
+            <span>{new Date(r.ranAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
+          </li>
+        ))}
+      </ol>
+      {!rang.record && <p>{t('au mieux {v1}{v2}, le {v3}', { v1: speedy(rang.best), v2: '', v3: jour(rang.best.ranAt) })}</p>}
+    </section>
   )
 }
+
+/** Le temps gagné sur la dernière fois, ramené à la longueur courue cette fois-ci. */
+function gainText(rang, metres) {
+  const s = Math.round((rang.vsPrevious * metres) / 1000)
+  if (Math.abs(rang.vsPrevious) < 2) return t('comme la dernière fois')
+  const time = Math.abs(s) < 60 ? `${Math.abs(s)} s` : minutesSeconds(Math.abs(s))
+  return s < 0 ? t('{time} de mieux', { time }) : t('{time} de plus', { time })
+}
+const minutesSeconds = (s) => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`
 
 const paceOf = (r) => (r.actual_duration_s || 0) / ((r.actual_distance_m || 1) / 1000)
 const jour = (iso) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
 
-/**
- * Les tours de kilomètre, en barres.
- *
- * C'est la question qu'on se pose en relisant une sortie : où ai-je accéléré,
- * où ai-je coulé ? Une colonne de chiffres y répond mal ; la longueur des
- * barres se lit d'un coup d'œil. La plus longue est le kilomètre le plus lent —
- * c'est le temps qui est mis en regard, pas la vitesse.
- *
- * Les barres partent de quatre cinquièmes du kilomètre le plus rapide, pas de
- * zéro : depuis zéro, 5:01 et 5:31 — trente secondes, un vrai coup de mou —
- * faisaient des barres presque égales. Deux secondes d'écart, elles, restent à
- * peine visibles, comme il se doit.
- */
-export function Splits({ splits, bike, entry = null }) {
-  const worst = Math.max(...splits.map((s) => s.seconds))
-  const best = Math.min(...splits.map((s) => s.seconds))
-  const end = entry ? lastStretch(entry, splits) : null
-  const floor = Math.min(best, end?.perKm ?? best) * 0.8
-  const top = Math.max(worst, end?.perKm ?? worst)
-  const width = (seconds) => Math.max(8, ((seconds - floor) / Math.max(1, top - floor)) * 100)
-  // L'allure visée, celle du parcours prévu : sans elle, huit barres ne disent
-  // pas si l'on a tenu ce qu'on s'était fixé.
-  const target = entry && !bike && !entry.free && entry.duration_s > 0 && entry.distance_m > 0
-    ? entry.duration_s / (entry.distance_m / 1000)
-    : null
-  const under = target ? splits.filter((s) => s.seconds <= target).length : 0
-  return (
-    <div className="splits">
-      <div className="splits__head">
-        <span className="label">{bike ? t('Par kilomètre') : t('Allure au kilomètre')}</span>
-        <em>{t('au plus vite {v1} · au plus lent {v2}', { v1: lapTime(best), v2: lapTime(worst) })}</em>
-      </div>
-      {splits.map((s) => (
-        <div key={s.km} className="splits__row">
-          <span>{s.km}</span>
-          <i
-            style={{ width: `${width(s.seconds)}%` }}
-            data-best={s.seconds === best || undefined}
-          />
-          <b>{lapTime(s.seconds)}</b>
-        </div>
-      ))}
-      {/* Ce qui reste après la dernière borne : sur 8,35 km, les 350 derniers
-          mètres n'apparaissaient nulle part. À son allure, pas à son temps —
-          la barre se compare aux autres. */}
-      {end && (
-        <div className="splits__row splits__row--end">
-          <span>{t('fin')}</span>
-          <i style={{ width: `${width(end.perKm)}%` }} />
-          <b title={`${Math.round(end.metres)} m`}>{lapTime(end.perKm)}</b>
-        </div>
-      )}
-      {target && (
-        <p className="muted small">{tn('Allure visée {v1}{v2} : {under} kilomètre sur {length} dans les temps.', 'Allure visée {v1}{v2} : {under} kilomètres sur {length} dans les temps.', under, { v1: lapTime(target), v2: '/km', under, length: splits.length })}</p>
-      )}
-    </div>
-  )
-}
-
-// En dessous, la fin d'une sortie est trop courte pour avoir une allure : le
-// temps de s'arrêter y pèse plus que la course.
-const END_MIN_M = 150
-
-/** Les derniers mètres, après la dernière borne : leur longueur et leur allure. */
-function lastStretch(entry, splits) {
-  const metres = (entry.actual_distance_m || 0) - splits[splits.length - 1].km * 1000
-  const seconds = (entry.actual_duration_s || 0) - splits.reduce((sum, s) => sum + s.seconds, 0)
-  // Un kilomètre ou plus sans borne : les tours sont incomplets — une sortie
-  // d'avant, ou reprise sans eux —, et le reste n'est pas « la fin ».
-  if (metres < END_MIN_M || metres >= 1000 || seconds <= 0) return null
-  return { metres, perKm: seconds / (metres / 1000) }
-}
-
-/**
- * Ce qu'on a réellement monté, en profil. Le chiffre de D+ dit combien ; le
- * profil dit où — la côte du troisième kilomètre, celle qui explique sa barre.
- */
+/** Ce qu'on a réellement monté : la côte du troisième kilomètre, celle qui explique sa barre. */
 export function Climb({ entry }) {
-  const drawn = useMemo(() => climbProfile(entry.track, entry.track_alt, 320, 64), [entry.track, entry.track_alt])
+  const drawn = useMemo(() => climbProfile(entry.track, entry.track_alt, 320, 90, 8), [entry.track, entry.track_alt])
   if (!drawn) return null
+  const digits = drawn.lengthM < 6000 ? 1 : 0
   return (
-    <div className="climb">
-      <div className="splits__head">
-        <span className="label">{t('Profil monté')}</span>
-        <em>{t('sommet au {unit} {v1} · {v2}{v3} m sur le départ', { unit: unitLabel(), v1: km(drawn.topM, 1), v2: drawn.gain >= 0 ? '+' : '−', v3: Math.abs(Math.round(drawn.gain)) })}</em>
+    <section className="runpart">
+      <h3>{t('Relief')}<em>{t('de {low} à {high} m', { low: Math.round(drawn.low), high: Math.round(drawn.high) })}</em></h3>
+      <div className="relief">
+        <svg viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true">
+          <path className="relief__area" d={drawn.area} />
+          <path className="relief__level" d={`M0 ${drawn.ends[0][1] * 90}H320`} />
+          <path className="relief__line" d={drawn.d} />
+        </svg>
+        {drawn.ends.map(([x, y], i) => <i key={i} style={{ left: `${100 * x}%`, top: `${100 * y}%` }} />)}
       </div>
-      <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
-        <path className="climb__area" d={drawn.area} />
-        <path className="climb__line" d={drawn.d} />
-      </svg>
-    </div>
+      <div className="relief__axis">
+        <span>{t('départ')}</span>
+        {[1 / 3, 2 / 3, 1].map((f) => <span key={f}>{km(drawn.lengthM * f, digits)} {unitLabel()}</span>)}
+      </div>
+    </section>
   )
 }
 
 const FEELINGS = ['Facile', 'Bien', 'Moyen', 'Dur', 'Très dur']
+// Cinq visages, du grand sourire à la grimace : la bouche seule change, sauf les
+// yeux fermés du dernier.
+const MOUTHS = ['M7.5 13.5h9a4.5 4.5 0 0 1-9 0Z', 'M8 14.2a5 5 0 0 0 8 0', 'M8.5 15h7', 'M8 16.4a5 5 0 0 1 8 0', 'M8 17a4.2 4.2 0 0 1 8 0Z']
 
 /**
  * Comment c'était : cinq mots et une ligne libre. Les chiffres disent ce qu'on
@@ -394,15 +467,14 @@ export function Feeling({ entry, onChange }) {
   const [feeling, setFeeling] = useState(entry.feeling ?? null)
   const [note, setNote] = useState(entry.note ?? '')
   return (
-    <div className="feeling">
-      <span className="label">{t('Ressenti')}</span>
-      <div className="chips" role="radiogroup" aria-label={t('Ressenti')}>
+    <section className="runpart">
+      <h3>{t('Comment c\'était ?')}</h3>
+      <div className="faces" role="radiogroup" aria-label={t('Ressenti')}>
         {FEELINGS.map((label, i) => (
           <button
             key={label}
             role="radio"
             aria-checked={feeling === i + 1}
-            className={`chip ${feeling === i + 1 ? 'chip--on' : ''}`}
             onClick={() => {
               // Retoucher le mot choisi l'efface : on n'est pas tenu d'en avoir un.
               const next = feeling === i + 1 ? null : i + 1
@@ -410,20 +482,28 @@ export function Feeling({ entry, onChange }) {
               onChange({ feeling: next })
             }}
           >
-            {t(label)}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d={i === 4 ? 'm7.5 8 2.5 1.5L7.5 11M16.5 8 14 9.5l2.5 1.5' : 'M8.8 9.2v.6M15.2 9.2v.6'} />
+              <path d={MOUTHS[i]} />
+            </svg>
+            <span>{t(label)}</span>
           </button>
         ))}
       </div>
-      <input
-        value={note}
-        aria-label={t('Note sur la sortie')}
-        placeholder={t('Une note : la météo, les jambes, les chaussures…')}
-        maxLength={140}
-        onChange={(e) => setNote(e.target.value)}
-        onBlur={() => note.trim() !== (entry.note ?? '') && onChange({ note: note.trim() })}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      />
-    </div>
+      <label className="runnote">
+        <Icon name="pencil" size={18} />
+        <input
+          value={note}
+          aria-label={t('Note sur la sortie')}
+          placeholder={t('Ajouter un mot…')}
+          maxLength={140}
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={() => note.trim() !== (entry.note ?? '') && onChange({ note: note.trim() })}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+      </label>
+    </section>
   )
 }
 
@@ -439,9 +519,8 @@ export function Feeling({ entry, onChange }) {
  */
 export function Spoken({ spoken }) {
   return (
-    <details className="spoken">
-      <summary>{tn('Ce que la voix a dit · {length} phrase', 'Ce que la voix a dit · {length} phrases', spoken.length, { length: spoken.length })}</summary>
-      <ol>
+    <Row icon="volume" name={t('Ce que la voix a dit')} value={tn('{n} phrase', '{n} phrases', spoken.length, { n: spoken.length })}>
+      <ol className="spoken">
         {spoken.map((s, i) => (
           <li key={i}>
             <time>{heure(s.t)}</time>
@@ -450,7 +529,7 @@ export function Spoken({ spoken }) {
           </li>
         ))}
       </ol>
-    </details>
+    </Row>
   )
 }
 
@@ -483,10 +562,8 @@ export function SlopePace({ entry, bike = false }) {
     [t('Descente'), allure.down],
   ]
   return (
-    <div className="slope">
-      <div className="slope__head">
-        <span className="label">{bike ? t('Vitesse selon la pente') : t('Allure selon la pente')}</span>
-      </div>
+    <section className="runpart">
+      <h3>{bike ? t('Vitesse selon la pente') : t('Allure selon la pente')}</h3>
       <div className="slope__rows">
         {rows.map(([label, seconds]) => (
           <div key={label} className="slope__row">
@@ -495,6 +572,33 @@ export function SlopePace({ entry, bike = false }) {
           </div>
         ))}
       </div>
-    </div>
+    </section>
   )
+}
+
+/**
+ * Les kilomètres comptent jusqu'au total, une seconde à peine : l'arrivée se
+ * fête, et l'œil va droit au chiffre. Sans animation quand le système en
+ * demande moins.
+ */
+function useCountUp(target, on, ms = 900) {
+  const still = !on || typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [value, setValue] = useState(still ? target : 0)
+  useEffect(() => {
+    if (still) {
+      setValue(target)
+      return undefined
+    }
+    let raf = 0
+    const t0 = performance.now()
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / ms)
+      setValue(target * (1 - (1 - t) ** 3))
+      if (t < 1) raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target])
+  return value
 }

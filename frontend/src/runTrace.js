@@ -92,6 +92,9 @@ export function climbProfile(track, alts, width, height, pad = 4) {
     // Par rapport au départ : le baromètre mesure des écarts, pas une altitude.
     gain: high - points[0][1],
     topM: top[0],
+    // Où poser le départ et l'arrivée, en parts de la largeur et de la hauteur.
+    ends: [points[0], points.at(-1)].map(([m, alt]) => [x(m) / width, y(alt) / height]),
+    lengthM: along,
   }
 }
 
@@ -137,4 +140,16 @@ export function paceBySlope(track, times, alts) {
   const pace = (k) => (sum[k].m >= SLOPE_MIN_M ? (sum[k].s / sum[k].m) * 1000 : null)
   const out = { up: pace('up'), flat: pace('flat'), down: pace('down') }
   return out.up === null && out.flat === null && out.down === null ? null : out
+}
+
+/** Le kilomètre le plus rapide, et le milieu de ce kilomètre sur la trace : ce que la carte montre du doigt. */
+export function fastestSpot({ track, splits }) {
+  if (!(track?.length > 1) || !(splits?.length > 1)) return null
+  const best = splits.reduce((a, b) => (b.seconds < a.seconds ? b : a))
+  let along = 0
+  for (let i = 1; i < track.length; i += 1) {
+    along += haversine(track[i - 1], track[i])
+    if (along >= (best.km - 0.5) * 1000) return { km: best.km, seconds: best.seconds, at: track[i] }
+  }
+  return null
 }

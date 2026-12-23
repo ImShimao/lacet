@@ -22,10 +22,13 @@ export function monthLabel(key) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** « Décembre » cette année, « Décembre 2025 » avant. */
+export const monthName = (key, now = new Date()) => monthLabel(key).replace(` ${now.getFullYear()}`, '')
+
 const metres = (runs) => runs.reduce((sum, r) => sum + (r.actual_distance_m || 0), 0)
 
 /** Le lundi de la semaine d'une date, à minuit : la semaine commence le lundi en France. */
-function monday(d) {
+export function monday(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
 }
 
@@ -65,19 +68,20 @@ export function monthSummary(history, key) {
 }
 
 /**
- * La distance de chaque jour du mois `key` (« 2026-09 »), en mètres, du 1er au
- * dernier : un jour sans sortie vaut 0, pour que le dessin garde sa place.
+ * Le mois `key` en calendrier, lundi d'abord : une case par jour, avec sa sortie
+ * la plus longue s'il y en a une, et des cases vides avant le 1er.
  */
-export function dailyMetres(runs, key) {
+export function calendarOf(history, key) {
   const [y, m] = key.split('-').map(Number)
-  const days = new Date(y, m, 0).getDate()
-  const out = Array.from({ length: days }, () => 0)
-  for (const r of runs) {
-    const d = new Date(r.ranAt)
+  const cells = Array.from({ length: (new Date(y, m - 1, 1).getDay() + 6) % 7 }, () => ({ day: null, run: null }))
+  const lead = cells.length
+  for (let day = 1; day <= new Date(y, m, 0).getDate(); day += 1) cells.push({ day, run: null })
+  for (const r of history || []) {
     if (monthKey(r.ranAt) !== key) continue
-    out[d.getDate() - 1] += r.actual_distance_m || 0
+    const cell = cells[lead + new Date(r.ranAt).getDate() - 1]
+    if (!cell.run || (r.actual_distance_m || 0) > (cell.run.actual_distance_m || 0)) cell.run = r
   }
-  return out
+  return cells
 }
 
 /**

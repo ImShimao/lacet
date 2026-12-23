@@ -83,18 +83,16 @@ describe('monthKey et monthLabel', () => {
 })
 
 describe('la distance par jour', () => {
-  it('compte chaque jour du mois, et laisse les jours sans sortie à zéro', async () => {
-    const { dailyMetres } = await import('./monthSummary')
-    const runs = [
-      { ranAt: new Date(2026, 8, 3, 9).toISOString(), actual_distance_m: 5000 },
-      { ranAt: new Date(2026, 8, 3, 18).toISOString(), actual_distance_m: 2000 },
-      { ranAt: new Date(2026, 8, 20, 9).toISOString(), actual_distance_m: 10000 },
-    ]
-    const jours = dailyMetres(runs, '2026-09')
-    expect(jours).toHaveLength(30)
-    expect(jours[2]).toBe(7000)
-    expect(jours[19]).toBe(10000)
-    expect(jours[0]).toBe(0)
+  it('range chaque sortie à son jour, lundi d’abord, la plus longue en cas de deux', async () => {
+    const { calendarOf } = await import('./monthSummary')
+    const at = (d, m) => ({ ranAt: new Date(2026, 8, d, 12).toISOString(), actual_distance_m: m })
+    const cells = calendarOf([at(1, 3000), at(1, 5000), at(30, 2000), { ranAt: new Date(2026, 7, 31, 12).toISOString() }], '2026-09')
+    // Le 1er septembre 2026 est un mardi : une case vide avant lui.
+    expect(cells).toHaveLength(31)
+    expect(cells[0]).toEqual({ day: null, run: null })
+    expect(cells[1]).toMatchObject({ day: 1, run: { actual_distance_m: 5000 } })
+    expect(cells[30]).toMatchObject({ day: 30, run: { actual_distance_m: 2000 } })
+    expect(cells.filter((c) => c.run)).toHaveLength(2)
   })
 })
 

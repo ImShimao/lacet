@@ -366,6 +366,8 @@ export function traceColors(contrast) {
     halo: on('halo'),
     // Le même liseré sombre partout : clair, il faisait du tracé trois traits.
     edge: on('halo'),
+    // Une sortie courue : cinq bleus, du kilomètre rapide au kilomètre lent.
+    paces: [0, 1, 2, 3, 4].map((i) => on(`pace-${i}`)),
     unknown: mapToken(contrast === 'dark' ? '--accent-light' : '--accent-deep'),
   }
 }

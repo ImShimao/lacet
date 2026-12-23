@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { shareText } from './contact'
-import { shareDataUrl, figuresOf, templatesFor } from './shareCard'
+import { paceBands } from './runTrace'
+import { drawRunCard, shareDataUrl, figuresOf, templatesFor } from './shareCard'
 
 import { t } from './i18n'
 import { routeName } from './stepText'
@@ -20,7 +21,7 @@ import { routeName } from './stepText'
  * Les images sont dessinées une à une après l'ouverture : la feuille apparaît
  * tout de suite, et chaque vignette arrive quand elle est prête.
  */
-export default function ShareSheet({ entry, verdict = null, onClose }) {
+export default function ShareSheet({ entry, verdict = null, mapStyle = null, onClose }) {
   const panel = useModal(onClose)
   const templates = useMemo(() => templatesFor(entry), [entry])
   const [choice, setChoice] = useState(templates[0].key)
@@ -48,8 +49,33 @@ export default function ShareSheet({ entry, verdict = null, onClose }) {
     }
   }, [templates, entry, verdict])
 
+  // La carte reçoit son fond quand il est prêt. Sans réseau, elle reste comme
+  // elle est : la trace seule se partage aussi bien.
+  const [behind, setBehind] = useState(null)
+  useEffect(() => {
+    if (!mapStyle || !(entry.track?.length > 1)) return undefined
+    let alive = true
+    ;(async () => {
+      try {
+        const { mapBehind, withoutEnds } = await import('./shareMap')
+        const kept = withoutEnds(entry.track)
+        if (!kept) return
+        const map = await mapBehind(kept.line, mapStyle, 1080, 1350, { top: 60, bottom: 170, left: 30, right: 30 })
+        const paces = paceBands(entry.track, entry.track_t)?.slice(kept.from, kept.from + kept.line.length - 1) ?? null
+        const url = drawRunCard(document.createElement('canvas'), entry, verdict, { ...map, paces }).toDataURL('image/png')
+        if (alive) setBehind(url)
+      } catch {
+        /* sans réseau, ou carte trop lente */
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [entry, verdict, mapStyle])
+
   const current = templates.find((t) => t.key === choice)
-  const image = images[choice]
+  const pictures = behind ? { ...images, card: behind } : images
+  const image = pictures[choice]
 
   const share = async () => {
     try {
@@ -99,7 +125,7 @@ export default function ShareSheet({ entry, verdict = null, onClose }) {
             {image ? <img src={image} alt={t('Aperçu : {label}', { label: current.label })} /> : <span className="sharesheet__wait">{t('Préparation…')}</span>}
           </div>
           <p className="sharesheet__hint" aria-live="polite">
-            {note ?? current.hint}
+            {note ?? (choice === 'card' && behind ? t('Les 200 premiers et derniers mètres sont cachés, pour ne pas montrer ta porte.') : current.hint)}
           </p>
 
           <div className="sharesheet__strip" role="radiogroup" aria-label={t('Modèles d\'image')}>
@@ -116,7 +142,7 @@ export default function ShareSheet({ entry, verdict = null, onClose }) {
                 data-autofocus={choice === tpl.key || undefined}
               >
                 <span className="sharesheet__thumb" data-clear={tpl.clear || undefined}>
-                  {images[tpl.key] && <img src={images[tpl.key]} alt="" />}
+                  {pictures[tpl.key] && <img src={pictures[tpl.key]} alt="" />}
                 </span>
                 {t(tpl.label)}
               </button>

@@ -454,7 +454,7 @@ async function photograph(theme, colorScheme) {
       await stray(page)
       await shot('5-hors-parcours', 300)
       await go(1500)
-      await page.locator('.summary').waitFor()
+      await page.locator('.rundet').waitFor()
       await scroll('6-bilan')
       await tap('Partager la sortie en image')
       await shot('6-partager', 3000)
@@ -471,10 +471,9 @@ async function photograph(theme, colorScheme) {
       await tab('Mes parcours')
       await scroll('7-parcours', 2)
       await page.locator('.side__body').evaluate((el) => (el.scrollTop = 0))
-      for (const [i, card] of ['semaines', 'defis'].entries()) {
-        await page.locator('.statstrip').evaluate((el, i) => (el.scrollLeft = (i + 1) * el.clientWidth), i)
-        await shot(`7-parcours-${card}`)
-      }
+      await tap(/Progression/)
+      await shot('7-progression')
+      await tap('Retour')
       await tap(/^Favoris/)
       await shot('7-favoris')
       await tap(/^Sorties/)

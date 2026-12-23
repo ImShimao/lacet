@@ -209,7 +209,7 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   await shot('course', 6000)
   await run(page, metres, Infinity)
   // L'arrivée, confirmée, ouvre le bilan toute seule.
-  await page.locator('.summary').waitFor()
+  await page.locator('.rundet').waitFor()
   await shot('bilan')
   await context.close()
   return shots

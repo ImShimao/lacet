@@ -54,8 +54,10 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
   essais, pas encore dans l'export réel d'une montre. Une séance sur tapis, sans
   tracé, est laissée de côté ; une archive de plus de 4 Go ne se lit pas.
 - **La longue liste** de « Mes parcours » : soixante lignes puis « Afficher les
-  suivantes ». Le gain n'a pas été mesuré sur un historique de plusieurs
-  centaines de sorties.
+  suivantes ». Sur un PC, mille sorties affichées défilent sans perdre d'image ;
+  pas encore mesuré sur un iPhone.
+- **L'image partagée avec sa carte** (`shareMap.js`) : une seconde carte MapLibre, hors de
+  l'écran, à essayer en mémoire et en temps sur le téléphone.
 
 ### À vérifier sur l'iPhone (version 1.1.13)
 

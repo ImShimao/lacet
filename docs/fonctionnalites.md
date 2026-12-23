@@ -48,23 +48,24 @@ prévue**.
 depuis les archives en ligne, et restent sur le téléphone. Le fond de carte se garde parcours
 par parcours. Une sortie en montagne, sans antenne, fonctionne.
 
-**Il garde ce que tu as couru.** À l'arrivée, un écran de fin : **ta trace
-réelle, coloriée par allure**, une phrase qui dit ce que la sortie vaut (« 12 s/km
-plus vite que la dernière fois ici »), distance, temps, allure, vitesse, montée et descente, les
-temps au kilomètre jusqu'aux derniers mètres, le profil réellement monté, tes
-records sur 1, 5, 10, 21 et 42 km, cherchés sur toute la trace, l'écart avec le parcours prévu, et un ressenti à
-noter. La sortie se partage en image, à l'arrivée comme plus tard depuis
-« Mes parcours » : une carte complète, ou un autocollant à fond transparent (trace,
+**Il garde ce que tu as couru.** Une seule page par sortie, la même à l'arrivée et
+des mois plus tard : ta trace colorée par allure sur la carte, le kilomètre le plus
+rapide marqué dessus, la distance, le temps, l'allure, une barre par kilomètre, l'effort face à
+tes sorties d'avant, le relief, tes derniers passages sur le même chemin, un
+ressenti à noter, et le reste rangé en bas (parcours prévu, phrases de la voix,
+mesure). La sortie se partage en image, à l'arrivée comme plus tard depuis
+« Mes parcours » : ta trace sur la carte, sans ses 200 premiers et derniers mètres
+pour ne pas montrer ta porte, ou un autocollant à fond transparent (trace,
 chiffres, bandeau, allure au kilomètre) à copier puis coller sur une photo de
 story. Elle s'exporte aussi en GPX — chaque point à son
 heure et à son altitude — pour une montre, Garmin Connect ou le site de Strava. Et si l'app est fermée en plein effort, par iOS ou par une
 batterie vide, elle propose de reprendre la sortie là où elle s'est arrêtée.
 
-**Il donne envie de ressortir.** Dans « Mes parcours », la série de semaines
-d'affilée avec au moins une sortie (et son record), les jours d'affilée quand
-il y en a, et le défi du mois par paliers — 25, 50, 100 km… — avec ce qui reste
-et ce qu'il faut par jour pour l'atteindre (« encore 36 km en 7 jours, soit 5,1
-par jour »).
+**Il donne envie de ressortir.** « Mes parcours » s'ouvre sur la semaine en grand
+et ce qu'il reste jusqu'à l'objectif, puis trois vignettes : les semaines
+d'affilée, le défi du mois, la progression. Celle-ci dit si tu cours plus vite sans
+forcer, compte l'année et garde tes records. Le bilan d'un mois est un calendrier
+où chaque jour couru montre sa boucle.
 
 **Il sait où boire.** Coche « Point d'eau » dans « Mon compte » : ceux —
 potables, gratuits, ouverts à tous — qui bordent la boucle apparaissent sur la carte, le détail dit

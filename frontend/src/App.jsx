@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
@@ -12,12 +12,14 @@ import { SidePanel, SpotPanel, StopsPanel } from './MapPanels.jsx'
 import { MAX_STOPS } from './engine/stops'
 import { patchOf } from './phrase'
 import LiveRun from './LiveRun.jsx'
-import RunSummary from './RunSummary.jsx'
 import PlaceSheet from './PlaceSheet.jsx'
 import Explore from './Explore.jsx'
 import ResultBar from './ResultBar.jsx'
 import Library from './Library.jsx'
+import MonthReport from './MonthReport.jsx'
+import { lapTime } from './format'
 import RunDetail from './RunDetail.jsx'
+import { fastestSpot, paceBands } from './runTrace'
 import { parentOf, sectionTitle } from './accountSections.js'
 import MapStyleSheet from './MapStyleSheet.jsx'
 import Launch from './Launch.jsx'
@@ -61,6 +63,7 @@ import Paywall from './Paywall.jsx'
 import { plusActive, requirePlus, usePlus } from './plus'
 
 // « Mon compte » ne s'ouvre pas au lancement : son code n'est chargé qu'à l'ouverture.
+const Progress = lazy(() => import('./Progress.jsx'))
 const Account = lazy(() => import('./Account.jsx'))
 // Chargé seulement quand une boucle traverse des carrés pas encore gardés.
 const ZoneSheet = lazy(() => import('./ZoneSheet.jsx'))
@@ -73,6 +76,19 @@ const stagesAsked = (stages) => {
 
 // L'écran d'attente d'un import, au moins le temps d'un dessin et d'une lueur.
 const IMPORT_SHOWN_MS = 2600
+
+/** Une sortie courue, telle que la carte la dessine : l'allure en bleus, et son kilomètre le plus rapide. */
+const ranRoute = (entry) => {
+  const spot = fastestSpot(entry)
+  return {
+    ...entry,
+    geometry: entry.track ?? entry.geometry ?? [],
+    segments: [],
+    crossings: [],
+    paces: paceBands(entry.track, entry.track_t),
+    fastest: spot && { at: spot.at, time: lapTime(spot.seconds), name: t('km {n}', { n: spot.km }) },
+  }
+}
 
 export default function App() {
   const stored = useMemo(() => load(), [])
@@ -163,10 +179,28 @@ export default function App() {
   // `summary` — celle qu'on vient de terminer — parce qu'on n'y fait pas les
   // mêmes gestes : l'une se referme, l'autre se rejoue ou se supprime.
   const [viewing, setViewing] = useState(null)
+  const shownRun = viewing ?? summary
+  const [runSharing, setRunSharing] = useState(false)
+  useEffect(() => setRunSharing(false), [shownRun?.ranAt])
   // Les listes sont légères : la trace, les consignes se relisent à l'ouverture.
-  const openRun = async (entry) => setViewing(await whole(entry))
+  // Une sortie s'ouvre en haut de sa page, et la liste se retrouve où on l'avait laissée.
+  const listAt = useRef(0)
+  const openRun = async (entry) => {
+    const full = await whole(entry)
+    listAt.current = shellRef.current?.querySelector('.side__body')?.scrollTop ?? 0
+    setViewing(full)
+  }
+  const shownAt = shownRun?.ranAt ?? null
+  const wasShown = useRef(null)
+  useLayoutEffect(() => {
+    const body = shellRef.current?.querySelector('.side__body')
+    if (body && wasShown.current !== shownAt) body.scrollTop = shownAt ? 0 : listAt.current
+    wasShown.current = shownAt
+  }, [shownAt])
   // Une page par-dessus tout : `old`, les anciennes sorties ; `space`, faire de la place.
   const [over, setOver] = useState(null)
+  // Le mois dont on lit le bilan, « 2026-12 », ou rien.
+  const [report, setReport] = useState(null)
   // La vue où s'ouvre « Mes parcours » quand un avis y mène (`LibraryNotice`).
   const [routesView, setRoutesView] = useState(null)
   const [geoNoticeOpen, setGeoNoticeOpen] = useState(true)
@@ -476,6 +510,9 @@ export default function App() {
   // l'app aurait affiché « carte disponible » sur un parcours dont la carte
   // serait devenue introuvable, sans rien signaler.
   const isFavorite = library.isFavorite(selected)
+  // Le parcours de la sortie affichée, qu'on peut garder. À l'arrivée, c'est celui
+  // qu'on suivait ; plus tard, la sortie elle-même en garde le tracé prévu.
+  const runRoute = !shownRun || shownRun.free ? null : viewing ? (viewing.geometry?.length > 1 ? viewing : null) : selected
 
   /** Rouvre un parcours gardé — un favori, ou celui d'une sortie à refaire. */
   function openRoute(r) {
@@ -726,8 +763,7 @@ export default function App() {
   // zoomait sur un carrefour d'une sortie relue, et la carte revenait d'elle-même
   // au cadrage complet au rendu suivant — à chaque relevé GPS, position suivie.
   const mapRoute = useMemo(() => {
-    if (viewing) return { ...viewing, geometry: viewing.track ?? viewing.geometry ?? [], segments: [], crossings: [] }
-    if (summary?.track) return { ...summary, geometry: summary.track, segments: [], crossings: [] }
+    if (viewing || summary?.track) return ranRoute(viewing ?? summary)
     if (running) return freeRun ? null : liveRoute ?? selected
     return selected
   }, [viewing, summary, running, freeRun, liveRoute, selected])
@@ -749,17 +785,17 @@ export default function App() {
   // L'état que lit la CSS : la sortie et les pages de liste imposent le leur.
   const sheetMode = running
     ? 'live'
-    : viewing
+    : shownRun
       ? 'full'
-      : summary || tab !== 'explore'
+      : tab !== 'explore'
         ? 'page'
         : result?.routes.length
           ? sheet
           : 'peek'
-  useEffect(() => setRaised(false), [sheetMode, selected?.id])
+  useEffect(() => setRaised(false), [sheetMode, selected?.id, shownRun?.ranAt])
   const passages = useMemo(
-    () => (sheetMode === 'full' && !viewing ? watchList(selected, params.sport).passages : null),
-    [sheetMode, viewing, selected, params.sport],
+    () => (sheetMode === 'full' && !shownRun ? watchList(selected, params.sport).passages : null),
+    [sheetMode, shownRun, selected, params.sport],
   )
   const toggleFlyover = () => {
     if (!flying && !requirePlus('flyover')) return
@@ -771,12 +807,15 @@ export default function App() {
   // Tirer la feuille vers le bas la referme — y compris celle d'une sortie
   // relue, qui n'est pas un état de `sheet` mais une sortie ouverte : sans
   // ça, le geste laissait la feuille en place, apparemment bloquée.
+  const pullSheet = (next) => {
+    if (next === 'peek' && viewing) setViewing(null)
+    setSheet(next)
+  }
   const sheetGesture = useSheetDrag(
-    sheetMode,
-    (next) => {
-      if (next === 'peek' && viewing) setViewing(null)
-      setSheet(next)
-    },
+    // À l'arrivée, la fiche ne se referme que par « Terminer » : un doigt qui
+    // glisse, essoufflé, la perdait avant d'avoir rien lu.
+    summary && !viewing ? 'ending' : sheetMode,
+    pullSheet,
     shellRef,
     // Repliée, la feuille ne s'ouvre vers le haut que sur une boucle à détailler.
     { canOpen: Boolean(selected) && tab === 'explore' },
@@ -934,6 +973,20 @@ export default function App() {
             onShare={() => setSharing(true)}
           />
         )}
+        {viewing && (
+          <div className="stage__top stage__top--sheet">
+            <button className="askbar__round" onClick={() => setViewing(null)} aria-label={t('Retour aux sorties')}><Icon name="chevronLeft" size={22} /></button>
+            <button className="askbar__round" onClick={() => setRunSharing(true)} aria-label={t('Partager la sortie en image')}><Icon name="share" size={22} /></button>
+          </div>
+        )}
+        {/* L'arrivée s'est déclenchée d'elle-même : si c'était trop tôt, on
+            repart sans rien perdre. */}
+        {!viewing && summary?.arrived && (
+          <div className="stage__top stage__top--sheet">
+            <button className="askbar askbar__resume" onClick={() => run.continueRun(summary, (entry) => library.forget(entry))}>
+              <Icon name="play" size={18} />{t('Pas fini ? Reprendre')}</button>
+          </div>
+        )}
         {siding && (
           <div className="stage__top stage__top--results">
             <div className="askbar askbar--title">
@@ -1040,7 +1093,7 @@ export default function App() {
             plus, et chaque ligne rendue à la carte compte. */}
         {!running && (
           <header className="side__head" {...sheetGesture()}>
-            <SheetGrabber open={sheetMode === 'full'} onSet={setSheet} />
+            {(viewing || !summary) && <SheetGrabber open={sheetMode === 'full'} onSet={pullSheet} />}
             {!viewing && tab === 'account' && accountPage ? (
               <div className="side__nav">
                 <button className="side__back" onClick={() => setAccountPage(parentOf(accountPage))}>
@@ -1112,48 +1165,49 @@ export default function App() {
               }
             />
           )}
-          {viewing ? (
+          {shownRun ? (
             <RunDetail
-              entry={viewing}
+              key={shownRun.ranAt}
+              entry={shownRun}
               history={history}
               weightKg={params.weight_kg}
-              onRename={(r, nom) => {
-                library.rename(r, nom)
-                setViewing({ ...r, name: nom.trim().slice(0, 60) })
-              }}
+              mapStyle={mapStyle}
+              ending={!viewing}
+              sharing={runSharing}
+              onSharing={setRunSharing}
+              onClose={() => run.closeSummary()}
+              onRename={
+                viewing
+                  ? (r, nom) => {
+                      library.rename(r, nom)
+                      setViewing({ ...r, name: nom.trim().slice(0, 60) })
+                    }
+                  : null
+              }
               onAnnotate={(patch) => {
-                library.annotate(viewing, patch)
-                setViewing((v) => v && { ...v, ...patch })
+                library.annotate(shownRun, patch)
+                if (viewing) setViewing((v) => v && { ...v, ...patch })
               }}
-              onClose={() => setViewing(null)}
               onReplay={(r) => {
                 setViewing(null)
                 openRoute(r)
               }}
               onDelete={(r) => {
                 library.forget(r)
-                setViewing(null)
+                if (viewing) setViewing(null)
+                else run.closeSummary()
               }}
-            />
-          ) : summary ? (
-            <RunSummary
-              entry={summary}
-              history={history}
-              weightKg={params.weight_kg}
-              onClose={() => run.closeSummary()}
-              onContinue={() => run.continueRun(summary, (entry) => library.forget(entry))}
-              onKeep={!summary.free && selected ? () => library.toggleFavorite(selected) : null}
-              kept={isFavorite}
+              onKeep={runRoute ? () => library.toggleFavorite(runRoute) : null}
+              kept={library.isFavorite(runRoute)}
               // Le bilan se referme sur la boucle retournée, prête à repartir.
               onReverse={
-                !summary.free && canReverse
+                !viewing && !summary.free && canReverse
                   ? () => {
                       run.closeSummary()
                       reverseSelected()
                     }
                   : null
               }
-              onAnnotate={(patch) => library.annotate(summary, patch)}
             />
           ) : running ? (
             <LiveRun
@@ -1190,6 +1244,8 @@ export default function App() {
               onOpen={async (r) => openRoute(await whole(r))}
               onOpenRun={openRun}
               onOldRuns={isNative() ? () => setOver('old') : null}
+              onProgress={() => setOver('progress')}
+              onReport={setReport}
               onRename={library.rename}
               onForget={library.forget}
               onExplore={() => setTab('explore')}
@@ -1376,7 +1432,7 @@ export default function App() {
           )}
         </div>
 
-        {!running && !(browsing && result.routes.length > 0) && !tuning && !(onMapTab && busy === 'search') && (
+        {!running && !shownRun && !(browsing && result.routes.length > 0) && !tuning && !(onMapTab && busy === 'search') && (
           <TabBar
             tab={tab}
             sportIcon={sport?.icon}
@@ -1420,6 +1476,31 @@ export default function App() {
             shellRef.current?.querySelector('.side__body')?.scrollTo({ top: 0 })
           }}
         />
+      )}
+      {report && (
+        <MonthReport
+          history={history}
+          month={report}
+          onOpenRun={(r) => {
+            setReport(null)
+            openRun(r)
+          }}
+          onClose={() => setReport(null)}
+        />
+      )}
+      {over === 'progress' && (
+        <Suspense fallback={null}>
+          <Progress
+            history={history}
+            goalKm={params.weekly_km}
+            weightKg={params.weight_kg}
+            onOpenRun={(r) => {
+              setOver(null)
+              openRun(r)
+            }}
+            onClose={() => setOver(null)}
+          />
+        </Suspense>
       )}
       {over === 'space' && (
         <FreeSpace history={history} saved={saved} onForget={library.forgetRuns} onStrip={library.keepFigures} onClose={() => setOver(null)} />

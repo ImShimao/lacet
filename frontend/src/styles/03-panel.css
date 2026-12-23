@@ -111,9 +111,6 @@
   overflow: hidden;
   background: var(--surface-2);
 }
-.stats--four {
-  grid-template-columns: repeat(4, 1fr);
-}
 .stats--six {
   grid-template-columns: repeat(3, 1fr);
 }

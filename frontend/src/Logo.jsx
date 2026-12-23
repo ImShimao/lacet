@@ -9,9 +9,9 @@ import { isNative } from './platform'
 import { load, save } from './storage'
 
 // Le fil déborde du carré des deux côtés : l'ouverture le fait traverser l'écran.
-const IN = 'M-60 52.5H-10C20 52.5 47.5 46 47.5 27A15.5 15.5 0 0 0 32 11.5'
-const OUT = 'M34 11.63A15.5 15.5 0 0 0 16.5 27C16.5 46 44 52.5 74 52.5H124'
-const LOOP = 'M21 46C10 34 14 15 28 12C41 9 55 18 51 31C48 41 41 40 39 47C37 55 27 55 21 46'
+export const IN = 'M-60 52.5H-10C20 52.5 47.5 46 47.5 27A15.5 15.5 0 0 0 32 11.5'
+export const OUT = 'M34 11.63A15.5 15.5 0 0 0 16.5 27C16.5 46 44 52.5 74 52.5H124'
+export const LOOP = 'M21 46C10 34 14 15 28 12C41 9 55 18 51 31C48 41 41 40 39 47C37 55 27 55 21 46'
 
 /** Le logo choisi, ou celui de Lacet. */
 export const getLogo = () => LOGOS.find((l) => l.key === load().logo) ?? LOGOS[0]

@@ -5,7 +5,6 @@ import Library from './Library.jsx'
 import MonthReport from './MonthReport.jsx'
 import RouteStrip from './RouteStrip.jsx'
 import RunDetail, { Climb, Standing } from './RunDetail.jsx'
-import RunSummary from './RunSummary.jsx'
 import { StopsList } from './Stops.jsx'
 import { routesSpeech } from './explain'
 import { drawMonthCard, templatesFor } from './shareCard'
@@ -45,7 +44,7 @@ const ECRANS = [
   [
     'le détail d’une sortie',
     () => <RunDetail entry={sortie} onReplay={rien} onDelete={rien} onClose={rien} />,
-    { km: ['16,09KILOMÈTRES PARCOURUS'], mi: ['10,00MILES PARCOURUS'] },
+    { km: ['16,09kilomètres'], mi: ['10,00miles'] },
   ],
   [
     'les temps au kilomètre et l’allure visée',
@@ -53,32 +52,32 @@ const ECRANS = [
     Object.fromEntries(
       ['km', 'mi'].map((unit) => [
         unit,
-        ['Allure au kilomètreau plus vite 4:50 · au plus lent 5:05', 'Allure visée 5:00/km : 1 kilomètre sur 2 dans les temps.'],
+        ['Kilomètre 2 : 4:50', 'Allure visée 5:00/km : 1 kilomètre sur 2 dans les temps.'],
       ]),
     ),
   ],
   [
     'le sommet du profil',
     () => <Climb entry={{ track: cote, track_alt: cote.map((_, i) => 250 + (i <= 80 ? i : 160 - i)) }} />,
-    { km: ['sommet au km 8,0 · +80 m sur le départ'], mi: ['sommet au mi 5,0 · +80 m sur le départ'] },
+    { km: ['de 250 à 330 m', '10 km'], mi: ['de 250 à 330 m', '6 mi'] },
   ],
   [
     'le meilleur passage sur ce chemin',
-    () => <Standing rang={{ record: false, count: 3, best: { ...sortie, ranAt: '2026-09-07T08:00:00.000Z' }, vsPrevious: 10, vsBest: 10 }} />,
+    () => <Standing entry={sortie} rang={{ record: false, count: 2, others: [{ ...sortie, ranAt: '2026-09-07T08:00:00.000Z' }], best: { ...sortie, ranAt: '2026-09-07T08:00:00.000Z' }, vsPrevious: 10, vsBest: 10 }} />,
     { km: ['au mieux 5:00/km, le 7 septembre'], mi: ['au mieux 8:03/mi, le 7 septembre'] },
   ],
   [
     'le kilomètre le plus rapide, à l’arrivée',
     () => {
       const maintenant = { ...sortie, splits: bornes }
-      return <RunSummary entry={maintenant} history={[maintenant, { ...sortie, ranAt: '2026-09-07T08:00:00.000Z', splits: plusLentes }]} onClose={rien} />
+      return <RunDetail ending entry={maintenant} history={[maintenant, { ...sortie, ranAt: '2026-09-07T08:00:00.000Z', splits: plusLentes }]} onClose={rien} />
     },
     { km: ['Ton kilomètre le plus rapide : 4:50'], mi: ['Ton kilomètre le plus rapide : 4:50'] },
   ],
   [
     'le bilan du mois',
     () => <MonthReport history={[sortie]} month="2026-09" onClose={rien} />,
-    { km: ['16,09KILOMÈTRES', '16,1km, plus longue'], mi: ['10,00MILES', '10,0mi, plus longue'] },
+    { km: ['16,1kilomètres', '16,1 kmla plus longue'], mi: ['10,0miles', '10,0 mila plus longue'] },
   ],
   [
     // 16 km par semaine font 10 miles, 80 km par mois en font 50.
@@ -93,8 +92,8 @@ const ECRANS = [
       />
     ),
     {
-      km: ['Cette semaine8 / 16 km', 'Ce mois-ci8 / 80 km', '8km au total', '8km en 7 jours', '1 km en moyenne · objectif 16', 'pour un objectif de 16 km'],
-      mi: ['Cette semaine5 / 10 mi', 'Ce mois-ci5 / 50 mi', '5mi au total', '5mi en 7 jours', '0 mi en moyenne · objectif 10', 'pour un objectif de 10 mi'],
+      km: ['8,0km cette semaine', 'Encore 8,0 km', 'Objectif 16 km', '8 kmsur 80'],
+      mi: ['5,0mi cette semaine', 'Encore 4,9 mi', 'Objectif 10 mi', '5 misur 50'],
     },
   ],
   [
@@ -103,6 +102,9 @@ const ECRANS = [
     { km: ["2 points d'eau — km 1,6 · 4,0"], mi: ["2 points d'eau — mi 1,0 · 2,5"] },
   ],
 ]
+
+// jsdom ne connaît pas les tracés de canevas.
+globalThis.Path2D ??= class {}
 
 /** Un canevas qui garde ce qu'on y écrit : jsdom n'en dessine aucun. */
 function canevas() {
@@ -156,6 +158,6 @@ describe.each(['km', 'mi'])('réglé en « %s »', (unit) => {
     const { canvas, words } = canevas()
     const entry = { ...sortie, splits: bornes }
     templatesFor(entry).find((m) => m.key === 'splits').draw(canvas, entry)
-    expect(words).toEqual(['Allure au kilomètre', '1', '5:05', '2', '4:50', 'Lacet'])
+    expect(words).toEqual(['Allure au kilomètre', '1', '2', '4:50', 'Lacet'])
   })
 })

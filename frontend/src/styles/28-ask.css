@@ -1943,3 +1943,1124 @@ button.num__unit::after {
   background: var(--surface-2);
   color: var(--text-3);
 }
+
+/* ══ la progression et les records ═════════════════════════════════════ */
+.progress__period {
+  padding: 0;
+  display: grid;
+  text-align: left;
+  color: inherit;
+}
+.progress__period b {
+  font-size: var(--t52);
+}
+.progress__period span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.progress__chart {
+  margin: 0;
+}
+.progress__plot {
+  position: relative;
+  height: 132px;
+  margin-top: 22px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.progress__plot i {
+  position: relative;
+  flex: 1;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--k-sure) 40%, var(--surface-2));
+  font-style: normal;
+}
+.progress__plot i[data-best] {
+  background: color-mix(in srgb, var(--k-sure) 65%, var(--text));
+}
+.progress__plot i[data-now] {
+  background: var(--k-sure);
+}
+.progress__plot i b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% -3px;
+  font-size: var(--t15);
+}
+.progress__plot em {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--text-3);
+}
+.progress__plot em span {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  font-size: var(--t13);
+  font-style: normal;
+  color: var(--text-2);
+}
+.progress__axis {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+.progress__axis span {
+  flex: 1;
+  width: 0;
+  white-space: nowrap;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.progress__axis span[data-now] {
+  color: var(--text);
+  font-weight: 700;
+}
+.progress__facts,
+.progress__times {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.progress__facts {
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.progress__facts p,
+.progress__times p {
+  margin: 0;
+  display: grid;
+}
+.progress__facts b {
+  font-size: var(--t20);
+}
+.progress__facts span,
+.progress__times span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.progress__times p {
+  text-align: center;
+}
+.progress__part h3 {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: var(--t20);
+}
+.progress__part h3 em {
+  font-size: var(--t15);
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.progress__part > p {
+  margin: 2px 0 0;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.progress__line,
+.progress__lace {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.progress__lace {
+  max-height: 64px;
+}
+.progress__line path,
+.progress__lace path {
+  fill: none;
+  stroke: var(--k-sure);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.progress__line circle {
+  fill: var(--surface);
+  stroke: var(--k-sure);
+  stroke-width: 4;
+}
+.progress__line circle[data-now] {
+  fill: var(--k-sure);
+  stroke: var(--text);
+}
+.progress__efforts {
+  margin-top: 10px;
+  display: flex;
+  gap: 4px;
+}
+.progress__efforts p {
+  /* La place de son mot, puis sa part : « très dur » se lit même pour une seule sortie. */
+  flex: 1 1 auto;
+  margin: 0;
+  display: grid;
+}
+.progress__efforts i {
+  height: 22px;
+  margin-bottom: 6px;
+  border-radius: var(--r-6);
+  background: color-mix(in srgb, var(--k-sure) 45%, #fff);
+}
+.progress__efforts [data-level='1'] i {
+  background: color-mix(in srgb, var(--k-sure) 75%, #fff);
+}
+.progress__efforts [data-level='2'] i {
+  background: var(--k-sure);
+}
+.progress__efforts [data-level='3'] i {
+  background: color-mix(in srgb, var(--k-sure) 55%, #000);
+}
+.progress__efforts span {
+  font-size: var(--t13);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.progress__row {
+  min-height: 56px;
+  width: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-align: left;
+  border-top: 1px solid var(--line-soft);
+}
+.progress__row b {
+  flex: 1;
+  font-size: var(--t17);
+}
+.progress__row svg:first-child {
+  color: var(--accent-text);
+}
+.progress__records {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.progress__records > * {
+  min-width: 0;
+  padding: 14px;
+  display: grid;
+  gap: 2px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  color: inherit;
+  text-align: left;
+}
+.progress__records svg {
+  justify-self: center;
+  margin-bottom: 6px;
+}
+.progress__records path {
+  stroke: var(--k-sure);
+}
+.progress__records .loopshape circle {
+  fill: var(--text);
+}
+.progress__records div circle {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 8;
+}
+.progress__records b {
+  font-size: var(--t24);
+  letter-spacing: -0.02em;
+}
+.progress__records span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: var(--t15);
+  font-weight: 600;
+}
+.progress__records em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+/* ══ mes parcours : la semaine, trois dessins, puis les sorties ════════ */
+.oldruns .seg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.oldruns .seg {
+  height: auto;
+  min-height: 48px;
+  flex: none;
+}
+.libhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.libhead .seg {
+  flex: 1;
+  min-width: 0;
+}
+.findbtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+.findname {
+  width: 100%;
+}
+.week {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px 20px;
+  align-items: end;
+}
+.week p {
+  margin: 0;
+  display: grid;
+}
+.week b {
+  letter-spacing: -0.02em;
+}
+.week p b {
+  font-size: var(--t24);
+  line-height: 1.15;
+}
+.week .week__big b {
+  font-size: var(--t78);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.week span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.week span b {
+  color: var(--text);
+}
+.week__goal {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.week__bar {
+  width: 100%;
+  height: 8px;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.week__bar i {
+  flex: 0 1 auto;
+  border-radius: 999px;
+  background: var(--k-sure);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.tiles button {
+  min-width: 0;
+  padding: 12px 4px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  color: inherit;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.tiles b {
+  font-size: var(--t15);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tiles button > span:last-child {
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.tiles__pic {
+  height: 44px;
+  width: 78%;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+}
+.tiles__pic .progress__lace {
+  margin: 0;
+  max-height: 26px;
+}
+.tiles__pic circle {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 9;
+}
+.tiles__pic circle + circle {
+  stroke: var(--k-sure);
+  rotate: -90deg;
+  transform-origin: center;
+}
+.tiles__bars {
+  align-items: flex-end;
+  gap: 2px;
+}
+.tiles__bars i {
+  flex: 1;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--k-sure) 45%, var(--surface-2));
+}
+.tiles__bars i:last-child {
+  background: var(--k-sure);
+}
+@media (max-width: 340px) {
+  .tiles b {
+    font-size: var(--t13);
+    letter-spacing: -0.05em;
+  }
+}
+
+/* Une ligne par sortie, à même le fond : le dessin, le nom, la distance. */
+.list--runs .list__main {
+  background: none;
+}
+.list--runs .list__main::before {
+  content: none !important;
+}
+.list--runs .list__row {
+  padding: 8px 0;
+  gap: 14px;
+}
+.list--runs .list__sport {
+  width: 52px;
+  height: 52px;
+  background: var(--surface-2);
+}
+.list--runs .list__sport svg path {
+  stroke: var(--k-sure);
+  stroke-width: 2.4;
+}
+.list--runs .list__sport circle {
+  fill: var(--text);
+}
+.list--runs .list__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.list--runs .list__name {
+  font-size: var(--t17);
+}
+.list--runs .list__text em {
+  font-size: var(--t15);
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.list--runs .list__km {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+.list--runs .list__km b {
+  font-size: var(--t20);
+}
+.list--runs .list__acts {
+  padding-left: 8px;
+}
+.list--runs .offline {
+  min-width: 48px;
+  border-radius: var(--r-14);
+  background: var(--surface-3);
+}
+.list--runs .monthhead b {
+  font-size: var(--t20);
+}
+.list--runs .monthhead span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.monthhead__report {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.list--runs .monthhead {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+/* Les favoris : deux vignettes par ligne. */
+.favs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.favs .list__confirm {
+  grid-column: 1 / -1;
+}
+.fav {
+  position: relative;
+  min-width: 0;
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.fav__open {
+  display: grid;
+  place-items: center;
+  padding: 0 14px 0 26px;
+  min-height: 104px;
+}
+/* Toute la vignette ouvre le parcours ; les autres boutons sont posés dessus. */
+.fav__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.fav .loopshape {
+  max-width: 100%;
+  height: auto;
+}
+.fav .loopshape path {
+  stroke: var(--k-sure);
+}
+.fav .loopshape circle {
+  fill: var(--text);
+}
+.fav__side {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+}
+.fav__side .offline {
+  min-height: 44px;
+}
+.fav__more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.fav__more svg {
+  fill: currentColor;
+}
+.fav input {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  font: inherit;
+  font-size: var(--t17);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-6);
+}
+.fav__name {
+  font-size: var(--t15);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fav__km {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.fav__km b {
+  font-size: var(--t17);
+  color: var(--text);
+}
+.fav__km i {
+  font-style: normal;
+  white-space: nowrap;
+}
+.fav__km em {
+  display: block;
+  font-size: var(--t13);
+  font-style: normal;
+}
+.fav__acts {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+}
+.fav__acts button {
+  min-height: 44px;
+  border-radius: var(--r-14);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: var(--t15);
+  font-weight: 600;
+}
+.fav__acts .fav__drop {
+  background: var(--risk-soft);
+  color: var(--risk);
+}
+
+/* ══ une sortie : la même page à l'arrivée et plus tard ═══════════════ */
+
+.askbar__resume {
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  font-size: var(--t17);
+  font-weight: 700;
+  pointer-events: auto;
+}
+.askbar__resume .icon {
+  fill: currentColor;
+}
+/* Le kilomètre le plus rapide, montré du doigt sur la trace. */
+.fastpin {
+  display: grid;
+  justify-items: center;
+  padding: 4px 10px;
+  border-radius: var(--r-14);
+  background: #fff;
+  color: #45515e;
+  font-size: var(--t13);
+  line-height: 1.2;
+  pointer-events: none;
+}
+.fastpin b {
+  font-size: var(--t17);
+  color: #0e1216;
+  font-variant-numeric: tabular-nums;
+}
+.rundet {
+  gap: 26px;
+}
+.rundet > :not(.actionbar) {
+  margin: 0;
+}
+.shell:has(.rundet) .side__head {
+  padding: 0;
+  border-bottom: 0;
+}
+.rundet > .actionbar {
+  border-top: 1px solid var(--line-soft);
+}
+.rundet__share {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.shell[data-raised] .rundet__share {
+  display: grid;
+}
+.shell[data-raised] .rundet__name label > .icon {
+  display: none;
+}
+.rundet .rundet__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px;
+  margin: 0 -20px;
+}
+.rundet__name {
+  flex: 1;
+  min-width: 0;
+}
+.rundet__name h2 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  font-size: var(--t24);
+  letter-spacing: -0.03em;
+}
+.rundet__name h2 em {
+  font-size: var(--t15);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.rundet__name h2 + b {
+  font-size: var(--t15);
+  font-weight: 400;
+  color: var(--text-2);
+}
+.shell[data-raised] .rundet__name h2 + b {
+  display: none;
+}
+.rundet__name label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+.rundet__name label .icon {
+  flex: none;
+}
+.rundet__name label input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: var(--t20);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.rundet__name label:focus-within {
+  border-bottom: 2px solid var(--accent);
+}
+.rundet > .rundet__when {
+  margin-top: -26px;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.rundet__top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 18px;
+}
+.rundet__top p,
+.rundet__facts p {
+  margin: 0;
+  display: grid;
+  align-content: end;
+}
+.rundet__top b {
+  font-size: var(--t24);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.rundet__top span,
+.rundet__facts span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.rundet__top .rundet__big {
+  grid-row: span 2;
+}
+.rundet__big b {
+  font-size: var(--t78);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+/* « 10,80 » et « 1:09:39 » ne tenaient pas côte à côte sur le plus petit iPhone. */
+@media (max-width: 359px) {
+  .rundet__big b {
+    font-size: var(--t52);
+  }
+}
+.rundet__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.rundet__facts b {
+  font-size: var(--t20);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cheers {
+  padding: 12px 16px;
+  display: grid;
+  gap: 12px;
+  border-radius: var(--r-18);
+  background: var(--accent-soft);
+  list-style: none;
+}
+.cheers li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cheers .icon {
+  flex: none;
+  color: var(--accent-text);
+}
+.cheers span {
+  display: grid;
+}
+.cheers em {
+  font-size: var(--t15);
+  font-style: normal;
+  color: var(--text-2);
+}
+
+/* Une partie de la page : son titre, et à droite ce qu'il faut en retenir. */
+.runpart {
+  display: grid;
+  gap: 10px;
+}
+.runpart h3 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: var(--t20);
+  letter-spacing: -0.02em;
+}
+.runpart h3 em {
+  font-size: var(--t15);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.runpart p {
+  margin: 0;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.rhythm {
+  height: 116px;
+  padding-top: 22px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  background: linear-gradient(var(--line), var(--line)) 0 calc(22px + (100% - 22px) / 2) / 100% 1px no-repeat;
+}
+.rhythm__bar {
+  height: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.rhythm__bar[data-side='down'] {
+  align-self: end;
+  align-items: start;
+}
+.rhythm__bar i {
+  position: relative;
+  width: 100%;
+  max-width: 26px;
+  border-radius: 4px;
+  background: var(--k-sure);
+}
+.rhythm__bar[data-best] i {
+  background: var(--text);
+}
+.rhythm__bar b {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--t15);
+  font-style: normal;
+}
+.rhythm__bar:first-child b {
+  left: 0;
+  transform: none;
+}
+.rhythm__bar:last-child b {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.rhythm__axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  font-size: var(--t13);
+  text-align: center;
+  color: var(--text-2);
+}
+.rhythm__axis span {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.relief,
+.passes {
+  position: relative;
+  height: 96px;
+}
+.relief svg,
+.passes svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.relief path,
+.passes polyline {
+  fill: none;
+  stroke: var(--k-sure);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.relief .relief__area {
+  fill: color-mix(in srgb, var(--k-sure) 20%, transparent);
+  stroke: none;
+}
+.relief .relief__level {
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.relief i,
+.passes i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.relief i:last-child {
+  margin-left: -9px;
+}
+.passes i {
+  background: var(--surface);
+  border: 3px solid var(--k-sure);
+}
+.passes i:last-child {
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  background: var(--k-sure);
+  border-color: var(--text);
+}
+.relief__axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.passes__names {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  list-style: none;
+  text-align: center;
+}
+.passes__names li {
+  display: grid;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.passes__names b {
+  font-size: var(--t15);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.slope__rows {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+}
+.slope__row {
+  display: grid;
+}
+.slope__row b {
+  order: -1;
+  font-size: var(--t17);
+  font-variant-numeric: tabular-nums;
+}
+.slope__row span {
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+
+/* Le ressenti : cinq visages, qu'on touche sans lire. */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.faces button {
+  min-width: 0;
+  padding: 10px 0 8px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 2px solid transparent;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--t13);
+}
+.faces svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.faces [aria-checked='true'] {
+  border-color: var(--k-sure);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.runnote {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+}
+.runnote input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: var(--t17);
+  color: var(--text);
+}
+.runnote:focus-within {
+  border-bottom: 2px solid var(--accent);
+}
+.rundet .more > :last-child:not(summary) {
+  margin-bottom: 14px;
+}
+.rundet__remove {
+  display: grid;
+}
+.rundet__remove > button {
+  min-height: 48px;
+  font-size: var(--t17);
+  font-weight: 600;
+  color: var(--risk);
+}
+
+/* Le bilan d'un mois : un calendrier de boucles. */
+.monthrep .modal__head {
+  grid-template-columns: 44px 1fr 44px;
+}
+.monthrep__nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+.monthrep__nav button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.monthrep__nav button:disabled {
+  opacity: 0.3;
+}
+.monthrep__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px 0;
+  text-align: center;
+}
+.monthrep__days em {
+  font-size: var(--t13);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.monthrep__days > span,
+.monthrep__days > button {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--t17);
+  color: var(--text-2);
+}
+.monthrep__days > [data-later] {
+  color: var(--text-3);
+}
+.monthrep__days > [data-now] {
+  font-weight: 700;
+  color: var(--text);
+}
+.monthrep__days > [data-now]::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--k-sure);
+}
+.monthrep__days button b {
+  width: 80%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.monthrep__days .loopshape {
+  width: 100%;
+  height: 100%;
+}
+.monthrep__days .loopshape path {
+  stroke: var(--k-sure);
+}
+.monthrep__days .loopshape circle {
+  fill: var(--text);
+}
+.monthrep__none {
+  margin: 0;
+  font-size: var(--t15);
+  color: var(--text-2);
+}

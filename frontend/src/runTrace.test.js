@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { climbProfile, paceBands, paceBySlope } from './runTrace'
+import { climbProfile, fastestSpot, paceBands, paceBySlope } from './runTrace'
 
 /**
  * Ce que l'écran de fin tire d'une trace horodatée : l'allure de chaque
@@ -101,5 +101,20 @@ describe('l’allure selon la pente', () => {
     const { track, times } = droite(0.06)
     expect(paceBySlope(track, times, null)).toBeNull()
     expect(paceBySlope(track, null, droite(0.06).alts)).toBeNull()
+  })
+})
+
+describe('le kilomètre le plus rapide, sur la carte', () => {
+  it('se pose au milieu de son kilomètre', () => {
+    const track = droite(301)
+    const spot = fastestSpot({ track, splits: [{ km: 1, seconds: 320 }, { km: 2, seconds: 300 }, { km: 3, seconds: 310 }] })
+    expect(spot).toMatchObject({ km: 2, seconds: 300 })
+    expect(spot.at[0]).toBeGreaterThan(track[145][0])
+    expect(spot.at[0]).toBeLessThan(track[155][0])
+  })
+
+  it('se tait sans trace, ou avec un seul kilomètre', () => {
+    expect(fastestSpot({ track: null, splits: [{ km: 1, seconds: 320 }, { km: 2, seconds: 300 }] })).toBeNull()
+    expect(fastestSpot({ track: droite(151), splits: [{ km: 1, seconds: 320 }] })).toBeNull()
   })
 })

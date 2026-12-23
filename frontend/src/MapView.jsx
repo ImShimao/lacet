@@ -1198,12 +1198,15 @@ export default function MapView({
     lastSheet.current = sheet
     const line = nav.current.route?.geometry
     const shown = ['peek', 'full', 'compare']
-    if (before === sheet || !shown.includes(before) || !shown.includes(sheet) || !line?.length) return undefined
+    // Une sortie s'ouvre depuis la liste, ou à l'arrivée : la fiche vient avec elle.
+    if (before === sheet || (!shown.includes(before) && sheet !== 'full') || !shown.includes(sheet) || !line?.length) return undefined
     const timer = setTimeout(() => {
       const m = map.current
       if (!m || flying.current || nav.current.navigate) return
       const bounds = line.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(line[0], line[0]))
-      m.fitBounds(bounds, { padding: dockPadding(m), duration: 500 })
+      // La course laisse la carte penchée ; ce cadrage coupait son redressement en route.
+      const flat = shown.includes(before) ? {} : { bearing: 0, pitch: 0 }
+      m.fitBounds(bounds, { padding: dockPadding(m), ...flat, duration: 500 })
     }, 320)
     return () => clearTimeout(timer)
   }, [sheet])
@@ -1221,6 +1224,20 @@ export default function MapView({
     })
     return () => pins.forEach((pin) => pin.remove())
   }, [passages, revision])
+
+  // --- le kilomètre le plus rapide d'une sortie courue -------------------------
+  const fastest = route?.fastest
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !fastest) return undefined
+    const el = document.createElement('div')
+    el.className = 'fastpin'
+    const time = document.createElement('b')
+    time.textContent = fastest.time
+    el.append(time, fastest.name)
+    const pin = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(fastest.at).addTo(m)
+    return () => pin.remove()
+  }, [fastest, revision])
 
   return (
     <>
@@ -1513,6 +1530,7 @@ const colorExpression = (c) => [
   'caution', c.caution,
   'risk', c.risk,
   'unknown', c.unknown,
+  ...c.paces.flatMap((color, i) => [`pace${i}`, color]),
   c.safe,
 ]
 
@@ -1967,6 +1985,7 @@ const TRACE_LEVEL = { sure: 'safe', calme: 'safe', axe: 'caution', route: 'risk'
 
 export function routeToGeoJson(route, sport = 'run') {
   if (!route?.geometry?.length) return empty()
+  if (route.paces) return { type: 'FeatureCollection', features: paceFeatures(route.geometry, route.paces) }
   if (!route.segments?.length) {
     return { type: 'Feature', properties: { level: 'safe' }, geometry: { type: 'LineString', coordinates: route.geometry } }
   }
@@ -1981,6 +2000,18 @@ export function routeToGeoJson(route, sport = 'run') {
       geometry: { type: 'LineString', coordinates: lines[i] },
     })),
   }
+}
+
+/** Une trace coupée là où l'allure change de bande (`paceBands`). */
+function paceFeatures(line, bands) {
+  const out = []
+  bands.forEach((band, i) => {
+    const level = band === null ? 'safe' : `pace${band}`
+    const last = out.at(-1)
+    if (last?.properties.level === level) last.geometry.coordinates.push(line[i + 1])
+    else out.push({ type: 'Feature', properties: { level }, geometry: { type: 'LineString', coordinates: [line[i], line[i + 1]] } })
+  })
+  return out
 }
 
 /** Un tracé coupé en bouts de ces longueurs ; le dernier va jusqu'à l'arrivée. */

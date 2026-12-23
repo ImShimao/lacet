@@ -200,16 +200,10 @@ devant sa porte pour un second tour.
 **Chaque kilomètre bouclé** s'affiche aussi à l'écran, huit secondes —
 « Km 3 · 5:21 » —, pour qui court musique forte ou voix coupée.
 
-**L'écran de fin** montre le croquis de la trace courue, qui se dessine, puis
-la distance, le temps, l'allure, la vitesse, la montée, la descente et les calories
-estimées ; un record — la
-plus longue sortie, l'allure la plus rapide sur 3 km ou plus — passe devant ;
-puis la comparaison aux passages d'avant sur le même chemin, les temps au
-kilomètre, l'écart au prévu, et le cumul du mois. Un record sur ce chemin ne
-se dit qu'une fois, dans la carte « Ton meilleur passage ». En bas, collés au
-pouce, « Partager » et « Terminer » ; au-dessus, une rangée nommée — GPX,
-Rapport, Favori, Autre sens. L'image partagée pose la trace sur une lueur de
-l'accent, d'un trait auréolé, et suit l'unité choisie (km ou miles).
+**L'arrivée** ouvre la page de la sortie (`RunDetail.jsx`), la même qu'on relira dans
+« Mes parcours », avec un titre, ce que la sortie a de mieux, le ressenti, et
+« Pas fini ? Reprendre » sur la carte. En bas, collés au pouce, « Partager » et
+« Terminer » ; tout au bout de la page, Favori, Autre sens, GPX et Rapport.
 
 **Le rapport** (`runReport.js`, `runLog.js`) est un fichier JSON à envoyer au PC :
 la sortie entière, les réglages du moment, la batterie chaque minute

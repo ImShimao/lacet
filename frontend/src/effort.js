@@ -124,14 +124,25 @@ export const EFFORTS = ['facile', 'normal', 'dur', 'très dur']
  * `null` avant trois sorties : deux ne font pas une habitude.
  */
 export function effortFor(route, history, sport = 'run', now = new Date()) {
-  const runs = monthRuns(history, sport, now)
+  if (!(route?.distance_m > 0)) return null
+  return besideRuns(route.distance_m, route.distance_m * (sport === 'bike' ? 1 : routeFactor(route.elevation_profile)), monthRuns(history, sport, now))
+}
+
+/** La même mesure pour une sortie courue, à côté de celles des trente jours d'avant elle. */
+export function effortOf(entry, history) {
+  const [at, sport, m] = [new Date(entry.ranAt), entry.sport || 'run', entry.actual_distance_m || 0]
+  const before = (history ?? []).filter((r) => new Date(r.ranAt) < at)
+  return m > 0 ? besideRuns(m, m * runFactor(entry), monthRuns(before, sport, at)) : null
+}
+
+function besideRuns(m, flat, history) {
+  const runs = history
     .map((r) => ({ m: r.actual_distance_m, flat_m: r.actual_distance_m * runFactor(r), ranAt: r.ranAt }))
     .sort((a, b) => a.flat_m - b.flat_m)
-  if (runs.length < LEARN_RUNS || !(route?.distance_m > 0)) return null
+  if (runs.length < LEARN_RUNS) return null
   const habit = runs[(runs.length - 1) >> 1]
   const best = runs.at(-1)
   const middle = (habit.flat_m + runs[runs.length >> 1].flat_m) / 2
-  const flat = route.distance_m * (sport === 'bike' ? 1 : routeFactor(route.elevation_profile))
   const level = [0.75 * middle, (middle + best.flat_m) / 2, 1.1 * best.flat_m].filter((limit) => flat > limit).length
-  return { level, habit, best, now: { m: route.distance_m, flat_m: flat } }
+  return { level, habit, best, now: { m, flat_m: flat } }
 }

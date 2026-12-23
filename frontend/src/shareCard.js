@@ -7,6 +7,7 @@
 // là où la feuille de partage d'iOS l'envoie.
 
 import { duration, km, lapTime, pace } from './format'
+import { IN, LOOP, OUT, getLogo } from './Logo.jsx'
 import { bandPaths, sketch } from './routeDraw'
 import { paceBands } from './runTrace'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
@@ -18,13 +19,10 @@ import { routeName } from './stepText'
 const W = 1080
 const H = 1350
 
-/** Le milieu de deux couleurs « #rrggbb » ; la première si l'une n'en est pas une. */
-function mix(a, b) {
-  const hex = /^#[0-9a-f]{6}$/i
-  if (!hex.test(a) || !hex.test(b)) return a
-  const part = (i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2)
-  return `#${[1, 3, 5].map((i) => part(i).toString(16).padStart(2, '0')).join('')}`
-}
+// Les cinq bleus de l'allure, du rapide au lent, et celui du trait : ceux de la
+// carte de nuit. Vert, jaune et rouge disent autre chose dans l'app.
+const BLUE = '#4c87ff'
+const PACES = ['#dbe7ff', '#a4c1ff', BLUE, '#3768cf', '#2a4f9e']
 
 /**
  * Le canevas au format voulu (la carte par défaut), ses couleurs (celles de
@@ -50,57 +48,95 @@ function painter(canvas, w = W, h = H) {
     text: color('--text', '#f3f5f7'),
     muted: color('--text-3', '#8b949e'),
     accent: color('--accent', '#2f6bff'),
-    safe: color('--safe', '#2ed38a'),
-    caution: color('--caution', '#ffd426'),
-    risk: color('--risk', '#ff5c57'),
+    line: color('--line', '#2a323b'),
+    route: color('--k-sure', BLUE),
   }
 }
 
-/** Dessine la carte de la sortie sur `canvas`. `verdict` : la phrase de l'écran de fin, s'il y en a une. */
-export function drawRunCard(canvas, entry, verdict = null) {
-  const { ctx, write, bg, text, muted, accent, safe, caution, risk } = painter(canvas)
-
+/**
+ * La carte de la sortie : la trace en grand, la distance, trois chiffres. `map`
+ * est le fond de carte et la trace qui s'y pose (`shareMap.js`) ; sans lui, la
+ * trace est dessinée seule. `verdict` : la phrase de l'arrivée, s'il y en a une.
+ */
+export function drawRunCard(canvas, entry, verdict = null, map = null) {
+  const p = painter(canvas)
+  const { ctx, write, route } = p
+  const [bg, text, muted] = map ? (map.dark ? ['#0e1216', '#ffffff', '#c8d0d9'] : ['#ffffff', '#0e1216', '#45515e']) : [p.bg, p.text, p.muted]
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  // Une lueur de l'accent derrière la trace : sur un noir plat, la carte
-  // ressemblait à une capture d'écran plutôt qu'à une image qu'on a envie
-  // d'envoyer.
-  const glow = ctx.createRadialGradient(W / 2, 470, 30, W / 2, 470, 720)
-  glow.addColorStop(0, accent)
-  glow.addColorStop(1, bg)
-  ctx.globalAlpha = 0.22
-  ctx.fillStyle = glow
-  ctx.fillRect(0, 0, W, H)
-  ctx.globalAlpha = 1
-  write('Lacet', 80, 110, 46, accent, { weight: 700 })
+  if (map) {
+    ctx.drawImage(map.image, 0, 0, W, H)
+    // Le seul fondu de l'image : sous les chiffres, des noms de rues.
+    const veil = ctx.createLinearGradient(0, 820, 0, 1010)
+    veil.addColorStop(0, `${bg}00`)
+    veil.addColorStop(1, `${bg}f2`)
+    ctx.fillStyle = veil
+    ctx.fillRect(0, 820, W, H - 820)
+    stroke(ctx, `M${map.points.map((q) => q.join(' ')).join('L')}`, 24, '#0a0d11')
+    paintTrace(ctx, map.points, map.paces, 15, route, PACES)
+    write('© OpenMapTiles © OpenStreetMap', W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
+  } else {
+    drawTrace(ctx, entry, { x: 80, y: 150, w: 920, h: 640, width: 14, base: route, dot: text, shades: PACES })
+  }
+  mark(ctx, 64, 60, 76)
+  write('Lacet', 160, 114, 50, text, { weight: 800 })
   const day = new Date(entry.ranAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
-  write(day, W - 80, 110, 34, muted, { align: 'right' })
-
-  // La trace, dans le tiers haut : le fond d'un trait, les allures par-dessus.
-  drawTrace(ctx, entry, { x: 80, y: 150, w: 920, h: 640, width: 12, base: accent, dot: text, glow: true, shades: [safe, mix(safe, caution), caution, mix(caution, risk), risk] })
+  if (!map) write(day, W - 80, 110, 34, muted, { align: 'right' })
 
   const distance = entry.actual_distance_m || 0
   const seconds = entry.actual_duration_s || 0
   const bike = entry.sport === 'bike'
-  write(km(distance), 80, 990, 190, text, { weight: 700 })
+  write(km(distance), 72, 1040, 190, text, { weight: 800 })
   const wide = ctx.measureText(km(distance)).width
-  write(unitLabel(), 80 + wide + 24, 990, 64, muted)
+  write(unitLabel(), 72 + wide + 20, 1040, 72, text, { weight: 700 })
 
   const figures = [
-    [duration(seconds), t('Temps')],
+    [duration(seconds), t('temps')],
     bike
       ? [speedIn(seconds > 0 ? (distance / seconds) * 3.6 : 0).toFixed(1).replace('.', dec()), speedLabel()]
-      : [distance > 100 ? pace(seconds / (distance / 1000)) : '—', t('Allure {v1}', { v1: paceLabel() })],
-    [entry.actual_ascent_m != null ? `${entry.actual_ascent_m} m` : '—', t('Dénivelé +')],
-  ]
+      : [distance > 100 ? pace(seconds / (distance / 1000)) : '—', paceLabel()],
+    entry.actual_ascent_m != null && [`+${entry.actual_ascent_m} m`, t('montée')],
+  ].filter(Boolean)
   figures.forEach(([value, label], i) => {
-    write(value, 80 + i * 320, 1120, 68, text, { weight: 700 })
-    write(label, 80 + i * 320, 1168, 30, muted)
+    write(value, 80 + i * 320, 1140, 68, text, { weight: 700 })
+    write(label, 80 + i * 320, 1186, 34, muted, { weight: 500 })
   })
 
   write(String(routeName(entry.name) || t('Sortie')).slice(0, 44), 80, 1256, 38, text)
-  if (verdict) write(verdict.slice(0, 52), 80, 1308, 34, accent)
+  if (verdict || map) write((verdict || day).slice(0, map ? 34 : 52), 80, 1308, 34, muted, { weight: 500 })
   return canvas
+}
+
+/** Le fil de Lacet dans son carré, comme l'icône de l'app. */
+function mark(ctx, x, y, size) {
+  const { ink, line, mark: kind } = getLogo()
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(size / 64, size / 64)
+  ctx.beginPath()
+  ctx.roundRect(0, 0, 64, 64, 15)
+  ctx.fillStyle = ink
+  ctx.fill()
+  ctx.clip()
+  ctx.lineCap = 'butt'
+  if (kind === 'boucle') stroke(ctx, LOOP, 7.4, line)
+  else {
+    stroke(ctx, IN, 10.4, line)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 38.5, 64, 25.5)
+    ctx.clip()
+    stroke(ctx, OUT, 16, ink)
+    ctx.restore()
+    stroke(ctx, OUT, 10.4, line)
+  }
+  ctx.restore()
+}
+
+function stroke(ctx, d, width, color) {
+  ctx.lineWidth = width
+  ctx.strokeStyle = color
+  ctx.stroke(new Path2D(d))
 }
 
 /**
@@ -108,33 +144,25 @@ export function drawRunCard(canvas, entry, verdict = null) {
  * tronçons par allure par-dessus quand la trace a ses heures, un point au départ.
  * Rien sans trace.
  */
-function drawTrace(ctx, entry, { x, y, w, h, width, base, dot, shades, glow = false }) {
+function drawTrace(ctx, entry, { x, y, w, h, width, base, dot, shades }) {
   const drawn = sketch(entry.track, w, h, width * 2)
   if (!drawn) return
   ctx.save()
   ctx.translate(x, y)
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = width
-  ctx.strokeStyle = base
-  // Un halo sous le trait, sur la carte seulement : les autocollants se posent
-  // sur une photo, où il salirait le fond.
-  if (glow) {
-    ctx.shadowColor = base
-    ctx.shadowBlur = width * 2.5
-  }
-  ctx.stroke(new Path2D(drawn.d))
-  ctx.shadowBlur = 0
-  const bands = paceBands(entry.track, entry.track_t)
-  for (const part of bands ? bandPaths(drawn.points, bands) : []) {
-    ctx.strokeStyle = shades[part.band]
-    ctx.stroke(new Path2D(part.d))
-  }
+  paintTrace(ctx, drawn.points, paceBands(entry.track, entry.track_t), width, base, shades)
   ctx.fillStyle = dot
   ctx.beginPath()
   ctx.arc(drawn.start[0], drawn.start[1], width * 1.15, 0, 2 * Math.PI)
   ctx.fill()
   ctx.restore()
+}
+
+/** Un trait de fond, puis chaque tronçon à la couleur de son allure. */
+function paintTrace(ctx, points, bands, width, base, shades) {
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  stroke(ctx, `M${points.map((q) => q.join(' ')).join('L')}`, width, base)
+  for (const part of bands ? bandPaths(points, bands) : []) stroke(ctx, part.d, width, shades[part.band])
 }
 
 /** Les chiffres d'une sortie, `[valeur, libellé]`, dans l'ordre où on les lit. */
@@ -165,17 +193,14 @@ function sticker(canvas, w, h) {
   p.ctx.shadowColor = 'rgba(0, 0, 0, 0.35)'
   p.ctx.shadowBlur = 16
   p.ctx.shadowOffsetY = 2
-  // Un tracé blanc et les allures aux couleurs de l'app : le vert, le jaune et
-  // le rouge se lisent sur une photo, l'accent sombre de certains thèmes non.
-  p.shades = [p.safe, mix(p.safe, p.caution), p.caution, mix(p.caution, p.risk), p.risk]
   return p
 }
 
 /** La trace en grand, la distance dessous, puis allure, temps et dénivelé. */
 function drawTraceSticker(canvas, entry) {
   const S = 1080
-  const { ctx, write, shades } = sticker(canvas, S, 1460)
-  drawTrace(ctx, entry, { x: 60, y: 20, w: 960, h: 960, width: 16, base: WHITE, dot: WHITE, shades })
+  const { ctx, write } = sticker(canvas, S, 1460)
+  drawTrace(ctx, entry, { x: 60, y: 20, w: 960, h: 960, width: 18, base: BLUE, dot: WHITE, shades: PACES })
   const [first, ...rest] = figuresOf(entry)
   write(first[0], S / 2, 1170, 160, WHITE, { weight: 800, align: 'center' })
   write(rest.map(([v]) => v).join('   ·   '), S / 2, 1280, 50, WHITE, { weight: 600, align: 'center' })
@@ -198,53 +223,52 @@ function drawFiguresSticker(canvas, entry) {
   return canvas
 }
 
-/** Un bandeau : les chiffres côte à côte, à glisser en bas d'une photo. */
+/** Un bandeau sombre, à glisser en bas d'une photo : la trace, la distance, le reste dessous. */
 function drawBandSticker(canvas, entry) {
-  const figures = figuresOf(entry)
+  const [first, ...rest] = figuresOf(entry)
   const S = 1080
-  const { ctx, write } = sticker(canvas, S, 360)
-  write('Lacet', 50, 80, 44, WHITE, { weight: 800 })
-  const day = new Date(entry.ranAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
-  write(day, S - 50, 80, 34, SOFT, { align: 'right' })
-  ctx.fillStyle = SOFT
-  ctx.fillRect(50, 116, S - 100, 3)
-  const col = (S - 100) / figures.length
-  // Une taille pour toutes les valeurs, la plus grande qui laisse la plus large
-  // tenir dans sa colonne : à taille fixe, « 13,45 km » mordait sur l'allure.
-  write('', 0, 0, 100, WHITE, { weight: 800 })
-  const widest = Math.max(...figures.map(([value]) => ctx.measureText(value).width))
-  const size = Math.min(76, Math.floor((100 * (col - 28)) / widest))
-  figures.forEach(([value, label], i) => {
-    write(value, 50 + i * col, 240, size, WHITE, { weight: 800 })
-    write(label, 50 + i * col, 300, 32, SOFT, { weight: 600 })
-  })
+  const { ctx, write } = sticker(canvas, S, 320)
+  ctx.fillStyle = 'rgba(14, 18, 22, 0.92)'
+  ctx.beginPath()
+  ctx.roundRect(20, 20, S - 40, 280, 56)
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  const left = entry.track?.length > 1 ? 330 : 80
+  if (left > 80) drawTrace(ctx, entry, { x: 60, y: 45, w: 230, h: 230, width: 10, base: BLUE, dot: WHITE, shades: PACES })
+  write(first[0], left, 160, 104, WHITE, { weight: 800 })
+  write('Lacet', S - 70, 100, 40, SOFT, { weight: 800, align: 'right' })
+  // La plus grande taille qui tient sur la ligne : « 1:46:24 » est plus long que « 48:10 ».
+  const words = rest.map(([v]) => v).join('  ·  ')
+  write('', 0, 0, 100, SOFT)
+  const size = Math.min(48, Math.floor((100 * (S - 70 - left)) / ctx.measureText(words).width))
+  write(words, left, 240, size, SOFT)
   return canvas
 }
 
-/** Le temps de chaque kilomètre en barres, le plus rapide en vert, comme sur l'écran de fin. */
+/** Une barre par kilomètre, plus haute quand il a été plus rapide ; la meilleure en blanc, avec son temps. */
 function drawSplitsSticker(canvas, entry) {
   const splits = entry.splits
   const S = 1080
-  const row = 62
-  const top = 170
-  const { ctx, write, safe } = sticker(canvas, S, top + splits.length * row + 110)
+  const floor = 760
+  const { ctx, write } = sticker(canvas, S, 940)
   write(entry.sport === 'bike' ? t('Temps au kilomètre') : t('Allure au kilomètre'), 50, 90, 56, WHITE, { weight: 800 })
   const times = splits.map((s) => s.seconds)
   const [lo, hi] = [Math.min(...times), Math.max(...times)]
-  const x0 = 140
-  const span = S - 50 - 170 - x0
+  const step = (S - 100) / splits.length
+  const every = splits.length > 24 ? 10 : splits.length > 10 ? 5 : 1
+  let best = null
   splits.forEach((s, i) => {
-    const y = top + i * row
-    write(String(s.km), 110, y + 14, 36, SOFT, { weight: 600, align: 'right' })
-    // Plus long = plus lent, comme sur l'écran : la barre la plus courte saute aux yeux.
-    const len = span * (0.35 + 0.65 * ((s.seconds - lo) / (hi - lo || 1)))
-    ctx.fillStyle = s.seconds === lo ? safe : WHITE
+    const high = 480 * (0.35 + 0.65 * ((hi - s.seconds) / (hi - lo || 1)))
+    const x = 50 + i * step
+    ctx.fillStyle = s.seconds === lo ? WHITE : BLUE
     ctx.beginPath()
-    ctx.roundRect(x0, y - 12, len, 26, 13)
+    ctx.roundRect(x + step * 0.12, floor - high, step * 0.76, high, Math.min(18, step * 0.3))
     ctx.fill()
-    write(lapTime(s.seconds), S - 50, y + 14, 40, WHITE, { weight: 700, align: 'right' })
+    if (i === 0 || s.km % every === 0) write(String(s.km), x + step / 2, floor + 52, 36, SOFT, { align: 'center' })
+    if (s.seconds === lo) best ??= [lapTime(s.seconds), Math.min(S - 110, Math.max(110, x + step / 2)), floor - high - 22]
   })
-  write('Lacet', 50, top + splits.length * row + 70, 44, WHITE, { weight: 800 })
+  write(best[0], best[1], best[2], 52, WHITE, { weight: 800, align: 'center' })
+  write('Lacet', 50, 900, 44, WHITE, { weight: 800 })
   return canvas
 }
 
@@ -261,7 +285,7 @@ export function templatesFor(entry) {
     track && { key: 'trace', label: t('Trace'), clear: true, hint: t('Fond transparent : copie-la, puis colle-la sur une photo de ta story.'), draw: drawTraceSticker },
     { key: 'figures', label: t('Chiffres'), clear: true, hint: t('Fond transparent : tes chiffres, à poser sur une photo.'), draw: drawFiguresSticker },
     { key: 'band', label: t('Bandeau'), clear: true, hint: t('Fond transparent : une ligne à glisser en bas d’une photo.'), draw: drawBandSticker },
-    splits && { key: 'splits', label: t('Kilomètres'), clear: true, hint: t('Fond transparent : ton allure à chaque kilomètre.'), draw: drawSplitsSticker },
+    splits && { key: 'splits', label: t('Par km'), clear: true, hint: t('Fond transparent : ton allure à chaque kilomètre.'), draw: drawSplitsSticker },
   ].filter(Boolean)
 }
 
@@ -271,36 +295,43 @@ export async function shareDataUrl(url, title) {
   await shareImage('lacet-sortie.png', url.split(',')[1], title)
 }
 
-/** Le bilan d'un mois sur `canvas` : ses chiffres, sans trace (un mois n'en a pas une). `summary` : `monthSummary`. */
-export function drawMonthCard(canvas, summary, label) {
-  const { ctx, write, bg, text, muted, accent } = painter(canvas)
+/** Le bilan d'un mois sur `canvas` : ses boucles, jour par jour, et ses chiffres. `summary` : `monthSummary` ; `cells` : `calendarOf`. */
+export function drawMonthCard(canvas, summary, label, cells = []) {
+  const { ctx, write, bg, text, muted, route } = painter(canvas)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  write('Lacet', 80, 110, 46, accent, { weight: 700 })
-  write(label, W - 80, 110, 34, muted, { align: 'right' })
-  write(t('Bilan du mois'), 80, 300, 56, muted)
+  mark(ctx, 64, 60, 76)
+  write('Lacet', 160, 114, 50, text, { weight: 800 })
+  write(label, W - 72, 112, 44, text, { weight: 700, align: 'right' })
 
-  write(km(summary.distance_m), 80, 620, 190, text, { weight: 700 })
-  const wide = ctx.measureText(km(summary.distance_m)).width
-  write(unitLabel(), 80 + wide + 24, 620, 64, muted)
-
-  const figures = [
-    [String(summary.count), summary.count > 1 ? 'sorties' : 'sortie'],
-    [summary.ascent_m != null ? `${summary.ascent_m} m` : '—', t('Dénivelé +')],
-    [summary.longest ? `${km(summary.longest.actual_distance_m, 1)} ${unitLabel()}` : '—', t('Plus longue')],
-  ]
-  figures.forEach(([value, lib], i) => {
-    write(value, 80 + i * 320, 820, 68, text, { weight: 700 })
-    write(lib, 80 + i * 320, 868, 30, muted)
+  const side = 132
+  cells.forEach(({ day, run }, i) => {
+    const [x, y] = [78 + (i % 7) * side, 190 + Math.floor(i / 7) * (cells.length > 35 ? 108 : 124)]
+    const line = run && (run.track ?? run.geometry)
+    if (line?.length > 1) drawTrace(ctx, { track: line }, { x: x + 8, y, w: 116, h: 104, width: 5, base: route, dot: text, shades: [] })
+    else if (day) write(String(day), x + side / 2, y + 66, 36, run ? text : muted, { weight: run ? 800 : 500, align: 'center' })
   })
+
+  write(km(summary.distance_m), 72, 1050, 190, text, { weight: 800 })
+  const wide = ctx.measureText(km(summary.distance_m)).width
+  write(unitLabel(), 72 + wide + 20, 1050, 72, text, { weight: 700 })
   const { active, total } = summary.weeks
-  write(tn('{active} semaine sur {total} avec une sortie', '{active} semaines sur {total} avec une sortie', active, { active, total }), 80, 1000, 40, accent)
+  const figures = [
+    [String(summary.count), summary.count > 1 ? t('sorties') : t('sortie')],
+    summary.ascent_m != null && [`+${Math.round(summary.ascent_m)} m`, t('de montée')],
+    summary.longest && [`${km(summary.longest.actual_distance_m, 1)} ${unitLabel()}`, t('la plus longue')],
+  ].filter(Boolean)
+  figures.forEach(([value, lib], i) => {
+    write(value, 80 + i * 320, 1160, 68, text, { weight: 700 })
+    write(lib, 80 + i * 320, 1208, 34, muted, { weight: 500 })
+  })
+  write(tn('{active} semaine sur {total} avec une sortie', '{active} semaines sur {total} avec une sortie', active, { active, total }), 80, 1300, 36, muted, { weight: 500 })
   return canvas
 }
 
 /** Dessine le bilan et ouvre la feuille de partage d'iOS. Lève si l'image ne se fait pas. */
-export async function shareMonthCard(summary, label) {
-  const canvas = drawMonthCard(document.createElement('canvas'), summary, label)
+export async function shareMonthCard(summary, label, cells) {
+  const canvas = drawMonthCard(document.createElement('canvas'), summary, label, cells)
   const base64 = canvas.toDataURL('image/png').split(',')[1]
   const { shareImage } = await import('./native')
   await shareImage('lacet-bilan.png', base64, t('Bilan {label}', { label }))
