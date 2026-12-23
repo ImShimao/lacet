@@ -64,17 +64,6 @@
 .btn--fit {
   flex: none;
 }
-.btn--icon {
-  flex: none;
-  width: 56px;
-  padding: 0;
-}
-/* Allumé, un bouton prend une teinte douce : le filet d'accent vif seul
-   faisait un anneau criard à côté de l'action principale. */
-.btn--on {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
 
 /* Deux à quatre mots : le choix fait est une pastille pleine, qui glisse. */
 .seg {

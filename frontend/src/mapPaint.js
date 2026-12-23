@@ -208,6 +208,7 @@ export function shadeRelief(style, paint = FOREST_SHADE) {
 // « Nuit », couche par couche : celles du style « Dark » d'OpenFreeMap. Tel quel,
 // ses rues ne se détachaient presque pas du noir, et les bois pas du tout.
 const NIGHT_LAND = '#151b20'
+const NIGHT_RUNWAY = '#2a343d'
 const NIGHT_HALO = 'rgba(13, 17, 21, 0.85)'
 const NIGHT = {
   background: { 'background-color': NIGHT_LAND },
@@ -217,6 +218,11 @@ const NIGHT = {
   water: { 'fill-color': '#1b3d5a' },
   waterway: { 'line-color': '#28587f' },
   building: { 'fill-color': '#20282f', 'fill-outline-color': '#20282f' },
+  // Le style d'origine les peint d'un noir pur, plus sombre que la carte elle-même.
+  'aeroway-taxiway': { 'line-color': NIGHT_RUNWAY },
+  'aeroway-runway-casing': { 'line-color': NIGHT_RUNWAY },
+  'aeroway-area': { 'fill-color': NIGHT_RUNWAY },
+  'aeroway-runway': { 'line-color': NIGHT_RUNWAY },
   road_area_pier: { 'fill-color': NIGHT_LAND },
   road_pier: { 'line-color': NIGHT_LAND },
   highway_path: { 'line-color': '#3a4853' },

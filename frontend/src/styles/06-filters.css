@@ -19,7 +19,6 @@
   align-items: flex-end;
   justify-content: center;
   background: var(--scrim);
-  backdrop-filter: blur(4px);
 }
 .modal__panel {
   background: var(--surface);
@@ -90,20 +89,6 @@
   font-size: var(--t13);
   font-weight: 700;
   color: var(--text-3);
-}
-
-.field__hint {
-  margin: 0;
-  font-size: var(--t13);
-  line-height: 1.45;
-  color: var(--text-3);
-}
-.field__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
 }
 
 /* Le « i » d'un réglage : discret, mais une vraie cible de doigt (32 px). */
@@ -396,18 +381,6 @@
   background: var(--accent-soft);
   color: var(--text);
 }
-
-/* Les cases à cocher d'un réglage : une colonne de lignes, pas une grille de
-   pavés. Chaque ligne porte son libellé et la précision qui va avec — « seulement
-   celles données comme telles » — et cette phrase-là ne tient pas dans un pavé. */
-.checks {
-  display: grid;
-  gap: 8px;
-}
-/* Une case sous des tuiles, dans le même champ : sans écart, elle s'y collait. */
-.checks--after {
-  margin-top: 10px;
-}
 .check {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -429,26 +402,6 @@
   font-weight: 500;
   color: var(--text-3);
   margin-top: 2px;
-}
-.check__box {
-  display: grid;
-  place-items: center;
-  width: 21px;
-  height: 21px;
-  border-radius: var(--r-6);
-  border: 1.5px solid var(--line-2, var(--line));
-  background: var(--surface-3);
-  color: transparent;
-}
-.check--on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.check--on .check__box {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 
 .stepper {
@@ -499,78 +452,6 @@
 .stepper__pad button:disabled {
   opacity: 0.3;
   cursor: default;
-}
-
-/* ══ réglages repliés ════════════════════════════════════════════════════
-   Une ligne par réglage : le nom à gauche, ce qui est choisi à droite, une
-   flèche. Ouvert, le réglage s'étale dans la même carte. */
-.field--fold {
-  gap: 0;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r);
-  background: var(--surface-2);
-  transition: border-color 0.2s ease;
-}
-.field--open {
-  border-color: var(--line);
-}
-/* Deux réglages repliés qui se suivent ne font qu'une carte, coupée d'un
-   filet : Relief et Distance flottaient en deux pavés séparés de 18 px, là
-   où les Réglages de l'iPhone groupent les lignes sœurs. */
-.field--fold:has(+ .field--fold) {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.field--fold + .field--fold {
-  margin-top: -18px;
-  border-top-color: var(--line-soft);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-.field__toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 50px;
-  padding: 12px 14px;
-  text-align: left;
-}
-.field__name {
-  font-size: var(--t15);
-  font-weight: 650;
-}
-.field__value {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  font-size: var(--t15);
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.field__chev {
-  color: var(--text-3);
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.field--open .field__chev {
-  transform: rotate(180deg);
-}
-.field--open .field__value {
-  color: var(--accent-text);
-}
-.field__body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 12px 12px;
-  animation: fold-in 0.22s ease both;
-}
-.field__info {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -4px;
 }
 @keyframes fold-in {
   from {

@@ -18,7 +18,6 @@
 .chip,
 .tab,
 .menu__row,
-.field__toggle,
 .runctl__side,
 .runctl__main {
   transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
@@ -28,7 +27,6 @@
 .chip:active,
 .tab:active,
 .menu__row:active,
-.field__toggle:active,
 .runctl__side:active {
   transform: scale(0.97);
 }
@@ -163,15 +161,7 @@
 .shell[data-sheet='page'] .side__body > .acct--back {
   animation: pop 0.36s var(--ease);
 }
-/* Les deux onglets de « Mon compte » : les lignes suivent le sens du geste. */
-.acct__tab--next {
-  animation: push 0.3s var(--ease);
-}
-.acct__tab--prev {
-  animation: pop 0.3s var(--ease);
-}
 @media (prefers-reduced-motion: reduce) {
-  .acct__tab,
   .side__body > .acct--in,
   .side__body > .acct--back {
     animation: none !important;
@@ -216,9 +206,6 @@
     transform: scale(1.12);
   }
 }
-.origin__pin--done {
-  animation: bounce-in 0.45s ease-out;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .runbar,
@@ -237,9 +224,7 @@
   .tab--on .icon,
   .acct > *,
   .grade,
-  .field__body,
-  .list__group,
-  .origin__pin--done {
+  .list__group {
     animation: none;
   }
   .btn:active,
@@ -247,7 +232,6 @@
   .chip:active,
   .tab:active,
   .menu__row:active,
-  .field__toggle:active,
   .runctl__side:active {
     transform: none;
   }

@@ -50,4 +50,15 @@ describe('useStart', () => {
     expect(geo.locate).toHaveBeenCalledTimes(1)
     expect(load().locate).toBe(true)
   })
+
+  it('un départ choisi répond à « Où es-tu ? », celui de repli non', async () => {
+    recents.list = [{ lat: 45.9, lon: 6.1, label: 'Annecy' }]
+    const { result } = renderHook(() => useStart(geoOf({ status: 'error' }), { onMoved: () => {} }))
+    expect(result.current.startLabel).toBe('Annecy')
+    expect(result.current.chosen).toBe(false)
+    await act(() => result.current.applyStart({ lat: 45.8, lon: 6.2 }, 'Sévrier', true))
+    expect(result.current.chosen).toBe(true)
+    act(() => result.current.startFromHere())
+    expect(result.current.chosen).toBe(false)
+  })
 })

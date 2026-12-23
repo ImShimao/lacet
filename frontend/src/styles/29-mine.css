@@ -573,8 +573,7 @@
   gap: 10px;
 }
 .demo--home .panel > .seg,
-.demo--home .panel .btn--big,
-.demo--home .home__seg {
+.demo--home .panel .btn--big {
   display: none;
 }
 .picks {

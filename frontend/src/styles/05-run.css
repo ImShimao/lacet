@@ -476,14 +476,6 @@ input.sosfield {
 .facts .icon {
   color: var(--info);
 }
-.facts li.facts--warn {
-  background: var(--caution-soft);
-  border-color: var(--caution-line);
-}
-.facts__advice {
-  margin: -4px 2px 0;
-  color: var(--text-2);
-}
 
 .notice--warn {
   background: var(--caution-soft);
@@ -499,7 +491,6 @@ input.sosfield {
   align-items: flex-end;
   justify-content: center;
   background: var(--scrim);
-  backdrop-filter: blur(4px);
   /* Sous l'îlot, iOS garde les touchers : la croix d'une feuille haute n'y répondait pas. */
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
 }

@@ -52,6 +52,7 @@ describe('« Nuit »', () => {
       fill('landuse_residential'),
       { ...fill('landcover_wood'), paint: { 'fill-color': '#202020', 'fill-pattern': 'wood-pattern' } },
       line('waterway'),
+      { ...line('aeroway-runway'), paint: { 'line-color': '#000' } },
       line('highway_path'),
       line('highway_minor'),
       { ...place('highway_name_other'), layout: { ...place('x').layout, 'symbol-placement': 'line' } },
@@ -73,6 +74,8 @@ describe('« Nuit »', () => {
       expect(layer(id).layout['text-size']).toBeGreaterThanOrEqual(13)
     }
     expect(layer('road_oneway')).toBeUndefined()
+    // Les pistes d'avion restaient d'un noir pur : deux balafres sur la carte.
+    expect(layer('aeroway-runway').paint['line-color']).toBe('#2a343d')
   })
 
   it('pose le relief sous les rues, et ne modifie pas le style reçu', () => {

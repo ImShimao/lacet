@@ -35,15 +35,15 @@ sécurité,<br>puis te guide à la voix, téléphone verrouillé dans la poche.
 
 | Choisir sa boucle | La courir | La regarder de près |
 | :---: | :---: | :---: |
-| <img src="docs/images/1-boucles.png" width="260" alt="Une boucle au départ d'Annecy, notée A, tracée en vert sur la carte sombre, les autres propositions en pointillés, et le bouton Démarrer"> | <img src="docs/images/2-course.png" width="260" alt="Pendant la sortie : la consigne en bandeau bleu, la carte inclinée, le chrono, la distance, l'allure et ce qu'il reste"> | <img src="docs/images/3-detail.png" width="260" alt="Le détail d'une boucle : l'heure du retour, la tenue conseillée et le profil de dénivelé, coloré par revêtement et par sécurité"> |
+| <img src="docs/images/1-boucles.png" width="260" alt="Une boucle au départ d'Annecy, notée A, tracée en bleu sur la carte sombre, les autres propositions en retrait, et le bouton Démarrer"> | <img src="docs/images/2-course.png" width="260" alt="Pendant la sortie : le prochain virage en haut, la carte, les kilomètres en grand, le chrono, l'allure et ce qu'il reste"> | <img src="docs/images/3-detail.png" width="260" alt="Le détail d'une boucle : sa note, sa distance, sa durée et les passages à surveiller"> |
 
 <details>
 <summary><b>Voir plus d'écrans</b></summary>
 <br>
 
-| Le survol 3D | Les filtres | Mon compte | Les fonds de carte |
+| Le survol 3D | Les filtres | Mon compte | L'apparence |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/images/4-survol.png" width="200" alt="Le survol 3D : la boucle parcourue vue du ciel, la partie déjà passée en blanc, avec la distance et l'altitude"> | <img src="docs/images/5-filtres.png" width="200" alt="Les filtres : course ou vélo, terrain route, mixte ou sentier, voies sans voitures d'abord, relief et distance"> | <img src="docs/images/6-reglages.png" width="200" alt="Mon compte : le profil, Lacet+, et les réglages en deux onglets, Tes sorties et L'app"> | <img src="docs/images/7-fonds.png" width="200" alt="La feuille Style de carte : un aperçu en grand et huit fonds en vignettes"> |
+| <img src="docs/images/4-survol.png" width="200" alt="Le survol 3D : la boucle parcourue vue du ciel, la partie déjà passée en blanc, avec la distance et l'altitude"> | <img src="docs/images/5-filtres.png" width="200" alt="Les filtres en dessins : course ou vélo, terrain, relief, sans voitures d'abord et notes acceptées"> | <img src="docs/images/6-reglages.png" width="200" alt="Mon compte sur une seule page : le profil, Lacet+, et les réglages de la course en dessins"> | <img src="docs/images/7-fonds.png" width="200" alt="La page Apparence : le thème, la couleur, la taille du texte et les fonds de carte en vignettes"> |
 
 </details>
 
@@ -87,7 +87,7 @@ verrouillage), un PC Windows, et un identifiant Apple — un compte gratuit suff
    l'appareil** → ton identifiant → **Faire confiance**, puis **Confidentialité
    et sécurité → Mode développeur** → activer, et redémarrer.
 
-Au premier lancement, accepte la position — **« Toujours »** quand iOS le
+La première fois que tu touches « Ma position », accepte — **« Toujours »** quand iOS le
 propose : c'est elle qui suit la sortie écran verrouillé — et les mouvements,
 pour que le baromètre mesure le dénivelé.
 

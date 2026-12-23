@@ -296,9 +296,6 @@
   background: var(--accent);
   transition: transform 0.25s ease;
 }
-.gauge--tight i {
-  background: var(--caution-vivid);
-}
 
 /* ── petits iPhone : tout se tasse, rien ne se cache ──────────────────── */
 @media (max-width: 374px), (max-height: 700px) {

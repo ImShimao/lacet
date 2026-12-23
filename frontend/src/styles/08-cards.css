@@ -902,10 +902,9 @@
   border-top: 1px solid var(--line-soft);
 }
 /* La barre fait déjà office de fin de zone : le fondu du bas la voilerait. */
-.side__body:has(.actionbar, .summary__actions) {
+.side__body:has(.actionbar) {
   mask-image: none;
 }
-
 
 /* Les intitulés de réglage en phrase, pas en petites capitales : ils se lisent
    comme les questions qu'ils posent (« Terrain ? ») plutôt que comme les

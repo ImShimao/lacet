@@ -150,9 +150,6 @@
 .prow__act:active {
   background: var(--accent-soft);
 }
-.prow__act--danger {
-  color: var(--risk);
-}
 /* Ce qui détruit se lit en rouge, icône comprise, comme dans les Réglages d'iOS. */
 .prow__btn--danger,
 .prow__btn--danger .prow__icon {
@@ -218,12 +215,8 @@ label.prow__btn:active {
   overflow-y: auto;
   padding: 8px;
   border-radius: var(--r-28);
-  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  /* Le verre dépoli des menus d'iOS : on devine la page dessous, sans la
-     lire. À 72 %, ses lignes se lisaient entre les explications des choix. */
-  background: color-mix(in srgb, var(--surface-3, var(--surface-2)) 95%, transparent);
-  backdrop-filter: blur(28px) saturate(1.4);
-  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
   box-shadow: var(--lift);
   animation: pop-in 0.18s var(--ease);
   transform-origin: top right;
@@ -282,15 +275,6 @@ label.prow__btn:active {
     transition: none;
   }
 }
-
-/* Les choix du panneau Filtres (`Choices`) : un rond, le nom, ce qu'il donne,
-   son icône — d'un seul bloc, comme une carte de réglages. */
-.choices {
-  border-radius: var(--r-18);
-  border: 1px solid var(--line-soft);
-  background: var(--surface-2);
-  overflow: hidden;
-}
 .choice {
   display: flex;
   align-items: center;
@@ -304,76 +288,6 @@ label.prow__btn:active {
 }
 .choice + .choice {
   border-top: 1px solid var(--line-soft);
-}
-.choice--on {
-  background: var(--accent-soft);
-}
-.choice__radio {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--text-3);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.choice--on .choice__radio {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 3px var(--surface-2), inset 0 0 0 10px var(--accent);
-}
-.choice__text {
-  flex: 1;
-  min-width: 0;
-}
-.choice__text b {
-  display: block;
-  font-size: var(--t15);
-  font-weight: 600;
-}
-.choice__text em {
-  display: block;
-  font-style: normal;
-  font-size: var(--t13);
-  line-height: 1.35;
-  color: var(--text-2);
-}
-.choice__icon {
-  flex: none;
-  color: var(--text-2);
-}
-/* Le badge du terrain autour du départ : « Probable » en accent, le reste en retrait. */
-.choice__badge {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: var(--t13);
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--surface-2);
-  color: var(--text-2);
-}
-.choice__badge--yes {
-  color: var(--accent-text);
-}
-.choice--on .choice__icon {
-  color: var(--accent-text);
-}
-
-/* La pastille d'un accent, dans le menu des couleurs. */
-.swatch-opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-.swatch-opt i {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-/* La couleur choisie se voit à sa pastille, pas seulement à la coche : un
-   anneau de sa propre teinte, détaché par un liseré de la couleur du menu. */
-.pop__opt[aria-selected='true'] .swatch-opt i {
-  box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--accent);
 }
 .pop__opt[aria-selected='true'] {
   background: var(--accent-soft);

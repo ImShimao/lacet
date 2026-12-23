@@ -29,6 +29,8 @@ export default function useStart(geo, { onMoved, ask = true }) {
   const [startLabel, setStartLabel] = useState(null)
   const [placing, setPlacing] = useState(false)
   const [focus, setFocus] = useState(null)
+  // Choisi par la personne, et non repris du dernier départ : « Où es-tu ? » a sa réponse.
+  const [chosen, setChosen] = useState(false)
   const moved = useRef(onMoved)
   moved.current = onMoved
 
@@ -75,6 +77,11 @@ export default function useStart(geo, { onMoved, ask = true }) {
     }
   }, [])
 
+  const choose = useCallback((...args) => {
+    setChosen(true)
+    return applyStart(...args)
+  }, [applyStart])
+
   /** Repart du dernier départ choisi. Rend `false` s'il n'y en a pas. */
   const lastStart = () => {
     const last = recentPlaces()[0]
@@ -118,6 +125,7 @@ export default function useStart(geo, { onMoved, ask = true }) {
   const centered = useRef(false)
   // Demandée une fois, la position l'est ensuite à chaque lancement.
   const locate = () => {
+    setChosen(false)
     save({ locate: true })
     geo.locate()
   }
@@ -186,7 +194,8 @@ export default function useStart(geo, { onMoved, ask = true }) {
     placing,
     setPlacing,
     focus,
-    applyStart,
+    applyStart: choose,
+    chosen,
     setPoint,
     centerOnMe,
     startFromHere,

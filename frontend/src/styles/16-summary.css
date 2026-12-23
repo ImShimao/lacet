@@ -1,14 +1,5 @@
 /* Après la sortie, et les départs enregistrés. */
 
-/* ══ après la sortie ══════════════════════════════════════════════════════ */
-
-.origin__pin--done {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--safe);
-}
-
-
 /* ══ les départs enregistrés ══════════════════════════════════════════════ */
 
 .startmenu__row {

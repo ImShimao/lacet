@@ -158,21 +158,6 @@
   flex-direction: column;
   gap: 7px;
 }
-
-/* Les distances de course, en pastilles : quatre chiffres qu'on ne veut pas
-   composer au pas de 0,5 km. */
-.races {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.races .chip {
-  flex: 1 1 auto;
-  justify-content: center;
-}
-.races .chip:disabled {
-  opacity: 0.35;
-}
 .list__sport svg path {
   fill: none;
   stroke: var(--accent-text);
@@ -273,9 +258,6 @@
   font-size: var(--t17);
   font-weight: 700;
   color: var(--text);
-}
-.list__meta .grade {
-  margin-left: 0;
 }
 
 /* ══ les objectifs ══════════════════════════════════════════════════════

@@ -821,7 +821,7 @@ export default function App() {
     ? []
     : appMessages({
         notice: running ? null : library.notice,
-        geo: geoNoticeOpen && welcomed && !placing && (running ? geo.status === 'denied' : onMapTab && !browsing && !tuning) ? geo.status : null,
+        geo: geoNoticeOpen && welcomed && !placing && (running ? geo.status === 'denied' : onMapTab && !browsing && !tuning && !here.chosen) ? geo.status : null,
         offline: !online && onMapTab && !browsing && !tuning && !error,
         streets: streetsReady,
         onDismiss: library.dismiss,

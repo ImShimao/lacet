@@ -115,8 +115,7 @@
    à part, tableaux à filet, boutons en pavés — à côté de Parcours, Guidage et
    Apparence, en cartes de réglages à la manière d'iOS. Elles prennent toutes
    les lignes de `Prefs.jsx` ; il ne reste ici que ce qui leur est propre. */
-.acct--page .muted.small,
-.acct--page .disclaimer {
+.acct--page .muted.small {
   margin: 0 4px;
   font-size: var(--t13);
   line-height: 1.45;
