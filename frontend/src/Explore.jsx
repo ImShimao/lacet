@@ -49,6 +49,7 @@ export default function Explore({
   folded = false,
   onUnfold = null,
   onMoveStart = null,
+  onZones = null,
   locating = false,
   // Ce qui ne regarde que les résultats passe tel quel à `Results`.
   ...rest
@@ -119,7 +120,7 @@ export default function Explore({
   }
 
   if (!result.routes.length) {
-    return <NothingFound params={params} meta={result.meta} onSearchWith={onSearchWith} onOpenFilters={onOpenFilters} onMoveStart={onMoveStart} onFreeRun={onFreeRun} />
+    return <NothingFound params={params} meta={result.meta} onSearchWith={onSearchWith} onOpenFilters={onOpenFilters} onMoveStart={onMoveStart} onZones={onZones} onFreeRun={onFreeRun} />
   }
   return <Results {...{ result, selected, params, history, onSearch, onSearchWith, onFreeRun }} {...rest} />
 }

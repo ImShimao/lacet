@@ -354,7 +354,6 @@ export const vaultDisk = {
   remove: (name) => Filesystem.deleteFile({ path: vaultPath(name), directory: VAULT.directory }).catch(orIfMissing()),
 }
 
-/** Écrit un fichier et ouvre la feuille de partage d'iOS pour l'emporter. */
 /**
  * Un GPX ouvert avec Lacet — reçu dans Messages, AirDrop, Mail ou rangé dans
  * Fichiers. iOS en dépose une copie dans la boîte de l'app et l'ouvre par son
@@ -389,6 +388,7 @@ export function onOpenedUrl({ onFile: handler, onShortcut, onError }) {
     .catch(onError)
 }
 
+/** Écrit un fichier et ouvre la feuille de partage d'iOS pour l'emporter ; `false` si on la referme. */
 export async function shareTextFile(filename, text, mime) {
   const { uri } = await Filesystem.writeFile({
     path: filename,
@@ -396,7 +396,14 @@ export async function shareTextFile(filename, text, mime) {
     directory: Directory.Cache,
     encoding: Encoding.UTF8,
   })
-  await Share.share({ title: filename, url: uri, dialogTitle: mime })
+  try {
+    await Share.share({ title: filename, url: uri, dialogTitle: mime })
+    return true
+  } catch (error) {
+    // Refermer la feuille n'est pas une panne, mais le téléphone le dit comme une erreur.
+    if (/cancel/i.test(error?.message || '')) return false
+    throw error
+  }
 }
 
 /** Écrit une image (PNG en base64) et ouvre la feuille de partage d'iOS. */

@@ -68,7 +68,10 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
           enterKeyHint="search"
           value={text}
           placeholder="8 fois 1 min vite…"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (!e.target.value.trim()) setAnswers({})
+          }}
           aria-label="Ta séance"
         />
         {text && (

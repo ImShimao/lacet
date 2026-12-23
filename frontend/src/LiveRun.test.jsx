@@ -972,6 +972,41 @@ describe('la distance et les kilomètres', () => {
   })
 })
 
+// Le kilomètre où l'app s'est fermée ne comptait que sa fin : 600 m chronométrés
+// passaient pour le kilomètre le plus rapide de la sortie, et pour un record.
+describe('une sortie reprise en plein kilomètre', () => {
+  const [lon, lat] = [7.2, 47.9]
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+  let now = null
+  beforeEach(() => {
+    localStorage.clear()
+    fixes = null
+    now = vi.spyOn(Date, 'now')
+  })
+  afterEach(() => {
+    now.mockRestore()
+    cleanup()
+  })
+
+  it('compte ce kilomètre en entier', async () => {
+    const t0 = 1_700_000_000_000
+    const onStop = vi.fn()
+    now.mockReturnValue(t0)
+    // 1 400 m en 7 min : 5 min au premier kilomètre, 2 min sur les 400 m suivants.
+    render(<LiveRun route={null} request={null} sport="run" stage={null} resuming={{ covered: 1400, elapsed: 420, splits: [{ km: 1, seconds: 300 }], trail: [], trailT: [] }} onPosition={() => {}} onStop={onStop} />)
+    for (let m = 0; m <= 640; m += 20) {
+      now.mockReturnValue(t0 + m * 300)
+      await relever([lon + m / kx, lat], t0 + m * 300)
+    }
+    await act(async () => screen.getByLabelText('Mettre en pause').click())
+    await act(async () => screen.getByText('Terminer').click())
+    const { splits } = onStop.mock.calls[0][0]
+    expect(splits.map((s) => s.km)).toEqual([1, 2])
+    expect(splits[1].seconds).toBeGreaterThan(290)
+    expect(splits[1].seconds).toBeLessThan(320)
+  })
+})
+
 describe('les arrêts en chemin', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -1002,6 +1037,7 @@ describe('les arrêts en chemin', () => {
 
 /** Prévenir avant une route passante, et laisser la contourner d'un doigt. */
 describe('la route passante devant soi', () => {
+  afterEach(cleanup)
   const [lon, lat] = [7.2, 47.9]
   const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
   const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
@@ -1041,6 +1077,26 @@ describe('la route passante devant soi', () => {
     expect(dit().at(-1)).toMatch(/^Route évitée\. Tourne à gauche dans la rue Calme/)
     expect(screen.getByText('200 m de plus')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Contourner' })).toBeNull()
+  })
+
+  // Reprise sans les rues du parcours, la sortie se taisait devant chaque route
+  // passante, et « Signaler » ne savait plus dans quelle rue on court.
+  it('prévient encore après une coupure de l’app', async () => {
+    const { saveRun } = await import('./runState')
+    saveRun.mockClear()
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    render(<LiveRun route={parcours} request={null} sport="run" stage={null} onPosition={() => {}} onStop={vi.fn()} />)
+    await act(async () => vi.advanceTimersByTime(1000))
+    const kept = JSON.parse(JSON.stringify(saveRun.mock.calls.at(-1)[0]))
+    vi.useRealTimers()
+    expect(kept.route.segments.map((s) => s.coords)).toEqual([undefined, undefined, undefined])
+    cleanup()
+    const voice = await import('./voice')
+    voice.speak.mockClear()
+    render(<LiveRun route={kept.route} request={null} sport="run" stage={null} resuming={kept} onPosition={() => {}} onStop={vi.fn()} />)
+    let at = Date.now()
+    for (let x = 0; x <= 330; x += 10) await relever(xy(x, 0), (at += 3000))
+    expect(voice.speak.mock.calls.map(([d]) => d).filter((d) => d.startsWith('Route passante'))).toHaveLength(1)
   })
 
   it('sans chemin plus calme, le dit sans proposer de bouton', async () => {

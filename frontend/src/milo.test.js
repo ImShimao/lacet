@@ -117,6 +117,13 @@ const PHRASES = [
   ['3 séries de 6 x 30 s vite 30 s doux, 2 min entre les séries', '6x30s 6x30s 6x30s r30 R120'],
   ['45 min avec 5 accélérations de 30 secondes', 'T2700 5x30s'],
   ['échauffement 10 min 5 x 3 min vite 2 min doux retour au calme 5 min', 'A600 5x180s r120 Z300'],
+  ['6 x 2,5 min, 1 min de pause', '6x150s r60'],
+  ['8 fois 1.5 min vite 1 min lent', '8x90s r60'],
+  ['1,5 h avec 3 x 10 min', 'T5400 3x600s'],
+  ['3 x (3-2-1 min) r1\'', '3x180s-120s-60s r60'],
+  ['3 x (3 2 1) r 1 min', '3x180s-120s-60s r60'],
+  ['2 x 10-12 min r 3 min', '2x600s-720s r180'],
+  ['10 x 1 min toutes les 30 s', '10x60s'],
 ]
 const q = (v, unit = '') => (v.x ? '?' : v.s ? `${v.s}${unit}` : `${v.m}m`)
 function short(r) {
@@ -191,9 +198,24 @@ describe('en faire une séance', () => {
     expect(milo('fractionné 45 minutes')).toMatchObject({ offered: true, workout: { kind: 'fast', n: 13 } })
   })
 
+  // Une distance en tout et des parties en minutes : l'allure fait le lien. La
+  // première phrase faisait planter l'écran, à la dernière lettre.
+  it('compte les tours même quand les unités se mêlent', () => {
+    expect(milo('accélère 1 minute toutes les 5 minutes pendant 10 km').workout).toMatchObject({ n: 13, slow: { s: 240 } })
+    expect(milo('1 min vite 2 min doux pendant 10 km').workout.n).toBe(22)
+    expect(milo('200 m vite 200 m doux pendant 30 min').workout.n).toBe(11)
+    expect(milo('1 côte toutes les 5 minutes pendant 40 minutes')).toMatchObject({ ask: 'effort', workout: { n: 8 } })
+  })
+
+  it('un zéro se dit, au lieu de se dessiner', () => {
+    for (const phrase of ['0 côtes de 45 s', '8 fois 0 min vite 1 min lent', '8 fois 1 min, 0 s de repos']) expect(milo(phrase).problem, phrase).toMatch(/^Un chiffre ne va pas/)
+  })
+
   it('refuse ce qu’aucune sortie ne tient', () => {
     expect(milo('80 fois 1 min, 1 min doucement').problem).toMatch(/trop/)
     expect(milo('3 fois 90 min, 5 min de pause').problem).toMatch(/trop longtemps/)
+    expect(milo('12 fois 10 km, 2 min de pause').problem).toMatch(/quatre heures/)
+    expect(milo('3 fois 1 h, 10 min de pause').problem).toBeUndefined()
   })
 
   it('les exemples montrés à l’écran, et toutes les réponses proposées, se lisent', () => {
@@ -203,6 +225,7 @@ describe('en faire une séance', () => {
 
   it('rend le mot inconnu tel qu’écrit', () => {
     expect(asWritten('25’+ ETA/G+ 5 côtes', 'eta/g+')).toBe('ETA/G+')
+    expect(asWritten('8 fois 1 min, cœur, gare', 'gare')).toBe('gare')
   })
 })
 

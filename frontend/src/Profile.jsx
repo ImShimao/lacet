@@ -18,6 +18,7 @@ import { goalProgress } from './monthSummary'
 import { weeksOf } from './progress'
 import { fromKm, toKm, unitLabel } from './units'
 import { load, save } from './storage'
+import useModal from './useModal'
 import { t } from './i18n'
 import { isNative } from './platform'
 
@@ -193,7 +194,9 @@ export function clampOffset(x, y, w, h) {
  * La photo bouge par `transform` seulement : rien ne se recalcule sous le doigt.
  */
 export function PhotoCropper({ src, onCancel, onDone }) {
+  const panel = useModal(onCancel)
   const [img, setImg] = useState(null)
+  const [broken, setBroken] = useState(false)
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 })
   const pointers = useRef(new Map())
   const gesture = useRef(null)
@@ -205,6 +208,8 @@ export function PhotoCropper({ src, onCancel, onDone }) {
       const base = VIEW / Math.min(image.naturalWidth, image.naturalHeight)
       setView({ x: (VIEW - image.naturalWidth * base) / 2, y: (VIEW - image.naturalHeight * base) / 2, zoom: 1 })
     }
+    // Le HEIC des iPhone et de certains Samsung, qu'Android ne sait pas lire.
+    image.onerror = () => setBroken(true)
     image.src = src
   }, [src])
 
@@ -269,7 +274,7 @@ export function PhotoCropper({ src, onCancel, onDone }) {
   // Hors du panneau : dedans, la barre d'onglets passait par-dessus « Valider ».
   return createPortal(
     <div className="modal" onClick={onCancel}>
-      <div className="modal__panel crop" role="dialog" aria-modal="true" aria-label={t('Recadrer la photo')} onClick={(e) => e.stopPropagation()}>
+      <div className="modal__panel crop" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Recadrer la photo')} onClick={(e) => e.stopPropagation()}>
         <div className="modal__head">
           <span />
           <h2>{t('Recadrer la photo')}</h2>
@@ -294,7 +299,7 @@ export function PhotoCropper({ src, onCancel, onDone }) {
             )}
             <span className="crop__ring" aria-hidden="true" />
           </div>
-          <p className="muted small">{t('Fais glisser pour recentrer, pince pour zoomer.')}</p>
+          <p className="muted small" role="status">{broken ? t('Cette photo ne s’ouvre pas. Essaies-en une autre.') : t('Fais glisser pour recentrer, pince pour zoomer.')}</p>
           <label className="crop__zoom">
             <Icon name="minus" size={15} />
             <input

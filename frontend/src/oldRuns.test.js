@@ -124,6 +124,15 @@ describe('les anciennes sorties', () => {
     expect(vu).toHaveBeenLastCalledWith(5, 5)
   })
 
+  // Un Mac glisse dans chaque archive une ombre de chaque fichier (« ._nom ») :
+  // elles se comptaient comme autant de sorties illisibles.
+  it('laisse de côté les ombres qu’un Mac ajoute aux archives', async () => {
+    const lot = zip([['1.gpx', gpx()], ['__MACOSX/._1.gpx', 'Mac OS X'], ['._2.gpx', 'Mac OS X']])
+    const { runs, unread } = await readRuns([file('export.zip', lot)])
+    expect(runs).toHaveLength(1)
+    expect(unread).toBe(0)
+  })
+
   it('ne reprend pas une sortie déjà dans Lacet', async () => {
     const { runs, same } = await readRuns([file('a.gpx', gpx())], [{ ranAt: iso(T0 + 700_000) }])
     expect(runs).toEqual([])

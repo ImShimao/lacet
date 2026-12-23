@@ -63,7 +63,8 @@ async function sourcesOf(file) {
   if (!/\.zip$/i.test(file.name)) return [{ name: file.name, read: () => unzipped(file.name, file) }]
   const entries = await listZip(file)
   const out = []
-  for (const { name, blob } of entries.filter((e) => USEFUL.test(e.name))) {
+  // `._nom` : l'ombre qu'un Mac ajoute à chaque fichier d'une archive.
+  for (const { name, blob } of entries.filter((e) => USEFUL.test(e.name) && !/(^|\/)\._/.test(e.name))) {
     // Une archive dans l'archive : c'est ainsi que Garmin rend un compte entier.
     if (/\.zip$/i.test(name)) out.push(...(await sourcesOf(Object.assign(new Blob([await (await blob()).arrayBuffer()]), { name }))))
     else out.push({ name, read: async () => unzipped(name, await blob()) })

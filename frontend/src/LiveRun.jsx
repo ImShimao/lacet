@@ -15,7 +15,7 @@ import { arrivalWatcher } from './arrival'
 import { lineBetween, streetLine } from './stretches'
 import { REPORT_KINDS, activeReports, addReport, fieldNotes, removeReport } from './reports'
 import { roadAhead, roadsOf } from './roadAhead'
-import { load } from './storage'
+import { lightSegments, load } from './storage'
 import * as voice from './voice'
 import { isNative } from './platform'
 import { simulatePosition, watchPosition } from './position'
@@ -278,7 +278,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   // La séance, si c'en est une : elle dit quand changer et quand se retourner. Reprise
   // sur le chemin du retour, le tracé n'est plus que ce retour.
   const drill = useRef(undefined)
-  if (drill.current === undefined) drill.current = workoutRun(planned, resuming?.drill)
+  // Reparti d'une arrivée, la séance est faite.
+  if (drill.current === undefined) drill.current = resuming?.over && !resuming.drill ? null : workoutRun(planned, resuming?.drill)
   const drilling = () => drill.current?.phase === 'work'
   const opening = () => guideOf(drill.current?.phase === 'home' ? homeRoute(planned, drill.current.homeAlong) : planned)
   const [guide, setGuide] = useState(opening)
@@ -470,9 +471,12 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       startedAt.current = Date.now() - (resuming.elapsed ?? 0) * 1000
       lastSplit.current = Math.floor(covered.current / 1000)
       splits.current = resuming.splits ?? []
-      splitAt.current = resuming.elapsed ?? 0
+      // Le kilomètre entamé garde ses premières minutes : compté depuis la reprise, il
+      // passait pour le plus rapide de la sortie.
+      const counted = splits.current.length === lastSplit.current
+      splitAt.current = counted ? splits.current.reduce((sum, s) => sum + s.seconds, 0) : (resuming.elapsed ?? 0)
       lastMile.current = Math.floor(covered.current / MILE_M)
-      mileAt.current = resuming.elapsed ?? 0
+      mileAt.current = resuming.mileAt ?? resuming.elapsed ?? 0
     }
   }
   // La sortie est écrite sur le disque de loin en loin : fermée par iOS ou par
@@ -764,7 +768,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     if (!force && now - savedAt.current < 10_000) return
     savedAt.current = now
     saveRun({
-      route: planned ? { ...planned, segments: [] } : null,
+      route: planned ? { ...planned, segments: lightSegments(planned) } : null,
       free: !planned,
       sport,
       covered: covered.current,
@@ -773,6 +777,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       trailT: trace.current.times,
       trailAlt: trace.current.alts,
       splits: splits.current,
+      mileAt: mileAt.current,
       spoken: journal.current,
       diag: diag.current,
       pausedS: pausedSeconds(now),

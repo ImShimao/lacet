@@ -129,13 +129,20 @@ struct Measure: View {
         let parts = text.split(separator: " ").map(String.init)
         if let unit = parts.last, parts.count > 1, text.contains(where: \.isNumber) {
             let number = parts.dropLast().joined(separator: " ")
-            (Text(number).font(.system(size: size, weight: .bold).monospacedDigit())
-                + Text(" \(unit)").font(.system(size: size * 0.55, weight: .semibold)).foregroundColor(unitInk))
+            // À 0,6, « 11,22 km » finissait en « 11,22… » sur un écran de 320 points.
+            (Text(number).font(.system(size: size, weight: .bold).monospacedDigit()) + small(unit))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
         } else {
             Text(text).font(.system(size: size * 0.68, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
         }
+    }
+
+    /// Sans encre à elle, l'unité garde celle du nombre. `foregroundColor(nil)` lui
+    /// donnait celle du système : blanche sur la vignette claire d'un iPhone en sombre.
+    private func small(_ unit: String) -> Text {
+        let text = Text(" \(unit)").font(.system(size: size * 0.55, weight: .semibold))
+        return unitInk.map { text.foregroundColor($0) } ?? text
     }
 }
 
@@ -334,7 +341,7 @@ struct FinishedView: View {
     var body: some View {
         HStack(spacing: 18) {
             if let shape = state.shape, shape.count >= 4 {
-                LoopShape(points: shape).frame(width: 118, height: 118)
+                LoopShape(points: shape).aspectRatio(1, contentMode: .fit).frame(maxWidth: 118, maxHeight: 118)
             }
             VStack(alignment: .leading, spacing: 10) {
                 Measure(text: "\(shown(state.km)) \(state.unit)", size: 50, unitInk: Ink.soft)
@@ -350,10 +357,12 @@ struct FinishedView: View {
                 }
             }
             .foregroundColor(.white)
-            Spacer(minLength: 0)
+            // Les chiffres d'abord : le dessin prend la place qu'ils laissent. Sur un
+            // écran de 320 points, « 1:46:24 » finissait en « 1:… ».
+            .layoutPriority(1)
         }
         .padding(16)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

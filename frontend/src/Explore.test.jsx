@@ -131,6 +131,19 @@ describe('les avertissements de l’écran', () => {
 
 })
 
+describe('rien trouvé', () => {
+  it('propose de revoir les zones à éviter quand elles ferment tous les chemins', () => {
+    const onZones = vi.fn()
+    afficher({ routes: [], meta: { zoned: true, message: 'Aucune boucle.' }, onZones })
+    fireEvent.click(screen.getByRole('button', { name: 'Mes zones' }))
+    expect(onZones).toHaveBeenCalled()
+    cleanup()
+    afficher({ routes: [], meta: { message: 'Aucune boucle.' }, onZones })
+    expect(screen.queryByRole('button', { name: 'Mes zones' })).toBeNull()
+    expect(screen.getByText('Aucune boucle.')).toBeInTheDocument()
+  })
+})
+
 describe('pendant la recherche', () => {
   it('propose d’abandonner', () => {
     const onCancel = vi.fn()

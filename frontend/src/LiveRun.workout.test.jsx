@@ -127,4 +127,12 @@ describe('une séance, écoutée du départ à l’arrivée', () => {
     expect(said.some((x) => x.startsWith('C’est fini'))).toBe(true)
     expect(onStop).toHaveBeenCalledTimes(1)
   }, 30_000)
+
+  // « Pas fini ? Reprendre », devant sa porte : la séance est faite, elle ne recommence pas.
+  it('ne recommence pas quand on repart après l’arrivée', async () => {
+    let seconds = 0
+    await courir({ resuming: { covered: 3600, elapsed: 1300, over: 'arrived', trail: [], splits: [] }, until: () => (seconds += 1) > 300 })
+    expect(said.join('\n')).not.toMatch(/séance|Vite|Doucement/)
+    expect(document.querySelector('.runbar__drill')).toBeNull()
+  }, 30_000)
 })

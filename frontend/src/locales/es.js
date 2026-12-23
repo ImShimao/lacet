@@ -49,7 +49,6 @@ export default {
   "Altitudes": "Altitudes",
   "IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne": "IGN RGE ALTI en Francia; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) en el resto y sin conexión",
   "Recherche de lieux": "Búsqueda de lugares",
-  "Photon (Komoot) et Nominatim": "Photon (Komoot) y Nominatim",
   "Vent": "Viento",
   "Numéro du contact d'urgence": "Número del contacto de emergencia",
   "Donne un numéro ci-dessus : sans lui, rien ne part.": "Indica un número arriba: sin él, no se envía nada.",
@@ -1830,4 +1829,8 @@ export default {
   "Pars vers {v1}": "Sal hacia las {v1}",
   "Voir la boucle": "Ver el circuito",
   "Une autre idée": "Otra idea",
+  "Ici": "Ahora",
+  "La sauvegarde n’a pas pu s’écrire : ton téléphone est peut-être plein.": "No se pudo guardar la copia: puede que tu teléfono esté lleno.",
+  "Cette photo ne s’ouvre pas. Essaies-en une autre.": "Esta foto no se abre. Prueba con otra.",
+  "Photon (Komoot), Nominatim et Mapbox ; en France, Base Adresse Nationale et répertoire Sirene (Insee)": "Photon (Komoot), Nominatim y Mapbox; en Francia, Base Adresse Nationale y el registro Sirene (Insee)",
 }

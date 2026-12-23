@@ -178,6 +178,8 @@ export default function MapView({
       // écran ; sans ça, faire défiler la page devient impossible sur mobile.
       cooperativeGestures: false,
       transformRequest: offlineRequest,
+      // Sans ces mots, un lecteur d'écran lit « Toggle attribution » et « Map marker ».
+      locale: { 'Map.Title': t('Carte'), 'Marker.Title': '', 'AttributionControl.ToggleAttribution': t('Sources des cartes') },
     })
     instance.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
     map.current = instance
@@ -458,6 +460,7 @@ export default function MapView({
     if (!startMarker.current) {
       const el = document.createElement('div')
       el.className = 'pin'
+      el.setAttribute('aria-label', t('Départ'))
       el.innerHTML = '<span class="pin__dot"></span><span class="pin__stem"></span>'
       el.title = t('Fais-moi glisser pour déplacer le départ')
       startMarker.current = new maplibregl.Marker({
@@ -707,6 +710,7 @@ export default function MapView({
     if (!liveMarker.current) {
       const el = document.createElement('div')
       el.className = 'me'
+      el.setAttribute('aria-label', t('Ma position'))
       el.innerHTML = '<div class="me__beam"></div><div class="dot-live"></div>'
       liveMarker.current = new maplibregl.Marker({ element: el })
       liveMarker.current.setLngLat(position).addTo(m)

@@ -27,6 +27,7 @@ const { SECTIONS, parentOf } = await import('./accountSections.js')
 const { VOICE_DEFAULTS, voiceSettings } = await import('./voice')
 const { load, save, wipe } = await import('./storage')
 const { setUnits } = await import('./units')
+const { saveTextFile } = await import('./platform')
 
 /** Une page de « Mon compte », avec ce que l'app lui donne. */
 const page = (key, props = {}) => (
@@ -275,6 +276,20 @@ describe('avant de partir', () => {
 })
 
 describe('ce que l’app garde', () => {
+  it('rend un nom à la zone dont on efface le nom', () => {
+    // La ligne restait vide à l'écran, alors que la zone avait retrouvé le sien.
+    const zone = { id: 'z', name: 'Bois', lon: 6.1, lat: 45.9, radius_m: 200, reason: 'works' }
+    save({ zones: [zone] })
+    const onZones = vi.fn()
+    render(page('zones', { zones: [zone], onZones }))
+    const field = screen.getByRole('textbox', { name: 'Nom de la zone' })
+    fireEvent.change(field, { target: { value: '  ' } })
+    fireEvent.blur(field)
+    const [[saved]] = onZones.mock.calls
+    expect(saved[0].name).toMatch(/^Zone /)
+    expect(field.value).toBe(saved[0].name)
+  })
+
   it('pèse tout, et mène au tri, aux cartes et aux zones', () => {
     phone.on = true
     const onPage = vi.fn()
@@ -305,6 +320,21 @@ describe('ce que l’app garde', () => {
     await act(async () => fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } }))
     expect(screen.getByRole('status').textContent).toMatch(/Restauré/)
     expect(load()).toMatchObject({ voice: { km: 2 }, liveTiles: { mid: 'time', right: 'auto' } })
+  })
+
+  it('ne dit la sauvegarde écrite que si elle l’est', async () => {
+    render(page('data'))
+    const sauver = async () => {
+      await act(async () => toucher('button', /^Sauvegarder/))
+      return screen.getByRole('status').textContent
+    }
+    // La feuille de partage refermée : rien n'est parti.
+    saveTextFile.mockResolvedValueOnce(false)
+    expect(await sauver()).toBe('')
+    saveTextFile.mockRejectedValueOnce(new Error('No space left on device'))
+    expect(await sauver()).toMatch(/n’a pas pu s’écrire/)
+    saveTextFile.mockResolvedValueOnce(true)
+    expect(await sauver()).toMatch(/^Sauvegarde écrite/)
   })
 })
 

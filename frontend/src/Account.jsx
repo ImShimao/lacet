@@ -318,7 +318,12 @@ function MyZones({ zones, onZones, mapStyle }) {
                 defaultValue={z.name}
                 maxLength={60}
                 aria-label={t('Nom de la zone')}
-                onBlur={(e) => e.target.value !== z.name && onZones(updateZone(z.id, { name: e.target.value }))}
+                onBlur={(e) => {
+                  if (e.target.value === z.name) return
+                  const next = updateZone(z.id, { name: e.target.value })
+                  e.target.value = next.find((other) => other.id === z.id).name
+                  onZones(next)
+                }}
               />
               {/* L'interrupteur d'iOS plutôt qu'une case : évitée ou ignorée,
                   le temps qu'elle redevienne praticable. */}

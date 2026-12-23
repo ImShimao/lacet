@@ -269,6 +269,32 @@ describe('la sauvegarde', () => {
     expect(load().places.map((p) => p.name).sort()).toEqual(['Chez moi', 'Le club'])
   })
 
+  it('ne défait pas ce qu’on a changé depuis la sauvegarde', async () => {
+    // Un favori renommé, une zone mise en sommeil, une séance gardée : la
+    // sauvegarde ajoute ce qui manque, elle ne revient pas sur le reste.
+    const fav = { id: 'r1', name: 'Boucle nord', distance_m: 8000 }
+    const zone = { id: 'z1', name: 'Chasse', lat: 47.9, lon: 7.2, radius_m: 300, on: true }
+    save({ favorites: [fav], zones: [zone], workouts: { last: {}, kept: [{ kind: 'fast', n: 8 }] }, recentPlaces: [{ label: 'Colmar', lat: 48.08, lon: 7.36 }] })
+    const copie = await exportAll()
+    save({
+      favorites: [{ ...fav, name: 'Le dimanche' }],
+      zones: [{ ...zone, on: false }],
+      workouts: { last: { hill: { n: 6 } }, kept: [{ kind: 'hill', n: 6 }] },
+      recentPlaces: [{ label: 'Annecy', lat: 45.9, lon: 6.12 }],
+    })
+    importAll(copie)
+    expect(load().favorites.map((f) => f.name)).toEqual(['Le dimanche'])
+    expect(load().zones.map((z) => z.on)).toEqual([false])
+    expect(load().workouts.kept).toEqual([{ kind: 'hill', n: 6 }, { kind: 'fast', n: 8 }])
+    expect(load().recentPlaces.map((p) => p.label)).toEqual(['Annecy', 'Colmar'])
+  })
+
+  it('tient dans un fichier serré : l’alinéa pesait plus que les sorties', async () => {
+    save({ history: [{ id: 'a', ranAt: '2026-10-01T08:00:00Z', track: Array.from({ length: 500 }, (_, i) => [7.2 + i / 1e4, 47.9]) }] })
+    const texte = await exportAll()
+    expect(texte.length).toBeLessThan(JSON.stringify(JSON.parse(texte)).length + 10)
+  })
+
   it('ne reprend pas les cartes hors ligne d’un autre téléphone', async () => {
     // Leurs fichiers sont restés sur l'appareil d'où vient la sauvegarde.
     save({ offlineMaps: { ailleurs: { bytes: 1, urls: ['https://tuiles/1.png'] } } })

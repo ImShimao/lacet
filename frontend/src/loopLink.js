@@ -9,6 +9,7 @@
 import { RELAY_URL } from './engine/relay'
 import { simplify, withoutEnds } from './trail'
 
+const PAGE = `${RELAY_URL}/boucle.html`
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 // Au-delà, le tracé perd ses plus petits virages : WhatsApp et Messages montrent
 // mal un lien de plusieurs milliers de lettres.
@@ -60,6 +61,9 @@ function unpack(text) {
   return line.length > 1 ? line : null
 }
 
+/** La page de ces liens arrive avec le site, pas avec l'app : est-elle déjà en ligne ? */
+export const pageOnline = () => fetch(PAGE, { method: 'HEAD' }).then((r) => r.ok, () => false)
+
 /** Le lien de `route`. `hide` : sans les 200 premiers et derniers mètres, quand la boucle est assez longue. */
 export function loopLink(route, { sport = 'run', hide = true } = {}) {
   const kept = hide ? withoutEnds(route.geometry) : null
@@ -67,7 +71,7 @@ export function loopLink(route, { sport = 'run', hide = true } = {}) {
   let line = simplify(full, 4)
   for (let m = 8; line.length > MAX_POINTS && m < 200; m *= 2) line = simplify(full, m)
   const head = [1, route.safety?.grade ?? route.grade ?? '', sport === 'bike' ? 'b' : 'r', Math.round(route.distance_m), route.duration_s ? Math.round(route.duration_s) : '', kept ? 1 : 0]
-  return `${RELAY_URL}/boucle.html#${head.join('.')}.${pack(line)}`
+  return `${PAGE}#${head.join('.')}.${pack(line)}`
 }
 
 /** Ce que dit le lien ; `null` s'il a été coupé en route. */

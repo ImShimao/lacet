@@ -85,6 +85,22 @@ describe('le profil', () => {
     vi.unstubAllGlobals()
   })
 
+  it('dit qu’une photo ne s’ouvre pas, et se ferme avec Échap', async () => {
+    // Le format des iPhone et de certains Samsung (HEIC), qu'Android ne lit pas :
+    // un rond vide, et « Valider » qui ne répond pas.
+    vi.stubGlobal('Image', class {
+      set src(_) { queueMicrotask(() => this.onerror()) }
+    })
+    const { PhotoCropper } = await import('./Profile.jsx')
+    const onCancel = vi.fn()
+    render(<PhotoCropper src="blob:photo" onCancel={onCancel} onDone={() => {}} />)
+    expect(await screen.findByText('Cette photo ne s’ouvre pas. Essaies-en une autre.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Valider/ }).disabled).toBe(true)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(onCancel).toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   it('garde la photo sous tout le rond', () => {
     // Une image de 520 × 390 px dans un rond de 260 : ni trop à droite, ni trop haut.
     expect(clampOffset(40, -500, 520, 390)).toEqual({ x: 0, y: -130 })

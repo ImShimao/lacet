@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { addCycleLayer, cycleLinks, frenchLabels } from './mapStyles'
+import { describe, expect, it, vi } from 'vitest'
+import { CYCLE_LINKS, addCycleLayer, cycleLinks, frenchLabels, refreshCycleLinks } from './mapStyles'
 
 describe('frenchLabels', () => {
   const FR = ['coalesce', ['get', 'name:fr'], ['get', 'name']]
@@ -125,6 +125,28 @@ describe('les raccords entre deux pistes', () => {
       line(piste, [C, [7.288, 47.846]]),
     ])
     expect(links).toEqual([[A, B, C]])
+  })
+
+  // Un autre fond efface toutes les sources : celle des raccords repart vide.
+  it('se redessinent sur un autre fond, sans attendre que la carte bouge', () => {
+    let source
+    const m = {
+      getSource: (id) => (id === CYCLE_LINKS ? source : undefined),
+      getLayer: () => ({ source: 'openmaptiles' }),
+      getLayoutProperty: () => 'visible',
+      getZoom: () => 15,
+      querySourceFeatures: () => [
+        line(piste, [[7.285, 47.843], A]),
+        line(route, [[7.284, 47.844], A, B, C, [7.29, 47.844]]),
+        line(piste, [C, [7.288, 47.846]]),
+      ],
+    }
+    for (const fond of ['nuit', 'papier']) {
+      source = { setData: vi.fn() }
+      refreshCycleLinks(m)
+      refreshCycleLinks(m)
+      expect(source.setData, fond).toHaveBeenCalledTimes(1)
+    }
   })
 
   it('n’invente pas un itinéraire sur une longue route, ni sur une voie rapide', () => {

@@ -124,7 +124,8 @@ export function appMessages({ notice = null, geo = null, offline = false, street
       icon: 'locate',
       title: t('Où es-tu ?'),
       // Refusée, la demande ne revient plus : seuls les Réglages la rouvrent.
-      sub: geo === 'denied' ? t('position refusée : Réglages, puis Lacet') : t('position introuvable'),
+      // Le « : » partait seul au début de la ligne d'après.
+      sub: geo === 'denied' ? t('position refusée : Réglages, puis Lacet').replace(' :', '\u00a0:') : t('position introuvable'),
       action: onPlace && t('Choisir'),
       onAct: onPlace,
       onClose: onCloseGeo,

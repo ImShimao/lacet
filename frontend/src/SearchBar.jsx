@@ -50,6 +50,7 @@ export default function SearchBar({
   onMap = null,
   onClose = null,
   onAsk = null,
+  sport = 'run',
   onKeep = null,
   searches = [],
   onSearch = null,
@@ -87,11 +88,13 @@ export default function SearchBar({
   }, [query, dropped, onAsk])
   // Un mot pas compris revient tel qu'il a été tapé, accents compris.
   const typed = (word) => query.split(/[\s,;]+/).find((w) => fold(w) === word) ?? word
-  const heard = wish ? heardOf(wish).map((h) => (h.kind === 'lost' ? { ...h, label: typed(h.label) } : h)) : []
+  const heard = wish ? heardOf(wish, sport).map((h) => (h.kind === 'lost' ? { ...h, label: typed(h.label) } : h)) : []
   const [asking, setAsking] = useState(false)
   const [missing, setMissing] = useState(null)
   useEffect(() => setMissing(null), [query])
+  const askable = !asking && heard.some((h) => h.kind !== 'lost')
   const ask = async () => {
+    if (!askable) return
     setAsking(true)
     try {
       await onAsk(wish)
@@ -233,7 +236,7 @@ export default function SearchBar({
   useAboveKeyboard(list)
 
   return (
-    <div className="search">
+    <div className="search" role="dialog" aria-modal="true" aria-label={label}>
       <div className="search__field">
         <button type="button" className="search__back" onClick={onClose} aria-label={t('Fermer la recherche')}><Icon name="chevronLeft" size={24} /></button>
       <input
@@ -322,7 +325,7 @@ export default function SearchBar({
             <p>{t('{words} : pas compris. La recherche se fait sans.', { words: heard.filter((h) => h.kind === 'lost').map((h) => `« ${h.label} »`).join(', ') })}</p>
           )}
           {missing && <p className="notice notice--error" role="alert">{missing}</p>}
-          <button type="button" className="btn btn--primary btn--big" onClick={ask} disabled={asking || !heard.some((h) => h.kind !== 'lost')}>{t('Trouver ma boucle')}</button>
+          <button type="button" className="btn btn--primary btn--big" onClick={ask} disabled={!askable}>{t('Trouver ma boucle')}</button>
           {onKeep && <button type="button" className="wish__keep" onClick={() => onKeep(wish)}><Icon name="heart" size={20} />{t('Garder cette recherche')}</button>}
         </section>
       )}

@@ -122,5 +122,6 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 ## Envoyer à un ami, par un lien
 
 - Partager › « À un ami » › « Envoyer le lien » : Messages ou WhatsApp s'ouvre
+  (la ligne n'apparaît qu'une fois la page des liens en ligne sur le site)
 - le lien ouvert sur trois téléphones : la carte, la note, le fichier pour la montre
 - départ caché : le trait s'arrête à 200 m de la porte

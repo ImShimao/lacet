@@ -175,6 +175,38 @@ describe('le grand rangement', () => {
     expect((await entieres('history')).map((r) => r.track.length)).toEqual([200, 200])
   })
 
+  it('téléphone plein puis app fermée : la trace de la dernière sortie revient quand même', async () => {
+    // La liste, toute petite, passe encore ; le fichier de la sortie, non. Au
+    // lancement suivant, la liste connaissait la sortie, et la trace mise de côté
+    // dans le petit stockage était jetée comme déjà rangée.
+    const d = disque()
+    await lancer(d)
+    const { write } = d
+    d.write = async (name, text) => {
+      if (name.startsWith('run-')) throw new Error('plus de place')
+      return write.call(d, name, text)
+    }
+    storage.save({ history: [sortie(1)] })
+    await vault.settled()
+    d.write = write
+    await lancer(d)
+    await vault.settled()
+    expect(storage.load().history).toHaveLength(1)
+    expect((await vault.whole(storage.load().history[0])).track).toHaveLength(200)
+  })
+
+  it('un double laissé par une coupure s’efface, au lieu de dormir là pour toujours', async () => {
+    const d = disque()
+    await lancer(d)
+    storage.save({ history: [sortie(1)] })
+    await vault.settled()
+    d.files.set('run-double.json', JSON.stringify(sortie(1)))
+    await lancer(d)
+    await vault.settled()
+    expect([...d.files.keys()].filter((n) => n.startsWith('run-'))).toHaveLength(1)
+    expect((await vault.whole(storage.load().history[0])).track).toHaveLength(200)
+  })
+
   it('la sauvegarde emporte tout, et se remet sans rien écraser', async () => {
     await lancer(disque())
     storage.save({ history: [sortie(1), sortie(2)], favorites: [favori(1)] })

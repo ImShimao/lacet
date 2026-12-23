@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { currentWind } from './environment'
 import { RELAY_URL } from './relay'
 
@@ -38,5 +38,22 @@ describe('currentWind', () => {
   it('sans relais, pas de vent — et pas d’erreur', async () => {
     const panne = async () => ({ ok: false, status: 502 })
     expect(await currentWind(10.5, 20.5, panne)).toBeNull()
+  })
+
+  afterEach(() => vi.useRealTimers())
+  it('redemande une minute après une panne, pas une heure après', async () => {
+    // L'app ouverte dans un tunnel : une heure sans météo ni vent, réseau revenu.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    let appels = 0
+    const relay = async () => {
+      appels += 1
+      if (appels === 1) throw new Error('hors ligne')
+      return { ok: true, json: async () => ({ speed_kmh: 20, from_deg: 270, temp_c: 4 }) }
+    }
+    expect(await currentWind(11.5, 21.5, relay)).toBeNull()
+    expect(await currentWind(11.5, 21.5, relay)).toBeNull()
+    expect(appels).toBe(1)
+    vi.setSystemTime(Date.now() + 61_000)
+    expect((await currentWind(11.5, 21.5, relay)).speedKmh).toBe(20)
   })
 })

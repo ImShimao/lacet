@@ -15,13 +15,13 @@
  * remplaceront ces pastilles ici, et nulle part ailleurs.
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import { Switch } from './AccountParts.jsx'
 import { shareText } from './contact'
 import { km } from './format'
-import { loopLink } from './loopLink'
+import { loopLink, pageOnline } from './loopLink'
 import { isNative } from './platform'
 import { withoutEnds } from './trail'
 import { unitLabel } from './units'
@@ -142,10 +142,17 @@ function FriendLink({ route, sport, onBack }) {
 export default function SendSheet({ onSend, busy = false, onClose, route = null, sport = 'run' }) {
   const [guide, setGuide] = useState(null)
   const [friend, setFriend] = useState(false)
+  const [linkable, setLinkable] = useState(false)
+  const drawn = route?.geometry?.length > 1
   const native = isNative()
   const phoneWeb = onPhoneWeb()
   // Le premier pas d'un guide : comment le fichier sort, selon où l'on est.
   const firstStep = native ? null : phoneWeb ? STEP_FILES : STEP_DESKTOP
+
+  // Un lien vers une page absente mènerait l'ami à une erreur : pas de réponse, pas de lien.
+  useEffect(() => {
+    if (drawn) pageOnline().then(setLinkable)
+  }, [drawn])
 
   if (friend) return <FriendLink route={route} sport={sport} onBack={() => setFriend(false)} />
 
@@ -201,7 +208,7 @@ export default function SendSheet({ onSend, busy = false, onClose, route = null,
           </button>
         )}
       </header>
-      {route?.geometry?.length > 1 && (
+      {linkable && (
         <button className="sendsheet__friend" onClick={() => setFriend(true)}>
           <span className="brand brand--app" aria-hidden="true"><Icon name="share" size={22} /></span>
           <span><b>{t('À un ami')}</b><em>{t('par un lien')}</em></span>

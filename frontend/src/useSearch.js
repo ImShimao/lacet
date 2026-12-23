@@ -57,9 +57,11 @@ export default function useSearch() {
    * Oublie les propositions : le départ a bougé, et elles ne répondent plus à
    * la question posée. Elles restaient pourtant à l'écran — on choisissait un
    * village suisse et la carte montrait le Valais sous une carte intitulée
-   * « Boucle sud-ouest · avenue des Gobelins ».
+   * « Boucle sud-ouest · avenue des Gobelins ». Un échec s'oublie avec elles : il
+   * concernait l'ancien départ.
    */
   const forget = () => {
+    setError(null)
     setResult(null)
     setSelected(null)
     setScrub(null)
@@ -98,6 +100,7 @@ export default function useSearch() {
 
     /** Montre un parcours seul — un favori rouvert, un fichier importé. */
     show(route) {
+      setError(null)
       setResult({ routes: [route], rejected: [], meta: {} })
       setSelected(route)
     },
@@ -113,7 +116,8 @@ export default function useSearch() {
      */
     swap(id, route) {
       setResult((r) => (r ? { ...r, routes: r.routes.map((x) => (x.id === id ? route : x)) } : r))
-      setSelected(route)
+      // La réponse arrive après coup : on a pu fermer les boucles, ou en choisir une autre.
+      setSelected((s) => (s?.id === id ? route : s))
     },
     fail(message, offline = false) {
       setError({ message, offline })

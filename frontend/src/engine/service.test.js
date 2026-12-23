@@ -486,6 +486,24 @@ describe('un village sans boucle', () => {
     expect(result.meta.message).toBe(SALVAGED_MESSAGE.shape)
   }, 30_000)
 
+  it('ne présente pas des trajets que les zones à éviter ont tous écartés', async () => {
+    // À 3 km, le trajet repêché traverse la zone ; à 7 km, ce sont les tours. Il ne
+    // reste rien, et l'écran vide disait « Voici les meilleures qui existent ».
+    for (const distance_km of [3, 7]) {
+      const demande = { ...bligny, distance_km }
+      const [{ geometry }] = (await planLoops(demande, deps)).routes
+      const [lon, lat] = geometry[geometry.length >> 1]
+      const { routes, meta } = await planLoops({ ...demande, zones: [{ lon, lat, radius_m: 150 }] }, deps)
+      expect(routes, distance_km).toHaveLength(0)
+      expect(meta.salvaged).toBeUndefined()
+      expect(meta.relaxed).toBe(false)
+      expect(meta.message).not.toMatch(/Voici/)
+      // L'écran propose alors d'ouvrir « Mes zones ».
+      expect(meta.zoned).toBe(true)
+    }
+    expect((await planLoops({ ...bligny, distance_km: 5 }, deps)).meta.zoned).toBeUndefined()
+  }, 30_000)
+
   it('a un message pour chaque refus, rangé sous son code', () => {
     // Deux messages étaient rangés sous le nom de la mesure plutôt que sous le
     // code du refus : un village où tout traversait la départementale lisait le

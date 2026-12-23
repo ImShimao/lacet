@@ -213,7 +213,7 @@
 button.num__unit::after {
   content: '';
   position: absolute;
-  inset: -4px -12px -12px 0;
+  inset: -8px -12px -12px 0;
 }
 .num__side {
   flex: none;
@@ -670,6 +670,10 @@ button.num__unit::after {
 .toggle .seg button[aria-pressed='true'] {
   background: var(--pick);
 }
+/* « A » tout seul restait trop étroit pour le doigt. */
+.toggle .seg button {
+  min-width: 42px;
+}
 .filters__grades {
   display: flex;
   gap: 2px;
@@ -752,24 +756,20 @@ button.num__unit::after {
   align-items: center;
   margin-bottom: 10px;
 }
-.precise button,
-.pacer i {
-  display: grid;
-  place-items: center;
 .pacer {
   grid-template-columns: 80px 1fr 80px;
   align-items: start;
   margin-bottom: 0;
 }
+.precise button,
+.pacer i {
+  display: grid;
+  place-items: center;
+  width: 56px;
   height: 56px;
   border-radius: 50%;
   background: var(--surface-2);
 }
-.precise label,
-.pacer p {
-  margin: 0;
-  display: grid;
-  justify-items: center;
 /* « Plus vite » écrit sous le « − » : à l'allure, le petit nombre est le rapide. */
 .pacer button {
   display: grid;
@@ -783,6 +783,12 @@ button.num__unit::after {
 .pacer i {
   color: var(--text);
 }
+.precise label,
+.pacer p {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
 }
 .precise input,
 .pacer b {
@@ -880,12 +886,6 @@ button.num__unit::after {
 .asksheet__panel > * {
   flex: none;
 }
-.asksheet__grip {
-  align-self: center;
-  width: 38px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--surface-3);
 /* Trop haut pour un petit iPhone, le contenu défile derrière « Valider ». */
 .asksheet__panel > .btn--big {
   position: sticky;
@@ -893,6 +893,12 @@ button.num__unit::after {
   z-index: 1;
   box-shadow: 0 calc(14px + env(safe-area-inset-bottom)) 0 var(--surface);
 }
+.asksheet__grip {
+  align-self: center;
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-3);
 }
 .asksheet__head {
   display: flex;
@@ -1202,7 +1208,8 @@ button.num__unit::after {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-/* Le nom peut se couper, jamais la distance à côté. */
+/* Le nom passe à la ligne, jamais la distance à côté : sur un petit iPhone, deux
+   avenues se lisaient toutes les deux « Avenue d… ». */
 .search__name {
   display: flex;
   align-items: baseline;
@@ -1212,9 +1219,11 @@ button.num__unit::after {
 }
 .search__name > span {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 .search__name b {
   font-weight: inherit;
@@ -1643,8 +1652,12 @@ button.num__unit::after {
   .from {
     min-height: 52px;
   }
+  /* Couchée, comme sous un trajet : debout, la colonne passait derrière le panneau
+     et « Personnaliser le parcours » ne se touchait plus. */
   .stage__top--from ~ .stage__tools {
     top: calc(74px + env(safe-area-inset-top));
+    flex-direction: row;
+    width: auto;
   }
   .shell[data-sheet='peek'] .panel.panel--home {
     gap: 8px;
@@ -1705,19 +1718,6 @@ button.num__unit::after {
   .takes svg {
     display: none;
   }
-  .num__side {
-    grid-auto-flow: column;
-    align-self: center;
-    gap: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .asksheet__panel,
-  .search__spinner {
-    animation: none;
-  }
-}
-/* Le chiffre bat à chaque cran de la règle. */
   .asksheet__panel {
     gap: 8px;
   }
@@ -1732,6 +1732,19 @@ button.num__unit::after {
   .stage__top--results ~ .stage__tools .tool {
     height: 44px;
   }
+  .num__side {
+    grid-auto-flow: column;
+    align-self: center;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asksheet__panel,
+  .search__spinner {
+    animation: none;
+  }
+}
+/* Le chiffre bat à chaque cran de la règle. */
 @media (prefers-reduced-motion: no-preference) {
   .num__value b {
     animation: tick 0.18s var(--ease);
@@ -1740,8 +1753,15 @@ button.num__unit::after {
 
 /* Les iPhone les plus étroits (320 px) : les mots passent avant les dessins. */
 @media (max-width: 350px) {
-  .looks:not([data-bike]) button:not(:last-child) .icon {
+  .looks:not([data-bike]) button:not(:last-child) .icon,
+  .search__other .icon {
     display: none;
+  }
+  :root[data-text='large'] .looks button {
+    font-size: var(--t13);
+  }
+  :root[data-text='large'] .search__name {
+    font-size: var(--t15);
   }
   .quick {
     gap: 5px;
@@ -1754,7 +1774,8 @@ button.num__unit::after {
     height: 21px;
   }
   .toggle .seg button {
-    padding-inline: 4px;
+    min-width: 36px;
+    padding-inline: 2px;
   }
   .toggle {
     gap: 8px;
@@ -2527,9 +2548,6 @@ button.num__unit::after {
   z-index: 1;
   display: grid;
   justify-items: center;
-}
-.fav__side .offline {
-  min-height: 44px;
 }
 .fav__more {
   position: absolute;

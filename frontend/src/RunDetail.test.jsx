@@ -57,6 +57,17 @@ describe('le détail d’une sortie', () => {
     expect(within(prevu).getByText(/180 m/)).toBeTruthy()
   })
 
+  // La liste refuse un nom vide ; la page ouverte, elle, l'affichait.
+  it('un nom effacé ne remplace pas l’ancien', () => {
+    const onRename = vi.fn()
+    rendre(sortie(), { onRename })
+    const field = screen.getByLabelText('Nom de la sortie')
+    fireEvent.change(field, { target: { value: '   ' } })
+    fireEvent.blur(field)
+    expect(onRename).not.toHaveBeenCalled()
+    expect(field.value).toBe('Boucle des Vignes')
+  })
+
   it('dit le temps passé à l’arrêt, qui explique l’allure', () => {
     rendre(sortie())
     expect(within(ligne('Comment c\'est mesuré')).getByText(/Chrono arrêté 1:36/)).toBeTruthy()

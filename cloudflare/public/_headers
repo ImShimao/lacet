@@ -3,6 +3,9 @@
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+# L'app demande si la page répond avant de proposer d'envoyer une boucle à un ami.
+/boucle.html
+  Access-Control-Allow-Origin: *
 /images/*
   Cache-Control: public, max-age=86400
 /:langue/images/*

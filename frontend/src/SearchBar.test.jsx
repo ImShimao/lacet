@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 
 /**
@@ -276,6 +276,22 @@ describe('la demande écrite', () => {
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
     await waitFor(() => expect(onAsk).toHaveBeenCalled())
     expect(onAsk.mock.calls[0][0].pasCompris).toBeUndefined()
+  })
+
+  // Le bouton se grise pendant la recherche, et quand il ne reste rien à demander ;
+  // la touche « Rechercher » du clavier passait outre.
+  it('la touche du clavier ne fait pas plus que le bouton', async () => {
+    let finir
+    const onAsk = vi.fn(() => new Promise((resolve) => (finir = resolve)))
+    await ecrire('15 km', { onAsk })
+    const champ = screen.getByRole('combobox')
+    fireEvent.keyDown(champ, { key: 'Enter' })
+    fireEvent.keyDown(champ, { key: 'Enter' })
+    expect(onAsk).toHaveBeenCalledTimes(1)
+    await act(async () => finir())
+    fireEvent.click(screen.getByRole('button', { name: /^Retirer 15 km/ }))
+    fireEvent.keyDown(champ, { key: 'Enter' })
+    expect(onAsk).toHaveBeenCalledTimes(1)
   })
 
   it('dit le lieu introuvable au lieu de partir d’ailleurs', async () => {

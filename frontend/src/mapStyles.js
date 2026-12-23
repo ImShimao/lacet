@@ -199,10 +199,10 @@ export function refreshCycleLinks(m) {
     features: cycleLinks(features).map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
   }
   // `setData` redessine la carte, qui redevient « idle » : sans cette garde, le
-  // calcul repartirait en boucle.
+  // calcul repartirait en boucle. Retenu par source : un autre fond en pose une vide.
   const text = JSON.stringify(data)
-  if (written.get(m) === text) return
-  written.set(m, text)
+  if (written.get(target) === text) return
+  written.set(target, text)
   target.setData(data)
 }
 const written = new WeakMap()

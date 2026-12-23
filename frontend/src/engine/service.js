@@ -689,7 +689,7 @@ export async function planLoops(input, deps) {
   // en disant franchement ce qui cloche : c'est à la personne de juger si elle
   // veut faire cet aller-retour, pas au programme de décider à sa place.
   if (!unique.length) {
-    const repechables = rejected.filter((r) => r.cand).map((r) => r.cand)
+    const repechables = rejected.map((r) => r.cand).filter((cand) => cand && !entersZone(cand, zone))
     sortByKey(repechables, (cand) => -preliminaryScore(cand, targetM, req.tolerance))
     const gardes = []
     for (const cand of repechables) {
@@ -710,8 +710,6 @@ export async function planLoops(input, deps) {
   // altitude — voir `shortlistKey`.
   // Une boucle déjà vue recule dès la réserve : sinon les neuves n'y entraient
   // pas, faute de place, et ne pouvaient plus passer devant au choix final.
-  // Les tours et le repêchage ne passent pas par `collect` : le même tri, ici.
-  unique = unique.filter((c) => !entersZone(c, zone))
   if (onDrawn) return onDrawn(unique, terrain, req)
   const known = req.familiar.length ? new Set(unique.filter((c) => familiarTo(c.geometry, req.familiar))) : null
   const familiarCost = (c) => (known?.has(c) ? FAMILIAR_PENALTY : 0)
@@ -801,6 +799,8 @@ export async function planLoops(input, deps) {
     rejected_by: rejectedBy,
     relaxed,
     fewer,
+    // Rien sans passer par une zone à éviter : l'écran propose de les revoir.
+    zoned: (zone !== null && !routes.length) || undefined,
     wind:
       wind !== null && wind.matters
         ? { bearing: pyRoundInt(wind.bearing), speed_kmh: pyRound(wind.speedKmh, 1) }
@@ -970,7 +970,7 @@ function collect(
 
   // « Une boucle » et « Étirée » ne se complètent jamais de tours — voir `_collect`.
   if (lacking() > 0 && req.form !== 'loop' && req.form !== 'stretched') {
-    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, lacking(), trace, terrain, via, deadline))
+    unique.push(...lapOptions(graph, start, req, profile, targetM, mode, lacking(), trace, terrain, via, deadline, zone))
   }
   return [unique, rejected, offTarget, graded]
 }
@@ -1134,7 +1134,7 @@ function freshFirst(unique, shown, limit) {
   return fresh.length >= limit ? fresh : [...fresh, ...seen.slice(0, limit - fresh.length)]
 }
 
-function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, terrain = null, via = null, deadline = Infinity) {
+function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, terrain = null, via = null, deadline = Infinity, zone = null) {
   const out = []
   for (const laps of lapDivisors(req)) {
     if (out.length >= needed) break
@@ -1159,7 +1159,7 @@ function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, te
         timed: wantsTime(req),
       })
       trace.raw?.(start, lapTarget, raw)
-      return applyGate(raw, lapTarget * (1 - req.tolerance), lapTarget * (1 + req.tolerance), mode, req.sport)[0]
+      return applyGate(raw, lapTarget * (1 - req.tolerance), lapTarget * (1 + req.tolerance), mode, req.sport)[0].filter((c) => !entersZone(c, zone))
     }
     const passed = draw(req.variation)
     const free = LOBES[req.form] && (req.heading !== null || via)

@@ -102,6 +102,11 @@ struct ShortcutMedium: View {
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(look.tile))
+        // Sur le Mac d'`apercu/`, un lien se photographie en panneau d'interdiction.
+        #if os(iOS)
         if let url { Link(destination: url) { face } } else { face }
+        #else
+        face
+        #endif
     }
 }

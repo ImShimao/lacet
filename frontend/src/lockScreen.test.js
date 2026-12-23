@@ -45,6 +45,8 @@ describe('le bandeau', () => {
     const step = { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 32 }
     expect(at({ step: { ...step, imminent: true } }).title).toBe('Maintenant')
     expect(at({ step: { ...step, imminent: false } }).title).toBe('30 m')
+    // Repliée, la Dynamic Island n'a que cinquante points de large : trois lettres.
+    expect(at({ step: { ...step, imminent: true } }).short).toBe('Ici')
   })
 
   it('montre le virage suivant quand il suit de près', () => {

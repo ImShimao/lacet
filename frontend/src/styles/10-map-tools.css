@@ -466,3 +466,22 @@
   background: color-mix(in srgb, var(--tone) 16%, var(--surface-2));
   color: var(--text);
 }
+/* Sur un petit iPhone, le panneau recouvrait toute la carte qu'il demande de
+   toucher : les raisons défilent sur une ligne, et la barre du départ s'efface. */
+@media (max-height: 700px) {
+  .reasons {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: calc(94px * var(--text-scale));
+    margin-inline: -14px;
+    padding-inline: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shell[data-zoning] .stage__top {
+    visibility: hidden;
+  }
+  .shell[data-zoning] .stage__tools {
+    top: calc(12px + env(safe-area-inset-top));
+  }
+}

@@ -258,29 +258,27 @@ export async function fetchArchived(tiles, { fetchImpl = fetch, onTile = null, h
 
   await Promise.all(
     [...byBlock.values()].map(async ({ bx, by, tiles: wanted }) => {
-      const lus = await lireBloc(bx, by, wanted, fetchImpl, out, onTile, have)
-      // Zéro tuile lue alors que le répertoire en annonçait : il est périmé.
+      // Une tuile que le répertoire annonçait ne se lit pas : il est périmé.
       // Les archives sont refaites tous les mois, et les positions changent —
       // un répertoire gardé une semaine désignerait alors n'importe quoi. Plutôt
       // que de laisser l'app retomber sur Overpass sans savoir pourquoi, on
-      // l'oublie et on relit une fois.
-      if (lus === 0) {
+      // l'oublie et on relit une fois ce qui manque.
+      if (!(await lireBloc(bx, by, wanted, fetchImpl, out, onTile, have))) {
         directories.delete(`${bx}_${by}`)
         await meta.delete(`meta:dir:${bx}_${by}`)
-        await lireBloc(bx, by, wanted, fetchImpl, out, onTile, have)
+        await lireBloc(bx, by, wanted.filter((tile) => !out.get(tile.join(':'))?.extract), fetchImpl, out, onTile, have)
       }
     }),
   )
   return out
 }
 
-/** Lit d'un bloc les tuiles voulues. Rend leur nombre, ou `null` sans répertoire. */
+/** Lit d'un bloc les tuiles voulues. Rend `false` si l'une d'elles n'est pas là où le répertoire l'annonce. */
 async function lireBloc(bx, by, wanted, fetchImpl, out, onTile, have) {
   const book = await directory(bx, by, fetchImpl).catch(() => null)
-  if (!book) return null
+  if (!book) return true
   const { builtAt, level, entries } = book
 
-  let lus = 0
   const found = wanted
     .map(([ix, iy]) => ({ ix, iy, entry: entries.get(`${ix}:${iy}`) }))
     .filter((tile) => {
@@ -292,19 +290,16 @@ async function lireBloc(bx, by, wanted, fetchImpl, out, onTile, have) {
       // dans le répertoire lèverait le doute.
       if (!mine || (mine.length !== tile.entry.length && mine.at < builtAt)) return true
       out.set(id, { at: Math.max(mine.at, builtAt), same: true })
-      lus += 1
       return false
     })
     .sort((a, b) => a.entry.offset - b.entry.offset)
-  if (!found.length) return lus || null
 
+  let sound = true
   await Promise.all(
     runsFor(found).map(async (run) => {
       const buffer = await get(`${bx}_${by}.lct`, [run.start, run.end], fetchImpl)
-      if (!buffer) return
       for (const tile of run.tiles) {
         const from = tile.entry.offset - run.start
-        if (from + tile.entry.length > buffer.byteLength) continue
         try {
           const text = await gunzip(buffer.slice(from, from + tile.entry.length))
           out.set(`${tile.ix}:${tile.iy}`, {
@@ -313,15 +308,14 @@ async function lireBloc(bx, by, wanted, fetchImpl, out, onTile, have) {
             length: tile.entry.length,
             extract: fromRegionTile(JSON.parse(text)),
           })
-          lus += 1
           onTile?.(out.size)
         } catch {
-          /* une tuile illisible n'empêche pas les autres */
+          sound = false // rien reçu, trop court ou illisible : les autres tuiles, elles, se lisent
         }
       }
     }),
   )
-  return lus
+  return sound
 }
 
 /** Pour les tests : oublie les répertoires lus. */

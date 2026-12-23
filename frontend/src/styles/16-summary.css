@@ -12,10 +12,9 @@
 }
 .startmenu__drop {
   flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
   border-radius: var(--r-6);
   color: var(--text-3);
 }

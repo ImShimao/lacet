@@ -350,8 +350,8 @@ export function records(entry, history = []) {
   const comparable = others.filter((r) => r.actual_distance_m >= RECORD_MIN_M && r.actual_duration_s > 0)
   if (comparable.length && mine >= RECORD_MIN_M && perKm(entry) < Math.min(...comparable.map(perKm))) out.push('fastest')
 
-  const month = (iso) => String(iso ?? '').slice(0, 7)
-  const sameMonth = others.filter((r) => month(r.ranAt) === month(entry.ranAt))
+  const month = (r) => new Date(r.ranAt).getFullYear() * 12 + new Date(r.ranAt).getMonth()
+  const sameMonth = others.filter((r) => month(r) === month(entry))
   return {
     list: out,
     monthCount: sameMonth.length + 1,

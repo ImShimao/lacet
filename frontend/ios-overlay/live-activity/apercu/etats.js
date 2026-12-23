@@ -1,6 +1,10 @@
 // Les moments à photographier, écrits par le vrai `lockScreen.js` : si un nom ne
 // colle plus à la structure Swift, la photo échoue au lieu de l'iPhone.
+import { setLang } from '../../../src/i18n'
 import { finishedState, lockScreenState } from '../../../src/lockScreen'
+
+// Le Mac parle anglais ; les boutons écrits en Swift, eux, restent en français.
+setLang('fr')
 
 const now = Date.UTC(2026, 11, 23, 11, 0)
 const route = { distance_m: 15_000, duration_s: 6300, segments: [], geometry: { type: 'LineString', coordinates: [] } }

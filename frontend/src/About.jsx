@@ -229,7 +229,7 @@ const SOURCES = [
   ['Rues et chemins', '© contributeurs OpenStreetMap (ODbL)'],
   ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles, © Mapbox'],
   ['Altitudes', 'IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne'],
-  ['Recherche de lieux', 'Photon (Komoot) et Nominatim'],
+  ['Recherche de lieux', 'Photon (Komoot), Nominatim et Mapbox ; en France, Base Adresse Nationale et répertoire Sirene (Insee)'],
   ['Vent', 'MET Norway (CC BY 4.0)'],
 ]
 

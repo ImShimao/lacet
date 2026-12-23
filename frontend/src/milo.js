@@ -22,6 +22,7 @@ const word = (re, name) => ['W', re, () => name]
  * allure sans unité (« à 4'30 »), X : fois, N : un nombre nu, W : un mot connu.
  */
 const TOKENS = [
+  ['T', /^(\d{1,3}[.,]\d+)\s*(h(?:eures?)?|min(?:utes?)?|mn)(?![a-z\d])/, (m) => Math.round(+m[1].replace(',', '.') * (m[2][0] === 'h' ? 3600 : 60))],
   ['T', /^(\d{1,2})\s*h(?:eures?)?\s*(\d{2})?\b/, (m) => +m[1] * 3600 + +(m[2] ?? 0) * 60],
   ['P', /^(?:@|a|en|allure(?: cible)?(?: de)?)?\s*(\d)\s*(?:'|:|min|mn)\s*(\d{2})?\s*"?\s*(?:min)?\s*(?:\/|au |par )\s*(?:km|kilometre)\b/, clock],
   ['P', /^@\s*(\d)\s*(?:'|:)\s*(\d{2})?"?/, clock],
@@ -135,7 +136,13 @@ export function readWorkout(phrase) {
   let times = null
   let sets = null
   let every = null
-  const add = (n, efforts, more = {}) => series.push({ n, efforts, ...more })
+  // « pyramide 1 2 3 2 1 minutes » : l'unité, dite une fois, vaut pour tous ; jamais
+  // dite, ce sont des minutes.
+  const united = (efforts) => {
+    const inMetres = efforts.findLast((e) => e.s || e.m)?.m
+    return efforts.map((e) => (e.n === undefined ? e : inMetres ? { m: e.n } : { s: e.n * 60 }))
+  }
+  const add = (n, efforts, more = {}) => series.push({ n, efforts: united(efforts), ...more })
   const only = (from, ...kinds) => L.slice(from).every((t) => kinds.includes(t.k))
   // « vite 2 min, marche 1 min » : le mot est devant son chiffre.
   const wordFirst = (() => {
@@ -340,27 +347,23 @@ export function readWorkout(phrase) {
   }
 
   if (open.length) {
-    // « pyramide 1 2 3 2 1 minutes » : l'unité, dite une fois, vaut pour tous.
-    const unit = open.findLast((e) => e.s || e.m)
-    const efforts = open.map((e) => (e.n ? (unit?.s ? { s: e.n * 60 } : { m: e.n }) : e))
+    const efforts = united(open)
     if (series.length && efforts.length === 1 && !has('intervals') && !has('pyramid')) r.total ??= efforts[0]
     else add(1, efforts)
   }
   const [first] = series
   if (every?.s && first) {
     // « accélère 1 minute toutes les 5 minutes pendant 40 minutes ».
-    r.rest = { s: every.s - (first.efforts[0].s ?? 0) }
-    if (r.total) {
-      first.n = Math.round(r.total.s / every.s)
-      r.total = null
-    }
-  } else if (r.total && r.rest && series.length === 1 && first.n === 1) {
-    // « 1 min vite 2 min doux pendant 45 min » : on compte les tours.
+    const left = every.s - (first.efforts[0].s ?? 0)
+    r.rest = left > 0 ? { s: left } : null
+  }
+  if (r.total && r.rest && series.length === 1 && first.n === 1) {
+    // « 1 min vite 2 min doux pendant 45 min » : on compte les tours. Des minutes et
+    // des kilomètres mêlés attendent de connaître l'allure (`understood`).
     const key = first.efforts[0].s ? 's' : 'm'
-    if (r.total[key]) {
-      first.n = Math.max(1, Math.round(r.total[key] / (first.efforts[0][key] + (r.rest[key] ?? 0))))
-      r.total = null
-    }
+    if (r.total[key] && r.rest[key]) first.n = Math.max(1, Math.round(r.total[key] / (first.efforts[0][key] + r.rest[key])))
+    else r.during = r.total
+    r.total = null
   }
   if (series.length === 1 && has('hill') && first.hill === undefined) first.hill = true
   if (sets) r.series = Array.from({ length: sets }, () => series).flat()
@@ -381,6 +384,7 @@ const WARM_MIN_S = 300
 // Au-delà, ce n'est plus une séance mais une faute de frappe.
 const MAX_FAST = 40
 const TOO_LONG = { s: 3600, m: 10_000 }
+const MAX_WORK_S = 4 * 3600
 /** Ce que Milo propose en réponse : assez pour toucher, le reste s'écrit. */
 export const CHOICES = {
   effort: [{ s: 30 }, { s: 45 }, { s: 60 }, { s: 120 }],
@@ -424,8 +428,13 @@ export function understood(read, answers = {}, easy = 390) {
   }
 
   const notes = []
-  const series = read.series.map((x) => (x.efforts[0].x && answers.effort ? { ...x, efforts: [answers.effort] } : x))
+  const series = read.series.map((x) => ({ ...x, ...(x.efforts[0].x && answers.effort && { efforts: [answers.effort] }) }))
   const [lead] = series
+  if (read.during) {
+    const pace = workoutPaces(read.walk ? 'walk' : 'fast', easy)
+    const seconds = (p, key) => (p.x ? 0 : (p.s ?? (p.m / 1000) * pace[key]))
+    lead.n = Math.max(1, Math.round(seconds(read.during, 'easy') / (seconds(lead.efforts[0], 'fast') + seconds(read.rest, 'slow'))))
+  }
   const asked = series.find((x) => x.efforts[0].x)
   const count = series.reduce((sum, x) => sum + x.n * x.efforts.length, 0)
   const alike = series.every((x) => x.efforts.every((e) => key(e) === key(lead.efforts[0])))
@@ -436,8 +445,11 @@ export function understood(read, answers = {}, easy = 390) {
   const needsRest = !hill && count > 1 && !rest
   const ask = asked ? 'effort' : needsRest ? 'rest' : null
   const everyPart = [...series.flatMap((x) => x.efforts), rest, read.between].filter(Boolean)
+  if ([count, ...series.map((x) => x.n), ...everyPart.map((p) => p.s ?? p.m ?? p.x)].some((v) => !(v > 0 && v < Infinity))) {
+    return { problem: 'Un chiffre ne va pas : écris par exemple « 8 fois 1 min ».', unknown }
+  }
   if (count > MAX_FAST) return { problem: `${count} fois, c’est trop pour une sortie.`, unknown }
-  if (count < 1 || everyPart.some((p) => p.s > TOO_LONG.s || p.m > TOO_LONG.m)) return { problem: 'Une partie dure trop longtemps pour une séance.', unknown }
+  if (everyPart.some((p) => p.s > TOO_LONG.s || p.m > TOO_LONG.m)) return { problem: 'Une partie dure trop longtemps pour une séance.', unknown }
 
   const parts = []
   series.forEach((x, k) => {
@@ -455,6 +467,7 @@ export function understood(read, answers = {}, easy = 390) {
 
   const kind = hill ? 'hill' : read.walk ? 'walk' : 'fast'
   const paces = workoutPaces(kind, easy)
+  if (workoutSeconds(parts, paces) > MAX_WORK_S) return { problem: 'Plus de quatre heures en tout : c’est trop pour une séance.', unknown }
   const wish = read.before ?? null
   let warm = wish ? (wish.s ?? (wish.m / 1000) * paces.easy) : null
   if (!warm && read.total) {
@@ -487,6 +500,8 @@ export function understood(read, answers = {}, easy = 390) {
 
 /** Les mots pas compris, tels qu'on les a écrits. */
 export function asWritten(phrase, word) {
-  const at = fold(phrase).indexOf(word)
-  return at < 0 ? word : phrase.slice(at, at + word.length)
+  // `fold` écrit « œ » en deux lettres : sans ça, la coupe se décalait d'autant.
+  const text = phrase.replace(/œ/g, 'oe').replace(/''/g, '"')
+  const at = fold(text).indexOf(word)
+  return at < 0 ? word : text.slice(at, at + word.length)
 }

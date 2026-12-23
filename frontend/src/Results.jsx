@@ -434,15 +434,15 @@ function RouteSteps({ steps, onShow }) {
 }
 
 /** Aucune boucle : chaque filtre s'enlève d'un toucher, et la recherche repart. */
-export function NothingFound({ params, meta, onSearchWith, onOpenFilters, onMoveStart, onFreeRun }) {
+export function NothingFound({ params, meta, onSearchWith, onOpenFilters, onMoveStart, onZones, onFreeRun }) {
   const drops = meta.journey || !onSearchWith ? [] : droppable(params)
   // « À éviter » se retire motif par motif : les réunir d'un coup, c'est tout enlever.
   const all = { ...Object.assign({}, ...drops.map((d) => d.patch)), ...(params.avoid && { avoid: params.avoid.filter((k) => !drops.some((d) => d.key === k)) }) }
   return (
     <div className="panel panel--nothing">
       <h2>{t('Rien trouvé ici')}</h2>
-      <p>{drops.length ? t('Enlève un filtre, ça repart :') : t(meta.message)}</p>
-      {drops.length > 0 && (
+      <p>{drops.length || meta.zoned ? t('Enlève un filtre, ça repart :') : t(meta.message)}</p>
+      {(drops.length > 0 || meta.zoned) && (
         <ul className="wishes">
           {drops.map((d) => (
             <li key={d.key}>
@@ -453,6 +453,15 @@ export function NothingFound({ params, meta, onSearchWith, onOpenFilters, onMove
               </button>
             </li>
           ))}
+          {meta.zoned && (
+            <li>
+              <button onClick={onZones}>
+                <Icon name="zone" size={20} />
+                <b>{t('Mes zones')}</b>
+                <i><Icon name="chevronRight" size={14} /></i>
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {drops.length ? (

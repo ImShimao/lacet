@@ -411,6 +411,15 @@
   grid-auto-columns: auto;
   justify-content: stretch;
 }
+.panel--home .seg:has(> :nth-child(4)) button {
+  padding-inline: 2px;
+  white-space: nowrap;
+}
+.panel--home .seg .plustag {
+  width: 15px;
+  height: 15px;
+  margin-left: 3px;
+}
 /* Des onglets de largeurs différentes : la pastille qui glisse tomberait à côté du mot. */
 .panel--home .seg:has(> :nth-child(4))::before {
   content: none;
@@ -444,11 +453,20 @@
   }
 }
 @container lacet (max-width: 360px) {
+  /* « Entrenamiento », « Gehe zu … » : le dernier onglet sortait de l'écran. */
+  .panel--home .seg:has(> :nth-child(4)) button {
+    padding-inline: 1px;
+    font-size: var(--t13);
+    letter-spacing: -0.03em;
+  }
   .counters {
     gap: 6px;
   }
   .counter {
-    padding-inline: 5px;
+    padding-inline: 2px;
+  }
+  .counter > div {
+    gap: 2px;
   }
   .counter p b {
     font-size: var(--t38);

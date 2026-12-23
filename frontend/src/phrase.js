@@ -8,7 +8,7 @@
  * `pasCompris`, et l'écran le montre.
  */
 import { fold } from './engine/geocode'
-import { DIRECTIONS, MAX_KM, MAX_LAPS, MAX_MIN, MIN_KM, MIN_MIN, RELIEFS, TERRAINS, clamp, formatDistance } from './FiltersSheet.jsx'
+import { DIRECTIONS, KMH, MAX_CLIMB, MAX_KM, MAX_LAPS, MAX_MIN, MIN_KM, MIN_MIN, RELIEFS, TERRAINS, asSport, clamp, formatDistance } from './FiltersSheet.jsx'
 import { minutes } from './runFormat'
 import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 import { pace } from './format'
@@ -142,11 +142,18 @@ export function readPhrase(phrase) {
 // « 12 km maximum » ne veut pas dire 2 km : l'écart cherché va jusqu'à un cinquième en dessous, ou au-dessus.
 const SPREAD = 0.2
 
+/** « 10 km en 50 minutes » : le temps au kilomètre que ça donne, ou `null` si personne ne court ainsi. */
+function paceOf({ km, min, allure, vitesse }, sport = 'run') {
+  if (!km || !min || allure || vitesse) return null
+  const speed = (km * 60) / min
+  return speed >= KMH[sport][0] && speed <= KMH[sport][1] ? Math.round((min * 60) / km) : null
+}
+
 /** Les réglages que la phrase change, et eux seuls. */
 export function patchOf(read, params) {
   const out = {}
   const sport = read.sport ?? params.sport
-  if (read.sport) out.sport = read.sport
+  if (read.sport) Object.assign(out, asSport(params, read.sport))
   const km = (v) => clamp(v, MIN_KM, MAX_KM[sport])
   if (read.km != null) {
     Object.assign(out, { mode: 'distance', distance_km: km(read.km), precise: read.km === 21.0975 || read.km === 42.195, range_km: null })
@@ -159,11 +166,14 @@ export function patchOf(read, params) {
   }
   if (read.relief) Object.assign(out, { elevation: read.relief, climb_m: null, climb_most: false })
   const climb = read.dplus ?? (read.dplusMin != null && read.dplusMax != null ? (read.dplusMin + read.dplusMax) / 2 : read.dplusMin)
-  if (climb != null) Object.assign(out, { climb_m: Math.round(climb), climb_most: false })
-  else if (read.dplusMax != null) Object.assign(out, { climb_m: read.dplusMax, climb_most: true })
+  if (climb != null) Object.assign(out, { climb_m: Math.min(MAX_CLIMB, Math.round(climb)), climb_most: false })
+  else if (read.dplusMax != null) Object.assign(out, { climb_m: Math.min(MAX_CLIMB, read.dplusMax), climb_most: true })
   if (read.sol) out.surface = read.sol
-  if (read.allure) Object.assign(out, { pace_sec_per_km: read.allure, speedUnit: 'pace', pace_auto: false })
-  if (read.vitesse) Object.assign(out, { speed_kmh: read.vitesse, speedUnit: 'speed', ...(sport === 'run' ? { pace_auto: false } : {}) })
+  const held = paceOf(read, sport)
+  const allure = read.allure ?? (sport === 'run' ? held : null)
+  const vitesse = read.vitesse ? clamp(read.vitesse, ...KMH[sport]) : sport === 'bike' && held ? 3600 / held : null
+  if (allure) Object.assign(out, { pace_sec_per_km: allure, speedUnit: 'pace', pace_auto: false })
+  if (vitesse) Object.assign(out, { speed_kmh: vitesse, speedUnit: 'speed', ...(sport === 'run' ? { pace_auto: false } : {}) })
   if (read.tours) Object.assign(out, { form: 'laps', laps: clamp(read.tours, 2, MAX_LAPS) })
   if (read.forme === 'huit') out.form = 'eight'
   if (read.sur) Object.assign(out, { safety: params.safety === 'strict' ? 'strict' : 'safe', carfree: true })
@@ -178,23 +188,27 @@ const REFUSED = { steps: ['stairs', 'Sans escaliers'], lights: ['lights', 'Sans 
 
 /**
  * Une vignette par idée : `{ kind, keys, … }`. `keys` sont les champs de la
- * lecture qu'elle porte, ceux que sa croix enlève (`without`).
+ * lecture qu'elle porte, ceux que sa croix enlève (`without`). `sport` : celui
+ * de l'accueil, quand la phrase n'en dit rien.
  */
-export function heardOf(read) {
+export function heardOf(read, sport = 'run') {
   const out = []
+  const doing = read.sport ?? sport
   const add = (kind, keys, rest) => out.push({ kind, keys, ...rest })
   if (read.sport) add('sport', ['sport'], { icon: 'bike', label: t('Vélo') })
   const lengths = ['km', 'kmMin', 'kmMax']
-  const asked = patchOf(read, { sport: 'run', avoid: [] })
+  const asked = patchOf(read, { sport, avoid: [] })
+  const held = paceOf(read, doing)
   if (lengths.some((k) => read[k] != null)) {
     const value = asked.range_km ? asked.range_km.map(formatDistance).join('–') : formatDistance(asked.distance_km)
     add('length', lengths, { value, unit: unitLabel(), label: t('Distance') })
   } else if (read.min != null) add('length', ['min'], { value: minutes(asked.duration_min), label: t('Durée') })
-  if (read.sol) add('ground', ['sol'], { value: read.sol, label: t(TERRAINS[read.sport ?? 'run'].find((x) => x.key === read.sol).label) })
+  if (read.sol) add('ground', ['sol'], { value: read.sol, label: t(TERRAINS[doing].find((x) => x.key === read.sol).label) })
   if (asked.climb_m != null) add('climb', ['dplus', 'dplusMin', 'dplusMax', 'relief'], { value: asked.climb_m, unit: 'm', label: asked.climb_most ? t('de montée au plus') : t('de montée') })
   else if (read.relief) add('relief', ['relief'], { value: read.relief, label: t(RELIEFS.find((x) => x.key === read.relief).label) })
   if (read.allure) add('pace', ['allure'], { value: pace(read.allure), label: paceLabel() })
-  if (read.vitesse) add('pace', ['vitesse'], { value: Math.round(speedIn(read.vitesse) * 10) / 10, label: speedLabel() })
+  if (read.vitesse || (held && doing === 'bike')) add('pace', [read.vitesse ? 'vitesse' : 'min'], { value: Math.round(speedIn(asked.speed_kmh) * 10) / 10, label: speedLabel() })
+  else if (held) add('pace', ['min'], { value: pace(held), label: paceLabel() })
   if (read.tours) add('form', ['tours'], { icon: 'repeat', label: t('{n} tours', { n: asked.laps }) })
   if (read.forme === 'huit') add('form', ['forme'], { icon: 'repeat', label: t('Deux boucles') })
   if (read.note) add('safety', ['note'], { icon: 'shield', label: t('Note A') })
@@ -209,6 +223,7 @@ export function heardOf(read) {
   // Un aller-retour demande une arrivée, et l'app ne cherche pas dans un rayon : dit, pas oublié.
   if (read.forme === 'ar' && !read.vers) add('lost', ['forme'], { label: t('aller-retour') })
   if (read.rayon) add('lost', ['rayon'], { label: t('à moins de {n} km', { n: read.rayon }) })
+  if (read.min != null && !held && lengths.some((k) => read[k] != null)) add('lost', ['min'], { label: minutes(read.min) })
   for (const word of read.pasCompris ?? []) add('lost', ['pasCompris'], { value: word, label: word })
   return out
 }

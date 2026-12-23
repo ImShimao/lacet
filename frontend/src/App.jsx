@@ -101,26 +101,46 @@ const ranRoute = (entry) => {
   }
 }
 
+/** Ce que l'écran tient du magasin : lu au lancement, relu après « Tout effacer » ou une restauration. */
+const screenOf = (stored) => {
+  // Au lancement : la boucle ou le trajet choisis dans « Parcours » (`launchGoal`),
+  // sinon le dernier utilisé.
+  const goal = ['loop', 'journey'].includes(stored.launchGoal) ? stored.launchGoal : stored.goal
+  return {
+    params: { ...DEFAULTS, ...stored.params },
+    // Un fond retiré depuis ne compte plus comme un choix : le thème décide.
+    mapStyle: styleByKey(stored.mapStyle).key === stored.mapStyle ? stored.mapStyle : null,
+    cycleways: Boolean(stored.cycleways),
+    // Les points d'eau à montrer le long des boucles — voir `pois.js`.
+    pois: stored.pois || { water: false },
+    speaking: stored.speaking !== false,
+    runView: stored.runView === 'north' ? 'north' : 'heading',
+    goal: goal === 'journey' ? 'journey' : 'loop',
+    tripKind: ['stretch', 'round'].includes(stored.tripKind) ? stored.tripKind : 'oneway',
+    workouts: keptWorkouts(stored.workouts),
+    ideaDay: stored.ideaDay ?? null,
+  }
+}
+
 // Un widget touché il y a une minute n'est plus ce qu'on attend de l'app.
 const SHORTCUT_WAIT_MS = 60_000
 
 export default function App() {
   const stored = useMemo(() => load(), [])
+  const initial = useMemo(() => screenOf(stored), [stored])
 
-  const [params, setParams] = useState({ ...DEFAULTS, ...(stored.params || {}) })
+  const [params, setParams] = useState(initial.params)
   // Le fond choisi ; tant qu'on n'en a pas choisi, celui qui va avec le thème —
   // clair sur le thème clair, « Nuit » sur le sombre.
   const look = useAppearance()
   useLang() // Un changement de langue redessine toute l'app, sans la recharger.
-  // Un fond retiré depuis ne compte plus comme un choix : le thème décide.
-  const [chosenMap, setMapStyle] = useState(styleByKey(stored.mapStyle).key === stored.mapStyle ? stored.mapStyle : null)
+  const [chosenMap, setMapStyle] = useState(initial.mapStyle)
   // Un fond Lacet+ gardé après la fin de l'abonnement retombe sur le fond par défaut.
   const plus = usePlus()
   const kept = chosenMap && (plus.active || !styleByKey(chosenMap)?.plus) ? chosenMap : null
   const mapStyle = kept || (look.resolved === 'light' ? LIGHT_STYLE : DEFAULT_STYLE)
-  const [cycleways, setCycleways] = useState(Boolean(stored.cycleways))
-  // Les points d'eau à montrer le long des boucles — voir `pois.js`.
-  const [poiPrefs, setPoiPrefs] = useState(stored.pois || { water: false })
+  const [cycleways, setCycleways] = useState(initial.cycleways)
+  const [poiPrefs, setPoiPrefs] = useState(initial.pois)
 
   const [tab, setTab] = useState('explore')
   // La première ouverture finie, ou déjà vue.
@@ -232,8 +252,8 @@ export default function App() {
   // de la course, ou nord en haut — et la vue d'ensemble du parcours.
   // La voix coupée le reste d'une sortie à l'autre : on la coupe parce qu'on
   // court avec un podcast, et c'est vrai aussi la fois suivante.
-  const [speaking, setSpeaking] = useState(stored.speaking !== false)
-  const [runView, setRunView] = useState(stored.runView === 'north' ? 'north' : 'heading')
+  const [speaking, setSpeaking] = useState(initial.speaking)
+  const [runView, setRunView] = useState(initial.runView)
   const [overviewAt, setOverviewAt] = useState(0)
   const [northAt, setNorthAt] = useState(0)
   const [naming, setNaming] = useState(false)
@@ -259,26 +279,21 @@ export default function App() {
   const [zoneDraft, setZoneDraft] = useState(null)
   // Boucle ou trajet : revenir à sa porte, ou aller quelque part (`engine/journey.js`).
   // Le choix reste d'une ouverture à l'autre ; l'arrivée, non : c'est celle d'un jour.
-  // Au lancement : la boucle ou le trajet choisis dans « Parcours » (`launchGoal`),
-  // sinon le dernier utilisé.
-  const [wanted, setGoal] = useState(() => {
-    const first = stored.launchGoal === 'loop' || stored.launchGoal === 'journey' ? stored.launchGoal : stored.goal
-    return first === 'journey' ? 'journey' : 'loop'
-  })
+  const [wanted, setGoal] = useState(initial.goal)
   // Pas de séance à vélo : l'accueil revient à la boucle.
   const goal = wanted === 'workout' && params.sport === 'bike' ? 'loop' : wanted
   // Les séances : les derniers réglages de chacune, celles qu'on garde ; celle qu'on
   // règle en pleine page, et celle dont on a demandé le chemin.
-  const [workouts, setWorkouts] = useState(() => keptWorkouts(stored.workouts))
+  const [workouts, setWorkouts] = useState(initial.workouts)
   const [tuned, setTuned] = useState(null)
   // Le jour où l'on a vu ou écarté l'idée : elle ne revient que le lendemain.
-  const [ideaDay, setIdeaDay] = useState(stored.ideaDay ?? null)
+  const [ideaDay, setIdeaDay] = useState(initial.ideaDay)
   const [workout, setWorkout] = useState(null)
   const [destination, setDestination] = useState(null)
   const [placingDest, setPlacingDest] = useState(false)
   // Au plus court, plus long (à la distance ou la durée des réglages), ou
   // aller-retour par d'autres rues : un choix d'habitude, gardé.
-  const [tripKind, setTripKind] = useState(['stretch', 'round'].includes(stored.tripKind) ? stored.tripKind : 'oneway')
+  const [tripKind, setTripKind] = useState(initial.tripKind)
   const journey = goal === 'journey'
   const session = goal === 'workout'
   // Les étapes, le côté et le reste des filtres ne servent qu'aux boucles.
@@ -288,6 +303,28 @@ export default function App() {
   useEffect(() => setFlying(false), [running, tab, viewing, summary, selected?.id])
   const stageRef = useRef(null)
   const compassRef = useRef(null)
+
+  // Laissés tels quels, ces réglages restaient à l'écran, et le prochain `save` les
+  // réécrivait dans le magasin vidé.
+  const reread = () => {
+    const kept = screenOf(load())
+    library.reload()
+    startAppearance()
+    startLang()
+    syncIcon()
+    setParams(kept.params)
+    setMapStyle(kept.mapStyle)
+    setCycleways(kept.cycleways)
+    setPoiPrefs(kept.pois)
+    setSpeaking(kept.speaking)
+    setRunView(kept.runView)
+    setGoal(kept.goal)
+    setTripKind(kept.tripKind)
+    setWorkouts(kept.workouts)
+    setIdeaDay(kept.ideaDay)
+    setSearches(savedSearches())
+    setZones(listZones())
+  }
 
   const keepPlace = (name) => {
     const from = naming === true ? start : naming
@@ -304,7 +341,9 @@ export default function App() {
   // faire autour — ranger les filtres, revenir à l'onglet, replier la feuille.
   // Le calcul, son jeton et son élargissement sont dans `useSearch.js`.
   const search = useCallback(
-    async (next, { regenerate = false, keep = true, through = stages, from = start, to = destination, trip = journey, kind = tripKind, drill = session ? workout : null } = {}) => {
+    // `trip` dit de quoi il s'agit : qui le donne ne demande pas la séance d'avant, que
+    // `session` garde encore jusqu'au prochain rendu.
+    async (next, { regenerate = false, keep = true, through = stages, from = start, to = destination, trip, kind = tripKind, drill = session && trip === undefined ? workout : null } = {}) => {
       const active = next || params
       if (next) {
         setParams(next)
@@ -317,7 +356,8 @@ export default function App() {
         return
       }
       // Un trajet sans arrivée : il n'y a rien à calculer, on demande où aller.
-      if (trip && !to) {
+      const going = trip ?? journey
+      if (going && !to) {
         setPlacing(false)
         setFinding('to')
         return
@@ -330,7 +370,7 @@ export default function App() {
       // l'identique, elle rendait exactement les mêmes boucles.
       const request = drill
         ? { ...toRequest(active, from), workout: workoutAsk(drill) }
-        : trip
+        : going
         ? {
             ...toRequest(active, from),
             to: { lat: to.lat, lon: to.lon, ...(to.label ? { label: to.label } : {}) },
@@ -524,11 +564,16 @@ export default function App() {
     setZones(addZone(zoneDraft.shape === 'polygon' ? { ...zoneDraft, polygon: ringOf(zoneDraft.points) } : zoneDraft))
     setZoneDraft(null)
     haptic('tickHaptic')
-    if (result) search()
+    if (result?.request) search()
   }
+  // Depuis « Mon compte », elles se refont derrière, sans chasser de la page. Un nom
+  // changé n'y change rien, et un favori rouvert ne répond à aucune demande.
   const onZones = (next) => {
+    const avoided = (list) => list.filter((z) => z.on !== false).map((z) => z.id).join()
     setZones(next)
-    if (result) search()
+    if (!result?.request || avoided(next) === avoided(zones)) return
+    search()
+    setTab('account')
   }
 
   const changeParams = (patch) => {
@@ -875,6 +920,8 @@ export default function App() {
   // onglets s'effacent — on choisit, ou on revient.
   const onMapTab = !running && !viewing && !summary && tab === 'explore'
   const browsing = onMapTab && result
+  // Les étapes sont celles de la demande : un favori rouvert n'y répond pas.
+  const staged = stages.length > 0 && !running && looping && (!result || Boolean(result.request) || stagesOpen)
   // Un panneau qui se règle sur la carte prend la place de l'accueil.
   const tuning = onMapTab && (spot || siding || stagesOpen)
   // La sortie coupée passe avant tout le reste : l'accueil l'attend.
@@ -1053,7 +1100,7 @@ export default function App() {
           onUncover={running || tab !== 'explore' || tuning ? null : (pin) => (pin || !result) && setFolded(true)}
           flyover={flying}
           onFlyoverEnd={() => setFlying(false)}
-          via={running || !looping ? undefined : stages}
+          via={staged ? stages : undefined}
           placingVia={stagesOpen && stages.length < MAX_STOPS}
           onVia={running || tab !== 'explore' ? null : (point, i) => (i === undefined ? addStage(point) : moveStage(point, i))}
           spot={spot}
@@ -1234,7 +1281,7 @@ export default function App() {
         )}
         {/* Les étapes, dites et retirables d'un geste : sans elles, on oublierait
             pourquoi toutes les boucles filent du même côté. */}
-        {stages.length > 0 && !running && looping && !tuning && tab === 'explore' && (
+        {staged && !tuning && tab === 'explore' && (
           <div className={`viapill ${result ? 'viapill--low' : ''}`}>
             <button className="viapill__open" onClick={() => setStagesOpen(true)}><Icon name="via" size={17} />{tn('{n} étape', '{n} étapes', stages.length, { n: stages.length })}</button>
             <button onClick={dropStages} aria-label={t('Retirer les étapes')}><Icon name="close" size={14} /></button>
@@ -1414,29 +1461,13 @@ export default function App() {
                   // Les rues et altitudes gardées pour calculer hors ligne aussi.
                   await clearEngineData()
                   library.clear()
-                  // L'apparence aussi revient à celle du premier jour.
-                  startAppearance()
-                  startLang()
-                  syncIcon()
-                  // Et les réglages que tient l'écran : laissés tels quels, le
-                  // prochain `save` les aurait réécrits dans le magasin vidé.
-                  setParams({ ...DEFAULTS })
-                  setMapStyle(null)
-                  setPoiPrefs({ water: false })
-                  setRunView('heading')
+                  reread()
                   setStages([])
-                  setWorkouts(keptWorkouts())
+                  setDestination(null)
+                  found.forget()
                   run.dropPending()
                 }}
-                onRestored={() => {
-                  library.reload()
-                  startAppearance()
-                  startLang()
-                  syncIcon()
-                  const restored = load()
-                  if (restored.params) setParams({ ...DEFAULTS, ...restored.params })
-                  setWorkouts(keptWorkouts(restored.workouts))
-                }}
+                onRestored={reread}
               />
             </Suspense>
           ) : cut && !tuning ? (
@@ -1511,6 +1542,7 @@ export default function App() {
                 backHome()
                 setPlacing(true)
               }}
+              onZones={() => openAccount('zones')}
               params={params}
               isFavorite={isFavorite}
               onSelect={setSelected}
@@ -1728,6 +1760,7 @@ export default function App() {
             pickDestination(p, p.label)
           }}
           onAsk={finding === 'start' ? askPhrase : null}
+          sport={params.sport}
           onKeep={(read) => setKeeping({ ...params, ...patchOf(read, params) })}
           searches={finding === 'start' ? searches : []}
           onSearch={(kept) => {

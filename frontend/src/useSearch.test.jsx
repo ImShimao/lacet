@@ -55,6 +55,21 @@ describe('la recherche', () => {
     expect(api.busy).toBe(false)
   })
 
+  // « Contourner » et « Autre sens » répondent après coup : revenu à l'accueil
+  // entre-temps, on y retrouvait une boucle dessinée sans son panneau.
+  it('ne choisit pas à notre place le parcours qui change après coup', async () => {
+    render(<Sonde />)
+    repondre = async () => reponse([boucle('a'), boucle('b')])
+    await act(async () => api.run({ distance_km: 5 }))
+    act(() => api.setSelected(api.result.routes[1]))
+    act(() => api.swap('a', boucle('a2')))
+    expect(api.result.routes.map((r) => r.id)).toEqual(['a2', 'b'])
+    expect(api.selected.id).toBe('b')
+    act(() => api.forget())
+    act(() => api.swap('b', boucle('b2')))
+    expect(api.selected).toBeNull()
+  })
+
   it('élargit plutôt que de rendre un écran vide', async () => {
     render(<Sonde />)
     const vues = []
@@ -135,6 +150,28 @@ describe('la recherche', () => {
     })
     expect(api.error).toEqual({ message: 'Pas de réseau', offline: true, outsideZone: false })
     expect(api.busy).toBe(false)
+  })
+
+  it('l’échec s’efface dès qu’on ouvre un parcours gardé, ou qu’on change de départ', async () => {
+    // Hors ligne, l'écran d'échec propose lui-même « Voir mes parcours
+    // enregistrés » : le favori ouvert, l'échec restait affiché à sa place.
+    render(<Sonde />)
+    repondre = async () => {
+      throw new Error('Pas de réseau')
+    }
+    await act(async () => {
+      await api.run({ distance_km: 5 })
+    })
+    act(() => api.show(boucle('favori')))
+    expect(api.error).toBeNull()
+    expect(api.selected.id).toBe('favori')
+
+    await act(async () => {
+      await api.run({ distance_km: 5 })
+    })
+    expect(api.error).not.toBeNull()
+    act(() => api.forget())
+    expect(api.error).toBeNull()
   })
 
   it('s’abandonne, et sa réponse tardive ne s’affiche jamais', async () => {

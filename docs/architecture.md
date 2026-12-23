@@ -95,5 +95,5 @@ note, la distance, la durée et le tracé (450 points au plus, à 4 m près, plu
 un très long parcours) ; ni le nom, qui cite des rues, ni les 200 premiers et derniers
 mètres, sauf demande contraire. `boucle.html` le lit : c'est une page du site, fabriquée
 par `vite.boucle.config.js`, avec les fonds de carte de l'app et ses propres mots dans
-les sept langues. Changer le format d'un lien, c'est casser ceux déjà envoyés : on
+les sept langues. « À un ami » ne se propose que si cette page répond. Changer le format d'un lien, c'est casser ceux déjà envoyés : on
 ajoute un numéro de version, on ne touche pas au `1`.

@@ -196,12 +196,14 @@ html.native textarea {
    seulement le vide autour. */
 .info-btn,
 .mapsheet__close,
+.sendsheet__close,
 .modal__reset,
 .chips .chip {
   position: relative;
 }
 .info-btn::after,
-.mapsheet__close::after {
+.mapsheet__close::after,
+.sendsheet__close::after {
   content: '';
   position: absolute;
   inset: -6px;

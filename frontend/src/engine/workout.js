@@ -240,7 +240,7 @@ export async function planWorkout(input, { loadGraph, fetchElevations = fetchMan
       const profile = reliefs[i]?.values ? shapeRelief(reliefs[i], PROFILE_STEP_M).values : null
       const out = reconstruct(tree, t.node)
       const climb = hill ? profile && bestClimb(profile, need) : null
-      if (hill && !climb) return
+      if (!out || (hill && !climb)) return
       const top = hill ? climb.from + need : 0
       for (const far of hill ? [false] : [false, true]) {
         const laid = hill ? { views: parts.filter((p) => p.fast).map(() => [climb.from, top]), turns: parts.slice(1), end: top, rest: top, half: true } : layOut(t.length, wide, { far, bounce })
@@ -256,11 +256,11 @@ export async function planWorkout(input, { loadGraph, fetchElevations = fetchMan
           length += graph.edgeLen[e]
         }
         const leave = far ? t.end : t.node
-        const rise = climbOf(z, nodeSequence(graph, start, out ?? []))
-      if (!hill && rise > WARM_CLIMB_M) continue
-      const used = new Map([...out, ...t.edges].map((e) => [e, REUSED]))
+        const rise = climbOf(z, nodeSequence(graph, start, out))
+        if (!hill && rise > WARM_CLIMB_M) continue
+        const used = new Map([...out, ...t.edges].map((e) => [e, REUSED]))
         const back = reconstruct(dijkstra(graph, leave, weights, { target: start, penalties: used, slack: 1 }), start)
-        if (!back || !out) continue
+        if (!back) continue
         const all = [...out, ...edges, ...(far ? [] : [...edges].reverse()), ...back]
         const nodes = nodeSequence(graph, start, all)
         const cand = new Candidate(all, nodes)

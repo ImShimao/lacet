@@ -22,7 +22,7 @@ import { clearTiles } from './tilestore'
 const archive = readFileSync(new URL('./__fixtures__/archive/14_94.lct', import.meta.url))
 
 /** Un serveur qui honore les plages d'octets, comme jsDelivr et GitHub. */
-function fakeCdn({ ranges = true, only = null } = {}) {
+function fakeCdn({ ranges = true, only = null, file = archive } = {}) {
   const calls = []
   const fetchImpl = async (url, { headers } = {}) => {
     const name = String(url).split('/').pop()
@@ -30,13 +30,13 @@ function fakeCdn({ ranges = true, only = null } = {}) {
     const range = headers?.Range?.match(/bytes=(\d+)-(\d+)/)
     calls.push({ name, range: range ? [Number(range[1]), Number(range[2])] : null })
     if (!range || !ranges) {
-      return { ok: true, status: 200, arrayBuffer: async () => toBuffer(archive) }
+      return { ok: true, status: 200, arrayBuffer: async () => toBuffer(file) }
     }
     const [, from, to] = range.map(Number)
     return {
       ok: true,
       status: 206,
-      arrayBuffer: async () => toBuffer(archive.subarray(from, Math.min(to + 1, archive.length))),
+      arrayBuffer: async () => toBuffer(file.subarray(from, Math.min(to + 1, file.length))),
     }
   }
   return { fetchImpl, calls }
@@ -222,6 +222,23 @@ describe('les archives de rues', () => {
     // pas de tuile fausse.
     const got = await fetchArchived([[140, 940]], bancal)
     expect(got.size).toBe(0)
+  })
+
+  it('relit un répertoire périmé même quand une autre tuile, elle, n’a pas changé', async () => {
+    // La tuile qu'on a déjà comptait comme lue : la nouvelle, introuvable à son
+    // ancienne place, partait chez Overpass, qui met de cinq à quarante secondes.
+    const avant = fakeCdn()
+    const { length } = (await fetchArchived([[140, 940]], { fetchImpl: avant.fetchImpl })).get('140:940')
+
+    // L'archive refaite : tout ce qui suit le répertoire a glissé de huit octets.
+    const table = 32 + 20 * archive.readUInt32LE(20)
+    const refaite = Buffer.concat([archive.subarray(0, table), Buffer.alloc(8), archive.subarray(table)])
+    for (let at = 32; at < table; at += 20) refaite.writeBigUInt64LE(refaite.readBigUInt64LE(at + 8) + 8n, at + 8)
+    const { fetchImpl } = fakeCdn({ file: refaite })
+    const have = new Map([['140:940', { at: 0, length }]])
+    const got = await fetchArchived([[140, 940], [141, 941]], { fetchImpl, have })
+    expect(got.get('140:940').same).toBe(true)
+    expect(got.get('141:941')?.extract.ways.length).toBeGreaterThan(0)
   })
 
   it('ne reprend pas une tuile qui n’a pas changé', async () => {

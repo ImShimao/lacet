@@ -49,7 +49,6 @@ export default {
   "Altitudes": "Elevations",
   "IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne": "IGN RGE ALTI in France; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) elsewhere and offline",
   "Recherche de lieux": "Place search",
-  "Photon (Komoot) et Nominatim": "Photon (Komoot) and Nominatim",
   "Vent": "Wind",
   "Numéro du contact d'urgence": "Emergency contact number",
   "Donne un numéro ci-dessus : sans lui, rien ne part.": "Enter a number above: without it, nothing is sent.",
@@ -1793,6 +1792,10 @@ export default {
   "Pars vers {v1}": "Go around {v1}",
   "Voir la boucle": "See the loop",
   "Une autre idée": "Another idea",
+  "Ici": "Now",
+  "La sauvegarde n’a pas pu s’écrire : ton téléphone est peut-être plein.": "The backup couldn’t be saved: your phone may be full.",
+  "Cette photo ne s’ouvre pas. Essaies-en une autre.": "This photo won’t open. Try another one.",
+  "Photon (Komoot), Nominatim et Mapbox ; en France, Base Adresse Nationale et répertoire Sirene (Insee)": "Photon (Komoot), Nominatim and Mapbox; in France, Base Adresse Nationale and the Sirene directory (Insee)",
   // Les pluriels : un modèle au singulier, un au pluriel (`tn`).
   "{favorites} favori (plafond de {MAX_FAVORITES})": "{favorites} favorite (limit {MAX_FAVORITES})",
   "{favorites} favoris (plafond de {MAX_FAVORITES})": "{favorites} favorites (limit {MAX_FAVORITES})",

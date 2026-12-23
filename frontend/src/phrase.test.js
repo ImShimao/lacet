@@ -52,6 +52,20 @@ describe('de la phrase aux réglages', () => {
   it('les bornes de l’app tiennent', () => {
     expect(patch('300 km')).toMatchObject({ distance_km: 60 })
     expect(patch('300 km à vélo')).toMatchObject({ sport: 'bike', distance_km: 250 })
+    // Au-delà, le moteur refusait la recherche, avec un message pour développeurs.
+    expect(patch('40 km à vélo à 90 km/h')).toMatchObject({ speed_kmh: 60 })
+    expect(patch('10 km avec 9000 m de D+')).toMatchObject({ climb_m: 5000 })
+    // À pied, quatre kilomètres à l'heure se marchent.
+    expect(patch('5 km à 4 km/h')).toMatchObject({ speed_kmh: 4 })
+  })
+
+  // « 10 km en 50 minutes » : le temps se perdait sans un mot.
+  it('une longueur et un temps donnent l’allure, ou la vitesse à vélo', () => {
+    expect(patch('10 km en 50 minutes')).toMatchObject({ mode: 'distance', distance_km: 10, pace_sec_per_km: 300, speedUnit: 'pace', pace_auto: false })
+    expect(patch('60 km en 2 h', { sport: 'bike' })).toMatchObject({ mode: 'distance', distance_km: 60, speed_kmh: 30, speedUnit: 'speed' })
+    // Une allure écrite l'emporte, et cinq minutes pour dix kilomètres n'en sont pas une.
+    expect(patch('10 km en 50 minutes à 5:30/km')).toMatchObject({ pace_sec_per_km: 330 })
+    expect(patch('10 km en 5 minutes')).not.toHaveProperty('pace_sec_per_km')
   })
 })
 
@@ -60,6 +74,19 @@ describe('ce que l’app a compris, en vignettes', () => {
     const heard = heardOf(readPhrase('15 km avec une boulangerie'))
     expect(heard.map((h) => h.kind)).toEqual(['length', 'lost'])
     expect(heard[1].label).toBe('boulangerie')
+  })
+
+  it('le temps donné avec une longueur a sa vignette, et sa croix', () => {
+    const read = readPhrase('10 km en 50 minutes')
+    const heard = heardOf(read)
+    expect(heard.map((h) => [h.kind, h.value])).toEqual([['length', '10'], ['pace', '5:00']])
+    expect(without(read, heard[1])).toEqual({ km: 10 })
+    expect(without(read, heard[0])).toEqual({ min: 50 })
+    expect(heardOf(readPhrase('60 km en 2 h'), 'bike').map((h) => h.value)).toEqual(['60', 30])
+  })
+
+  it.each(['10 km en 5 minutes', 'entre 10 et 12 km en 1 h', '10 km en 50 minutes à 5:30/km'])('« %s » : un temps qui ne sert pas est dit perdu', (text) => {
+    expect(heardOf(readPhrase(text)).at(-1)).toMatchObject({ kind: 'lost', keys: ['min'] })
   })
 
   it('un rayon de recherche et un aller-retour sans arrivée sont dits perdus', () => {

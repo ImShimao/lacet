@@ -140,6 +140,12 @@ describe('les records', () => {
   })
   const avant = [run('2026-10-02T08:00:00Z', 8, 48), run('2026-09-20T08:00:00Z', 12, 75), run('2026-10-05T08:00:00Z', 30, 70, 'bike')]
 
+  it('compte le mois du calendrier, pas celui de Greenwich', () => {
+    // À New York, la sortie du 31 au soir passait pour la première du mois d'après.
+    const [juin, juillet] = [new Date(2026, 5, 30, 23, 30), new Date(2026, 6, 1, 0, 30)].map((d) => run(d.toISOString(), 8, 48))
+    expect(records(juillet, [juillet, juin]).monthCount).toBe(1)
+  })
+
   it('reconnaît la plus longue et la plus rapide, entre sorties du même sport', () => {
     const sortie = run('2026-10-19T08:00:00Z', 13, 70)
     const r = records(sortie, [sortie, ...avant])

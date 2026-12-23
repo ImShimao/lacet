@@ -344,15 +344,26 @@ export function usage() {
 /** Efface la trace d'un élagage, une fois qu'on l'a lue. */
 export const forgetTrim = () => save({ trimmed: null })
 
+/** Les rues du parcours sans leur tracé, que `cutLine` retrouve dans la géométrie. */
+export const lightSegments = (route) =>
+  (route.segments || []).map((s) => ({
+    length_m: s.length_m,
+    level: s.level,
+    surface: s.surface,
+    road: s.road,
+    // Ce qui range la rue : trottoir connu, probable ou absent (`stretches.js`).
+    separation: s.separation,
+    speed_kmh: s.speed_kmh,
+  }))
+
 /**
  * Version allégée d'un itinéraire, pour le stockage local.
  *
  * On garde tout ce qui se lit — profil, sécurité, revêtements — mais **pas les
  * coordonnées de chaque tronçon** : sur un parcours de 10 km elles pèsent à
  * elles seules plusieurs centaines de kilooctets, et quelques favoris
- * suffiraient à saturer le stockage du navigateur. Conséquence assumée : un
- * parcours rouvert depuis les favoris s'affiche d'un seul tenant sur la carte
- * au lieu d'être colorié tronçon par tronçon. Le détail, lui, reste complet.
+ * suffiraient à saturer le stockage du navigateur. La carte et le guidage les
+ * retrouvent dans la géométrie (`cutLine`).
  */
 export function slim(route) {
   return {
@@ -389,15 +400,7 @@ export function slim(route) {
     figure_eight: route.figure_eight ?? false,
     // Où courir vite, et quand : sans elle, un favori rouvert serait un simple aller-retour.
     workout: route.workout,
-    segments: (route.segments || []).map((s) => ({
-      length_m: s.length_m,
-      level: s.level,
-      surface: s.surface,
-      road: s.road,
-      // Ce qui range la rue : trottoir connu, probable ou absent (`stretches.js`).
-      separation: s.separation,
-      speed_kmh: s.speed_kmh,
-    })),
+    segments: lightSegments(route),
     geometry: route.geometry,
     // Un parcours venu d'un fichier ne sera jamais noté : le rouvrir doit le
     // dire, sinon l'absence de note passerait pour un calcul qui a échoué.
@@ -420,7 +423,7 @@ export function slim(route) {
  */
 export async function exportAll() {
   const data = { ...load(), ...(vaultLists() && (await wholeLists())) }
-  return JSON.stringify({ app: 'lacet', v: 1, savedAt: new Date().toISOString(), data }, null, 2)
+  return JSON.stringify({ app: 'lacet', v: 1, savedAt: new Date().toISOString(), data })
 }
 
 /**
@@ -449,26 +452,24 @@ export function importAll(text) {
   for (const list of ['favorites', 'history']) if (data[list]) data[list] = data[list].map(own)
 
   const current = load()
-  // Une sortie déjà là garde ce qu'on y a changé depuis — sauf si la sauvegarde
-  // en a la trace et pas nous : au-delà de vingt-cinq, l'app ne la gardait pas.
-  const richer = (list, kept, key) => {
-    const mine = new Map((kept || []).map((e) => [key(e), e]))
-    return (list || []).map((e) => {
-      const ours = mine.get(key(e))
-      return ours && (ours.track?.length > 1 || ours.traced || !(e.track?.length > 1)) ? ours : e
-    })
-  }
+  // Ce qui est déjà là garde ce qu'on y a changé depuis — un nom, une zone mise en
+  // sommeil ; la sauvegarde ajoute ce qui manque.
   const merge = (mine, theirs, key) => {
-    const out = [...(theirs || [])]
-    const seen = new Set(out.map(key))
-    for (const item of mine || []) {
-      if (!seen.has(key(item))) out.push(item)
-    }
-    return out
+    const seen = new Set((mine || []).map(key))
+    return [...(mine || []), ...(theirs || []).filter((item) => !seen.has(key(item)))]
   }
   const favorites = merge(current.favorites, data.favorites, (r) => `${r.id}|${r.distance_m}`)
   const runKey = (r) => r.ranAt || `${r.id}`
-  const history = merge(current.history, richer(data.history, current.history, runKey), runKey)
+  // Une sortie dont la sauvegarde a la trace et pas nous la reprend : au-delà de
+  // vingt-cinq, l'app ne la gardait pas.
+  const theirs = new Map((data.history || []).map((r) => [runKey(r), r]))
+  const richer = (ours) => {
+    const kept = theirs.get(runKey(ours))
+    if (!(kept?.track?.length > 1) || ours.track?.length > 1 || ours.traced) return ours
+    const { geometry, ...mine } = own(ours)
+    return { ...kept, ...mine }
+  }
+  const history = merge((current.history || []).map(richer), data.history, runKey)
   const reports = merge(current.reports, data.reports, (r) => r.id)
   // Les zones à éviter de même : une zone dessinée depuis ne doit pas disparaître.
   const zones = merge(current.zones, data.zones, (z) => z.id)
@@ -476,6 +477,11 @@ export function importAll(text) {
   // ne doit pas disparaître parce qu'elle ne le connaissait pas.
   const places = merge(current.places, data.places, (p) => p.id ?? `${p.name}|${p.lat}|${p.lon}`)
   const searches = merge(current.searches, data.searches, (s) => s.id)
+  const recents = merge(current.recentPlaces, data.recentPlaces, (p) => `${p.lat}|${p.lon}`).slice(0, RECENT_MAX)
+  const workouts = {
+    last: { ...data.workouts?.last, ...current.workouts?.last },
+    kept: merge(current.workouts?.kept, data.workouts?.kept, (w) => JSON.stringify(w)),
+  }
   history.sort((a, b) => String(b.ranAt || '').localeCompare(String(a.ranAt || '')))
 
   const tight = cramped()
@@ -483,7 +489,7 @@ export function importAll(text) {
     favorites: tight ? favorites.slice(0, MAX_FAVORITES) : favorites,
     history: tight ? history.slice(0, MAX_HISTORY).map((s, i) => (i < MAX_TRACKS ? s : brief(s))) : history,
   }
-  save({ ...data, ...kept, places, reports: reports.slice(0, 200), zones, searches })
+  save({ ...data, ...kept, places, reports: reports.slice(0, 200), zones, searches, recentPlaces: recents, workouts })
   return {
     favorites: kept.favorites.length,
     history: kept.history.length,

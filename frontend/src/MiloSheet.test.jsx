@@ -45,6 +45,15 @@ describe('écrire sa séance', () => {
     expect(w.parts).toHaveLength(15)
   })
 
+  it('oublie les réponses avec le texte, même effacé à la main', () => {
+    const { write } = open()
+    write('5 côtes')
+    fireEvent.click(screen.getByRole('button', { name: '45 s' }))
+    write('')
+    write('10 accélérations')
+    expect(screen.getByText('combien de temps ?')).toBeTruthy()
+  })
+
   it('la touche « rechercher » du clavier ne passe pas outre une question', () => {
     const { find, write } = open()
     write('5 x 2000 m')

@@ -32,7 +32,7 @@ let moments = try JSONDecoder().decode([Moment].self, from: Data(contentsOf: inp
         }
         try shoot("ile-\(moment.name)", VStack(spacing: 12) {
             HStack {
-                HStack { IslandBadge(look: look); Spacer(); IslandShort(look: look) }.padding(.horizontal, 8).frame(width: 230, height: 37).background(Capsule().fill(.black))
+                HStack { IslandBadge(look: look); Spacer(); IslandShort(look: look).frame(maxWidth: 52, alignment: .trailing) }.padding(.horizontal, 8).frame(width: 230, height: 37).background(Capsule().fill(.black))
                 IslandBadge(look: look, round: true).frame(width: 37, height: 37).background(Circle().fill(.black))
             }
             VStack(spacing: 6) {

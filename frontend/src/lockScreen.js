@@ -98,6 +98,7 @@ function banner({ route, step, left, offRoute, missed, coming, rerouting, over, 
     tone: 'blue',
     glyph: step.step.turn || 'straight',
     title: now ? t('Maintenant') : distance,
+    now,
     // Deux virages rapprochés se lisent ensemble : le second serait sinon affiché
     // une fois le premier pris, quand il n'est déjà plus temps de se placer.
     line: [turnPlace(step.step), step.then].filter(Boolean).join(', '),
@@ -156,12 +157,13 @@ export function lockScreenState({
   const asked = drill?.bars.reduce((sum, b) => sum + b.s, 0)
   const at = (m) => (total > 0 ? share((travelled + m - done) / total) : 0)
   const far = `${km(travelled, 1)} ${unitLabel()}`
-  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road, drill })
+  const { now: turning, ...top } = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road, drill })
 
   return {
     ...top,
     // Dans la Dynamic Island repliée : le virage, l'alerte, sinon les kilomètres.
-    short: working && !paused && !over ? `${drill.index}/${drill.count}` : top.tone === 'warn' ? '!' : top.tone === 'blue' && step && !over ? top.title : far,
+    // « Maintenant » n'y tient pas : elle n'a que cinquante points de large.
+    short: working && !paused && !over ? `${drill.index}/${drill.count}` : top.tone === 'warn' ? '!' : turning ? t('Ici') : top.tone === 'blue' && step && !over ? top.title : far,
     km: km(travelled, travelled >= 100 * unitM() ? 1 : 2),
     unit: unitLabel(),
     figures: figures({ tiles, sport, travelled, elapsedS, remaining: route ? left : null }),

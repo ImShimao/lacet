@@ -120,10 +120,10 @@ export async function openVault(on, old = {}, raw = '') {
     for (const name of [INDEX, SPARE]) if (!index && names.includes(name)) index = parse(await on.read(name))
     const found = eachGeometry(index ?? {}, unpack)
     const listed = new Set(KINDS.flatMap((k) => found[k].map((e) => e.file)))
+    const doubles = []
     let changed = !index
 
     for (const kind of KINDS) {
-      const known = new Set(found[kind].map(sameAs[kind]))
       // Un fichier que la liste ignore : l'app a été coupée avant de l'y noter.
       const strays = []
       await inBatches(names.filter((n) => n.startsWith(PREFIX[kind]) && !listed.has(n)).sort(), async (file) => {
@@ -132,11 +132,16 @@ export async function openVault(on, old = {}, raw = '') {
         if (entry) strays.push({ file, text, entry })
       })
       for (const { file, text, entry } of strays.sort((a, b) => a.file.localeCompare(b.file))) {
-        if (known.has(sameAs[kind](entry))) continue
-        known.add(sameAs[kind](entry))
-        found[kind].push(lighten(kind, entry, file, text.length))
+        const at = found[kind].findIndex((e) => sameAs[kind](e) === sameAs[kind](entry))
+        const listedOne = found[kind][at]
+        if (!listedOne) found[kind].push(lighten(kind, entry, file, text.length))
+        // Coupée juste avant de supprimer l'ancien fichier : il resterait là pour toujours.
+        else if (parse(await on.read(listedOne.file).catch(() => null))) doubles.push(file)
+        // Celui de la liste n'est jamais arrivé sur le disque : l'ancien le remplace.
+        else found[kind][at] = { ...listedOne, file, bytes: text.length }
       }
 
+      const known = new Set(found[kind].map(sameAs[kind]))
       const missing = (old[kind] ?? []).filter((e) => !known.has(sameAs[kind](e)))
       if (missing.length && !names.includes(BEFORE) && raw) {
         await on.write(BEFORE, raw)
@@ -147,6 +152,7 @@ export async function openVault(on, old = {}, raw = '') {
         await on.write(file, text)
         // Relu, sortie par sortie : on ne vide l'ancien qu'à cette condition.
         if ((await on.read(file)) !== text) throw new Error(file)
+        names.push(file)
       })
       found[kind].push(...moved.map(({ entry, file, text }) => lighten(kind, entry, file, text.length)))
       changed ||= strays.length > 0 || moved.length > 0
@@ -157,22 +163,26 @@ export async function openVault(on, old = {}, raw = '') {
     disk = on
     // La liste se refait depuis les fichiers : ne pas pouvoir l'écrire n'empêche rien.
     if (changed) await writeIndex(on).catch(() => {})
+    for (const file of doubles) await on.remove(file).catch(() => {})
+    recoverLast(names)
   } catch {
     lists = null
     // Gardé pour « Tout effacer », qui doit vider aussi ce qui ne s'ouvre pas.
     disk = on
     return false
   }
-  recoverLast()
   return true
 }
 
-function recoverLast() {
+function recoverLast(names) {
   try {
     const last = parse(localStorage.getItem(JUST_RUN))
     if (!last) return
-    if (lists.history.some((r) => r.ranAt === last.ranAt)) localStorage.removeItem(JUST_RUN)
-    else keepList('history', [last, ...lists.history])
+    const listed = lists.history.find((r) => r.ranAt === last.ranAt)
+    if (!listed) keepList('history', [last, ...lists.history])
+    // Téléphone plein ce jour-là : la liste est passée, la sortie non.
+    else if (!names.includes(listed.file)) keepList('history', lists.history.map((r) => (r === listed ? dress(last, r) : r)))
+    else localStorage.removeItem(JUST_RUN)
   } catch {
     /* stockage refusé : rien n'y attend */
   }
@@ -248,15 +258,18 @@ function flush(gone) {
   })
 }
 
+/** `full`, avec ce que la liste a de plus récent : un nom, une note. */
+function dress(full, entry) {
+  const { geometry, bests, ...mine } = bare(entry)
+  for (const key of ['feeling', 'note']) if (mine[key] === undefined) delete full[key]
+  return { ...full, ...mine }
+}
+
 /** L'entrée complète — trace, consignes, voix —, relue depuis son fichier. */
 export async function whole(entry) {
   if (!entry?.light) return entry
   const full = parse(unwritten.get(entry.file) ?? (await disk?.read(entry.file).catch(() => null)))
-  if (!full) return entry
-  // Ce que la liste a de plus récent — un nom, une note — l'emporte.
-  const { geometry, bests, ...mine } = bare(entry)
-  for (const key of ['feeling', 'note']) if (mine[key] === undefined) delete full[key]
-  return { ...full, ...mine, file: entry.file, bytes: entry.bytes }
+  return full ? { ...dress(full, entry), file: entry.file, bytes: entry.bytes } : entry
 }
 
 /** Tout, en entier : pour la sauvegarde. */

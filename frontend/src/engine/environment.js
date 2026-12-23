@@ -88,7 +88,9 @@ const windCache = new Map()
 export async function currentWind(lat, lon, fetchImpl = fetch) {
   const cell = `${pyRoundInt(lat / WIND_CELL_DEG)},${pyRoundInt(lon / WIND_CELL_DEG)}`
   const hit = windCache.get(cell)
-  if (hit && Date.now() - hit.at < WIND_TTL_MS) return hit.wind
+  // Une panne ne s'oublie pas en une heure : l'app ouverte dans un tunnel n'avait
+  // plus de météo de toute la sortie.
+  if (hit && Date.now() - hit.at < (hit.wind ? WIND_TTL_MS : REST_MS)) return hit.wind
 
   let wind = null
   try {

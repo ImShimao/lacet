@@ -78,7 +78,8 @@
 /* Le geste « garder la carte » à côté : une icône, pas une seconde carte. Sa
    couleur dit l'état (vert gardée, jaune incomplète). */
 .offline {
-  min-width: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 6px;
   background: none;
   border-color: transparent;

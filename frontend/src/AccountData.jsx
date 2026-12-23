@@ -271,11 +271,20 @@ export function DataPage({ history = [], zones = [], onPage, onFreeSpace, onOldR
  */
 function Backup({ onRestored }) {
   const [message, setMessage] = useState(null)
+  // Relire des centaines de sorties prend un instant : un second appui rouvrait la feuille.
+  const [saving, setSaving] = useState(false)
 
   const backup = async () => {
     const stamp = new Date().toISOString().slice(0, 10)
-    await saveTextFile(`lacet-sauvegarde-${stamp}.json`, await exportAll(), 'application/json')
-    setMessage(t('Sauvegarde écrite. Garde-la hors du téléphone si tu comptes réinstaller l’app.'))
+    setSaving(true)
+    try {
+      const written = await saveTextFile(`lacet-sauvegarde-${stamp}.json`, await exportAll(), 'application/json')
+      if (written) setMessage(t('Sauvegarde écrite. Garde-la hors du téléphone si tu comptes réinstaller l’app.'))
+    } catch {
+      setMessage(t('La sauvegarde n’a pas pu s’écrire : ton téléphone est peut-être plein.'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   const restore = async (file) => {
@@ -303,7 +312,7 @@ function Backup({ onRestored }) {
   return (
     <div>
       <div className="backup">
-        <button onClick={backup}><BackupPic out /><b>{t('Sauvegarder')}</b><small>{t('dans un fichier')}</small></button>
+        <button onClick={backup} disabled={saving}><BackupPic out /><b>{t('Sauvegarder')}</b><small>{t('dans un fichier')}</small></button>
         {/* Seule une étiquette autour d'un champ caché sait ouvrir le choix de fichier sur iOS. */}
         <label>
           <BackupPic /><b>{t('Restaurer')}</b><small>{t('depuis ce fichier')}</small>

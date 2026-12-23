@@ -333,7 +333,7 @@ export function RenameField({ name, label, onRename, onDone, autoFocus = false }
       onChange={(e) => setNom(e.target.value)}
       onFocus={(e) => e.target.select()}
       onBlur={() => {
-        if (nom !== null && !renonce.current) onRename(nom)
+        if (nom?.trim() && !renonce.current) onRename(nom)
         renonce.current = false
         setNom(null)
         onDone?.()
