@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { duration, km } from './format'
 import { load, save } from './storage'
 import { mapLink, shareText, textTo } from './contact'
+import Icon from './Icon.jsx'
 import useModal from './useModal'
 import { unitLabel } from './units'
 
@@ -24,7 +25,7 @@ const HOLD_MS = 900
  *
  * Le contact est gardé sur l'appareil, jamais transmis.
  */
-export default function SosButton({ position, distance, elapsed, className = '' }) {
+export default function SosButton({ position, distance, elapsed }) {
   const [held, setHeld] = useState(0)
   const [asking, setAsking] = useState(false)
   const timer = useRef(null)
@@ -85,8 +86,7 @@ export default function SosButton({ position, distance, elapsed, className = '' 
   return (
     <>
       <button
-        className={`btn btn--icon btn--sos ${className}`}
-        style={{ '--held': held }}
+        className="runctl__side runctl__sos"
         onPointerDown={begin}
         onPointerUp={cancel}
         onPointerLeave={cancel}
@@ -97,11 +97,24 @@ export default function SosButton({ position, distance, elapsed, className = '' 
       >
         {/* En toutes lettres : un « ! » cerclé se lit comme un avertissement de
             plus, pas comme le bouton qui prévient quelqu'un. */}
-        <span className="btn--sos__label">SOS</span>
+        <b>SOS</b>
+        <span>{t('maintenir')}</span>
       </button>
+      {/* L'appui se voit sur toute la rangée : le doigt couvre le bouton. */}
+      {held > 0 && (
+        <div className="sos" role="status">
+          <i style={{ transform: `scaleX(${held})` }} />
+          <p>
+            <b>{t('Garde appuyé')}</b>
+            <span>{t('lâche pour annuler')}</span>
+          </p>
+          <b>SOS</b>
+        </div>
+      )}
 
       {asking && (
         <ContactSheet
+          text={message()}
           onClose={() => setAsking(false)}
           onSave={(number) => {
             save({ emergencyContact: number })
@@ -115,6 +128,8 @@ export default function SosButton({ position, distance, elapsed, className = '' 
   )
 }
 
+const call112 = () => import('./native').then((native) => native.openExternal('tel:112'))
+
 /**
  * Rendue dans `document.body`, pas à sa place dans l'arbre.
  *
@@ -124,17 +139,20 @@ export default function SosButton({ position, distance, elapsed, className = '' 
  * bas d'une zone qui défile, donc hors de l'écran. Un portail la sort de cet
  * arbre-là sans rien changer à sa logique.
  */
-function ContactSheet({ onClose, onSave, onShare }) {
+function ContactSheet({ text, onClose, onSave, onShare }) {
   const [number, setNumber] = useState('')
   const panel = useModal(onClose)
 
   return createPortal(
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={t('Contact d’urgence')}>
-      <div className="sheet__panel" ref={panel} tabIndex={-1}>
-        <h3>{t('Prévenir qui ?')}</h3>
-        <p className="muted">{t('Aucun contact enregistré. Donne un numéro : il reste sur cet appareil et sert à préremplir un SMS — que tu envoies toi-même.')}</p>
+    <div className="asksheet" onClick={onClose}>
+      <div className="asksheet__panel" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Contact d’urgence')} onClick={(e) => e.stopPropagation()}>
+        <header className="runsheet__head">
+          <p><b>{t('Prévenir qui ?')}</b></p>
+          <button onClick={onClose} aria-label={t('Annuler')}><Icon name="close" size={22} /></button>
+        </header>
+        <p className="sosbubble">{text}</p>
         <input
-          className="field"
+          className="field sosfield"
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -143,15 +161,13 @@ function ContactSheet({ onClose, onSave, onShare }) {
           value={number}
           onChange={(e) => setNumber(e.target.value)}
         />
-        <div className="row">
-          <button className="btn" onClick={onClose}>{t('Annuler')}</button>
-          <button className="btn" onClick={onShare}>{t('Partager sans enregistrer')}</button>
-          <button
-            className="btn btn--primary"
-            disabled={number.replace(/\D/g, '').length < 6}
-            onClick={() => onSave(number)}
-          >{t('Enregistrer et alerter')}</button>
+        <button className="wide wide--sos" disabled={number.replace(/\D/g, '').length < 6} onClick={() => onSave(number)}>{t('Préparer le message')}</button>
+        <div className="sostwo">
+          <button className="wide" onClick={onShare}><Icon name="share" size={20} />{t('Autre appli')}</button>
+          {/* Le numéro d'urgence de toute l'Europe ; le téléphone demande avant d'appeler. */}
+          <button className="wide" onClick={call112}><Icon name="phone" size={20} />{t('Appeler le 112')}</button>
         </div>
+        <p className="muted small">{t('Le numéro reste sur ce téléphone, et c’est toi qui envoies le message.')}</p>
       </div>
     </div>,
     document.body,

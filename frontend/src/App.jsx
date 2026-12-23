@@ -842,6 +842,7 @@ export default function App() {
           follow={running || geo.following}
           navigate={running}
           heading={running ? liveHeading : null}
+          guide={running ? run.guide : null}
           orientation={runView}
           overview={overviewAt}
           northAt={northAt}
@@ -899,6 +900,8 @@ export default function App() {
         {starting && (
           <Countdown
             note={shifted ? t('Départ recalé sur ta position') : null}
+            distanceM={starting === 'route' ? selected?.distance_m : null}
+            durationS={starting === 'route' ? selected?.duration_s : null}
             onCancel={() => {
               shifting.current = false
               run.cancelCountdown()
@@ -1155,6 +1158,7 @@ export default function App() {
               // Partie d'« Essayer à Annecy », la sortie est simulée : on n'y est pas.
               demo={!freeRun && start?.lat === DEMO_START.lat && start?.lon === DEMO_START.lon}
               onPosition={(point, heading) => run.track(point, heading)}
+              onGuide={run.follow}
               onReroute={(next) => run.reroute(next)}
               onStop={(stats) => {
                 // La feuille revient repliée : restée sur « Détails », elle

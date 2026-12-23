@@ -1,118 +1,420 @@
 /* La sortie en cours : chiffres, SOS, parcours à tours — et le contact d'urgence, demandé au même moment. */
 
-/* ══ sortie en cours ═══════════════════════════════════════════════════ */
-
+/* ══ le panneau de course ═════════════════════════════════════════════════
+   Un très grand chiffre, deux autres, la ligne du parcours : tout se lit d'un
+   coup d'œil, à bout de bras, et rien ne change de place pendant la sortie. */
 .live {
-  padding: 18px;
+  padding: 14px 20px 14px;
   display: flex;
   flex-direction: column;
-  gap: 13px;
 }
-.lapcount {
-  text-align: center;
-  font-family: var(--mono);
+.figs {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.figs p {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+.figs b {
+  font-size: var(--t38);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.figs span {
+  font-size: var(--t15);
+  line-height: 1.2;
+  color: var(--text-2);
+}
+.figs .figs__big b {
+  font-size: var(--t78);
+  font-weight: 750;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+}
+.figs .figs__big span {
+  margin-top: 5px;
+}
+.figs > div {
+  flex: none;
+  width: min(142px, 35%);
+  display: grid;
+  gap: 7px;
+}
+.figs__small b {
+  font-size: var(--t24);
+}
+.figs--paused b {
+  color: var(--text-2);
+}
+/* Le kilomètre bouclé s'allume à la place de l'allure : rien ne bouge. */
+.figs .figs__lit {
+  justify-self: start;
+  margin: -5px 0 -5px -12px;
+  padding: 5px 14px 5px 12px;
+  border-radius: var(--r-18);
+  background: var(--accent);
+}
+.figs .figs__lit b,
+.figs .figs__lit span {
+  color: var(--on-accent);
+}
+
+/* La ligne du parcours, déroulée. */
+.track {
+  position: relative;
+  height: 7px;
+  margin: 23px 9px 10px;
+  border-radius: 999px;
+  background: var(--track, var(--surface-3));
+}
+.track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.track__done {
+  left: 0;
+  border-radius: 999px;
+  background: var(--k-sure);
+}
+.track__watch {
+  min-width: 4px;
+}
+.track .track__gap,
+.track .track__km {
+  top: -4px;
+  bottom: -4px;
+  width: 8px;
+  margin-left: -4px;
+  background: var(--surface);
+}
+.track .track__km {
+  background: var(--text);
+  width: 9px;
+  margin-left: -4.5px;
+  border-radius: 999px;
+  border: 3px solid var(--surface);
+  border-block: 0;
+}
+.track .track__end,
+.track .track__stop,
+.track .track__dot {
+  top: 50%;
+  bottom: auto;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.track__end {
+  left: 100%;
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--text-2);
+  background: var(--surface);
+}
+.track__stop {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface);
+  background: var(--water);
+}
+.track__dot {
+  width: 22px;
+  height: 22px;
+  border: 6px solid var(--marker-ring);
+  background: var(--k-sure);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+:root[data-theme='light'] .track__dot {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--line);
+}
+.rest {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.rest b {
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.live__error,
+.live__wait {
+  margin-top: 8px;
   font-size: var(--t13);
   color: var(--text-2);
-  padding: 7px;
-  border-radius: var(--r-14);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
 }
-.lapcount b {
+.live__error {
+  padding: 11px 13px;
+  border-radius: var(--r);
+  background: var(--risk-soft);
   color: var(--text);
+}
+
+/* ── les commandes, à portée de pouce ─────────────────────────────────── */
+.live__controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+.wide {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--t17);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.wide:disabled {
+  opacity: 0.5;
+}
+.wide--go,
+.wide--sos {
+  min-height: 60px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--t20);
+  font-weight: 650;
+}
+.wide--sos {
+  background: var(--risk-fill);
+  color: var(--on-color);
+}
+.runctl {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(74px, auto) 1fr minmax(74px, auto);
+  gap: 10px;
+}
+.runctl--two {
+  grid-template-columns: 1fr minmax(74px, auto);
+}
+.runctl button {
+  min-height: 66px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.runctl__side {
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+}
+.runctl__side span {
+  font-size: var(--t13);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.runctl .runctl__main {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--surface-3);
+  font-size: var(--t17);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.runctl .runctl__main--go {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.runctl__sos {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.runctl__sos b {
+  font-size: var(--t17);
+  font-weight: 800;
+  line-height: 22px;
+  letter-spacing: 0.01em;
+  color: var(--risk);
+}
+/* Le SOS s'arme par appui maintenu : la rangée se remplit de rouge depuis le
+   doigt, seul retour possible quand on ne peut pas lire. Elle laisse passer le
+   toucher : c'est le bouton dessous qui suit le doigt. */
+.sos {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 17px 0 20px;
+  border-radius: var(--r-18);
+  background: color-mix(in srgb, var(--risk-fill) 45%, #000);
+  color: var(--on-color);
+  pointer-events: none;
+}
+.sos i {
+  position: absolute;
+  inset: 0;
+  background: var(--risk-fill);
+  transform-origin: right;
+}
+.sos p {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  display: grid;
+}
+.sos b {
+  position: relative;
+  font-size: var(--t20);
+  font-weight: 750;
+  line-height: 1.2;
+}
+.sos span {
   font-size: var(--t15);
 }
 
-.live__alert {
-  background: var(--caution-soft);
-  border: 1px solid var(--caution-line);
-  color: var(--caution);
-  padding: 11px 13px;
-  border-radius: var(--r);
-  font-weight: 600;
-  font-size: var(--t13);
+/* ── un volet à la place des chiffres : signaler, le relief ───────────── */
+.runsheet header,
+.runsheet__head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
-.live__error {
-  background: var(--risk-soft);
-  border: 1px solid var(--risk-line);
-  padding: 11px 13px;
-  border-radius: var(--r);
-  font-size: var(--t13);
+.runsheet header p,
+.runsheet__head p {
+  margin: 0;
+  min-width: 0;
+  display: grid;
 }
-.live__wait {
-  text-align: center;
-  font-family: var(--mono);
-  font-size: var(--t13);
-  color: var(--text-3);
-}
-
-/* ── guidage, SOS, course libre ─────────────────────────────────────────
-   Tout ce bloc est dimensionné pour être lu **en courant** : d'un coup d'œil,
-   à bout de bras, avec l'écran qui bouge. D'où des tailles bien au-dessus du
-   reste de l'interface et des contrastes qui ne comptent pas sur la couleur
-   seule — un pictogramme accompagne toujours le message.
-   ────────────────────────────────────────────────────────────────────── */
-
-.live__bar {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
-/* Sous la barre : ce qu'elle ne peut pas dire — le temps qui reste, et l'heure
-   à laquelle on rentre. */
-.live__eta {
-  margin: -2px 0 0;
-  text-align: center;
-  font-size: var(--t13);
-  color: var(--text-3);
-}
-.live__eta b {
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.live__bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  /* `scaleX` plutôt que `width` : la barre avance à chaque relevé GPS, et une
-     largeur animée recalculait la mise en page de l'écran de course chaque
-     image ; une échelle ne touche que le compositeur. La barre fait 4 px,
-     l'arrondi déformé par l'échelle ne se voit pas. */
-  transform-origin: left;
-  transition: transform 0.6s linear;
-}
-
-/* Le SOS s'arme par appui maintenu : l'anneau qui se remplit est le seul
-   retour possible quand on ne peut pas lire de texte. */
-.btn--sos {
-  position: relative;
-  color: var(--risk);
-  border-color: var(--risk-line);
-  overflow: hidden;
-  touch-action: none;
-}
-.btn--sos::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--risk);
-  opacity: 0.22;
-  transform: scaleX(var(--held, 0));
-  transform-origin: left;
-}
-.btn--sos .icon,
-.btn--sos__label {
-  position: relative;
-}
-.btn--sos__label {
-  font-size: var(--t13);
+.runsheet header b,
+.runsheet__head b {
+  font-size: var(--t24);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.runsheet header span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.runsheet header button,
+.runsheet__head button {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.kinds button {
+  min-width: 0;
+  min-height: 132px;
+  padding: 10px 4px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 9px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+/* Deux lignes réservées à chaque nom : les panneaux restent alignés. */
+.kinds b {
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  min-height: 2.24em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: var(--t15);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+.climbs {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  overflow: visible;
+}
+.climbs__fill {
+  fill: var(--k-sure);
+  opacity: 0.2;
+}
+.climbs__line {
+  fill: none;
+  stroke: var(--k-sure);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.climbs__line--done {
+  opacity: 0.4;
+}
+.climbs__dot {
+  fill: var(--marker-ring);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+.climbs__here {
+  fill: var(--k-sure);
+}
+.climbs__tick {
+  fill: var(--text-2);
+  font-size: 13.5px;
+}
+.climbs__top {
+  fill: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── prévenir quelqu'un : le message tel qu'il partira ─────────────────── */
+.sosbubble {
+  margin: 0 0 0 44px;
+  padding: 11px 15px;
+  border-radius: var(--r-18) var(--r-18) var(--r-6) var(--r-18);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--t15);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+input.sosfield {
+  text-align: center;
+  font-size: var(--t24);
+  font-weight: 700;
+}
+.sostwo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sostwo .wide {
+  font-size: var(--t15);
 }
 
 .btn--ghost {

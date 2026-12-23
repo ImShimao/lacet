@@ -210,14 +210,34 @@ relevé toutes les dix secondes (précision du GPS, vitesse, altitudes, avancée
 le tracé, écran allumé ou non) et les moments de la sortie (pauses, écran, GPS
 perdu, écarts). Il contient la trace, donc le départ ; jamais le contact d'urgence.
 
-**En course**, le panneau du bas (`RunPanel.jsx`) donne le chrono en grand,
-puis distance, allure et restant, l'unité en petit collée au chiffre et un mot
-dessous ; « Signaler un problème ici » n'est plus qu'une ligne discrète sous
-les chiffres, au-dessus de Dénivelé, Pause et SOS.
+**En course**, le panneau du bas (`RunPanel.jsx`) donne les kilomètres en très
+grand et deux chiffres à droite : le temps et l'allure (la vitesse à vélo), ou
+ceux choisis dans « Pendant la sortie ». Si aucun des deux n'est le chrono, il
+passe sous la ligne : il ne disparaît jamais. Au kilomètre bouclé, son temps
+s'allume en bleu à la place du chiffre du bas.
+
+**La ligne du parcours**, dessous, montre le chemin fait, l'endroit où l'on est
+et, devant, les passages le long d'une route, en jaune et en rouge comme sur la
+carte. Un parcours à tours la coupe en autant de bouts ; une course libre y pose
+un cran par kilomètre. Puis : ce qu'il reste, et l'heure du retour.
+
+**Le bandeau du haut** (`RunBanner.jsx`) ne dit qu'une chose à la fois, la plus
+urgente : nouveau chemin, pause, arrivée, GPS, hors parcours, demi-tour, puis la
+consigne. La rue suffit pour un virage simple ; un rond-point garde sa phrase
+entière. Une ligne s'ajoute dessous sans cacher la consigne : une traversée, un
+point d'eau à moins de 500 m, un signalement noté.
+
+**« Signaler »** est posé sur la carte, sous le pouce gauche, en pause aussi :
+travaux, passage fermé ou danger, là où l'on est. Pendant six secondes,
+« Annuler » le retire. Le panneau reste planté sur la carte.
+
+**Sur la carte**, le tracé est plus épais, le chemin fait s'éteint
+(`donePart`, qui laisse allumée une rue où l'on repassera) et le prochain virage
+se dessine en blanc.
 
 **Le décompte** (`Countdown.jsx`) : un cercle qui se vide en une seconde sous
 chaque chiffre, une onde à chaque battement — la vibration en même temps —,
-trois points qui se remplissent, puis « Partez ! » en vert, pendant que le voile
+la distance et l'heure du retour en bas, puis « Partez ! » en vert, pendant que le voile
 se lève déjà sur la carte. Sans animation quand iOS en demande moins.
 
 **Le journal de la voix.** Chaque phrase dite pendant la sortie est gardée avec
@@ -278,7 +298,10 @@ passées, pas leur retour au tour suivant.
 temps écoulé. **L'app ne l'envoie pas** — elle ouvre l'application de messagerie,
 c'est la personne qui appuie sur envoyer. Il s'arme par **appui maintenu** : un
 bouton d'alerte posé à côté de « Terminer », sur un écran qu'on touche en
-courant, part tout seul au premier frôlement. Le numéro reste sur l'appareil.
+courant, part tout seul au premier frôlement. La rangée se remplit de rouge
+pendant l'appui ; lâcher annule. Sans numéro gardé, l'app montre le message, en
+demande un, et propose aussi « Appeler le 112 », jamais tout seul. Le numéro
+reste sur l'appareil.
 
 **Prévenir au départ et au retour** (« Mon compte → Contact d'urgence », coupé par
 défaut) : au « Démarrer », Messages s'ouvre vers ce même numéro avec la

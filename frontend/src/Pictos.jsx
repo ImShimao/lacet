@@ -185,3 +185,64 @@ export function SidePic({ deg = null, size = 44 }) {
     </svg>
   )
 }
+
+const RUN_SIGNS = {
+  // Un passage fermé : le sens interdit, qu'on lit sans lire.
+  closed: (
+    <>
+      <circle cx="32" cy="32" r="29" fill="var(--sign-red)" />
+      <rect x="14" y="26.5" width="36" height="11" rx="2.5" fill="var(--sign-white)" />
+    </>
+  ),
+  works: (
+    <>
+      <path d="M28.2 6h7.6a3 3 0 0 1 2.9 2.2L49.5 49h-35L25.3 8.2A3 3 0 0 1 28.2 6z" fill="var(--sign-cone)" />
+      <path d="M22.7 18h18.6l2.4 9H20.3zM18.4 34.5h27.2l2.2 8.5H16.2z" fill="var(--sign-white)" />
+      <rect x="6" y="48" width="52" height="9.5" rx="3.5" fill="var(--sign-cone)" />
+    </>
+  ),
+  danger: (
+    <>
+      <path d="M32 9 57 53H7z" fill="var(--sign-white)" stroke="var(--sign-red)" strokeWidth="8" strokeLinejoin="round" />
+      <rect x="29" y="23.5" width="6" height="16" rx="3" fill="var(--sign-ink)" />
+      <circle cx="32" cy="45.5" r="3.5" fill="var(--sign-ink)" />
+    </>
+  ),
+  report: (
+    <>
+      <path d="M32 10.5 57.5 54h-51z" fill="var(--sign-yellow)" stroke="var(--sign-yellow)" strokeWidth="9" strokeLinejoin="round" />
+      <rect x="28.6" y="23" width="6.8" height="17" rx="3.4" fill="var(--sign-yellow-ink)" />
+      <circle cx="32" cy="47.5" r="4" fill="var(--sign-yellow-ink)" />
+    </>
+  ),
+  // Hors parcours : la ligne bleue, et le point du coureur à côté, comme sur la carte.
+  stray: (
+    <>
+      <path d="M17 59V43c0-8.5 5-11 5-19.5V5" fill="none" stroke="var(--pic-lace)" strokeWidth="10" strokeLinecap="round" />
+      <path d="M31 32h4" stroke="var(--text)" strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="50" cy="32" r="12" fill="var(--sign-white)" stroke="var(--line)" strokeWidth="1.5" />
+      <circle cx="50" cy="32" r="7.3" fill="var(--sign-blue)" />
+    </>
+  ),
+  // Traverser : le triangle quand rien ne protège, le carré bleu quand il y a un passage piéton.
+  crossing: (
+    <>
+      <path d="M32 9.5 56.5 52.5h-49z" fill="var(--sign-white)" stroke="var(--sign-red)" strokeWidth="7" strokeLinejoin="round" />
+      <circle cx="33" cy="23.5" r="3.3" fill="var(--sign-ink)" />
+      <path d="M32.5 29v8M32.5 37 28 46M32.5 37l5 8.5M27 34l5.5-5 5 4.5" fill="none" stroke="var(--sign-ink)" strokeWidth="3.7" {...round} />
+    </>
+  ),
+  zebra: (
+    <>
+      <rect x="3" y="3" width="58" height="58" rx="15" fill="var(--sign-blue)" />
+      <circle cx="34" cy="13.5" r="4.5" fill="var(--sign-white)" />
+      <path d="M33 21.5v11M33 32.5 26.5 43M33 32.5l6.5 10M25 29.5l8-8 7.5 6.5" fill="none" stroke="var(--sign-white)" strokeWidth="5" {...round} />
+      <path d="M11 50h8M24 50h8M37 50h8M50 50h4" stroke="var(--sign-white)" strokeWidth="6" />
+    </>
+  ),
+}
+
+/** Les panneaux de la course : la forme et la couleur suffisent, on n'a pas à lire. */
+export const RunSign = ({ name, size = 54 }) => (
+  <svg className="sign" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">{RUN_SIGNS[name]}</svg>
+)

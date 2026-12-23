@@ -133,7 +133,7 @@ describe('la sortie guidée', () => {
     const onStop = vi.fn()
     render(<LiveRun route={boucle} request={null} sport="run" stage={null} demo onPosition={() => {}} onStop={onStop} />)
     expect(simulated).toBe(boucle.geometry)
-    expect(screen.getByText('Sortie simulée : la position suit la boucle toute seule.')).toBeTruthy()
+    expect(screen.getByText('Sortie simulée')).toBeTruthy()
     // La sortie simulée se conduit comme une vraie : elle se termine au départ.
     let t = Date.now()
     for (const point of [...geometry, geometry[1]]) {
@@ -153,8 +153,8 @@ describe('la sortie guidée', () => {
       await relever(point, t)
     }
     expect(onStop).not.toHaveBeenCalled()
-    expect(screen.getByText('De retour au départ')).toBeTruthy()
-    await act(async () => screen.getByText('Terminer', { selector: '.live__home' }).click())
+    expect(screen.getByText('Arrivée')).toBeTruthy()
+    await act(async () => screen.getByRole('button', { name: 'Terminer la sortie' }).click())
     expect(onStop.mock.calls[0][0].arrived).toBe(true)
   })
 
@@ -168,8 +168,8 @@ describe('la sortie guidée', () => {
       t += 2000
       await relever(point, t)
     }
-    expect(screen.getByText('Arrivé à destination')).toBeTruthy()
-    expect(screen.queryByText('De retour au départ')).toBeNull()
+    expect(screen.getByText('Arrivée')).toBeTruthy()
+    expect(screen.queryByText('Retour au départ')).toBeNull()
   })
 
   it('en course libre, propose de terminer en repassant au départ', async () => {
@@ -181,10 +181,10 @@ describe('la sortie guidée', () => {
       t += 2000
       await relever(point, t)
     }
-    expect(screen.getByText('De retour au départ')).toBeTruthy()
+    expect(screen.getByText('Retour au départ')).toBeTruthy()
     // Proposé, pas imposé : rien n'est terminé tant qu'on n'a pas touché.
     expect(onStop).not.toHaveBeenCalled()
-    await act(async () => screen.getByText('Terminer', { selector: '.live__home' }).click())
+    await act(async () => screen.getByRole('button', { name: 'Terminer la sortie' }).click())
     expect(onStop).toHaveBeenCalledTimes(1)
   })
 
@@ -205,20 +205,20 @@ describe('la sortie guidée', () => {
       render(<LiveRun route={route} request={null} sport="run" stage={null} onPosition={() => {}} onStop={() => {}} />)
       let t = Date.now()
       await relever(geometry[0], t)
-      expect(screen.getByText(/passage protégé/)).toBeTruthy()
+      expect(screen.getByText('passage piéton')).toBeTruthy()
 
       // Cinq secondes plus tard, au premier coin : la seconde traversée.
       await act(async () => vi.advanceTimersByTime(5000))
       t += 5000
       await relever(geometry[5], t)
-      expect(screen.getByText(/pas de passage protégé/)).toBeTruthy()
+      expect(screen.getByText('sans passage piéton')).toBeTruthy()
 
       // Le minuteur de la première tombe ici : il ne doit pas emporter la seconde.
       await act(async () => vi.advanceTimersByTime(4000))
-      expect(screen.queryByText(/pas de passage protégé/)).not.toBeNull()
+      expect(screen.queryByText('sans passage piéton')).not.toBeNull()
 
       await act(async () => vi.advanceTimersByTime(5000))
-      expect(screen.queryByText(/Traversée dans/)).toBeNull()
+      expect(screen.queryByText('sans passage piéton')).toBeNull()
     } finally {
       vi.useRealTimers()
     }
@@ -278,7 +278,7 @@ describe('la sortie guidée', () => {
         await act(async () => vi.advanceTimersByTime(15_000))
         t += 15_000
         await relever(point, t)
-        if (screen.queryByText(/pas de passage protégé/)) alertes.push(i < grand.length ? 'premier tour' : 'second tour')
+        if (screen.queryByText('sans passage piéton')) alertes.push(i < grand.length ? 'premier tour' : 'second tour')
       }
       // Une alerte par passage : ni silence au second, ni doublon dans le même.
       expect(alertes).toEqual(['premier tour', 'second tour'])
@@ -494,7 +494,7 @@ describe('la sortie guidée', () => {
       expect(alertes(dit)).toEqual([])
       expect(recalculs).toBe(0)
       expect(onStop).not.toHaveBeenCalled()
-      expect(screen.getAllByText('Arrivée dépassée').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('C’était là').length).toBeGreaterThan(0)
     })
 
     it("la dit dépassée aussi quand elle est au bout d'une rue qu'on n'a pas prise", async () => {
@@ -634,7 +634,7 @@ describe('la sortie guidée', () => {
     expect(signale.kind).toBe('closed')
     expect(signale.lon).toBeCloseTo(aller.at(-1)[0], 5)
     expect(signale.lat).toBeCloseTo(aller.at(-1)[1], 5)
-    expect(screen.getByText('Passage fermé signalé : il sera évité.')).toBeTruthy()
+    expect(screen.getByText('Noté')).toBeTruthy()
     stage.remove()
   })
 
@@ -645,7 +645,7 @@ describe('la sortie guidée', () => {
     await relever(geometry[2], Date.now())
 
     await act(async () => {
-      screen.getByText('Signaler un problème ici').click()
+      screen.getByText('Signaler').click()
     })
     await act(async () => {
       screen.getByText('Passage fermé').click()
@@ -656,6 +656,12 @@ describe('la sortie guidée', () => {
     expect(gardes[0].kind).toBe('closed')
     // À l'endroit où l'on se trouvait, pas ailleurs.
     expect(gardes[0].lon).toBeCloseTo(geometry[2][0], 5)
+
+    // Un appui de trop se retire aussitôt.
+    await act(async () => {
+      screen.getByRole('button', { name: 'Annuler' }).click()
+    })
+    expect(activeReports()).toHaveLength(0)
   })
 })
 
@@ -865,6 +871,6 @@ describe('les arrêts en chemin', () => {
     expect(dit).toHaveLength(1)
     expect(dit[0]).toMatch(/^Point d'eau dans \d+ mètres\.$/)
     // Et l'écran le montre, avec sa distance.
-    expect(document.querySelector('.nextstops')?.textContent).toMatch(/Point d'eau dans/)
+    expect(document.querySelector('.runbar__row')?.textContent).toMatch(/^\d+ mpoint d'eau$/)
   })
 })

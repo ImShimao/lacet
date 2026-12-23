@@ -1,7 +1,6 @@
 /* Les points d'eau : une ligne dans le détail, un
    repère rond sur la carte, une ligne discrète pendant la sortie. */
 
-
 .stops {
   display: grid;
   gap: 6px;
@@ -52,25 +51,4 @@
   border: 1.5px solid var(--water);
   color: var(--water);
   box-shadow: var(--lift);
-}
-
-.nextstops {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 14px;
-  font-size: var(--t13);
-  color: var(--text-2);
-}
-.nextstops span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.nextstops .icon {
-  color: var(--water);
-}
-.nextstops b {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
 }

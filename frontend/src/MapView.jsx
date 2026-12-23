@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import maplibregl from 'maplibre-gl'
 import Icon from './Icon.jsx'
+import { RunSign } from './Pictos.jsx'
 import { cyclewaysOnDevice } from './engine/client'
 import { CYCLE_LAYERS, addCycleLayer, refreshCycleLinks, setEngineCycles, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
 import { rememberCamera } from './camera'
 import { DEM } from './mapPaint'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
-import { alongLine, bearingOf, cumulativeGain, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
+import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
 import { streetKind } from './stretches'
 import { unitLabel } from './units'
@@ -81,6 +83,8 @@ export default function MapView({
   follow,
   navigate,
   heading,
+  // En course : `{ along, turnAt, reports }`, voir « le guidage sur la carte ».
+  guide = null,
   orientation = 'heading',
   overview,
   northAt,
@@ -1159,6 +1163,29 @@ export default function MapView({
     return () => cancelAnimationFrame(drawing.current)
   }, [route, ghost, revision, sport])
 
+  // --- le guidage sur la carte ------------------------------------------------
+  // En courant, le tracé est plus épais ; ce qu'on a fait s'éteint, et le
+  // prochain virage se lit en blanc avant même le bandeau.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !m.getLayer('route-line')) return
+    for (const [layer, width] of [['route-halo', 9], ['route-edge', 7], ['route-line', 5]]) m.setPaintProperty(layer, 'line-width', width + (navigate ? 4 : 0))
+  }, [navigate, revision])
+  const line = navigate && route?.geometry?.length > 1 ? route.geometry : null
+  const done = useMemo(() => (line ? donePart(line) : null), [line])
+  const walk = useMemo(() => (line ? alongLine(line) : null), [line])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision) return
+    const parts = done && guide ? done(guide.along) : []
+    m.getSource('done')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: parts } })
+  }, [done, guide?.along, revision])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision) return
+    m.getSource('turn')?.setData(turnToGeoJson(walk, guide?.turnAt ?? null))
+  }, [walk, guide?.turnAt, revision])
+
   // La fiche ouverte ne laisse qu'un tiers de l'écran à la carte : la boucle s'y
   // recadre, une fois la feuille en place, et retrouve sa taille à la fermeture.
   const lastSheet = useRef(sheet)
@@ -1194,6 +1221,7 @@ export default function MapView({
   return (
     <>
       <div ref={container} className="map" />
+      {navigate && revision > 0 && guide?.reports.map((r) => <SignMarker key={r.id} map={map.current} lon={r.lon} lat={r.lat} kind={r.kind} />)}
       {flyover && <FlyHud hud={hud} ctl={flyCtl} route={route} onClose={() => handlers.current.onFlyoverEnd?.()} />}
       {navigate && !locked && (
         <button
@@ -1472,6 +1500,9 @@ function paintLayers(m, contrast) {
   set('sweep-fill', 'fill-color', accent)
   set('sweep-line', 'line-color', accent)
   set('ghost-line', 'line-color', c.ghost)
+  set('done-line', 'line-color', c.done)
+  set('turn-edge', 'line-color', c.edge)
+  set('turn-line', 'line-color', mapToken('--map-ink'))
   set('route-halo', 'line-color', c.halo)
   set('route-edge', 'line-color', c.edge)
   set('route-line', 'line-color', colorExpression(c))
@@ -1563,6 +1594,10 @@ function addLayers(m) {
     paint: { 'line-width': 5 },
   })
 
+  // En course : le chemin déjà fait ; le prochain virage vient plus haut.
+  m.addSource('done', { type: 'geojson', data: empty() })
+  m.addLayer({ id: 'done-line', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 9 } })
+
   // Les traits qui coulent dans le tracé (voir « le sens, en mouvement ») :
   // cachés tant que l'animation ne les a pas pris en main.
   m.addLayer({
@@ -1629,6 +1664,26 @@ function addLayers(m) {
       'icon-rotation-alignment': 'map',
       'icon-pitch-alignment': 'map',
       'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.9, 16, 1.25],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+  })
+
+  m.addSource('turn', { type: 'geojson', data: empty() })
+  const bend = { type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' } }
+  m.addLayer({ ...bend, id: 'turn-edge', paint: { 'line-width': 13 } })
+  m.addLayer({ ...bend, id: 'turn-line', paint: { 'line-width': 7 } })
+  m.addLayer({
+    id: 'turn-arrow',
+    type: 'symbol',
+    source: 'turn',
+    filter: ['==', ['geometry-type'], 'Point'],
+    layout: {
+      'icon-image': 'route-start-arrow',
+      'icon-rotate': ['-', ['get', 'bearing'], 90],
+      'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map',
+      'icon-size': 1.7,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },
@@ -1814,6 +1869,33 @@ export function startArrowGeoJson(route) {
       },
     ],
   }
+}
+
+/** Le virage à `metres` du départ : un bout de tracé avant, un bout après, et la pointe qui dit par où. */
+function turnToGeoJson(walk, metres) {
+  if (!walk || metres === null) return empty()
+  const from = Math.max(0, metres - 26)
+  const to = Math.min(walk.total, metres + 34)
+  const steps = Math.max(2, Math.ceil((to - from) / 4))
+  const bend = Array.from({ length: steps + 1 }, (_, i) => walk.at(from + ((to - from) * i) / steps))
+  return {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: bend } },
+      { type: 'Feature', properties: { bearing: bearingOf(bend.at(-2), bend.at(-1)) }, geometry: { type: 'Point', coordinates: bend.at(-1) } },
+    ],
+  }
+}
+
+/** Un panneau planté sur la carte, là où l'on a signalé quelque chose. */
+function SignMarker({ map, lon, lat, kind }) {
+  const [el] = useState(() => document.createElement('div'))
+  useEffect(() => {
+    el.className = 'signpin'
+    const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([lon, lat]).addTo(map)
+    return () => marker.remove()
+  }, [map, el, lon, lat])
+  return createPortal(<RunSign name={kind} size={38} />, el)
 }
 
 /** La pointe du départ : pleine, blanche cernée de sombre, tournée vers la droite. */

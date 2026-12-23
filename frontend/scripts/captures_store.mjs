@@ -55,12 +55,12 @@ for (const lang of Object.keys(LOCALES).slice(1)) DICTIONARIES[lang] = (await im
 const wordsOf = (lang) => {
   const t = (key) => DICTIONARIES[lang][key] ?? key
   // Avec le nom de la rue derrière : « Tourne à droite » tout court montre moins bien l'app.
-  const turn = t('Tourne à {1}').replace('{1}', `(${t('gauche')}|${t('droite')})`)
   return {
     find: t('Trouver ma boucle'),
     start: t('Démarrer'),
     leave: t('Partir sans télécharger'),
-    turn: new RegExp(`^\\D*([5-9]\\d|1\\d\\d) m\\s+${turn} \\S`),
+    // Le bandeau ne dit plus « Tourne à gauche » : la flèche et la rue suffisent.
+    turn: /^\D*([5-9]\d|1\d\d) m\s+\S/,
   }
 }
 

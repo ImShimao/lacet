@@ -63,23 +63,3 @@ export function StopsList({ stops, loading, complete, offline = false, prefs, di
     </div>
   )
 }
-
-/**
- * En course, le prochain de chaque genre devant soi. `along` : où l'on en est
- * sur le tracé suivi.
- */
-export function NextStops({ stops, along }) {
-  const next = Object.keys(KINDS)
-    .map((kind) => stops.find((s) => s.kind === kind && s.along > along))
-    .filter(Boolean)
-  if (!next.length) return null
-  return (
-    <div className="nextstops" role="status">
-      {next.map((s) => (
-        <span key={s.kind}>
-          <Icon name={KINDS[s.kind].icon} size={15} />{t('{label} dans', { label: t(KINDS[s.kind].label) })}{' '}<b>{s.along - along >= 1000 ? `${kmText(s.along - along)} ${unitLabel()}` : `${Math.max(10, Math.round((s.along - along) / 10) * 10)} m`}</b>
-        </span>
-      ))}
-    </div>
-  )
-}

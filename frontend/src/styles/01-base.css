@@ -86,11 +86,13 @@
   --map-dark-caution: #ffd426;
   --map-dark-risk: #ff5c57;
   --map-dark-ghost: #8fb0f2;
+  --map-dark-done: #2f5078;
   --map-light-halo: #1b1f24;
   --map-light-safe: #1f63ea;
   --map-light-caution: #f5c000;
   --map-light-risk: #d92d20;
   --map-light-ghost: #3f6fd0;
+  --map-light-done: #9bb3e2;
   --map-ink: #ffffff;
   --map-flown: #f3f5f7;
   --map-accuracy: #5aa9ff;

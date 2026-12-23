@@ -85,4 +85,10 @@ describe('le compte à rebours', () => {
     avancer(5000)
     expect(onDone).not.toHaveBeenCalled()
   })
+
+  it('rappelle la distance et l’heure du retour', () => {
+    render(<Countdown distanceM={15100} durationS={3600} onDone={() => {}} onCancel={() => {}} />)
+    expect(screen.getByText('15,1 km')).toBeInTheDocument()
+    expect(screen.getByText(/^Retour vers \d\d:\d\d$/)).toBeInTheDocument()
+  })
 })

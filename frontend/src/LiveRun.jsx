@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Icon from './Icon.jsx'
 import ElevationSheet from './ElevationSheet.jsx'
 import RunBanner from './RunBanner.jsx'
-import { ReportButton, RunControls, RunStats } from './RunPanel.jsx'
-import { NextStops } from './Stops.jsx'
+import { ReportButton, ReportSheet, RouteLine, RunControls, RunStats } from './RunPanel.jsx'
+import { KINDS } from './pois'
 import useLiveActivity from './useLiveActivity'
-import { endsElsewhere, haversine, pace } from './format'
+import { endsElsewhere, haversine } from './format'
 import { bearing, buildTrack, END_M, headingAt, locate, nextInstruction, pastFinish, pointAt, runsBack, skippedAhead, wrongWay } from './routeTracker'
 import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
 import { logEvent, logPhone, logSample } from './runLog'
 import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rerouteSpeech, rightAfter, speedOr, thenLabel } from './guidance'
 import { motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
-import { REPORT_KINDS, addReport, blockedPoints } from './reports'
+import { REPORT_KINDS, activeReports, addReport, blockedPoints, removeReport } from './reports'
 import { avoidedZones } from './zones'
 import { load } from './storage'
 import * as voice from './voice'
@@ -168,6 +167,11 @@ const FREE_HOME_LEAVE_M = 150
 
 // Le temps du dernier kilomètre reste à l'écran le temps d'y jeter un œil.
 const SPLIT_SHOWN_MS = 8000
+// « Noté, Annuler » : le temps de lire et de se raviser.
+const NOTED_MS = 6000
+// Le prochain point d'eau s'écrit sous la consigne à partir d'ici ; plus loin,
+// il est un point bleu sur la ligne du parcours.
+const STOP_SHOWN_M = 500
 
 const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 
@@ -188,7 +192,7 @@ const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 // `resuming` et non `resume` : une fonction interne porte déjà ce nom, et en
 // JavaScript une déclaration de fonction écrase le paramètre de même nom — la
 // sortie reprise repartait alors de zéro, sans une erreur.
-export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onReroute, onStop }) {
+export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onGuide, onReroute, onStop }) {
   const [state, setState] = useState({ distance: 0, elapsed: 0, points: 0 })
   const [error, setError] = useState(null)
   const [alert, setAlert] = useState(null)
@@ -198,7 +202,11 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const [offRoute, setOffRoute] = useState(false)
   // null en course ; 'auto' arrêté à un feu ; 'manual' mis en pause au bouton.
   const [paused, setPaused] = useState(null)
-  const [profileOpen, setProfileOpen] = useState(false)
+  // Le volet ouvert à la place des chiffres : 'report', 'profile', ou `null`.
+  const [sheet, setSheet] = useState(null)
+  // Le signalement qu'on vient de faire, tant qu'on peut l'annuler d'un doigt.
+  const [noted, setNoted] = useState(null)
+  const notedTimer = useRef(null)
   // Course libre revenue à son départ — voir `watchHome`.
   const [backHome, setBackHome] = useState(false)
   // Le dernier kilomètre bouclé, montré quelques secondes : la voix le dit, mais
@@ -402,6 +410,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     () => () => {
       clearTimeout(alertTimer.current)
       clearTimeout(splitTimer.current)
+      clearTimeout(notedTimer.current)
     },
     [],
   )
@@ -1341,7 +1350,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   function report(kind, at = null) {
     const point = at ?? here.current
     if (!point) return
-    addReport({ lon: point[0], lat: point[1], kind })
+    setNoted(addReport({ lon: point[0], lat: point[1], kind })[0].id)
+    clearTimeout(notedTimer.current)
+    notedTimer.current = setTimeout(() => setNoted(null), NOTED_MS)
     if (at && turnedBack.current) setTurnBack({ ...turnedBack.current, reported: true })
     haptic('pulseHaptic')
     const said = t(REPORT_KINDS.find((k) => k.key === kind)?.spoken ?? 'Signalement enregistré.')
@@ -1349,6 +1360,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     const around = canDetour && !overRef.current
     talk(around ? t('{said} Je cherche un autre chemin.', { said }) : t('{said} J\'en tiendrai compte.', { said }))
     if (around) detour(here.current ?? point, { forced: true })
+  }
+
+  /** Un appui de trop : le signalement disparaît. Le chemin déjà recalculé, lui, reste bon. */
+  function undoReport() {
+    removeReport(noted)
+    setNoted(null)
+    if (turnedBack.current) setTurnBack({ ...turnedBack.current })
   }
 
   /**
@@ -1582,13 +1600,12 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const moving = state.distance > 50 ? state.elapsed / (state.distance / 1000) : 0
   const along = progress?.along ?? 0
   const remaining = route ? Math.max(0, (guide.route?.distance_m || 0) - along) : null
-  const share = route ? (state.distance + remaining > 0 ? state.distance / (state.distance + remaining) : 0) : 0
   // Sur le parcours prévu : un détour décale les distances du tracé suivi.
   const planAlong = along + (guide.route?.plan_offset_m ?? 0)
   const hasProfile = Boolean(route?.elevation_profile?.length > 1)
   const hasGuidance = Boolean(guide.route?.instructions?.length)
+  const onTrack = Boolean(progress && !progress.offRoute)
   const rerouteIn = rerouteDue ? Math.max(0, Math.ceil((rerouteDue - Date.now()) / 1000)) : null
-  // En rentrant, plus de tour à compter : on ne finit pas le troisième.
   const goingHome = Boolean(guide.route?.home)
 
   // Le temps qu'il reste : à l'allure tenue depuis le départ tant qu'elle est
@@ -1597,99 +1614,102 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const perKm = moving > 0 ? moving : plannedPerKm(request, bike)
   const left = remaining !== null && perKm > 0 ? (remaining / 1000) * perKm : null
 
+  // Ce que la carte montre du guidage. Au pas de 5 m : un rendu de plus par
+  // relevé, toute la sortie, pour un trait qui bouge de moins d'un pixel.
+  const shownAlong = Math.round(along / 5) * 5
+  const turnAt = onTrack && current && !['finish', 'straight', 'lap', 'start'].includes(current.step.turn) ? Math.round((along + current.remaining) / 5) * 5 : null
+  useEffect(() => {
+    if (!document.hidden) onGuide?.({ along: shownAlong, turnAt, reports: activeReports() })
+  }, [shownAlong, turnAt, noted, onGuide])
+
+  // Le bandeau et « Signaler » se posent sur la carte ; sans elle, à leur place.
+  const onMap = (node) => (stage ? createPortal(node, stage) : node)
+  const nextStop = route && stops.find((s) => s.along > along)
+  const ended = backHome || (over && guide.track.total - along <= END_M)
+
   return (
     <div className="live">
-      {stage && route &&
-        createPortal(
+      {onMap(
+        <>
           <RunBanner
+            guided={Boolean(route)}
             step={current}
             offRoute={offRoute}
             turnBack={turnBack}
-            over={over && guide.track.total - along <= END_M ? over : null}
+            over={!ended ? null : over ?? (route ? 'arrived' : 'home')}
             onBlocked={turnBack ? () => report('closed', turnBack.point) : null}
             rerouting={rerouting}
             rerouteIn={canDetour ? rerouteIn : null}
             onReroute={canDetour ? () => detour() : null}
             hasGuidance={hasGuidance}
-            waiting={state.points === 0}
-          />,
-          stage,
-        )}
-
-      {route && (
-        <div className="live__bar" aria-hidden="true">
-          <i style={{ transform: `scaleX(${share})` }} />
-        </div>
+            waiting={!error && state.points === 0}
+            lost={!error && lostSignal}
+            paused={paused}
+            note={homeNote}
+            alert={alert}
+            stop={nextStop && nextStop.along - along <= STOP_SHOWN_M ? { metres: nextStop.along - along, label: KINDS[nextStop.kind].label } : null}
+            noted={Boolean(noted)}
+            onUndo={undoReport}
+          />
+          {/* Sans position, rien à signaler : le bandeau dit que le GPS cherche. */}
+          {here.current && sheet !== 'report' && <ReportButton onOpen={() => setSheet('report')} />}
+        </>,
       )}
 
-      <RunStats
-        bike={bike}
-        state={state}
-        moving={moving}
-        left={left}
-        remaining={remaining}
-        paused={paused}
-        laps={goingHome ? 1 : laps}
-        lap={lapAt(route, planAlong)}
-        onHome={canDetour && !goingHome ? goHome : null}
-        homeBusy={Boolean(rerouting)}
-        homeNote={homeNote}
-        tiles={tiles}
-      />
-
-      {splitShown && (
-        <div className="live__split" role="status">
-          <b>Km {splitShown.km}</b>
-          {sport === 'bike'
-            ? `${(3600 / splitShown.seconds).toFixed(1).replace('.', dec())} km/h`
-            : `${pace(splitShown.seconds)}`}
-        </div>
-      )}
-
-      {backHome && (
-        <div className="live__paused" role="status">
-          <Icon name="flag" size={17} />
-          <div>
-            <b>{over === 'passed' ? t('Arrivée dépassée') : endsElsewhere(route?.geometry) && !goingHome ? t('Arrivé à destination') : t('De retour au départ')}</b>
-            <span>{t('Termine ici, ou continue : la sortie suit.')}</span>
-          </div>
-          <button className="live__home" onClick={() => finish(arrivedShown.current ? { arrived: true } : null)}>{t('Terminer')}</button>
-        </div>
-      )}
-
-      {route && stops.length > 0 && <NextStops stops={stops} along={along} />}
-
-      {alert && (
-        <div className="live__alert" role="alert">
-          <Icon name="warning" size={17} />
-          <span>{t('Traversée dans {v1} m{v2}', { v1: Math.round(alert.d), v2: alert.protected ? t(' — passage protégé') : t(' — pas de passage protégé') })}</span>
-        </div>
-      )}
-
-      {error && <div className="live__error">{error}</div>}
-      {!error && state.points === 0 && (
-        <div className="live__wait">{t('Acquisition du signal GPS…')}</div>
-      )}
-      {demo && <div className="live__wait" role="status">{t('Sortie simulée : la position suit la boucle toute seule.')}</div>}
-      {!error && lostSignal && (
-        <div className="live__wait" role="status">{t('Signal GPS perdu : le guidage reprend dès qu\'il revient.')}</div>
-      )}
-
-      <ReportButton disabled={!here.current} onReport={(kind) => report(kind)} />
-
-      <RunControls
-        paused={paused}
-        onFinish={() => finish()}
-        onProfile={hasProfile ? () => setProfileOpen(true) : null}
-        onTogglePause={togglePause}
-        here={here}
-        distance={state.distance}
-        elapsed={state.elapsed}
-      />
-
-      {profileOpen && hasProfile && (
-        <ElevationSheet route={route} along={planAlong} onClose={() => setProfileOpen(false)} />
+      {/* Un volet ne cache jamais « Terminer » : l'arrivée le referme. */}
+      {sheet === 'report' && !backHome ? (
+        <ReportSheet
+          road={onTrack ? roadAt(guide.route, along) : null}
+          onReport={(kind) => {
+            setSheet(null)
+            report(kind)
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : sheet === 'profile' && hasProfile && !backHome ? (
+        <ElevationSheet route={route} along={planAlong} onClose={() => setSheet(null)} />
+      ) : (
+        <>
+          <RunStats
+            bike={bike}
+            state={state}
+            moving={moving}
+            left={left}
+            remaining={remaining}
+            paused={paused}
+            // En rentrant, plus de tour à compter : on ne finit pas le troisième.
+            laps={goingHome ? 1 : laps}
+            lap={lapAt(route, planAlong)}
+            split={splitShown}
+            fromStart={!route && here.current && origin.current ? haversine(here.current, origin.current) : null}
+            startedAt={wallStart.current}
+            arrived={Boolean(ended)}
+            oneWay={Boolean(route) && !goingHome && endsElsewhere(route.geometry)}
+            tiles={tiles}
+            line={<RouteLine route={guide.route} sport={sport} distance={state.distance} along={along} remaining={remaining} laps={goingHome ? 1 : laps} stops={stops} />}
+          />
+          {error && <div className="live__error">{error}</div>}
+          {demo && <div className="live__wait" role="status">{t('Sortie simulée')}</div>}
+          <RunControls
+            paused={paused}
+            onFinish={() => finish()}
+            onProfile={hasProfile ? () => setSheet('profile') : null}
+            onTogglePause={togglePause}
+            onHome={canDetour && !goingHome ? goHome : null}
+            homeBusy={Boolean(rerouting)}
+            onArrived={backHome ? () => finish(arrivedShown.current ? { arrived: true } : null) : null}
+            here={here}
+            distance={state.distance}
+            elapsed={state.elapsed}
+          />
+        </>
       )}
     </div>
   )
+}
+
+/** La rue où l'on court, `along` mètres après le début du tracé ; `null` quand elle n'a pas de nom. */
+function roadAt(route, along) {
+  let end = 0
+  return route?.segments?.find((s) => (end += s.length_m) >= along)?.road || null
 }

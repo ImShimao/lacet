@@ -38,18 +38,6 @@
   bottom: 0;
   border-top: 12px solid var(--text-2);
 }
-.tool--compass small {
-  position: absolute;
-  bottom: 2px;
-  font-size: var(--t13);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-2);
-}
-.stage__tools--run .needle {
-  height: 20px;
-  margin-top: -6px;
-}
 /* Carte droite, nord en haut : rien à remettre, la boussole s'efface. */
 .stage__tools:not(.stage__tools--run) .tool--compass:not([data-rotated='true']) {
   display: none;
@@ -116,10 +104,20 @@
   }
 }
 
-/* En course, sous le bandeau de consigne — à sa plus grande hauteur, une rue sur
-   deux lignes et le virage suivant : il cachait sinon le bouton des cartes. */
+/* En course, au-dessus du panneau, sous le pouce : le haut est au bandeau. */
 .stage__tools--run {
-  top: calc(env(safe-area-inset-top) + 106px + 36px * var(--text-scale));
+  top: auto;
+  bottom: calc(var(--sheet-cover, 0px) + 12px);
+}
+/* Sur un écran court, la colonne montait dans le bandeau : elle se couche. */
+@media (max-height: 700px) {
+  .stage__tools--run {
+    flex-direction: row;
+    width: auto;
+  }
+  .stage__tools--run .tool {
+    width: 44px;
+  }
 }
 
 /* Le survol 3D : « 3D » en toutes lettres, plus parlant qu'un pictogramme. */

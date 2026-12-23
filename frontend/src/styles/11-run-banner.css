@@ -1,119 +1,204 @@
 /* La sortie : le bandeau de consigne en haut de la carte, et le panneau du bas. */
 
-/* ══ la sortie : le bandeau de consigne ══════════════════════════════════
-   Ce qu'on cherche des yeux en courant : où tourner, et dans combien. Le
-   virage en pictogramme, la distance en très grand, la rue en toutes
-   lettres — lisible à bout de bras, écran qui bouge. */
-
+/* ══ le bandeau ══════════════════════════════════════════════════════════
+   La seule chose qu'on regarde en courant : la flèche, la distance en très
+   grand, la rue. Lisible à bout de bras, écran qui bouge, au soleil. */
 .runbar {
   position: absolute;
   top: calc(8px + env(safe-area-inset-top));
-  left: 12px;
-  right: 12px;
+  left: 10px;
+  right: 10px;
   max-width: 560px;
   z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-height: 88px;
-  padding: 12px 14px;
-  border-radius: var(--r-18);
-  background: var(--accent);
-  color: var(--on-accent);
+  overflow: hidden;
+  border-radius: var(--r-28);
+  background: var(--surface);
+  color: var(--text);
   box-shadow: var(--lift);
 }
 .runbar__turn {
-  flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: var(--r-18);
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px 14px 8px;
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.runbar__text {
+.runbar__turn > .icon {
+  flex: none;
+}
+.runbar__turn > div {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  gap: 5px;
 }
-.runbar__text b {
-  font-size: var(--t30);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+.runbar__big {
+  font-size: var(--t52);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
-.runbar__text em {
-  font-style: normal;
-  font-size: var(--t15);
+.runbar small {
+  margin-left: -0.1em;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.runbar__big--word {
+  font-size: var(--t38);
+}
+.runbar__road {
+  font-size: var(--t17);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.runbar__text small {
-  font-size: var(--t13);
-  font-weight: 700;
-  color: var(--runbar-note);
-}
-/* La manœuvre d'après, quand elle suit de près : une ligne, en retrait, sur
-   un filet — lisible d'un coup d'œil sans concurrencer la consigne. */
 .runbar__then {
-  align-self: flex-start;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
-  font-size: var(--t13);
-  font-weight: 700;
+  font-size: var(--t15);
+  font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.runbar--stray {
-  background: var(--risk-fill);
-  box-shadow: var(--lift);
+
+/* Un message : un dessin, deux ou trois mots, une ligne. */
+.runbar__strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 12px 16px;
 }
-.runbar--stray .runbar__text b {
-  font-size: var(--t20);
-  white-space: nowrap;
+.runbar__strip--blue {
+  background: var(--accent);
+  color: var(--on-accent);
 }
-.runbar--stray .runbar__text em {
-  font-size: var(--t13);
-  font-weight: 500;
-}
-.runbar__act {
+.runbar__strip > .sign,
+.runbar__row > .sign {
   flex: none;
-  padding: 10px 13px;
-  border-radius: var(--r-14);
-  background: var(--on-color);
-  color: var(--risk-fill);
-  font-weight: 700;
-  font-size: var(--t15);
 }
-.runbar--idle {
-  min-height: 0;
-  background: var(--glass);
-  border: 1px solid var(--line);
+.runbar p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+.runbar p b {
+  font-size: var(--t24);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.runbar p span {
+  font-size: var(--t15);
+  line-height: 1.25;
   color: var(--text-2);
 }
-.runbar--idle .runbar__text em {
-  font-size: var(--t15);
-  font-weight: 500;
+.runbar__strip--blue p span {
+  color: inherit;
+}
+.runbar button {
+  flex: none;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: var(--r-18);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: var(--t17);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.runbar__disc {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+}
+.runbar__disc--blue,
+.runbar__strip--blue .runbar__disc {
+  background: color-mix(in srgb, var(--accent) 78%, #000);
+  color: var(--on-accent);
+}
+
+/* Ce qui s'ajoute sous la consigne sans la remplacer. */
+.runbar__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 7px 10px 7px 16px;
+}
+.runbar__row > b {
+  font-size: var(--t30);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.runbar__row > span {
+  font-size: var(--t17);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.runbar__row .runbar__disc {
+  width: 42px;
+  height: 42px;
+}
+/* Jaune : un passage à surveiller, et rien d'autre. */
+.runbar__row--warn {
+  background: var(--sign-yellow);
+  color: var(--sign-yellow-ink);
+}
+.runbar__strip + .runbar__row--warn > b {
+  flex: 1;
+  font-size: var(--t20);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: normal;
+}
+.runbar__row--warn button {
+  background: var(--sign-yellow-ink);
+  color: var(--sign-white);
+}
+.dial {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: var(--t20);
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.dial svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.5;
+  stroke-linecap: round;
 }
 .runbar__spin {
   flex: none;
-  width: 30px;
-  height: 30px;
-  margin: 0 14px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--on-accent) 35%, transparent);
-  border-top-color: var(--on-accent);
+  border: 6px solid var(--surface-3);
+  border-top-color: var(--accent);
   animation: runbar-spin 0.9s linear infinite;
 }
 @keyframes runbar-spin {
@@ -127,33 +212,53 @@
   }
 }
 
-/* « Recentrer » descend au bas de la carte : le haut est au bandeau. */
+/* ══ ce qui se pose au-dessus du panneau ══════════════════════════════════
+   « Signaler » sous le pouce gauche, les boutons de la carte sous le droit, et
+   entre les deux le point du coureur. */
+.report {
+  position: absolute;
+  left: 12px;
+  bottom: calc(var(--sheet-cover, 0px) + 12px);
+  z-index: 6;
+  min-height: 56px;
+  padding: 0 20px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--lift);
+  font-size: var(--t17);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
 .recenter {
   top: auto;
-  bottom: 22px;
+  bottom: calc(var(--sheet-cover, 0px) + 80px);
+}
+.shell[data-sheet='live'] .maplibregl-ctrl-bottom-left {
+  bottom: calc(var(--sheet-cover, 0px) + 72px);
+}
+/* Un signalement planté sur la carte. */
+.signpin {
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+/* On signale là où l'on est : le rond jaune le montre. */
+.shell:has(.kinds) .me::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid var(--sign-yellow);
+  background: color-mix(in srgb, var(--sign-yellow) 16%, transparent);
 }
 
-/* ══ la sortie : le panneau ═══════════════════════════════════════════════ */
-
-.live__clock {
-  text-align: center;
-  font-size: var(--t52);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.live__clock--paused {
-  /* Un gris mesuré plutôt qu'une opacité : à 0,45, le chrono en pause tombait
-     à 3:1 en thème clair. `--text-2` reste visiblement éteint, à 9,6:1. */
-  color: var(--text-2);
-}
-.stats--live {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-/* Pause au centre, en grand ; de part et d'autre, le dénivelé — ou
-   « Terminer », qui n'apparaît qu'en pause — et le SOS. */
 /* La jauge du stockage : une barre, et rien d'autre. Elle ne se colore qu'au
    moment où ça compte — quand la place vient à manquer. */
 .gauge {
@@ -173,4 +278,113 @@
 }
 .gauge--tight i {
   background: var(--caution-vivid);
+}
+
+/* ── petits iPhone : tout se tasse, rien ne se cache ──────────────────── */
+@media (max-width: 374px), (max-height: 700px) {
+  .live {
+    padding: 10px 16px 10px;
+  }
+  .figs .figs__big b {
+    font-size: var(--t52);
+  }
+  .figs b {
+    font-size: var(--t30);
+  }
+  .figs .figs__small b {
+    font-size: var(--t20);
+  }
+  .track {
+    margin-top: 18px;
+  }
+  .live__controls {
+    margin-top: 11px;
+  }
+  .runctl button {
+    min-height: 58px;
+  }
+  .runctl .runctl__main {
+    gap: 6px;
+  }
+  .runctl__main .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .runctl {
+    grid-template-columns: minmax(66px, auto) 1fr minmax(66px, auto);
+    gap: 8px;
+  }
+  .runctl--two {
+    grid-template-columns: 1fr minmax(66px, auto);
+  }
+  .kinds button {
+    min-height: 116px;
+  }
+  .runbar__turn {
+    padding-block: 9px;
+  }
+  .runbar__turn > .icon {
+    width: 56px;
+    height: 56px;
+  }
+  .runbar__big {
+    font-size: var(--t38);
+  }
+  .runbar__big--word {
+    font-size: var(--t30);
+  }
+  .runbar__strip {
+    min-height: 68px;
+    padding: 8px 12px;
+    gap: 11px;
+  }
+  .runbar__strip .sign,
+  .runbar__disc {
+    width: 44px;
+    height: 44px;
+  }
+  .runbar p b {
+    font-size: var(--t20);
+  }
+  .runbar__row {
+    min-height: 52px;
+    padding: 5px 8px 5px 12px;
+    gap: 9px;
+  }
+  .runbar__row .sign {
+    width: 36px;
+    height: 36px;
+  }
+  .runbar button {
+    min-height: 46px;
+    padding: 0 12px;
+    font-size: var(--t15);
+  }
+  .report {
+    min-height: 48px;
+    padding: 0 14px 0 11px;
+    font-size: var(--t15);
+    gap: 6px;
+  }
+}
+/* Le plus petit iPhone : « Signaler » et les quatre boutons tiennent sur une ligne. */
+@media (max-width: 374px) and (max-height: 700px) {
+  .stage__tools--run .tool {
+    width: 40px;
+  }
+  .runctl__main .icon {
+    display: none;
+  }
+  .report {
+    max-width: calc(100% - 192px);
+    padding: 0 12px 0 10px;
+  }
+  .report .sign {
+    flex: none;
+    width: 24px;
+  }
+  .report span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

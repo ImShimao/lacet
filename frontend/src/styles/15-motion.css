@@ -32,9 +32,6 @@
 .runctl__side:active {
   transform: scale(0.97);
 }
-.runctl__main:active {
-  transform: scale(0.94);
-}
 
 /* Un choix fait glisse sa couleur au lieu de sauter d'un bouton à l'autre. */
 .seg button,
@@ -111,10 +108,6 @@
     transform: scale(0.92);
     opacity: 0;
   }
-}
-.live__paused,
-.live__alert {
-  animation: rise 0.2s ease-out;
 }
 
 /* La feuille de détail monte de sous l'écran, comme celle des filtres. */
@@ -237,8 +230,6 @@
   .panel .block,
   .loopacts,
   .startmenu,
-  .live__paused,
-  .live__alert,
   .shell[data-sheet='full'] .side,
   .shell[data-sheet='page'] .side__body > .panel,
   .shell[data-sheet='page'] .side__body > .acct--in,
@@ -257,8 +248,7 @@
   .tab:active,
   .menu__row:active,
   .field__toggle:active,
-  .runctl__side:active,
-  .runctl__main:active {
+  .runctl__side:active {
     transform: none;
   }
 }

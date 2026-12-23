@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { km } from './format'
 import { isNative } from './platform'
+import { clockTime } from './runFormat'
+import { unitLabel } from './units'
 
 import { t } from './i18n'
 /**
@@ -15,7 +18,8 @@ import { t } from './i18n'
  * sortie, et rien n'est enregistré avant.
  *
  * `note` : ce qui a changé pendant le décompte — le départ recalé sur la
- * position (`restart.js`) —, dit en une ligne sous le chiffre.
+ * position (`restart.js`) —, dit en une ligne sous le chiffre. `distanceM` et
+ * `durationS` : la boucle qui part, `null` en course libre.
  */
 
 // Une seconde pleine par chiffre : plus court, on ne suit plus ; plus long, on
@@ -23,7 +27,7 @@ import { t } from './i18n'
 const STEP_MS = 900
 const GO_MS = 650
 
-export default function Countdown({ onDone, onCancel, note = null }) {
+export default function Countdown({ onDone, onCancel, note = null, distanceM = null, durationS = null }) {
   // 3, 2, 1, puis 0 pour « Partez ! ».
   const [n, setN] = useState(3)
   const done = useRef(false)
@@ -65,14 +69,13 @@ export default function Countdown({ onDone, onCancel, note = null }) {
         </svg>
         <span className={`countdown__n ${go ? 'countdown__n--go' : ''}`}>{go ? t('Partez !') : n}</span>
       </div>
-      {/* Trois points : où l'on en est, sans avoir à lire. */}
-      <div className="countdown__steps" aria-hidden="true">
-        {[3, 2, 1].map((i) => (
-          <i key={i} className={n <= i ? 'countdown__step--done' : ''} />
-        ))}
+      <div className="countdown__panel">
+        <p>
+          <b>{distanceM ? `${km(distanceM, 1)} ${unitLabel()}` : t('Course libre')}</b>
+          {(note || durationS) && <span>{note ?? t('Retour vers {v1}', { v1: clockTime(Date.now() + durationS * 1000) })}</span>}
+        </p>
+        <button className="wide" onClick={onCancel}>{t('Annuler')}</button>
       </div>
-      {note && <p className="countdown__note">{note}</p>}
-      <button className="btn countdown__cancel" onClick={onCancel}>{t('Annuler')}</button>
     </div>
   )
 }

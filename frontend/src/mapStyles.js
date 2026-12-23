@@ -362,6 +362,7 @@ export function traceColors(contrast) {
     caution: on('caution'),
     risk: on('risk'),
     ghost: on('ghost'),
+    done: on('done'),
     halo: on('halo'),
     // Le même liseré sombre partout : clair, il faisait du tracé trois traits.
     edge: on('halo'),

@@ -223,8 +223,3 @@ html.native textarea {
   position: absolute;
   inset: -6px 0;
 }
-/* En pause, le seul bouton qui ramène à la maison : une vraie hauteur de
-   bouton, au pouce, sans viser. */
-.live__home {
-  min-height: 44px;
-}

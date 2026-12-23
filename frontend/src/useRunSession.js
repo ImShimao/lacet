@@ -39,6 +39,8 @@ export default function useRunSession({ toEntry, remember }) {
   const [heading, setHeading] = useState(null)
   // Le tracé suivi, quand un recalcul a remplacé celui du départ.
   const [route, setRoute] = useState(null)
+  // Ce que la carte montre du guidage : le chemin fait, le virage, les signalements.
+  const [guide, setGuide] = useState(null)
 
   /** Range la sortie et rend l'app au repos. Un seul endroit, pour de bon. */
   const settle = (stats, contexte) => {
@@ -52,6 +54,7 @@ export default function useRunSession({ toEntry, remember }) {
     setPosition(null)
     setHeading(null)
     setRoute(null)
+    setGuide(null)
   }
 
   return {
@@ -63,6 +66,7 @@ export default function useRunSession({ toEntry, remember }) {
     summary,
     position,
     heading,
+    guide,
     route,
 
     /** Le compte à rebours avant le départ. */
@@ -172,6 +176,7 @@ export default function useRunSession({ toEntry, remember }) {
       setPosition(point)
       setHeading(cap ?? null)
     },
+    follow: setGuide,
     /** Un nouveau tracé calculé en route. */
     reroute(next) {
       setRoute(next)

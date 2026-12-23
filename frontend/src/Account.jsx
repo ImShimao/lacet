@@ -1237,10 +1237,10 @@ function ScreenSettings() {
   const tileOptions = LIVE_TILES.map((o) => ({ key: o.key, label: t(o.label) }))
   return (
     <PrefsCard
-      foot={t("À droite de la distance. « Auto » montre l'allure ou la vitesse, puis ce qu'il reste.")}
+      foot={t('À droite des kilomètres. « Auto » montre le temps, puis l’allure ou la vitesse.')}
     >
-      <PickRow icon="gauge" label={t('Case du milieu')} value={tiles.mid ?? 'auto'} options={tileOptions} onChange={pickTile('mid')} />
-      <PickRow icon="flag" label={t('Case de droite')} value={tiles.right ?? 'auto'} options={tileOptions} onChange={pickTile('right')} />
+      <PickRow icon="gauge" label={t('Chiffre du haut')} value={tiles.mid ?? 'auto'} options={tileOptions} onChange={pickTile('mid')} />
+      <PickRow icon="flag" label={t('Chiffre du bas')} value={tiles.right ?? 'auto'} options={tileOptions} onChange={pickTile('right')} />
       <ToggleRow
         icon="sun"
         label={t('Écran toujours allumé')}

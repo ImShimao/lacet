@@ -1,6 +1,6 @@
 /** Le tracé qui se dessine s'arrête au bon endroit, dans le bon tronçon, et finit entier. */
 import { describe, expect, it } from 'vitest'
-import { alongLine, bearingOf, cumulativeGain, drawPlan, drawnPart, easeBearing, profileAt, profilePath, sketch, slopeAt } from './routeDraw'
+import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profileAt, profilePath, sketch, slopeAt } from './routeDraw'
 
 const line = (coordinates, level = 'safe') => ({
   type: 'Feature',
@@ -122,5 +122,26 @@ describe('cumulativeGain', () => {
 
   it('sans profil, ne dit rien', () => {
     expect(cumulativeGain(null, 10)(50)).toBeNull()
+  })
+})
+
+describe('donePart', () => {
+  // Un aller de 300 m vers l'est, et le retour par la même rue.
+  const m = 1 / (111320 * Math.cos((45 * Math.PI) / 180))
+  const at = (x, y = 0) => [6 + x * m, 45 + y / 111320]
+  const metres = (parts) => parts.reduce((sum, line) => sum + alongLine(line).total, 0)
+
+  it('rend le chemin déjà fait, coupé là où l’on est', () => {
+    const done = donePart([at(0), at(100), at(100, 100), at(0, 100)])
+    expect(metres(done(0))).toBeCloseTo(0)
+    expect(Math.abs(metres(done(150)) - 150)).toBeLessThan(1)
+  })
+
+  it('laisse en couleur une rue où l’on repassera', () => {
+    const done = donePart([at(0), at(100), at(200), at(300), at(200), at(100), at(0)])
+    expect(metres(done(250))).toBeLessThan(60)
+    // Au retour, elle s'éteint derrière soi.
+    expect(metres(done(400))).toBeGreaterThan(90)
+    expect(metres(done(600))).toBeGreaterThan(500)
   })
 })

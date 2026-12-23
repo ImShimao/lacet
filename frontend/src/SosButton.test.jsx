@@ -55,4 +55,21 @@ describe('le bouton SOS', () => {
     await vi.waitFor(() => expect(native.shareText).toHaveBeenCalledTimes(1))
     expect(native.shareText.mock.calls[0][1]).toMatch(/besoin d'aide.*48\.08000,7\.35000/)
   })
+
+  it('montre l’appui qui se remplit, et comment l’annuler', async () => {
+    appuyer()
+    await act(async () => vi.advanceTimersByTime(300))
+    expect(screen.getByText('Garde appuyé')).toBeTruthy()
+    lacher()
+    expect(screen.queryByText('Garde appuyé')).toBeNull()
+  })
+
+  it('sans contact gardé, demande un numéro, montre le message, et peut appeler le 112', async () => {
+    save({ emergencyContact: '' })
+    appuyer()
+    await act(async () => vi.advanceTimersByTime(1000))
+    expect(screen.getByText(/besoin d'aide.*48\.08000,7\.35000/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Appeler le 112' }))
+    await vi.waitFor(() => expect(native.openExternal).toHaveBeenCalledWith('tel:112'))
+  })
 })

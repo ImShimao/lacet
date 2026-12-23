@@ -82,6 +82,46 @@ export function alongLine(line) {
   return { total, at }
 }
 
+/**
+ * Le chemin déjà fait, à éteindre sur la carte : `done(metres)` rend ses bouts.
+ *
+ * Une rue où l'on repassera — un aller-retour, le tour suivant — reste
+ * allumée : éteinte derrière soi, elle le serait aussi devant.
+ */
+export function donePart(line) {
+  const k = Math.cos((line[0][1] * Math.PI) / 180)
+  const xy = line.map(([x, y]) => [x * k * 111320, y * 111320])
+  const cum = [0]
+  for (let i = 1; i < line.length; i += 1) cum.push(cum[i - 1] + haversine(line[i - 1], line[i]))
+  // À moins de 12 m, c'est la même rue ; à moins de 30 m de course, le même passage.
+  const near = ([px, py], j) => {
+    const [[ax, ay], [bx, by]] = [xy[j], xy[j + 1]]
+    const [dx, dy] = [bx - ax, by - ay]
+    const f = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(px - ax - f * dx, py - ay - f * dy) < 12
+  }
+  // La dernière fois qu'on passe par chaque bout.
+  const last = xy.slice(1).map((b, i) => {
+    const mid = [(xy[i][0] + b[0]) / 2, (xy[i][1] + b[1]) / 2]
+    for (let j = xy.length - 2; j > i && cum[j] > cum[i + 1] + 30; j -= 1) if (near(mid, j)) return cum[j + 1]
+    return 0
+  })
+  const { at } = alongLine(line)
+  return (metres) => {
+    const parts = []
+    let part = null
+    for (let i = 0; i + 1 < line.length && cum[i] < metres; i += 1) {
+      if (last[i] > metres) {
+        part = null
+        continue
+      }
+      if (!part) parts.push((part = [line[i]]))
+      part.push(cum[i + 1] <= metres ? line[i + 1] : at(metres))
+    }
+    return parts
+  }
+}
+
 /** Le cap de `a` vers `b`, en degrés depuis le nord. */
 export function bearingOf(a, b) {
   const k = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180)

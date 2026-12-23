@@ -87,17 +87,16 @@
 
 /* ══ le compte à rebours ══════════════════════════════════════════════════ */
 
-/* Trois secondes où l'écran ne sert qu'à ça : le reste s'efface derrière. */
+/* Trois secondes où l'écran ne sert qu'à ça : la carte s'assombrit derrière. */
 .countdown {
   position: absolute;
   inset: 0;
   z-index: 60;
   display: grid;
-  align-content: center;
+  grid-template-rows: 1fr auto;
   justify-items: center;
-  gap: 28px;
-  background: var(--scrim-strong);
-  backdrop-filter: blur(6px);
+  align-items: center;
+  background: var(--scrim);
   animation: countdown-in 180ms ease-out;
 }
 
@@ -109,12 +108,10 @@
 @keyframes countdown-out {
   0%,
   45% {
-    background: var(--scrim-strong);
-    backdrop-filter: blur(6px);
+    background: var(--scrim);
   }
   100% {
     background: transparent;
-    backdrop-filter: blur(0);
   }
 }
 
@@ -122,8 +119,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 196px;
-  height: 196px;
+  width: min(248px, 62vw);
+  height: min(248px, 62vw);
+  border-radius: 50%;
+  background: var(--surface);
 }
 .countdown__ring {
   position: absolute;
@@ -135,7 +134,7 @@
 }
 .countdown__ring circle {
   fill: none;
-  stroke-width: 6;
+  stroke-width: 7;
 }
 .countdown__track {
   stroke: var(--line);
@@ -183,6 +182,33 @@
   animation: countdown-drop 420ms cubic-bezier(0.2, 0.9, 0.25, 1.15);
 }
 
+.countdown__panel {
+  width: 100%;
+  padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  border-radius: var(--r-28) var(--r-28) 0 0;
+  background: var(--surface);
+  box-shadow: var(--lift-up);
+}
+.countdown__panel p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.countdown__panel b {
+  font-size: var(--t30);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.countdown__panel span {
+  font-size: var(--t17);
+  color: var(--text-2);
+}
+
 /* « Partez ! » tient en toutes lettres : il lui faut moins de place par lettre
    qu'un chiffre, et pas de coupure au milieu du mot. */
 .countdown__n--go {
@@ -191,44 +217,6 @@
   white-space: nowrap;
   color: var(--safe);
   animation: countdown-go 650ms cubic-bezier(0.2, 0.9, 0.25, 1.1) forwards;
-}
-
-.countdown__steps {
-  display: flex;
-  gap: 10px;
-  margin-top: -8px;
-}
-.countdown__steps i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line);
-  transition:
-    background 0.25s ease,
-    transform 0.25s ease;
-}
-.countdown__steps i.countdown__step--done {
-  background: var(--accent);
-  transform: scale(1.15);
-}
-.countdown--go .countdown__steps i.countdown__step--done {
-  background: var(--safe);
-}
-/* Trop tard pour annuler : le bouton s'efface avec le voile. */
-.countdown--go .countdown__cancel {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.countdown__cancel {
-  min-width: 140px;
-}
-
-.countdown__note {
-  margin: -10px 0 0;
-  font-size: var(--t15);
-  font-weight: 600;
-  color: var(--text);
 }
 
 @keyframes countdown-in {
@@ -324,46 +312,6 @@
   .ready--busy .icon {
     animation: none;
   }
-}
-
-/* En pause, on le voit d'un coup d'œil : un bandeau, et les chiffres éteints. */
-.live__paused {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 13px;
-  border-radius: var(--r);
-  border: 1px solid var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.live__paused div {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.live__paused b {
-  color: var(--text);
-  font-size: var(--t15);
-}
-.live__paused span {
-  font-size: var(--t13);
-  color: var(--text-2);
-}
-/* « Rentrer au départ » : dans le bandeau de pause, à droite — on abandonne à
-   l'arrêt, jamais d'un appui de travers en courant. */
-.live__home {
-  flex: none;
-  margin-left: auto;
-  padding: 9px 12px;
-  border-radius: var(--r-14);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--t13);
-  font-weight: 700;
-}
-.live__home:disabled {
-  opacity: 0.6;
 }
 
 /* La carte suivie a été déplacée à la main : ce bouton la reprend. En haut et
@@ -534,29 +482,4 @@
   display: none;
 }
 
-/* Le kilomètre qu'on vient de boucler : une pastille, le temps d'un regard. */
-.live__split {
-  align-self: center;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 auto;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  color: var(--accent-text);
-  font-size: var(--t15);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  animation: rise 0.25s ease-out;
-}
-.live__split b {
-  color: var(--text);
-}
-@media (prefers-reduced-motion: reduce) {
-  .live__split {
-    animation: none;
-  }
-}
 

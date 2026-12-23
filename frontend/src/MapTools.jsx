@@ -274,9 +274,6 @@ export function ZoneDraft({ draft, onChange, onKeep, onCancel }) {
 export function RunTools({ onStyles, speaking, onVoice, runView, onRunView, compassRef, onOverview }) {
   return (
     <div className="stage__tools stage__tools--run">
-      <button className="tool" onClick={onStyles} aria-label={t('Fond de carte')}>
-        <Icon name="layers" />
-      </button>
       <button
         className={`tool ${speaking ? '' : 'tool--muted'}`}
         onClick={onVoice}
@@ -292,13 +289,15 @@ export function RunTools({ onStyles, speaking, onVoice, runView, onRunView, comp
         aria-label={runView === 'north' ? t('Orienter la carte dans le sens de la course') : t('Mettre le nord en haut')}
       >
         <span className="needle" aria-hidden="true" />
-        <small>{runView === 'north' ? 'N' : t('CAP')}</small>
       </button>
       {onOverview && (
         <button className="tool" onClick={onOverview} aria-label={t('Voir tout le parcours')}>
           <Icon name="expand" />
         </button>
       )}
+      <button className="tool" onClick={onStyles} aria-label={t('Fond de carte')}>
+        <Icon name="layers" />
+      </button>
     </div>
   )
 }

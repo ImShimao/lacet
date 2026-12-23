@@ -179,12 +179,12 @@ seconde. Déplacer ou tourner la carte au doigt la libère ; « Recentrer » la
 reprend. Pincer pour zoomer ne libère rien, et le zoom choisi est gardé.
 
 Pendant la sortie, l'écran change de rôle : la consigne à venir en bandeau, en
-haut (le virage, sa distance en très grand, la rue) ; le chrono et les chiffres
-en bas ; et sur la droite, les seules commandes utiles en courant — fond de
-carte, voix, **orientation** (dans le sens de la course, ou nord en haut, à
+haut (le virage, sa distance en très grand, la rue) ; les chiffres en bas ; et
+au-dessus du panneau, sous le pouce, les seules commandes utiles en courant —
+voix, fond de carte, **orientation** (dans le sens de la course, ou nord en haut, à
 plat) et **vue d'ensemble** du parcours. L'activité et les filtres ne se
 touchent plus : rien ne change le parcours en pleine course. « Terminer »
-n'apparaît qu'en pause, pour qu'un doigt qui glisse n'arrête pas la sortie.
+n'apparaît qu'en pause ou à l'arrivée, pour qu'un doigt qui glisse n'arrête pas la sortie.
 
 ## Hors parcours : un nouveau chemin
 
