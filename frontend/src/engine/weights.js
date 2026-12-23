@@ -151,6 +151,22 @@ export class Profile {
     this.terrain = terrain
     this.flat = flat
     this.maxGrade = maxGrade
+    this.climbWeight = CLIMB_WEIGHT
+  }
+
+  /**
+   * Le même profil, réglé autrement pour un tirage de plus (`holdWishes`) :
+   * `climb` multiplie ce que coûte la pente en « Plat » ; `lean` positif rend le
+   * bitume plus cher, négatif les chemins. Propre à l'app.
+   */
+  tuned({ climb = 1, lean = 0 }) {
+    const copy = Object.assign(Object.create(Object.getPrototypeOf(this)), this)
+    copy.climbWeight = CLIMB_WEIGHT * climb
+    const k = 1.6 ** Math.abs(lean)
+    copy.factors = new Map(
+      [...this.factors].map(([name, f]) => [name, (name === 'gravel' || name === 'trail') === lean < 0 && lean !== 0 ? f * k : f]),
+    )
+    return copy
   }
 
   weight(graph, e) {
@@ -168,7 +184,7 @@ export class Profile {
     if (s.unsure) w *= UNSURE_FACTOR
     if (this.terrain !== null && (this.flat || this.maxGrade !== null)) {
       const rise = this.terrain.climb(graph.coordsFrom(e, graph.edgeA[e]))
-      if (this.flat) w *= 1 + (CLIMB_WEIGHT * rise) / Math.max(graph.edgeLen[e], 1)
+      if (this.flat) w *= 1 + (this.climbWeight * rise) / Math.max(graph.edgeLen[e], 1)
       if (this.maxGrade !== null && rise > this.maxGrade * graph.edgeLen[e]) w *= STEEP_FACTOR
     }
     if (this.nature && s.risk < EXPOSED_RISK) {

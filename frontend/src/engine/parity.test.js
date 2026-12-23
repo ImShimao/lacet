@@ -5,7 +5,7 @@ import { Wind, isNight, terrainValues } from './environment'
 import { fromCompact } from './extract'
 import { buildGraph } from './graph'
 import { pymod, pySum } from './py'
-import { planLoops } from './service'
+import { SETTINGS, planLoops } from './service'
 
 /**
  * Le moteur JavaScript contre le moteur Python, sur les mêmes données.
@@ -81,6 +81,7 @@ async function runCase(entry) {
     { with_elevation: false, time_of_day: 'day', doorstep: false, carfree: false, widen: false, ...c.req },
     {
       loadGraph: async ({ sport, allowTrail }) => buildGraph(extract, { sport, allowTrail }),
+      settings: { ...SETTINGS, pleasureWeight: 0 },
       fetchElevations: fakeFetchMany,
       wind: async () => (c.wind ? new Wind(75, 24) : null),
       trace: {
@@ -200,9 +201,15 @@ describe('« Régénérer d’autres boucles »', () => {
     const worst = (res) => Math.max(...res.routes.map((r) => rank[r.safety.grade]))
     const best = (res) => Math.min(...res.routes.map((r) => rank[r.safety.grade]))
     // La meilleure note proposée reste au moins aussi bonne, et les notes
-    // restent triées : une boucle moins sûre ne passe pas devant.
+    // restent triées parmi les boucles qui tiennent le terrain demandé, les
+    // premières montrées : une moins sûre ne passe pas devant.
     expect(best(again)).toBeLessThanOrEqual(best(first))
-    const grades = again.routes.map((r) => rank[r.safety.grade])
+    const mixed = (r) => {
+      const share = (r.surfaces.gravel_m + r.surfaces.trail_m) / r.distance_m
+      return share >= 0.15 && share <= 0.85
+    }
+    const grades = again.routes.filter(mixed).map((r) => rank[r.safety.grade])
+    expect(grades.length).toBeGreaterThan(0)
     expect([...grades].sort((a, b) => a - b)).toEqual(grades)
     expect(worst(again)).toBeLessThanOrEqual(2)
   })

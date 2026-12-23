@@ -10,7 +10,7 @@ import { backtrackShare, bearingDeg, haversineM, roundness } from './geo'
 import { degrees, pyfloordiv, pymod, pyMax, pyMin, pyRoundInt, pySum, radians } from './py'
 import { EXPOSED_RISK, FAST_RISK, RouteStats, unlitLength } from './safety'
 
-const RETURN_PENALTY = 6
+export const RETURN_PENALTY = 6
 const SHAPES = [3, 4, 5, 6]
 const ORIENTATIONS = 12
 // Orientations essayées quand le relief est connu — voir `TERRAIN_DENSITY` en Python.
@@ -47,7 +47,7 @@ export const HEADING_WINDOW_DEG = 45
 const VIA_REACH = 1.8
 // Ce que coûte, juste après le point de passage, de repartir par la rue
 // d'arrivée : de quoi préférer n'importe quel détour raisonnable.
-const VIA_UTURN_PENALTY = 1000
+export const VIA_UTURN_PENALTY = 1000
 // Assez près pour dire qu'on y est passé : le bout d'une impasse courte.
 const VIA_NEAR_M = 60
 
@@ -137,11 +137,18 @@ export class Candidate {
     // Où commence chaque tour après le premier, en rang d'arête — seulement
     // pour un « 8 » (`figureEight`) ; vide pour une boucle répétée.
     this.lapBreaks = []
+    // Ce que la pente ajoute à la durée ; 1 quand on a demandé une distance.
+    this.slope = 1
     this._edgeSet = null
   }
 
   get distanceM() {
     return this.stats ? this.stats.distanceM : 0
+  }
+
+  /** La longueur à plat qui demande le même temps, comparée à la cible — `length_m`. */
+  get lengthM() {
+    return this.distanceM * this.slope
   }
 
   get edgeSet() {
@@ -255,9 +262,11 @@ export function generateLoops(
   profile,
   {
     sectors = 12, maxCandidates = 24, tolerance = 0.1, variation = 0, terrain = null, climbFit = null, heading = null,
-    reuse = null, via = null, stretched = false,
+    reuse = null, via = null, stretched = false, timed = false,
   } = {},
 ) {
+  // La cible vient d'une durée : chaque boucle se mesure pente comprise.
+  const slopes = timed ? terrain : null
   const phase = variation ? (variation * GOLDEN) % 1 : 0
   const collected = []
   let scale = reuse?.scale ?? 1
@@ -276,12 +285,13 @@ export function generateLoops(
       graph, start, targetM, profile, weights, tree, scale, orientations, maxCandidates, phase, terrain, climbFit,
       via ? via.bearing : heading, reuse?.seen ?? null, traced, via, stretched,
     )
+    if (slopes) for (const cand of batch) cand.slope = slopes.slope(cand.geometry)
     if (via) collected.push(...batch.filter((c) => passesBy(graph, c, via.node)))
     else if (heading === null) collected.push(...batch)
     else collected.push(...batch.filter((c) => bearingGap(c.bearing, heading) <= HEADING_WINDOW_DEG))
 
     let usable = 0
-    for (const c of collected) if (c.stats && lo <= c.stats.distanceM && c.stats.distanceM <= hi) usable += 1
+    for (const c of collected) if (c.stats && lo <= c.lengthM && c.lengthM <= hi) usable += 1
     if (usable >= ENOUGH_IN_RANGE) break
 
     if (!batch.length) {
@@ -289,7 +299,7 @@ export function generateLoops(
       continue
     }
 
-    const distances = batch.filter((c) => c.stats).map((c) => c.stats.distanceM)
+    const distances = batch.filter((c) => c.stats).map((c) => c.lengthM)
     distances.sort((a, b) => a - b)
     const median = distances[Math.trunc(distances.length / 2)]
     if (median <= 0) break
@@ -301,7 +311,7 @@ export function generateLoops(
     for (const signature of traced) reuse.seen.add(signature)
   }
   for (const cand of collected) {
-    const edges = cutKnots(graph, start, cand.edges, targetM * (1 - tolerance / 2), targetM * KNOT_MAX_SHARE)
+    const edges = cutKnots(graph, start, cand.edges, (targetM * (1 - tolerance / 2)) / cand.slope, targetM * KNOT_MAX_SHARE)
     if (edges.length === cand.edges.length) continue
     const cut = new Candidate(edges, nodeSequence(graph, start, edges))
     // Le point de passage demandé, propre à l'app, n'est jamais coupé.
@@ -310,6 +320,7 @@ export function generateLoops(
     cand.nodes = cut.nodes
     cand._edgeSet = null
     measure(graph, start, cand, { night: profile.night })
+    if (slopes) cand.slope = slopes.slope(cand.geometry)
   }
   return collected
 }
@@ -601,16 +612,19 @@ const SAME_SPOT_M = 10
 /**
  * Supprime les allers-retours et les détours qui ramènent au même carrefour, ou
  * à deux pas, en moins de `SPUR_MAX_M` — voir `_trim_spurs`. `keep` : un nœud à
- * ne pas rogner, le point par lequel l'utilisateur a demandé de passer (propre
- * à l'app).
+ * ne pas rogner, le point par lequel l'utilisateur a demandé de passer, ou
+ * l'ensemble de ses étapes — d'où l'on peut alors faire demi-tour, au bout d'une
+ * impasse (propre à l'app).
  */
 export function trimSpurs(graph, start, edges, weights, keep = null) {
+  const stops = keep instanceof Set ? keep : null
+  const kept = stops ? (n) => stops.has(n) : (n) => n === keep
   const out = []
   const nodes = [start]
   const along = [0]
   const paid = [0]
   for (const e of edges) {
-    if (out.length && out[out.length - 1] === e) {
+    if (out.length && out[out.length - 1] === e && !stops?.has(nodes[nodes.length - 1])) {
       out.pop()
       nodes.pop()
       along.pop()
@@ -628,7 +642,7 @@ export function trimSpurs(graph, start, edges, weights, keep = null) {
       if (link !== null) break
       k -= 1
     }
-    if (k >= 0 && reach - along[k] < SPUR_MAX_M && (keep === null || !nodes.slice(k + 1).includes(keep))) {
+    if (k >= 0 && reach - along[k] < SPUR_MAX_M && (keep === null || !nodes.slice(k + 1).some(kept))) {
       out.length = k
       nodes.length = k + 1
       along.length = k + 1
@@ -743,7 +757,7 @@ function coreNodes(outbound, radiusM, memo) {
   return inside
 }
 
-function runLeg(graph, source, target, weights, profile, limitM, penalties, blocked, nodeSector, gate) {
+export function runLeg(graph, source, target, weights, profile, limitM, penalties, blocked, nodeSector, gate) {
   const result = astar(graph, source, target, weights, {
     minFactor: profile.minFactor,
     maxDist: limitM,
@@ -1000,6 +1014,7 @@ export function repeatLoop(graph, start, cand, laps) {
   repeated.bearing = cand.bearing
   repeated.shape = cand.shape
   repeated.laps = laps
+  repeated.slope = cand.slope
   return repeated
 }
 
@@ -1016,6 +1031,9 @@ export function figureEight(graph, start, ...lobes) {
   eight.bearing = first.bearing
   eight.shape = first.shape
   eight.laps = lobes.length
+  // Écrit en écarts à la première : à pentes égales, exactement la sienne.
+  eight.slope = first.slope
+  for (const lobe of lobes.slice(1)) eight.slope += ((lobe.slope - first.slope) * lobe.distanceM) / eight.distanceM
   let at = 0
   eight.lapBreaks = lobes.slice(0, -1).map((lobe) => (at += lobe.edges.length))
   return eight

@@ -301,10 +301,19 @@ class Candidate:
     # un « 8 », dont les tours diffèrent (voir `figure_eight`). Vide pour une
     # boucle répétée : ses tours se coupent à parts égales.
     lap_breaks: list[int] = field(default_factory=list)
+    # Ce que la pente ajoute à la durée. Reste à 1 quand on a demandé une
+    # distance : `length_m` est alors la distance, à l'identique.
+    slope: float = 1.0
 
     @property
     def distance_m(self) -> float:
         return self.stats.distance_m if self.stats else 0.0
+
+    @property
+    def length_m(self) -> float:
+        """La longueur à plat qui demande le même temps : c'est elle qu'on
+        compare à la cible, qui vient d'une durée ou d'une distance."""
+        return self.distance_m * self.slope
 
     @property
     def edge_set(self) -> set[int]:
@@ -426,6 +435,7 @@ def generate_loops(
     terrain: Terrain | None = None,
     climb_fit: Callable[[float], float] | None = None,
     stretched: bool = False,
+    timed: bool = False,
 ) -> list[Candidate]:
     """Rend des boucles brutes, non filtrées. Le tri se fait ailleurs.
 
@@ -438,7 +448,11 @@ def generate_loops(
     `terrain` et `climb_fit` : le relief de la zone, et ce que vaut un polygone
     selon ce qu'il monte au moins, en m/km — plus bas, mieux c'est. Sans eux, la
     génération est celle d'avant, à l'identique.
+
+    `timed` : la cible vient d'une durée. Chaque boucle se mesure alors en
+    longueur à plat (`Candidate.length_m`), pente comprise.
     """
+    slopes = terrain if timed else None
     collected: list[Candidate] = []
     scale = 1.0
     lo, hi = target_m * (1 - tolerance), target_m * (1 + tolerance)
@@ -456,12 +470,15 @@ def generate_loops(
             graph, start, target_m, profile, weights, tree, scale,
             orientations, max_candidates, terrain, climb_fit, stretched,
         )
+        if slopes is not None:
+            for cand in batch:
+                cand.slope = slopes.slope(cand.geometry)
         collected.extend(batch)
 
         # Le critère d'arrêt porte sur le nombre de candidats **réellement
         # utilisables**, pas sur la médiane : une médiane dans la cible avec des
         # candidats étalés de 5 à 7 km ne donne rien à proposer.
-        usable = sum(1 for c in collected if c.stats and lo <= c.stats.distance_m <= hi)
+        usable = sum(1 for c in collected if c.stats and lo <= c.length_m <= hi)
         if usable >= ENOUGH_IN_RANGE:
             break
 
@@ -469,7 +486,7 @@ def generate_loops(
             scale *= 1.3  # réseau trop pauvre à ce rayon : on élargit
             continue
 
-        distances = sorted(c.stats.distance_m for c in batch if c.stats)
+        distances = sorted(c.length_m for c in batch if c.stats)
         median = distances[len(distances) // 2]
         if median <= 0:
             break
@@ -485,13 +502,16 @@ def generate_loops(
 
     for cand in collected:
         edges = cut_knots(
-            graph, start, cand.edges, target_m * (1 - tolerance / 2), target_m * KNOT_MAX_SHARE
+            graph, start, cand.edges, target_m * (1 - tolerance / 2) / cand.slope,
+            target_m * KNOT_MAX_SHARE,
         )
         if len(edges) == len(cand.edges):
             continue
         cand.edges = edges
         cand.nodes = node_sequence(graph, start, edges)
         measure(graph, start, cand, night=profile.night)
+        if slopes is not None:
+            cand.slope = slopes.slope(cand.geometry)
     return collected
 
 
@@ -1360,6 +1380,7 @@ def repeat_loop(graph: Graph, start: int, cand: Candidate, laps: int) -> Candida
     repeated.bearing = cand.bearing
     repeated.shape = cand.shape
     repeated.laps = laps
+    repeated.slope = cand.slope
     return repeated
 
 
@@ -1391,6 +1412,10 @@ def figure_eight(graph: Graph, start: int, *lobes: Candidate) -> Candidate:
     eight.bearing = first.bearing
     eight.shape = first.shape
     eight.laps = len(lobes)
+    # Écrit en écarts à la première : à pentes égales, exactement la sienne.
+    eight.slope = first.slope
+    for lobe in lobes[1:]:
+        eight.slope += (lobe.slope - first.slope) * lobe.distance_m / eight.distance_m
     eight.lap_breaks = [sum(len(x.edges) for x in lobes[:k]) for k in range(1, len(lobes))]
     return eight
 

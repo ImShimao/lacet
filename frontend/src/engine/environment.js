@@ -5,6 +5,7 @@
 // le relais de Lacet, vers MET Norway (échec silencieux pour le vent, repli IGN → tuiles gardées → tuiles AWS pour
 // l'altitude), et le cache vit dans IndexedDB.
 
+import { resample } from './geo'
 import { RELAY_URL } from './relay'
 import { serviceUrl } from './services'
 import { store } from './store'
@@ -247,6 +248,10 @@ const missing = (z) => z === null || z === undefined || z < -1000
 // Le relief de la zone, avant de tracer — voir `Terrain` dans `elevation.py`.
 const TERRAIN_STEP_DEG = [0.003, 0.002]
 const TERRAIN_RADIUS_PER_STEP_M = 5000
+// La grille voit plus de pente que la rue n'en suit — voir `TERRAIN_SLOPE_SHARE` en Python.
+const TERRAIN_SLOPE_SHARE = 0.83
+const TERRAIN_SLOPE_STEP_M = 50
+export const TERRAIN_CLIMB_SHARE = 0.78
 
 /** L'altitude en tout point de la zone, interpolée sur une grille — `Terrain`. */
 export class Terrain {
@@ -296,6 +301,12 @@ export class Terrain {
       prev = z
     }
     return total
+  }
+
+  /** Ce que la pente ajoutera à la durée, estimé avant l'altitude fine — `Terrain.slope`. */
+  slope(coords) {
+    const zs = resample(coords, TERRAIN_SLOPE_STEP_M).map(([, c]) => this.at(c[0], c[1]))
+    return 1 + TERRAIN_SLOPE_SHARE * (slopeFactor(zs, TERRAIN_SLOPE_STEP_M) - 1)
   }
 }
 

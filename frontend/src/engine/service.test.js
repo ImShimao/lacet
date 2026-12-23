@@ -304,9 +304,15 @@ describe('la boucle', () => {
     expect(liste(await planLoops({ ...demande, seed: 11 }, deps))).toBe(liste(a))
     const autres = await Promise.all([12, 13, 14].map((seed) => planLoops({ ...demande, seed }, deps)))
     for (const b of autres) expect(liste(b)).not.toBe(liste(a))
-    // Le hasard départage des boucles de qualité proche, jamais une note.
+    // Le hasard départage des boucles de qualité proche, jamais une note —
+    // parmi celles qui tiennent le terrain demandé, qui passent devant.
+    const tient = (route) => {
+      const part = (route.surfaces.gravel_m + route.surfaces.trail_m) / route.distance_m
+      return part >= 0.15 && part <= 0.85
+    }
     for (const r of [a, ...autres]) {
-      const notes = r.routes.map((route) => route.safety.grade)
+      const notes = r.routes.filter(tient).map((route) => route.safety.grade)
+      expect(notes.length).toBeGreaterThan(0)
       expect([...notes].sort()).toEqual(notes)
     }
   }, 60_000)

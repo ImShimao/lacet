@@ -81,6 +81,12 @@ export const matchOnDevice = (payload, onProgress) => request('match', payload, 
 /** Le D+ possible près du départ, en m/km, ou `null` — pour les badges du filtre. */
 export const reliefHintOnDevice = (payload) => request('reliefHint', payload)
 
+/** Ce que ces réglages donneraient ici, avant de chercher — voir `tryWishes`. */
+export const tryWishesOnDevice = (params) => request('tryWishes', params)
+
+/** La plus courte sortie, en mètres, qui passe par toutes les étapes — voir `leastThrough`. */
+export const leastThroughOnDevice = (params) => request('leastThrough', params)
+
 /** La même boucle dans l'autre sens, tant qu'elle est à l'écran. */
 export const reverseOnDevice = (id) => request('reverse', { id })
 

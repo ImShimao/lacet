@@ -26,7 +26,7 @@ import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor }
 import { ELEVATION_STEP_M, currentWind, fetchMany, reliefHint, shapeRelief } from './environment'
 import { journeyRequest, planJourney } from './journey'
 import { loadServices } from './services'
-import { fetchTerrain, graphRequest, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute } from './service'
+import { fetchTerrain, graphRequest, leastThrough, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute, tryWishes } from './service'
 
 // Plafond de nœuds gardés en mémoire, toutes zones confondues. Mesuré : le pire
 // extrait parisien compte 352 000 nœuds et occupe 260 Mo. Au-delà d'une grande
@@ -379,6 +379,19 @@ self.onmessage = async ({ data }) => {
       const { lat, lon, distance_km: km } = payload
       const result = await reliefHint(lat, lon, km)
       self.postMessage({ id, type: 'result', result })
+    } catch {
+      self.postMessage({ id, type: 'result', result: null })
+    }
+    return
+  }
+
+  // L'essai rapide des filtres : « Peu probable ici ». Il ne touche ni aux
+  // boucles à l'écran ni à celles déjà montrées, et se tait s'il échoue.
+  // De même, la distance minimale pour passer par les étapes choisies.
+  if (type === 'tryWishes' || type === 'leastThrough') {
+    const ask = type === 'tryWishes' ? tryWishes : leastThrough
+    try {
+      self.postMessage({ id, type: 'result', result: await ask(payload, { loadGraph: (args) => loadGraph(args, () => {}) }) })
     } catch {
       self.postMessage({ id, type: 'result', result: null })
     }

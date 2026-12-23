@@ -51,6 +51,8 @@ vi.mock('./service', () => {
     pointKey: (p) => p.join(),
     matchedRoute: () => null,
     planDetour: async () => null,
+    tryWishes: async () => null,
+    leastThrough: async () => null,
     reverseRoute: () => ({ route: {}, cand: {} }),
   }
 })

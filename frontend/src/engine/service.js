@@ -16,10 +16,11 @@ import { carryBlocked, openDoor } from './door'
 import { buildInstructions } from './navigation'
 import { pyFixed, pyfloordiv, pymod, pyRound, pyRoundInt, pySum, sortByKey } from './py'
 import { gradeRoute, runGate } from './safety'
+import { MAX_STOPS, generateStops, stopOrders } from './stops'
 import { AVOID_KEYS, buildProfile } from './weights'
 import { planRejoin } from './reroute'
 import { familiarTo } from '../knownRoutes'
-import { ELEVATION_STEP_M, Terrain, ascentDescent, currentWind, fetchMany, isNight, shapeRelief, slopeFactor, tailwindFinish } from './environment'
+import { ELEVATION_STEP_M, TERRAIN_CLIMB_SHARE, Terrain, ascentDescent, currentWind, fetchMany, isNight, shapeRelief, slopeFactor, tailwindFinish } from './environment'
 
 export const SETTINGS = {
   sectors: 16,
@@ -28,6 +29,12 @@ export const SETTINGS = {
   elevationBudgetMs: null,
   terrainWaitMs: null,
   widenBudgetMs: null,
+  holdBudgetMs: null,
+  // À note égale, la plus agréable d'abord — voir `pleasure`. Sous un cran de
+  // note (0,9), même ajouté à toute la variété (0,55 entre deux boucles
+  // distinctes) et au hasard de la graine (0,1) : l'agrément n'excuse jamais une
+  // note. Propre à l'app : la parité le coupe.
+  pleasureWeight: 0.2,
 }
 
 const ELEVATION_TARGET_PER_KM = { flat: 3, rolling: 10, hilly: 22 }
@@ -37,6 +44,7 @@ const ELEVATION_BAND_PER_KM = { flat: [0, 10], rolling: [3, 20], hilly: [12, Inf
 // d'autre — voir `CLIMB_BAND_SHARE` en Python.
 const CLIMB_BAND_SHARE = 0.2
 const CLIMB_BAND_MIN_PER_KM = 2
+const CLIMB_MAX_AIM = 0.6
 // Hors de sa fourchette, une boucle passe derrière toutes les autres, de deux
 // crans de note : les réglages avant la note — voir `OUT_OF_BAND_PENALTY` en
 // Python.
@@ -86,10 +94,19 @@ const WIDEN_MIN_ROUNDS = 2
 // Compté depuis le début du tracé, sur l'appareil : avec le dernier tirage
 // entamé, la recherche tient dans deux secondes.
 export const WIDEN_BUDGET_MS = 1500
+// Tirages réglés sur ce qui a manqué, quand trop peu de boucles tiennent la
+// montée ou le terrain demandés — voir `holdWishes`. Le générateur s'arrête à
+// huit boucles de la bonne longueur, sans regarder si elles montent assez.
+const HOLD_ROUNDS = 12
+const HOLD_BUDGET_MS = 1500
+const HOLD_STALE = 3
 const MIN_LAP_M = 1500
 // Le point de passage se rattache à la voie la plus proche dans ce rayon : posé
 // au milieu d'un champ, il vise le chemin qui le borde, pas la route d'en face.
 const VIA_SNAP_M = 300
+const FAR_STOP_MESSAGE = 'Une étape est loin de toute voie praticable : pose-la sur une rue ou un chemin.'
+const NO_LOOP_STOPS_MESSAGE = 'Aucune boucle de cette distance ne passe par toutes tes étapes. Essaie une autre distance, ou retire une étape.'
+const LONG_STOPS_MESSAGE = 'Une étape est trop loin pour cette distance. Allonge la distance, ou retire-la.'
 // Une boucle qui passe par un point à vol d'oiseau `d` mesure au moins deux
 // fois `d`, plus les détours des rues — un quart de plus en ville.
 const VIA_MAX_SHARE = 0.42
@@ -175,6 +192,7 @@ export function normalizeRequest(input) {
     surface: input.surface ?? 'mixed',
     elevation: input.elevation ?? 'rolling',
     climb_m: input.climb_m ?? null,
+    climb_max_m: input.climb_max_m ?? null,
     // La pente maximale à vélo, en fraction — partagée avec Python
     // (`LoopRequest.max_grade`), donc vue par la parité.
     max_grade: input.max_grade ?? null,
@@ -230,6 +248,8 @@ export function normalizeRequest(input) {
     //                              boucles partent de ce côté — voir
     //                              `HEADING_WINDOW_DEG`. `null` (« Auto ») par
     //                              défaut, et la recherche reste celle d'avant.
+    //   stops                      Deux ou trois étapes, `[{lat, lon}]` — voir
+    //                              `stops.js`. Une seule vaut `via`.
     //   via                        « Passer par ici » : un point, `{lat, lon}`,
     //                              par lequel toutes les boucles passent — voir
     //                              `threadVia`. Il oriente les polygones comme
@@ -268,6 +288,7 @@ export function normalizeRequest(input) {
     widen: input.widen !== false,
     heading: input.heading ?? null,
     via: input.via ?? null,
+    stops: input.stops ?? [],
     seed: input.seed ?? 0,
     familiar: input.familiar ?? [],
   }
@@ -275,6 +296,7 @@ export function normalizeRequest(input) {
     if (!values.includes(req[key])) throw new PlanningError(`Paramètre ${key} invalide.`)
   }
   if (req.climb_m !== null) req.climb_m = bounded(req.climb_m, 'climb_m', { min: 0, max: 5000 })
+  if (req.climb_max_m !== null) req.climb_max_m = bounded(req.climb_max_m, 'climb_max_m', { min: 0, max: 5000 })
   if (req.max_grade !== null) req.max_grade = bounded(req.max_grade, 'max_grade', { gt: 0, max: 0.3 })
   if (req.distance_km !== null) req.distance_km = bounded(req.distance_km, 'distance_km', { gt: 0.3, max: 250 })
   if (req.duration_min !== null) {
@@ -302,12 +324,16 @@ export function normalizeRequest(input) {
       bounded(p?.[1], 'familiar', { min: -90, max: 90 }),
     ])
   })
-  if (req.via !== null) {
-    req.via = {
-      lat: bounded(req.via?.lat, 'via', { min: -90, max: 90 }),
-      lon: bounded(req.via?.lon, 'via', { min: -180, max: 180 }),
-    }
-  }
+  const place = (p, key) => ({
+    lat: bounded(p?.lat, key, { min: -90, max: 90 }),
+    lon: bounded(p?.lon, key, { min: -180, max: 180 }),
+  })
+  if (!Array.isArray(req.stops) || req.stops.length > MAX_STOPS) throw new PlanningError('Paramètre stops invalide.')
+  req.stops = req.stops.map((p) => place(p, 'stops'))
+  if (req.stops.length === 1) [req.via] = req.stops.splice(0)
+  if (req.via !== null) req.via = place(req.via, 'via')
+  // Plusieurs étapes font une seule boucle, qui part de leur côté.
+  if (req.stops.length) Object.assign(req, { via: null, form: 'loop', heading: null })
   if (!Array.isArray(req.avoid)) throw new PlanningError('Paramètre avoid invalide.')
   // Un évitement inconnu est ignoré, pas refusé : une version plus récente de
   // l'app peut en avoir ajouté un, et une sauvegarde rouverte ici ne doit pas
@@ -355,6 +381,7 @@ export function normalizeRequest(input) {
   if (req.distance_km !== null && req.duration_min !== null) {
     throw new PlanningError('Choisis une distance ou une durée, pas les deux.')
   }
+  if (req.climb_m !== null && req.climb_max_m !== null) throw new PlanningError('Choisis une montée, environ ou au plus, pas les deux.')
   if (req.distance_km === null) req.distance_km = (req.duration_min * 60) / req.seconds_per_km
 
   const ceiling = MAX_DISTANCE_KM[req.sport]
@@ -430,6 +457,9 @@ export async function planLoops(input, deps) {
     // Points d'observation des tests de parité : le graphe construit, et chaque
     // lot de candidats bruts. Sans effet quand ils sont absents.
     trace = {},
+    // L'essai rapide s'arrête aux boucles tracées — voir `tryWishes`.
+    onDrawn = null,
+    onLeast = null,
   } = deps
 
   const started = performance.now()
@@ -557,15 +587,32 @@ export async function planLoops(input, deps) {
     maxGrade: req.sport === 'bike' ? req.max_grade : null,
   })
 
+  // Les étapes, rattachées à la rue la plus proche, et la plus courte sortie qui
+  // passe par toutes : trop longue pour la demande, on le dit avant de chercher.
+  let stops = null
+  if (req.stops.length) {
+    stops = req.stops.map((p) => area.nearestNode(p.lon, p.lat, VIA_SNAP_M, mainMask()))
+    if (stops.includes(null)) throw new PlanningError(FAR_STOP_MESSAGE)
+    stops = [...new Set(stops)].filter((node) => node !== start)
+    const [shortest] = stopOrders(graph, start, stops, profile.precompute(graph), args.radiusM * 2).orders
+    if (onLeast) return onLeast(shortest?.m ?? null)
+    if (!shortest) throw new PlanningError(LONG_STOPS_MESSAGE)
+    if (shortest.m > targetM * (1 + req.tolerance)) {
+      throw new PlanningError(`Passer par ces étapes demande au moins ${pyFixed(shortest.m / 1000, 1).replace('.', ',')} km. Allonge la distance, ou retire une étape.`)
+    }
+  }
+
   onProgress('routing', 0)
   const deadline = performance.now() + (settings.widenBudgetMs ?? WIDEN_BUDGET_MS)
+  const holdMs = settings.holdBudgetMs ?? HOLD_BUDGET_MS
   // Ce que le premier tirage laisse aux suivants — voir `reuse` (`loops.js`).
   let reuse = {}
   // Un « 8 » ou des tours n'ont que faire des boucles de toute la distance :
   // on ne les trace pas — voir `plan_loops`.
   const generate = () => {
     if (!wholeLoops(req)) return []
-    const batch = generateLoops(graph, start, targetM, profile, {
+    const batch = drawLoops(graph, start, targetM, profile, {
+      stops,
       reuse: (reuse = {}),
       ...wideSettings(settings.sectors, settings.maxCandidates, req.limit),
       tolerance: req.tolerance,
@@ -575,6 +622,7 @@ export async function planLoops(input, deps) {
       heading: req.heading,
       via,
       stretched: req.form === 'stretched',
+      timed: wantsTime(req),
     })
     trace.raw?.(start, targetM, batch)
     return batch
@@ -585,7 +633,7 @@ export async function planLoops(input, deps) {
   const lo = targetM * (1 - req.tolerance)
   const hi = targetM * (1 + req.tolerance)
 
-  let [unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+  let [unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, stops, seedTurn, zone, holdMs })
 
   // **Rien de ce côté.** Une rivière sans pont, une voie ferrée, une frontière :
   // la direction demandée n'offre aucune boucle qui tienne les seuils. On le dit,
@@ -596,7 +644,7 @@ export async function planLoops(input, deps) {
     missedHeading = req.heading
     req = { ...req, heading: null }
     raw = generate()
-    ;[unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+    ;[unique, rejected, offTarget, graded] = collect(raw, lo, hi, req.safety, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, stops, seedTurn, zone, holdMs })
   }
 
   let relaxed = false
@@ -605,7 +653,7 @@ export async function planLoops(input, deps) {
   // voir `WIDER_MODES`.
   for (const wider of WIDER_MODES[req.safety]) {
     if (unique.length) break
-    ;[unique] = collect(raw, lo, hi, wider, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, seedTurn, zone })
+    ;[unique] = collect(raw, lo, hi, wider, req, graph, start, profile, targetM, trace, terrain, { deadline, reuse, via, stops, seedTurn, zone, holdMs })
     relaxed = unique.length > 0
   }
 
@@ -639,9 +687,11 @@ export async function planLoops(input, deps) {
   // pas, faute de place, et ne pouvaient plus passer devant au choix final.
   // Les tours et le repêchage ne passent pas par `collect` : le même tri, ici.
   unique = unique.filter((c) => !entersZone(c, zone))
+  if (onDrawn) return onDrawn(unique, terrain, req)
   const known = req.familiar.length ? new Set(unique.filter((c) => familiarTo(c.geometry, req.familiar))) : null
   const familiarCost = (c) => (known?.has(c) ? FAMILIAR_PENALTY : 0)
-  sortByKey(unique, (c) => -(shortlistKey(c, targetM, req, terrain) - familiarCost(c)))
+  const joy = new Map(unique.map((c) => [c, req.nature ? settings.pleasureWeight * pleasure(c, graph) : 0]))
+  sortByKey(unique, (c) => -(shortlistKey(c, targetM, req, terrain) + joy.get(c) - familiarCost(c)))
   if (shown.length) unique = freshFirst(unique, shown, req.limit)
   const shortlist = unique.slice(0, shortlistSize(req.limit))
 
@@ -666,6 +716,7 @@ export async function planLoops(input, deps) {
         // fixe — voir `shapeRelief`.
         const { values, threshold } = shapeRelief(relief, sampleM)
         profiles.set(i, [values, profilePoints(shortlist[i], values, sampleM), threshold, sampleM])
+        if (wantsTime(req)) shortlist[i].slope = slopeFactor(values, sampleM)
       }
     })
   }
@@ -678,13 +729,13 @@ export async function planLoops(input, deps) {
     return [finalScore(cand, targetM, req, gain, wind), cand, i]
   })
   sortByKey(scored, (t) => -t[0])
-  const { kept, rough } = roadOnly(scored, req)
+  const { kept, rough } = roadOnly(onTime(scored, lo, hi), req)
   scored = kept
-  // Le hasard de la graine, et le recul des boucles déjà vues : ils pèsent sur
-  // le choix, pas sur la note rendue.
+  // Le hasard de la graine, l'agrément, et le recul des boucles déjà vues : ils
+  // pèsent sur le choix, pas sur la note rendue.
   const adjust = new Map()
   for (const [, cand] of scored) {
-    const delta = (draw ? SEED_JITTER * draw() : 0) - familiarCost(cand)
+    const delta = (draw ? SEED_JITTER * draw() : 0) + joy.get(cand) - familiarCost(cand)
     if (delta) adjust.set(cand, delta)
   }
   const chosen = selectVaried(scored, req.limit, req.avoid_bearings, adjust)
@@ -743,7 +794,9 @@ export async function planLoops(input, deps) {
   } else if (relaxed) {
     meta.message = RELAXED_MESSAGE
   } else if (!routes.length) {
-    meta.message = via
+    meta.message = stops
+      ? NO_LOOP_STOPS_MESSAGE
+      : via
       ? `Aucune boucle de ${pyFixed(req.distance_km, 1).replace('.', ',')} km ne passe par ce point en tenant les seuils. Essaie une autre distance, ou déplace le point de passage.`
       : formMessage(req, targetM, noResultMessage(req, rejected, offTarget))
   } else if (fewer) {
@@ -794,9 +847,12 @@ function entersZone(cand, zone) {
   return Boolean(zone && cand.edges?.some((e) => zone.has(e)))
 }
 
+const drawLoops = (graph, start, targetM, profile, options) =>
+  (options.stops?.length ? generateStops : generateLoops)(graph, start, targetM, profile, options)
+
 function collect(
   raw, lo, hi, mode, req, graph, start, profile, targetM, trace, terrain = null,
-  { deadline = Infinity, reuse = {}, via = null, seedTurn = null, zone = null } = {},
+  { deadline = Infinity, reuse = {}, via = null, stops = null, seedTurn = null, zone = null, holdMs = HOLD_BUDGET_MS } = {},
 ) {
   const [passed, rejected, offTarget] = applyGate(raw, lo, hi, mode, req.sport)
   sortByKey(passed, (c) => -preliminaryScore(c, targetM, req.tolerance))
@@ -809,9 +865,16 @@ function collect(
     for (const cand of cands) {
       if (entersZone(cand, zone)) continue
       if (req.form === 'stretched' && reachShare(cand) < STRETCH_MIN_REACH) continue
-      if (unique.some((kept) => similarity(cand, kept) > DUPLICATE_THRESHOLD)) {
-        trace.duplicate?.(cand)
-        continue
+      const twins = unique.filter((kept) => similarity(cand, kept) > DUPLICATE_THRESHOLD)
+      if (twins.length) {
+        // Une boucle qui tient la demande prend la place d'une jumelle qui ne la
+        // tient pas — jamais celle d'une mieux notée.
+        const better = (kept) => holds(kept, req, terrain) || gradePenalty(kept) < gradePenalty(cand)
+        if (!req.widen || !holds(cand, req, terrain) || twins.some(better)) {
+          trace.duplicate?.(cand)
+          continue
+        }
+        for (const twin of twins) unique.splice(unique.indexOf(twin), 1)
       }
       unique.push(cand)
     }
@@ -822,24 +885,28 @@ function collect(
   // appel repart de ce qu'a laissé le premier tirage : relâché à toutes les notes, un
   // polygone écarté avec « A et B » mérite d'être retracé.
   const shared = { scale: reuse.scale, seen: new Set(reuse.seen) }
-  const draw = (variation) => {
-    const more = generateLoops(graph, start, targetM, profile, {
+  const draw = (variation, tuned = profile, fit = climbFit(req)) => {
+    const more = drawLoops(graph, start, targetM, tuned, {
+      stops,
       sectors: SETTINGS.sectors,
       maxCandidates: SETTINGS.maxCandidates,
       tolerance: req.tolerance,
       variation,
-      reuse: shared,
+      // Réglé autrement, les mêmes sommets donnent une autre boucle.
+      reuse: tuned === profile ? shared : { scale: shared.scale },
       terrain,
-      climbFit: climbFit(req),
+      climbFit: fit,
       heading: req.heading,
       via,
       stretched: req.form === 'stretched',
+      timed: wantsTime(req),
     })
     trace.raw?.(start, targetM, more)
     const [extra, refused] = applyGate(more, lo, hi, mode, req.sport)
     graded += byGrade(refused)
     sortByKey(extra, (c) => -preliminaryScore(c, targetM, req.tolerance))
     keep(extra)
+    return extra
   }
 
   // La graine **ajoute** un tirage, polygones tournés d'une fraction de cran
@@ -863,11 +930,131 @@ function collect(
     draw(req.variation + WIDEN_PHASES[round - 1] / GOLDEN)
   }
 
+  if (req.widen && wholeLoops(req)) holdWishes(req, unique, terrain, profile, draw, holdMs)
+
   // « Une boucle » et « Étirée » ne se complètent jamais de tours — voir `_collect`.
   if (lacking() > 0 && req.form !== 'loop' && req.form !== 'stretched') {
     unique.push(...lapOptions(graph, start, req, profile, targetM, mode, lacking(), trace, terrain, via, deadline))
   }
   return [unique, rejected, offTarget, graded]
+}
+
+/** L'agrément d'une boucle, de 0 à 1 : la moitié pour le vert, un quart pour le balisé, un quart pour peu de changements de rue. */
+export function pleasure(cand, graph) {
+  let all = 0
+  let green = 0
+  let marked = 0
+  let turns = 0
+  let last = null
+  for (const e of cand.edges) {
+    const len = graph.edgeLen[e]
+    all += len
+    green += len * graph.edgeGreen[e]
+    if (graph.edgeMarked[e]) marked += len
+    const name = graph.edgeName[e]
+    if (!name) continue
+    if (name !== last) turns += 1
+    last = name
+  }
+  if (!all) return 0
+  // Cinq rues par kilomètre, c'est déjà lire son téléphone à chaque coin.
+  const flow = Math.max(0, 1 - turns / (all / 1000) / 5)
+  return 0.5 * (green / all) + 0.25 * (marked / all) + 0.25 * flow
+}
+
+/** La boucle tient-elle la montée (estimée) et le terrain demandés ? */
+function holds(cand, req, terrain) {
+  return (
+    (!terrain || climbs(cand, req, terrain)) &&
+    inBand(unpavedShare(cand) ?? 0, req.surface === 'road' ? [0, ROAD_MAX_UNPAVED] : SURFACE_BAND[req.surface])
+  )
+}
+
+const climbs = (cand, req, terrain) => inBand(roughClimbPerKm(cand, req, terrain), elevationGoal(req)[1])
+const inBand = (v, [low, high]) => v >= low && v <= high
+
+/**
+ * D'autres tirages tant que trop peu de boucles tiennent la montée et le
+ * terrain demandés, chacun réglé sur ce qui a manqué au précédent : trop de
+ * bitume, il coûte plus cher ; trop de montée, la pente aussi, ou l'on vise
+ * plus bas. Propre à l'app.
+ */
+function holdWishes(req, unique, terrain, profile, draw, holdMs) {
+  const end = performance.now() + holdMs
+  const middle = (values) => values.sort((a, b) => a - b)[values.length >> 1]
+  const [leastSoil, mostSoil] = SURFACE_BAND[req.surface]
+  const [leastClimb, mostClimb] = elevationGoal(req)[1]
+  let climb = 1
+  let lean = 0
+  let aim = 1
+  let last = unique
+  let stale = 0
+  // Combien de boucles tiennent la demande, et de combien la plus proche la rate.
+  const reached = () => [
+    unique.filter((c) => holds(c, req, terrain)).length,
+    Math.min(...unique.map((c) => preferencePenalty(c, req, terrain ? roughClimbPerKm(c, req, terrain) : null))),
+  ]
+  let best = reached()
+  for (let round = 1; round <= HOLD_ROUNDS && performance.now() < end; round += 1) {
+    if (best[0] >= req.limit) return
+    if (last.length) {
+      const soil = middle(last.map((c) => unpavedShare(c) ?? 0))
+      if (leastSoil > 0 && soil < leastSoil + 0.08) lean += 1
+      else if (soil > mostSoil) lean -= 1
+      const perKm = terrain ? middle(last.map((c) => roughClimbPerKm(c, req, terrain))) : null
+      if (perKm !== null && perKm > mostClimb) {
+        if (wantsFlat(req)) climb *= 2
+        else aim = Math.min(12, aim * 1.6)
+      } else if (perKm !== null && perKm < leastClimb) aim = Math.max(0.4, aim / 1.6)
+    }
+    const extra = draw(req.variation + ((round * 0.38) % 1) / GOLDEN, profile.tuned({ climb, lean }), climbFit(req, aim))
+    if (extra.length) last = extra
+    // Trois tirages sans s'approcher de la demande : l'endroit n'a pas mieux.
+    const now = reached()
+    if (now[0] > best[0] || now[1] < best[1]) {
+      best = now
+      stale = 0
+    } else if ((stale += 1) >= HOLD_STALE) return
+  }
+}
+
+/** La plus courte sortie qui passe par toutes les étapes, en mètres — `null` si l'une est hors d'atteinte. */
+export const leastThrough = (input, deps) => planLoops({ ...input, with_elevation: false }, { ...deps, onLeast: (m) => m })
+
+/**
+ * L'essai rapide, avant de chercher : combien de boucles tiendraient la montée
+ * et le terrain demandés, ce qui s'en approche le plus, et ce qui marche en
+ * changeant un seul réglage. C'est une vraie recherche, arrêtée avant l'altitude
+ * fine ; la montée y est donc estimée. Rend `null` sans relief : rien à dire.
+ */
+export function tryWishes(input, deps) {
+  return planLoops({ ...input, seed: null }, {
+    ...deps,
+    onDrawn: (loops, terrain, req) => {
+      const whole = loops.filter((c) => c.laps === 1)
+      if (!terrain || !whole.length) return null
+      const count = (asked) => whole.filter((c) => holds(c, asked, terrain)).length
+      const perKm = (c) => roughClimbPerKm(c, req, terrain)
+      const [closest] = sortByKey([...whole], (c) => preferencePenalty(c, req, perKm(c)))
+      const near = [
+        ...Object.keys(SURFACE_BAND).map((surface) => ({ surface })),
+        ...Object.keys(ELEVATION_BAND_PER_KM).map((elevation) => ({ elevation, climb_m: null, climb_max_m: null })),
+      ]
+      const exact = req.climb_m !== null || req.climb_max_m !== null
+      return {
+        // « Mixte » est le réglage d'origine : une ville sans chemins ne le rate pas — voir `surfaceMismatch`.
+        count: whole.filter((c) => (req.surface === 'mixed' ? climbs : holds)(c, req, terrain)).length,
+        closest: {
+          climb_m: Math.round(roughClimbPerKm(closest, req, terrain) * (exact ? req.distance_km : closest.distanceM / 1000)),
+          unpaved: unpavedShare(closest) ?? 0,
+        },
+        nearby: near
+          .filter((n) => (n.surface ? n.surface !== req.surface : exact || n.elevation !== req.elevation))
+          .map((n) => ({ surface: req.surface, elevation: req.elevation, ...n, count: count({ ...req, ...n }) }))
+          .filter((n) => n.count > 0),
+      }
+    },
+  })
 }
 
 /** Une suite de tirages reproductible : même graine, même suite (mulberry32). */
@@ -933,6 +1120,7 @@ function lapOptions(graph, start, req, profile, targetM, mode, needed, trace, te
         // d'un côté : seule la première y est tenue (`figureEights`).
         heading: aimed ? req.heading : null,
         via: aimed ? via : null,
+        timed: wantsTime(req),
       })
       trace.raw?.(start, lapTarget, raw)
       return applyGate(raw, lapTarget * (1 - req.tolerance), lapTarget * (1 + req.tolerance), mode, req.sport)[0]
@@ -1102,7 +1290,7 @@ function applyGate(raw, lo, hi, mode, sport) {
   let offTarget = 0
   for (const cand of raw) {
     const stats = cand.stats
-    if (!(lo <= stats.distanceM && stats.distanceM <= hi)) {
+    if (!(lo <= cand.lengthM && cand.lengthM <= hi)) {
       offTarget += 1
       continue
     }
@@ -1137,7 +1325,7 @@ function applyGate(raw, lo, hi, mode, sport) {
 
 export function preliminaryScore(cand, targetM, tolerance) {
   const s = cand.stats
-  const distError = Math.abs(s.distanceM - targetM) / Math.max(targetM * tolerance, 1)
+  const distError = Math.abs(cand.lengthM - targetM) / Math.max(targetM * tolerance, 1)
   const distance = Math.max(0, 1 - distError)
   const safety =
     Math.max(0, 1 - s.exposedShare / 0.05) * 0.45 +
@@ -1154,23 +1342,41 @@ export function preliminaryScore(cand, targetM, tolerance) {
  * D+ visé rapporté à la distance — voir `elevation_goal` en Python.
  */
 function elevationGoal(req) {
+  if (req.climb_max_m !== null) {
+    const most = req.climb_max_m / req.distance_km
+    return [Math.min(CLIMB_MAX_AIM * most, ELEVATION_TARGET_PER_KM[req.elevation]), [0, most]]
+  }
   if (req.climb_m === null) return [ELEVATION_TARGET_PER_KM[req.elevation], ELEVATION_BAND_PER_KM[req.elevation]]
   const target = req.climb_m / req.distance_km
   const half = Math.max(CLIMB_BAND_SHARE * target, CLIMB_BAND_MIN_PER_KM)
   return [target, [Math.max(0, target - half), target + half]]
 }
 
+/** Une durée, où la pente compte ; à pied seulement — `wants_time`. */
+const wantsTime = (req) => req.duration_min !== null && req.sport === 'run'
+
 /** « Plat », et seulement lui, fait payer la pente — `wants_flat`. */
-const wantsFlat = (req) => req.climb_m === null && req.elevation === 'flat'
+const wantsFlat = (req) =>
+  req.climb_max_m !== null
+    ? req.climb_max_m / req.distance_km <= ELEVATION_BAND_PER_KM.flat[1]
+    : req.climb_m === null && req.elevation === 'flat'
+
+/** Le D+ par kilomètre ; demandé en mètres, il vaut pour toute la sortie — `climb_per_km`. */
+const climbPerKm = (cand, req, ascentM) =>
+  ascentM / (req.climb_m !== null || req.climb_max_m !== null ? req.distance_km : Math.max(cand.distanceM / 1000, 0.1))
+
+/** Le même, estimé sur le relief de la zone. */
+const roughClimbPerKm = (cand, req, terrain) => climbPerKm(cand, req, (TERRAIN_CLIMB_SHARE * terrain.climb(cand.geometry)) / 2)
 
 /**
  * Ce que vaut un polygone selon ce qu'il montera au moins, en m/km — plus bas,
- * mieux c'est. Voir `_climb_fit` en Python.
+ * mieux c'est. Voir `_climb_fit` en Python. `aim` : ce que la vraie montée vaut
+ * au moins par rapport à ce minimum, appris d'un tirage à l'autre.
  */
-function climbFit(req) {
+function climbFit(req, aim = 1) {
   if (wantsFlat(req)) return (perKm) => perKm
   const [target] = elevationGoal(req)
-  return (perKm) => Math.floor(Math.abs(perKm - target) / ELEVATION_TOLERANCE_PER_KM)
+  return (perKm) => Math.floor(Math.abs(perKm * aim - target) / ELEVATION_TOLERANCE_PER_KM)
 }
 
 /** Le relief de la zone, ou `null` : sans lui, on trace comme avant. */
@@ -1226,6 +1432,12 @@ const ROAD_MAX_UNPAVED = 0.05
 const ROUGH_ROAD_MESSAGE =
   'Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie par des chemins. Une autre distance, ou plus de « Notes acceptées », en trouve souvent sur route.'
 
+/** Écarte ce que l'altitude fine sort de la durée demandée — voir `on_time`. */
+function onTime(scored, lo, hi) {
+  const held = scored.filter(([, cand]) => lo <= cand.lengthM && cand.lengthM <= hi)
+  return held.length ? held : scored
+}
+
 export function roadOnly(scored, req) {
   if (req.surface !== 'road' || !scored.length) return { kept: scored, rough: false }
   const ridable = scored.filter(([, cand]) => (unpavedShare(cand) ?? 0) <= ROAD_MAX_UNPAVED)
@@ -1249,7 +1461,7 @@ function preferencePenalty(cand, req, perKm) {
 
 /** Le score d'avant l'altitude, réglages compris — voir `_shortlist_key`. */
 function shortlistKey(cand, targetM, req, terrain) {
-  const perKm = terrain ? terrain.climb(cand.geometry) / 2 / Math.max(cand.stats.distanceM / 1000, 0.1) : null
+  const perKm = terrain ? roughClimbPerKm(cand, req, terrain) : null
   return preliminaryScore(cand, targetM, req.tolerance) - preferencePenalty(cand, req, perKm)
 }
 
@@ -1258,7 +1470,7 @@ export function finalScore(cand, targetM, req, ascentM, wind = null) {
   let perKm = null
 
   if (ascentM !== null) {
-    perKm = ascentM / Math.max(cand.stats.distanceM / 1000, 0.1)
+    perKm = climbPerKm(cand, req, ascentM)
     const [target] = elevationGoal(req)
     const elevation = 1 / (1 + Math.abs(perKm - target) / ELEVATION_TOLERANCE_PER_KM)
     quality = 0.72 * quality + 0.28 * elevation

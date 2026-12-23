@@ -92,6 +92,8 @@ class LoopRequest(BaseModel):
     # voir `service.elevation_goal`. Cinq mille mètres, c'est une grosse journée
     # de cols à vélo.
     climb_m: float | None = Field(default=None, ge=0.0, le=5000.0)
+    # Ou un D+ maximum, « au plus 100 m » : en dessous, tout convient.
+    climb_max_m: float | None = Field(default=None, ge=0.0, le=5000.0)
     # À vélo, la pente au-delà de laquelle une rue coûte bien plus cher, en
     # fraction (0,06 pour 6 %) — voir `routing.weights.STEEP_FACTOR`. `None` :
     # libre. Sans effet à pied.
@@ -136,6 +138,8 @@ class LoopRequest(BaseModel):
             raise ValueError("Indique une distance ou une durée.")
         if self.distance_km is not None and self.duration_min is not None:
             raise ValueError("Choisis une distance ou une durée, pas les deux.")
+        if self.climb_m is not None and self.climb_max_m is not None:
+            raise ValueError("Choisis une montée, environ ou au plus, pas les deux.")
 
         if self.distance_km is None:
             self.distance_km = self.duration_min * 60.0 / self.seconds_per_km

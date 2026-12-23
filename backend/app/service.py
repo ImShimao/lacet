@@ -23,7 +23,7 @@ from itertools import combinations
 import asyncio
 
 from .config import settings
-from .elevation import Terrain, ascent_descent, fetch_many, shape_relief, slope_factor
+from .elevation import TERRAIN_CLIMB_SHARE, Terrain, ascent_descent, fetch_many, shape_relief, slope_factor
 from .geo import haversine_m, resample
 from .navigation import build_instructions
 from .models import (
@@ -85,6 +85,10 @@ ELEVATION_BAND_PER_KM = {
 CLIMB_BAND_SHARE = 0.20
 CLIMB_BAND_MIN_PER_KM = 2.0
 
+# « Au plus 100 m » : on vise un peu en dessous, pour que l'altitude fine ne
+# fasse pas passer la boucle au-dessus.
+CLIMB_MAX_AIM = 0.6
+
 # Retrait appliqué à une boucle hors de cette fourchette. Il doit dépasser tout
 # ce que le tri diversifié peut accorder (0,45 + 0,30), sans quoi une boucle à
 # 300 m de D+ était **repêchée en mode Plat** au seul motif qu'elle partait dans
@@ -141,9 +145,12 @@ def elevation_goal(req: LoopRequest) -> tuple[float, tuple[float, float]]:
     dessus (`CLIMB_BAND_SHARE`). Rapporté au kilomètre, il vaut aussi pour un
     tour : deux tours de 5 km visent chacun la moitié du D+.
     """
+    assert req.distance_km is not None
+    if req.climb_max_m is not None:
+        most = req.climb_max_m / req.distance_km
+        return min(CLIMB_MAX_AIM * most, ELEVATION_TARGET_PER_KM[req.elevation]), (0.0, most)
     if req.climb_m is None:
         return ELEVATION_TARGET_PER_KM[req.elevation], ELEVATION_BAND_PER_KM[req.elevation]
-    assert req.distance_km is not None
     target = req.climb_m / req.distance_km
     half = max(CLIMB_BAND_SHARE * target, CLIMB_BAND_MIN_PER_KM)
     return target, (max(0.0, target - half), target + half)
@@ -151,8 +158,28 @@ def elevation_goal(req: LoopRequest) -> tuple[float, tuple[float, float]]:
 
 def wants_flat(req: LoopRequest) -> bool:
     """« Plat », et seulement lui, fait payer la pente au tracé : un D+ visé,
-    même faible, remplace la préférence."""
+    même faible, remplace la préférence. Un maximum bas revient à demander du plat."""
+    if req.climb_max_m is not None:
+        return req.climb_max_m / req.distance_km <= ELEVATION_BAND_PER_KM[ElevationPref.flat][1]
     return req.climb_m is None and req.elevation is ElevationPref.flat
+
+
+def climb_per_km(cand: Candidate, req: LoopRequest, ascent_m: float) -> float:
+    """Le D+ par kilomètre, tel qu'on le compare à `elevation_goal`.
+
+    Un D+ demandé en mètres vaut pour toute la sortie : il se rapporte à la
+    distance demandée, pas à celle de la boucle, qui en diffère de 10 % — ou
+    davantage quand la cible est une durée.
+    """
+    if req.climb_m is not None or req.climb_max_m is not None:
+        return ascent_m / req.distance_km
+    return ascent_m / max(cand.distance_m / 1000.0, 0.1)
+
+
+def wants_time(req: LoopRequest) -> bool:
+    """La demande est-elle une durée, où la pente compte ? À pied seulement :
+    à vélo, la descente rend bien plus, et la règle ne vaut pas (`_to_model`)."""
+    return req.duration_min is not None and req.sport is Sport.run
 
 
 def _climb_fit(req: LoopRequest):
@@ -422,6 +449,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         terrain=terrain,
         climb_fit=climb_fit,
         stretched=req.form is LoopForm.stretched,
+        timed=wants_time(req),
     ) if req.form in WHOLE_FORMS else []
     log.info("%d candidats bruts", len(raw))
     lap("routing")
@@ -510,6 +538,8 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
                     threshold,
                     sample_m,
                 )
+                if wants_time(req):
+                    shortlist[i].slope = slope_factor(elevations, sample_m)
     lap("elevation")
 
     # --- notation finale --------------------------------------------------
@@ -521,6 +551,7 @@ async def plan_loops(req: LoopRequest) -> LoopResponse:
         scored.append((final_score(cand, target_m, req, gain, wind), cand, i))
 
     scored.sort(key=lambda t: -t[0])
+    scored = on_time(scored, lo, hi)
     scored, rough = road_only(scored, req)
     chosen = select_varied(scored, req.limit)
 
@@ -607,6 +638,18 @@ ROUGH_ROAD_MESSAGE = (
     "Aucune boucle entièrement goudronnée trouvée ici : celles-ci passent en partie "
     "par des chemins. Une autre distance, ou plus de « Notes acceptées », en trouve souvent sur route."
 )
+
+
+def on_time(
+    scored: list[tuple[float, Candidate, int]], lo: float, hi: float
+) -> list[tuple[float, Candidate, int]]:
+    """Écarte ce que l'altitude fine sort de la fourchette demandée.
+
+    Le relief de la zone ne prévoit la durée qu'à 6 % près au pire : une boucle
+    entrée de justesse en sort parfois. Sans aucune dans la fourchette, on
+    garde tout. Une distance demandée ne bouge pas : rien ne s'écarte ici.
+    """
+    return [t for t in scored if lo <= t[1].length_m <= hi] or scored
 
 
 def road_only(
@@ -706,6 +749,7 @@ def _lap_options(
             tolerance=req.tolerance,
             terrain=terrain,
             climb_fit=_climb_fit(req),
+            timed=wants_time(req),
         )
         lo = lap_target * (1 - req.tolerance)
         hi = lap_target * (1 + req.tolerance)
@@ -915,7 +959,7 @@ def _apply_gate(
         stats = cand.stats
         assert stats is not None
 
-        if not (lo <= stats.distance_m <= hi):
+        if not (lo <= cand.length_m <= hi):
             off_target += 1
             continue
 
@@ -953,7 +997,7 @@ def _apply_gate(
 def preliminary_score(cand: Candidate, target_m: float, tolerance: float) -> float:
     s = cand.stats
     assert s is not None
-    dist_error = abs(s.distance_m - target_m) / max(target_m * tolerance, 1.0)
+    dist_error = abs(cand.length_m - target_m) / max(target_m * tolerance, 1.0)
     distance = max(0.0, 1.0 - dist_error)
     safety = (
         max(0.0, 1.0 - s.exposed_share / 0.05) * 0.45
@@ -1024,14 +1068,13 @@ def _shortlist_key(cand: Candidate, target_m: float, req: LoopRequest, terrain: 
     """Le score d'avant l'altitude, réglages compris.
 
     Le D+ s'estime sur le relief de la zone, la moitié de ce que la boucle
-    monte et descend. La grille d'environ 220 m arrondit les côtes courtes :
-    l'estimation sous-évalue, mais elle range les boucles dans le bon ordre, et
-    c'est tout ce qu'on lui demande — la note finale se fait sur l'altitude fine.
+    monte et descend. La grille d'environ 220 m coupe à travers les pentes et en
+    voit trop : `TERRAIN_CLIMB_SHARE` la ramène à l'altitude fine.
     """
     assert cand.stats is not None
     per_km = None
     if terrain is not None:
-        per_km = terrain.climb(cand.geometry) / 2.0 / max(cand.stats.distance_m / 1000.0, 0.1)
+        per_km = climb_per_km(cand, req, TERRAIN_CLIMB_SHARE * terrain.climb(cand.geometry) / 2.0)
     return preliminary_score(cand, target_m, req.tolerance) - preference_penalty(cand, req, per_km)
 
 
@@ -1055,9 +1098,7 @@ def final_score(
     per_km: float | None = None
 
     if ascent_m is not None:
-        s = cand.stats
-        assert s is not None
-        per_km = ascent_m / max(s.distance_m / 1000.0, 0.1)
+        per_km = climb_per_km(cand, req, ascent_m)
         target = elevation_goal(req)[0]
         elevation = 1.0 / (1.0 + abs(per_km - target) / ELEVATION_TOLERANCE_PER_KM)
         quality = 0.72 * quality + 0.28 * elevation

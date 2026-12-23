@@ -567,8 +567,10 @@ function defauts(route, run, { km = 1, avance = 1 } = {}) {
     else if (dite.entendu < sansPoint(step.text).length) out.push(`fin de tour coupée : ${dite.texte}`)
   }
 
-  // **L'arrivée** : annoncée, puis dite une fois, au bout de la boucle.
-  if (!dites.some((d) => /arrivée dans|tu arrives/i.test(d.texte) && at(d) < run.total)) {
+  // **L'arrivée** : annoncée, puis dite une fois, au bout de la boucle. Elle
+  // s'annonce avec la dernière manœuvre : quand celle-ci tombe après la porte, on
+  // est déjà rentré.
+  if ((pas.at(-1)?.dist_m ?? 0) < rentre && !dites.some((d) => /arrivée dans|tu arrives/i.test(d.texte) && at(d) < run.total)) {
     out.push('l’arrivée n’a pas été annoncée')
   }
   const porte = haversine(run.placeA(arrivees[0]?.demande ?? 0), route.geometry.at(-1))

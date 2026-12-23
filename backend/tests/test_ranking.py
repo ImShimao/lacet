@@ -31,6 +31,7 @@ from app.service import (
     VARIETY_BEARING_WEIGHT,
     VARIETY_OVERLAP_WEIGHT,
     _shortlist_key,
+    climb_per_km,
     elevation_goal,
     final_score,
     grade_penalty,
@@ -520,3 +521,31 @@ def test_route_ne_garde_que_le_goudron_si_possible():
     assert road_only([chemin, route], request(surface=SurfacePref.road)) == ([route], False)
     # « Mixte » ne trie rien.
     assert road_only([chemin, route], request(sport=Sport.bike)) == ([chemin, route], False)
+
+
+class TestMonteeAuPlus:
+    """« 100 m de montée au plus » : un maximum, pas une envie."""
+
+    def test_rien_au_dela_et_le_moins_ne_gene_pas(self):
+        req = request(climb_max_m=100.0)
+        target, (low, high) = elevation_goal(req)
+        assert (low, high) == (0.0, pytest.approx(10.0))
+        assert 0.0 < target < high
+        assert wants_flat(req)
+        # Une C sous le maximum passe devant une A qui le dépasse.
+        low_c = candidate(exposed_m=500.0, longest_exposed_m=300.0)
+        assert final_score(low_c, TARGET, req, 60.0) > final_score(candidate(), TARGET, req, 180.0)
+        # Un maximum large ne fait pas chercher du plat à tout prix.
+        assert not wants_flat(request(climb_max_m=400.0))
+
+    def test_environ_ou_au_plus_pas_les_deux(self):
+        with pytest.raises(ValueError):
+            request(climb_m=100.0, climb_max_m=100.0)
+
+    def test_la_montee_voulue_vaut_pour_toute_la_sortie(self):
+        """Demander 200 m, c'est 200 m en tout : une boucle un peu plus courte
+        qui en fait 200 tient la demande, quelle que soit sa longueur."""
+        req = request(climb_m=200.0)
+        court = candidate(distance_m=9100.0)
+        assert climb_per_km(court, req, 200.0) == pytest.approx(20.0)
+        assert climb_per_km(court, request(), 200.0) == pytest.approx(200.0 / 9.1)

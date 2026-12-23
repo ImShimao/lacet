@@ -100,12 +100,19 @@ CASES = [
     {"name": "beaune-duree-standard", "extract": "beaune",
      "req": {"lat": 47.0245, "lon": 4.8395, "duration_min": 25, "safety": "standard",
              "pace_sec_per_km": 360, "elevation": "flat", "with_elevation": True}},
+    # Une durée se mesure pente comprise, tours et « 8 » aussi.
+    {"name": "damier-duree-deux-boucles", "extract": "grid15",
+     "req": {"lat": 48.8105, "lon": 2.3105, "duration_min": 45, "pace_sec_per_km": 360, "limit": 6,
+             "form": "eight", "with_elevation": True}},
     # Le D+ visé remplace « Plat » : la pente ne se paie plus. Le faux relief
     # monte de 215 à 245 m/km ; 760 m sur 4 km en visent 190, et la fourchette
     # (152 à 228) en laisse dehors une partie.
     {"name": "beaune-d-plus-vise", "extract": "beaune",
      "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "elevation": "flat",
              "climb_m": 760.0, "with_elevation": True, "limit": 8}},
+    {"name": "beaune-d-plus-au-plus", "extract": "beaune",
+     "req": {"lat": 47.0245, "lon": 4.8395, "distance_km": 4.0, "climb_max_m": 900.0,
+             "with_elevation": True, "limit": 8}},
     # À vélo, la pente maximale : sur le faux relief, une partie des rues passe
     # le seuil et coûte `STEEP_FACTOR` fois plus.
     {"name": "beaune-velo-pente", "extract": "beaune",

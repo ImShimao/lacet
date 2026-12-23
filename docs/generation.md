@@ -168,6 +168,22 @@ l'aller et le retour en prennent déjà 84 % sans le moindre détour de rue —,
 la recherche s'arrête tout de suite et le dit, plutôt que de chercher une
 minute pour rien.
 
+### Deux ou trois étapes
+
+`frontend/src/engine/stops.js` — propre à l'app, pas encore proposé à l'écran.
+
+L'app choisit l'ordre des étapes, le plus court d'abord, puis gagne la distance
+qui manque par un ou deux coins libres, posés sur une ellipse entre deux étapes.
+Les formes les plus rondes se tracent en premier, et un tirage s'arrête après
+0,8 s dès qu'il tient une boucle. Avant de chercher, `leastThrough` donne la
+distance minimale ; en dessous, la recherche refuse et la dit.
+
+Mesuré sur 7 villes, 126 demandes aux étapes tirées au hasard : avec 10 % de
+marge sur la distance minimale, 26 demandes sur 27 aboutissent à deux étapes, 8
+sur 8 à trois, et chaque boucle tient la distance à 10 % près. Une recherche
+prend 3,5 s en médiane sur un PC, 9 s au pire : bien plus qu'une boucle
+ordinaire.
+
 ## Le choix des propositions
 
 **« Regénérer d'autres boucles » en propose vraiment d'autres.** Le moteur est
@@ -457,6 +473,13 @@ non 1 h 45. Sans relief, et à vélo — où la descente rend bien plus —, la 
 reste la distance multipliée par l'allure. La règle n'a été vérifiée que sur une
 sortie réelle, presque plate : une sortie en côte reste à comparer.
 
+La recherche vise cette durée, pas la distance à plat : chaque boucle compte
+pour sa « longueur à plat » (`Candidate.length_m`), sa distance multipliée par ce
+que la pente y ajoute — estimé sur le relief de la zone en traçant, puis repris
+sur l'altitude fine. Une boucle vallonnée est donc plus courte. Sur 7 villes et
+9 demandes chacune, 314 boucles sur 314 tiennent la durée à 10 % près ; avant,
+202 sur 315, et jusqu'à 29 % de trop.
+
 ### Choisir la forme
 
 Le moteur choisissait seul : une boucle entière d'abord, des tours ou un « 8 »
@@ -681,6 +704,40 @@ proche de la cible ; **après**, le D+ lui-même :
   lieu de 37 — un seuil de plus pour un écart dans le bruit. Payer la pente
   sans le reste : 120.
 
+### « Au plus », et ce que l'app fait pour tenir la demande
+
+`climb_max_m` demande un maximum : en dessous, tout convient. On vise 60 % du
+maximum, et un maximum de 10 m/km ou moins fait payer la pente comme « Plat ».
+Un D+ en mètres vaut pour toute la sortie, quelle que soit la longueur exacte de
+la boucle (`climb_per_km`). Pas encore proposé à l'écran.
+
+Le générateur s'arrête à huit boucles de la bonne longueur, sans regarder si
+elles montent assez. L'app relance donc des tirages réglés sur ce qui a manqué
+(`holdWishes`, propre à l'app) : trop de bitume, il coûte 1,6 fois plus ; trop de
+montée, la pente aussi, ou l'on vise plus bas. Elle s'arrête dès qu'elle tient
+assez de boucles, après trois tirages sans progrès, ou au bout de 1,5 s. Une
+boucle qui tient la demande remplace sa jumelle qui ne la tient pas, sauf si
+celle-ci est mieux notée.
+
+| 7 villes, première boucle juste | Avant | Après |
+|---|---|---|
+| Un D+ précis | 33 / 63 | 45 / 63 |
+| Un D+ maximum | 15 / 42 | 26 / 42 |
+| Les 9 couples terrain et relief, à 10 km | 34 / 63 | 39 / 63 |
+| Toutes les boucles notées A | 697 / 829 | 706 / 829 |
+
+Ce qui reste manqué l'est presque toujours par le terrain : Colmar n'a pas de
+côtes, Buhl n'a pas de plat. La première boucle est un A 151 fois au lieu de
+156 : les réglages passent avant la note. En médiane, une recherche avec un D+
+précis prend 2,2 s sur un PC au lieu de 1,2.
+
+### L'essai rapide : « Peu probable ici »
+
+`tryWishes` fait la même recherche, arrêtée avant l'altitude fine, et rend le
+nombre de boucles qui tiennent la demande, ce qui s'en approche le plus, et ce
+qui marche en changeant un seul réglage. Sur 147 demandes, il voit juste 139
+fois ; 4 fois il dit « peu probable » à tort. L'écran s'en servira à l'étape 8.
+
 ### La pente maximale, à vélo
 
 `backend/app/routing/weights.py` (`STEEP_FACTOR`) · `frontend/src/engine/weights.js` ·
@@ -755,6 +812,12 @@ les clés `g` (surfaces et rivières) et `r` (voies balisées) ; une tuile écri
 avant n'en a pas, et ses rues perdent seulement ce bonus jusqu'à leur
 rafraîchissement. Le calcul de l'indice prend 30 à 60 ms sur un PC, pour un
 graphe construit en 150 à 500 ms.
+
+**À note égale, la plus agréable d'abord** (`pleasure`, propre à l'app) : la
+moitié pour le vert, un quart pour le balisé, un quart pour peu de changements
+de rue. L'avantage, 0,2 au plus, reste sous un cran de note et n'entre pas dans
+le score affiché. L'effet est petit : la première boucle passe de 69 à 71 % au
+vert, sans une note de moins.
 
 ## La préférence de terrain
 

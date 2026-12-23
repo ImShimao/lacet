@@ -50,7 +50,7 @@ from typing import Callable, NamedTuple
 import httpx
 
 from .config import settings
-from .geo import Coord
+from .geo import Coord, resample
 
 log = logging.getLogger(__name__)
 
@@ -125,6 +125,16 @@ TERRAIN_STEP_DEG = (0.003, 0.002)
 # 100 km n'a pas besoin du relief à 220 m près.
 TERRAIN_RADIUS_PER_STEP_M = 5000.0
 
+# La grille coupe à travers le relief et y voit plus de pente que la rue n'en
+# suit. Sur 315 boucles de sept villes, ce qu'elle ajoute à la durée vaut 0,83
+# fois ce qu'ajoute l'altitude fine : corrigée ainsi, elle prévoit le temps à
+# 1 % près en médiane, 6 % au pire.
+TERRAIN_SLOPE_SHARE = 0.83
+TERRAIN_SLOPE_STEP_M = 50.0
+# De même pour le D+ : 0,78 fois ce que la grille compte, à 1,8 m/km près en
+# médiane sur 230 boucles de 10 km.
+TERRAIN_CLIMB_SHARE = 0.78
+
 
 class Terrain:
     """L'altitude en tout point de la zone, interpolée sur une grille.
@@ -182,6 +192,12 @@ class Terrain:
             total += abs(z - prev)
             prev = z
         return total
+
+    def slope(self, coords: list[Coord]) -> float:
+        """Ce que la pente ajoutera à la durée, estimé avant l'altitude fine —
+        voir `slope_factor`."""
+        zs = [self.at(*c) for _i, c in resample(coords, TERRAIN_SLOPE_STEP_M)]
+        return 1.0 + TERRAIN_SLOPE_SHARE * (slope_factor(zs, TERRAIN_SLOPE_STEP_M) - 1.0)
 
 
 async def fetch_many(routes: list[list[Coord]]) -> list[Relief | None]:
