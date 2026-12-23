@@ -52,7 +52,8 @@ async function boucles(nom, km = 5, limit = 5) {
     const [lat, lon] = depart
     const r = await planLoops(
       { lat, lon, distance_km: km, sport: 'run', limit },
-      { loadGraph: async () => graph, fetchElevations: async () => [], wind: async () => null },
+      // De jour et de nuit, le moteur ne propose pas les mêmes boucles : l'heure est fixe.
+      { loadGraph: async () => graph, fetchElevations: async () => [], wind: async () => null, now: () => new Date('2026-12-22T23:00:00Z') },
     )
     out.push(...r.routes.map((route) => ({ route, depart })))
   }

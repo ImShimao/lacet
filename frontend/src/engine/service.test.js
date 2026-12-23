@@ -43,7 +43,9 @@ describe('la boucle', () => {
   const dir = new URL('./__fixtures__/parity/', import.meta.url)
   const extract = fromCompact(JSON.parse(gunzipSync(readFileSync(new URL('extract-beaune.json.gz', dir))).toString('utf8')))
   const graph = buildGraph(extract, { sport: 'run' })
-  const deps = { loadGraph: async () => graph, fetchElevations: async () => [], wind: async () => null }
+  // L'heure est fixe : de jour et de nuit, le moteur ne classe pas pareil, et ces
+  // essais passaient la nuit pour échouer le matin.
+  const deps = { loadGraph: async () => graph, fetchElevations: async () => [], wind: async () => null, now: () => new Date('2026-12-22T23:00:00Z') }
 
   it('ne fond pas un trottoir connu dans une rue où il est seulement probable', async () => {
     // Deux voies sans nom, même couleur, même sol : fondues en un morceau, elles
