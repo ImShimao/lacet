@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import SafetyPanel, { SafetyRow } from './SafetyPanel.jsx'
+import SafetyPanel, { Dodged, SafetyRow } from './SafetyPanel.jsx'
 
 /**
  * Sur quoi repose la note. Une boucle notée A a fait courir quinze kilomètres
@@ -68,5 +68,24 @@ describe('la ligne de la note, sous les vignettes', () => {
     fireEvent.click(screen.getByRole('button', { name: /À l’écart du trafic/ }))
     expect(screen.getByText('74 % sans voitures · 290 m à surveiller')).toBeTruthy()
     expect(onOpen).toHaveBeenCalled()
+  })
+
+  it('chaque passage a son bouton « Contourner », sauf celui qui n’a pas mieux', () => {
+    const dodge = vi.fn()
+    const { container, rerender } = render(<SafetyPanel route={route} detour={{ dodge, busy: null, stuck: [], before: null }} />)
+    const buttons = screen.getAllByRole('button', { name: 'Contourner' })
+    fireEvent.click(buttons[0])
+    const { from_m } = dodge.mock.calls[0][0]
+    rerender(<SafetyPanel route={route} detour={{ dodge, busy: null, stuck: [from_m], before: null }} />)
+    expect(screen.queryAllByRole('button', { name: 'Contourner' })).toHaveLength(buttons.length - 1)
+    expect(container.textContent).toContain('Pas de chemin plus calme')
+  })
+
+  it('après un détour, montre l’avant et l’après, et rend la boucle d’avant', () => {
+    const undo = vi.fn()
+    const { container } = render(<Dodged before={{ distance_m: 5200, safety: { grade: 'C' } }} route={{ distance_m: 5400, safety: { grade: 'B' } }} onUndo={undo} />)
+    expect(container.textContent).toMatch(/C.*5,2.*B.*5,4/)
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre la boucle d’avant' }))
+    expect(undo).toHaveBeenCalled()
   })
 })

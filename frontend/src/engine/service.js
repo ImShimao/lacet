@@ -20,6 +20,7 @@ import { gradeRoute, runGate } from './safety'
 import { MAX_STOPS, generateStops, stopOrders } from './stops'
 import { AVOID_KEYS, buildProfile } from './weights'
 import { planRejoin } from './reroute'
+import { avoidPassage } from './avoid'
 import { familiarTo } from '../knownRoutes'
 import { ELEVATION_STEP_M, TERRAIN_CLIMB_SHARE, Terrain, ascentDescent, currentWind, fetchMany, isNight, shapeRelief, slopeFactor, tailwindFinish } from './environment'
 
@@ -1680,6 +1681,11 @@ const ELSEWHERE_M = 100
 export function matchedRoute(graph, start, matched, { req, name, elev = null, night = false }) {
   const cand = new Candidate(matched.edges, matched.nodes)
   measure(graph, start, cand, { night })
+  return { ...describeRoute(graph, start, cand, { req, name, elev }), imported: true, matched: true }
+}
+
+/** Un chemin mesuré, tel que l'écran le lit. */
+export function describeRoute(graph, start, cand, { req, name = nameRoutes([cand])[0], elev = null, score = 0, rank = 0 }) {
   // Le profil se dessine sur le chemin reconnu, pas sur la trace : c'est
   // seulement ici qu'on a la géométrie définitive. Sans ce calcul, le dénivelé
   // s'affichait bien et la courbe restait vide.
@@ -1692,9 +1698,42 @@ export function matchedRoute(graph, start, matched, { req, name, elev = null, ni
   if (fin && haversineM(graph.node(start), end) > ELSEWHERE_M) {
     steps[steps.length - 1] = { ...fin, text: 'Tu es arrivé à destination.', lon: end[0], lat: end[1] }
   }
-  const route = toModel(cand, 0, req, relief, 0, steps, name, graph)
-  return { ...route, imported: true, matched: true }
+  return toModel(cand, score, req, relief, rank, steps, name, graph)
 }
+
+// Le milieu d'un passage se retrouve à quelques pas près, même sur un favori
+// dont les rues viennent d'être reconnues.
+const SAME_SPOT_M = 40
+
+/**
+ * La même boucle sans ce passage (`avoid.js`), ou `null` si rien de plus calme.
+ *
+ * `passage` vient de `watchList`, compté sur ce que montre l'écran : on le
+ * retrouve par son milieu, au passage le plus proche du mètre annoncé quand la
+ * boucle y revient.
+ */
+export function avoidRoad(graph, start, cand, passage, { req, night = false }) {
+  const mid = passage.from_m + passage.length_m / 2
+  const spots = resample(cand.geometry, 10).filter(([, p]) => haversineM(p, passage.mid) <= SAME_SPOT_M)
+  if (!spots.length) return null
+  const [at] = spots.reduce((a, b) => (gapTo(b, passage.mid, mid) < gapTo(a, passage.mid, mid) ? b : a))
+  const profile = buildProfile(req.surface, req.safety, night, req.sport, {
+    avoid: req.avoid,
+    blocked: withZones(graph, blockedEdges(graph, req.blocked), req.zones),
+    carfree: req.carfree,
+    nature: req.nature,
+    side: req.side,
+  })
+  return avoidPassage(graph, profile.precompute(graph), start, cand, {
+    from: at - passage.length_m / 2,
+    to: at + passage.length_m / 2,
+    profile,
+    night,
+    keep: [req.via, ...req.stops].filter(Boolean).map((p) => [p.lon, p.lat]),
+  })
+}
+
+const gapTo = ([along, p], point, expected) => haversineM(p, point) + Math.abs(along - expected) / 20
 
 /**
  * Le modèle d'une boucle retournée, prêt pour l'écran.

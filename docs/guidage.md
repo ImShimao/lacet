@@ -319,6 +319,16 @@ passages de huit villes : un chemin trouvé trois fois sur quatre, en moins d'un
 dixième de seconde sur un ordinateur ; un sur quatre commence par un demi-tour.
 Un recalcul garde désormais les couleurs et les traversées du nouveau chemin.
 
+**Le même geste existe avant de partir**, dans la fiche, en face de chaque passage
+à surveiller (`engine/avoid.js`, `useDodge.js`). Là, on peut quitter la boucle à
+n'importe quel carrefour avant le passage et la rejoindre à n'importe lequel
+après : l'app garde la paire la moins coûteuse, tient la distance à 15 % près et ne
+rend jamais une note plus basse. La fiche montre l'avant et l'après — note,
+distance, mètres à surveiller — et « Reprendre la boucle d'avant » annule. Un
+favori ou un fichier importé est d'abord remis sur ses rues. Mesuré sur 88 passages
+de huit villes : 64 ont un chemin plus calme, 21 fois la note monte, un dixième de
+seconde au plus sur un ordinateur.
+
 **L'alerte de traversée** prévient 120 m avant chaque passage non protégé, avec
 vibration. Elle revient à chaque passage : sur une boucle à tours ou un « 8 »
 qui repasse par la porte, la même traversée se signale de nouveau une fois

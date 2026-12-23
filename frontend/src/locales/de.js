@@ -1699,4 +1699,7 @@ export default {
   "Pas de chemin plus calme d’ici. Attention aux voitures.": "Von hier gibt es keinen ruhigeren Weg. Achte auf Autos.",
   "Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.": "Viel befahrene Straße in {v1}, auf {v2}. Tippe auf „Umgehen“, um sie zu meiden.",
   "Route passante dans {v1}, sur {v2}. Attention aux voitures.": "Viel befahrene Straße in {v1}, auf {v2}. Achte auf Autos.",
+  "Avant": "Vorher",
+  "Pas de chemin plus calme": "Kein ruhigerer Weg",
+  "Reprendre la boucle d’avant": "Zur vorherigen Runde zurück",
 }

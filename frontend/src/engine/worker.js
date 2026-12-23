@@ -26,7 +26,9 @@ import { clearTiles, detailLevel, fetchArea, keepTiles, releaseTiles, tilesFor }
 import { ELEVATION_STEP_M, currentWind, fetchMany, reliefHint, shapeRelief } from './environment'
 import { journeyRequest, planJourney } from './journey'
 import { loadServices } from './services'
-import { fetchTerrain, graphRequest, leastThrough, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute, tryWishes } from './service'
+import { openDoor } from './door'
+import { Candidate, measure } from './loops'
+import { avoidRoad, describeRoute, fetchTerrain, graphRequest, leastThrough, matchedRoute, normalizeRequest, planDetour, planLoops, pointKey, reverseRoute, tryWishes } from './service'
 
 // Plafond de nœuds gardés en mémoire, toutes zones confondues. Mesuré : le pire
 // extrait parisien compte 352 000 nœuds et occupe 260 Mo. Au-delà d'une grande
@@ -193,6 +195,66 @@ const traceLength = (trace) => {
   return total
 }
 
+/** Les rues sous un tracé : le disque qui le contient tout entier. */
+async function graphUnder(trace, sport, progress) {
+  const box = bbox(trace)
+  const longueur = traceLength(trace)
+  const graph = await loadGraph(
+    {
+      lat: (box.min[1] + box.max[1]) / 2,
+      lon: (box.min[0] + box.max[0]) / 2,
+      radiusM: Math.max(1200, haversineM(box.min, box.max) / 2 + 400),
+      targetM: longueur,
+      sport: sport ?? 'run',
+      allowTrail: true,
+    },
+    progress,
+  )
+  return { graph, longueur }
+}
+
+/** La ligne que dessinent ces arêtes, parcourues depuis `start`. */
+function lineOf(graph, start, edges) {
+  const geometry = []
+  let cur = start
+  for (const e of edges) {
+    const coords = graph.coordsFrom(e, cur)
+    for (const c of geometry.length ? coords.slice(1) : coords) geometry.push(c)
+    cur = graph.other(e, cur)
+  }
+  return geometry
+}
+
+/** Son relief, sous la forme qu'attend `matchedRoute` ; `null` s'il manque : le parcours reste juste. */
+async function reliefOf(geometry) {
+  try {
+    const [relief] = await fetchMany([resample(geometry, ELEVATION_STEP_M).map(([, c]) => c)])
+    if (!relief?.values?.length) return null
+    const { values, threshold } = shapeRelief(relief, ELEVATION_STEP_M)
+    return [values, null, threshold, ELEVATION_STEP_M]
+  } catch {
+    return null
+  }
+}
+
+// Reconnues à moins que ça, les rues d'un favori ne sont peut-être pas les siennes.
+const SURE_SHARE = 0.95
+
+/** Un parcours que le moteur n'a pas en mémoire, remis sur ses rues ; ou `null`. */
+async function recognised(shown, request) {
+  const trace = shown.geometry
+  const { graph: area } = await graphUnder(trace, request.sport, () => {})
+  // La boucle part du seuil d'une porte, au milieu d'une rue : sans lui, elle
+  // partirait et finirait au carrefour d'à côté.
+  const graph = openDoor(area, ...trace[0], { connect: false, sport: request.sport })?.graph ?? area
+  const matched = matchTrace(graph, trace)
+  if (!matched || matched.share < SURE_SHARE) return null
+  const start = matched.nodes[0]
+  const cand = new Candidate(matched.edges, matched.nodes)
+  measure(graph, start, cand, { night: false })
+  return { graph, start, cand, req: normalizeRequest(request), night: false }
+}
+
 self.onmessage = async ({ data }) => {
   const { id, type, payload } = data
   const progress = (stage, fraction) => self.postMessage({ id, type: 'progress', stage, fraction })
@@ -276,20 +338,7 @@ self.onmessage = async ({ data }) => {
   if (type === 'match') {
     try {
       const { trace, sport, name, secondsPerKm, relief: wantRelief = true } = payload
-      const box = bbox(trace)
-      const rayon = Math.max(1200, haversineM(box.min, box.max) / 2 + 400)
-      const longueur = traceLength(trace)
-      const graph = await loadGraph(
-        {
-          lat: (box.min[1] + box.max[1]) / 2,
-          lon: (box.min[0] + box.max[0]) / 2,
-          radiusM: rayon,
-          targetM: longueur,
-          sport: sport ?? 'run',
-          allowTrail: true,
-        },
-        progress,
-      )
+      const { graph, longueur } = await graphUnder(trace, sport, progress)
       progress('routing', 0)
       const matched = matchTrace(graph, trace)
       if (!matched) {
@@ -300,26 +349,9 @@ self.onmessage = async ({ data }) => {
       // Le relief du chemin reconnu, pas celui du fichier : la géométrie a
       // changé en rejoignant les rues, et mélanger les deux mentirait.
       progress('elevation', 0)
-      const geometry = []
-      let cur = start
-      for (const e of matched.edges) {
-        const coords = graph.coordsFrom(e, cur)
-        for (const c of geometry.length ? coords.slice(1) : coords) geometry.push(c)
-        cur = graph.other(e, cur)
-      }
-      let elev = null
-      try {
-        const sampleM = ELEVATION_STEP_M
-        const points = resample(geometry, sampleM).map(([, c]) => c)
-        // Un favori qu'on renote garde le relief qu'il a déjà.
-        const [relief] = wantRelief ? await fetchMany([points]) : []
-        if (relief?.values?.length) {
-          const { values, threshold } = shapeRelief(relief, sampleM)
-          elev = [values, null, threshold, sampleM]
-        }
-      } catch {
-        /* sans relief : le parcours reste juste */
-      }
+      const geometry = lineOf(graph, start, matched.edges)
+      // Un favori qu'on renote garde le relief qu'il a déjà.
+      const elev = wantRelief ? await reliefOf(geometry) : null
       // L'allure réglée, dans les bornes du moteur : sans elle, la durée d'un
       // fichier importé serait celle de l'allure de départ, 6:30 au kilomètre.
       const pace = !secondsPerKm
@@ -333,6 +365,36 @@ self.onmessage = async ({ data }) => {
         elev,
       })
       self.postMessage({ id, type: 'result', result: { route, share: matched.share } })
+    } catch (error) {
+      self.postMessage({ id, type: 'error', error: { name: error.name, message: error.message } })
+    }
+    return
+  }
+
+  // « Contourner » un passage depuis la fiche. La boucle qu'on vient de calculer
+  // est encore là, arête par arête ; un favori, un trajet ou un fichier importé
+  // se reconnaît d'abord sur les rues, comme à l'import.
+  if (type === 'avoid') {
+    try {
+      const { passage, route: shown, request } = payload
+      const known = lastReversible?.routes.find((r) => r.id === shown.id)
+      const base = known ? { ...lastReversible, cand: known.cand } : await recognised(shown, request)
+      const cand = base && avoidRoad(base.graph, base.start, base.cand, passage, base)
+      if (!cand) {
+        self.postMessage({ id, type: 'result', result: { route: null } })
+        return
+      }
+      const elev = await reliefOf(cand.geometry)
+      // Un rang à elle : le même numéro à la même longueur près la confondrait
+      // avec celle d'avant, que « Reprendre » peut ramener.
+      const rank = 100 + (known ? lastReversible.routes.length : 0)
+      const route = describeRoute(base.graph, base.start, cand, { req: base.req, elev, rank, ...(!known && { name: shown.name }) })
+      if (cand.edges.some((e) => base.graph.edgeOneway?.[e])) route.oneway = true
+      if (known) {
+        if (cand.reversed) route.reversed = true
+        lastReversible.routes.push({ id: route.id, cand, elev: elev && [elev[0], route.elevation_profile, elev[2], elev[3]], score: 0, rank })
+      }
+      self.postMessage({ id, type: 'result', result: { route } })
     } catch (error) {
       self.postMessage({ id, type: 'error', error: { name: error.name, message: error.message } })
     }

@@ -1699,4 +1699,7 @@ export default {
   "Pas de chemin plus calme d’ici. Attention aux voitures.": "Não há caminho mais calmo a partir daqui. Atenção aos carros.",
   "Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.": "Estrada movimentada dentro de {v1}, durante {v2}. Toca em «Evitar» para a contornar.",
   "Route passante dans {v1}, sur {v2}. Attention aux voitures.": "Estrada movimentada dentro de {v1}, durante {v2}. Atenção aos carros.",
+  "Avant": "Antes",
+  "Pas de chemin plus calme": "Sem caminho mais calmo",
+  "Reprendre la boucle d’avant": "Voltar ao circuito de antes",
 }

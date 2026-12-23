@@ -211,7 +211,7 @@ function wall(graph, geometry, cumulative, [from, to]) {
 }
 
 /** Longe-t-on des voitures sur ce tronçon ? — les sortes `axe` et `route` de `stretches.js`. */
-const isWatched = (s, sport) =>
+export const isWatched = (s, sport) =>
   s.separation < 2 && s.speedKmh > 30 && (s.level !== 'safe' || (sport !== 'bike' && s.separation < 1.5))
 
 /** Ce chemin évite-t-il vraiment la route, sans rallonger plus qu'elle ne vaut ? */
@@ -219,8 +219,12 @@ function worthIt({ cand, connectM }, joinAlong, { fromAlong, around: [from, to],
   const before = watched.reduce((m, [a, b]) => m + Math.max(0, Math.min(b, joinAlong) - Math.max(a, fromAlong)), 0)
   const after = cand.segments.reduce((m, s) => m + (isWatched(s, sport) ? s.lengthM : 0), 0)
   const avoided = to - Math.max(from, fromAlong)
-  return after <= before - RELIEF_SHARE * avoided && Math.abs(connectM - (joinAlong - fromAlong)) <= EXTRA_SHARE * avoided + EXTRA_M
+  return worthwhile({ before, after, extra: connectM - (joinAlong - fromAlong), avoided })
 }
+
+/** Au moins la moitié de la route en moins, sans rallonger ni raccourcir plus qu'elle ne vaut. */
+export const worthwhile = ({ before, after, extra, avoided }) =>
+  after <= before - RELIEF_SHARE * avoided && Math.abs(extra) <= EXTRA_SHARE * avoided + EXTRA_M
 
 // Au-delà, on n'est plus sur un chemin qu'on a quitté : on est ailleurs.
 const MAX_LEAD_M = 400

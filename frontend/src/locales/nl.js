@@ -1699,4 +1699,7 @@ export default {
   "Pas de chemin plus calme d’ici. Attention aux voitures.": "Geen rustigere weg vanaf hier. Let op auto’s.",
   "Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.": "Drukke weg over {v1}, over een afstand van {v2}. Tik op ‘Omlopen’ om hem te vermijden.",
   "Route passante dans {v1}, sur {v2}. Attention aux voitures.": "Drukke weg over {v1}, over een afstand van {v2}. Let op auto’s.",
+  "Avant": "Eerst",
+  "Pas de chemin plus calme": "Geen rustigere weg",
+  "Reprendre la boucle d’avant": "Terug naar het vorige rondje",
 }

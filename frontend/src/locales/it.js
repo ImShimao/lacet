@@ -1699,4 +1699,7 @@ export default {
   "Pas de chemin plus calme d’ici. Attention aux voitures.": "Nessuna strada più tranquilla da qui. Attenzione alle auto.",
   "Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.": "Strada trafficata tra {v1}, per {v2}. Tocca «Evitala» per aggirarla.",
   "Route passante dans {v1}, sur {v2}. Attention aux voitures.": "Strada trafficata tra {v1}, per {v2}. Attenzione alle auto.",
+  "Avant": "Prima",
+  "Pas de chemin plus calme": "Nessuna strada più tranquilla",
+  "Reprendre la boucle d’avant": "Torna all’anello di prima",
 }

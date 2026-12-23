@@ -29,7 +29,7 @@ vi.mock('./overpass', () => ({
   fetchArea: ({ lat }) => state.zones.get(lat).promise,
 }))
 vi.mock('./services', () => ({ loadServices: async () => {} }))
-vi.mock('./graph', () => ({ buildGraph: () => ({ nodeCount: 1 }) }))
+vi.mock('./graph', async (importOriginal) => ({ ...(await importOriginal()), buildGraph: () => ({ nodeCount: 1 }) }))
 vi.mock('./environment', () => ({
   ELEVATION_STEP_M: 50,
   currentWind: async () => null,

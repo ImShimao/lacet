@@ -1660,6 +1660,9 @@ export default {
   "Pas de chemin plus calme d’ici. Attention aux voitures.": "No quieter way from here. Watch out for cars.",
   "Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.": "Busy road in {v1}, for {v2}. Tap “Avoid it” to go around.",
   "Route passante dans {v1}, sur {v2}. Attention aux voitures.": "Busy road in {v1}, for {v2}. Watch out for cars.",
+  "Avant": "Before",
+  "Pas de chemin plus calme": "No quieter way",
+  "Reprendre la boucle d’avant": "Go back to the first loop",
   // Les pluriels : un modèle au singulier, un au pluriel (`tn`).
   "{length} point écarté du routage, dans un rayon de vingt-cinq mètres. Il s'efface de lui-même au bout de six mois.": "{length} point excluded from routing, within twenty-five meters. It clears itself after six months.",
   "{length} points écartés du routage, dans un rayon de vingt-cinq mètres chacun. Ils s'effacent d'eux-mêmes au bout de six mois.": "{length} points excluded from routing, within twenty-five meters each. They clear themselves after six months.",

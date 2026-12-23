@@ -40,6 +40,7 @@ import useOnline from './useOnline'
 import usePois from './usePois'
 import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest } from './request'
 import { activeReports, blockedPoints } from './reports'
+import useDodge from './useDodge'
 import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
 import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
 import { startAppearance, useAppearance } from './appearance'
@@ -540,6 +541,7 @@ export default function App() {
   // La demande d'où vient le parcours suivi : c'est avec elle qu'un détour se
   // calcule en course.
   const detourRequest = useMemo(() => requestFor(selected, result, params), [selected, result, params])
+  const detour = useDodge({ selected, request: detourRequest, swap: found.swap, fail: (err) => found.fail(t(err.message)) })
 
   // Le départ s'annonce au proche, si on l'a demandé : Messages s'ouvre avec
   // le message prêt, et le compte à rebours part au retour dans l'app.
@@ -1441,6 +1443,7 @@ export default function App() {
               onRegenerate={() => search(undefined, { regenerate: true })}
               reversing={reversing}
               onReverse={canReverse ? reverseSelected : null}
+              detour={detour}
               onOpenFilters={() => setFiltersOpen(true)}
               onQuickParams={changeParams}
               onFavorite={() => {

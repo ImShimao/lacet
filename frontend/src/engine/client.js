@@ -90,6 +90,13 @@ export const leastThroughOnDevice = (params) => request('leastThrough', params)
 /** La même boucle dans l'autre sens, tant qu'elle est à l'écran. */
 export const reverseOnDevice = (id) => request('reverse', { id })
 
+/**
+ * La même boucle sans un de ses passages (`watchList`), ou `{ route: null }` si
+ * rien de plus calme n'existe. `request` et `route` servent quand le moteur ne
+ * l'a plus en mémoire : un favori, dont il reconnaît alors les rues.
+ */
+export const avoidOnDevice = (payload) => request('avoid', payload)
+
 /** Oublie les données OpenStreetMap gardées et les graphes en mémoire. */
 export const clearEngineData = () => request('clear', null)
 

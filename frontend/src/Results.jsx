@@ -9,7 +9,7 @@ import Compare from './Compare.jsx'
 import EffortBars from './EffortBars.jsx'
 import RouteCards from './RouteCards.jsx'
 import RouteStrip, { MiniProfile } from './RouteStrip.jsx'
-import SafetyPanel, { Grade, SafetyRow } from './SafetyPanel.jsx'
+import SafetyPanel, { Dodged, Grade, SafetyRow } from './SafetyPanel.jsx'
 import { SendModal } from './SendSheet.jsx'
 import { StopsList } from './Stops.jsx'
 import { DEFAULTS, formatDistance } from './FiltersSheet.jsx'
@@ -58,6 +58,7 @@ export default function Results({
   onRegenerate = null,
   onReverse = null,
   reversing = false,
+  detour = null,
   onReturnTrip = null,
   onFavorite,
   onStart = null,
@@ -196,7 +197,8 @@ export default function Results({
       </div>
       {message}
       <Laps route={selected} chosen={(params.form ?? 'auto') !== 'auto' || routes.some((r) => r.laps === 1)} />
-      <SafetyPanel route={selected} sport={sport} onShow={onShowStep} />
+      {detour?.before && <Dodged before={detour.before} route={selected} sport={sport} onUndo={detour.undo} />}
+      <SafetyPanel route={selected} sport={sport} onShow={onShowStep} detour={detour} />
       {effort && <EffortBars effort={effort} />}
       <RouteStrip route={selected} onScrub={onScrub} sport={sport} />
 

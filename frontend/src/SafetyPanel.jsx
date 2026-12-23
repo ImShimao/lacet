@@ -85,7 +85,7 @@ const STREETS = {
  * Ce que Lacet suppose (« probable », « à confirmer ») se distingue de ce que
  * la carte dit.
  */
-export default function SafetyPanel({ route, sport = 'run', onShow }) {
+export default function SafetyPanel({ route, sport = 'run', onShow, detour = null }) {
   const { safety, distance_m } = route
   const totals = streetTotals(route, sport)
   const { passages, total_m, rest_m } = watchList(route, sport)
@@ -126,11 +126,7 @@ export default function SafetyPanel({ route, sport = 'run', onShow }) {
       </div>
       {totals && (
         <>
-          <div className="streets" aria-hidden="true">
-            {KINDS.filter((k) => totals[k] > 0).map((k) => (
-              <i key={k} className={`k-${k}`} style={{ flexGrow: totals[k] }} />
-            ))}
-          </div>
+          <StreetsBar totals={totals} />
           <ul className="streets__legend">
             {KINDS.filter((k) => totals[k] >= 5).map((k) => (
               <li key={k}>
@@ -155,8 +151,16 @@ export default function SafetyPanel({ route, sport = 'run', onShow }) {
                     <b>{p.name || t('Route sans nom')}</b>
                     <em>{t('au {unit} {at} · {length}', { unit: unitLabel(), at: km(p.from_m, 1), length: metres(p.length_m) })}</em>
                   </span>
-                  <Icon name="locate" size={18} />
+                  {!detour && <Icon name="locate" size={18} />}
                 </button>
+                {detour &&
+                  (detour.stuck.includes(p.from_m) ? (
+                    <em className="watch__none">{t('Pas de chemin plus calme')}</em>
+                  ) : (
+                    <button className="watch__avoid" disabled={detour.busy !== null} aria-busy={detour.busy === p.from_m} onClick={() => detour.dodge(p)}>
+                      {detour.busy === p.from_m ? <Icon name="spinner" size={20} /> : t('Contourner')}
+                    </button>
+                  ))}
               </li>
             ))}
           </ol>
@@ -164,6 +168,43 @@ export default function SafetyPanel({ route, sport = 'run', onShow }) {
         </>
       )}
       <Why safety={safety} />
+    </section>
+  )
+}
+
+const StreetsBar = ({ totals }) =>
+  totals && (
+    <div className="streets" aria-hidden="true">
+      {KINDS.filter((k) => totals[k] > 0).map((k) => (
+        <i key={k} className={`k-${k}`} style={{ flexGrow: totals[k] }} />
+      ))}
+    </div>
+  )
+
+/** Après « Contourner » : la boucle d'avant et celle d'à présent, et de quoi revenir. */
+export function Dodged({ before, route, sport = 'run', onUndo }) {
+  const side = (r, label) => (
+    <span className="dodged__side">
+      <em>{label}</em>
+      <Grade grade={r.safety?.grade ?? r.grade} className="grade--big" />
+      <b>{km(r.distance_m, 1)} <small>{unitLabel()}</small></b>
+      {/* Même note, même distance : c'est la couleur des rues qui a changé. */}
+      <StreetsBar totals={streetTotals(r, sport)} />
+      <span>{t('{m} à surveiller', { m: metres(watchList(r, sport).total_m) })}</span>
+    </span>
+  )
+  return (
+    <section className="dodged" role="status">
+      <h3>
+        <Icon name="check" size={18} />
+        {t('Route évitée')}
+      </h3>
+      <div className="dodged__sides">
+        {side(before, t('Avant'))}
+        <Icon name="chevronRight" size={20} />
+        {side(route, t('Maintenant'))}
+      </div>
+      <button className="btn" onClick={onUndo}>{t('Reprendre la boucle d’avant')}</button>
     </section>
   )
 }
