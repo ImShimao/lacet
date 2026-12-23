@@ -30,6 +30,9 @@ const DEFAULT_PACE = 0.39
 // même arrêté à un feu où aucun chiffre ne bouge.
 const ALIVE_MS = 60_000
 
+// Une route passante ne cache pas un virage plus proche que ça.
+const TURN_FIRST_M = 100
+
 // iOS refuse un état de plus de quatre kilo-octets : la boucle de l'arrivée tient
 // en soixante points.
 const SHAPE_POINTS = 60
@@ -59,7 +62,7 @@ export function paceEstimate({ route, travelled, elapsedS }) {
 }
 
 /** Le bandeau : un seul message, le plus urgent, dans l'ordre de `RunBanner.jsx`. */
-function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps }) {
+function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road }) {
   if (rerouting) return { tone: 'dark', glyph: 'reroute', title: t('Nouveau chemin'), line: t('continue, il arrive') }
   if (paused) return { tone: 'dark', glyph: 'pause', title: paused === 'auto' ? t('Pause automatique') : t('En pause'), line: '' }
   if (over) return { tone: 'blue', glyph: 'finish', title: over === 'passed' ? t('C’était là') : t('Arrivée'), line: t('Le chrono tourne encore') }
@@ -70,6 +73,10 @@ function banner({ route, step, left, offRoute, missed, coming, rerouting, over, 
   if (offRoute && missed) return { tone: 'warn', glyph: 'uturn', title: t('Demi-tour'), line: t('ton virage est juste derrière') }
   if (offRoute) {
     return { tone: 'warn', glyph: 'stray', title: t('Hors parcours'), line: coming ? t('un nouveau chemin arrive') : t('reviens sur la ligne bleue') }
+  }
+  // Le virage passe devant dès qu'il approche : il faut le prendre.
+  if (road && !(step?.imminent || step?.remaining < TURN_FIRST_M)) {
+    return { tone: 'warn', glyph: 'stray', title: t('Route passante'), line: t('sur {m}', { m: roundedDistance(road.length_m) }) }
   }
   if (!step) {
     return left < 30
@@ -127,7 +134,7 @@ const share = (value) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10
  */
 export function lockScreenState({
   route, sport = 'run', step = null, along, travelled, elapsedS, tiles = null, oneWay = false,
-  offRoute = false, missed = false, coming = false, rerouting = false, over = null, paused = null, gps = null,
+  offRoute = false, missed = false, coming = false, rerouting = false, over = null, paused = null, gps = null, road = null,
   fromStart = null, startedAt = null, now = Date.now(),
 }) {
   const done = along ?? travelled
@@ -137,7 +144,7 @@ export function lockScreenState({
   const total = travelled + left
   const at = (m) => (total > 0 ? share((travelled + m - done) / total) : 0)
   const far = `${km(travelled, 1)} ${unitLabel()}`
-  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps })
+  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road })
 
   return {
     ...top,

@@ -194,6 +194,14 @@ describe('le recalcul en course', () => {
     expect(1000 + next.plan_offset_m).toBeCloseTo(1500, -1)
   })
 
+  it('d’un favori, qui ne garde que la longueur de ses rues, retrouve leur tracé', () => {
+    const route = { distance_m: 2400, geometry: loop, instructions: [], crossings: [], segments: [600, 600, 600, 600].map((m, i) => ({ length_m: m, level: 'safe', road: `Côté ${i}` })) }
+    const next = spliceRoute(route, { coords: [at(3, 2), at(6, 2)], connectM: 300, joinIndex: 8, steps: [] }, 800)
+    expect(next.segments.map((s) => s.road)).toEqual([undefined, 'Côté 1', 'Côté 2', 'Côté 3'])
+    expect(next.segments[1].length_m).toBeCloseTo(400, -1)
+    expect(near(next.segments[2].coords[0], at(6, 6))).toBe(true)
+  })
+
   it('garde, après un recalcul au premier tour, les traversées du second', () => {
     // Deux tours : chaque traversée est listée une fois par passage, comme le
     // moteur la rend. Celle de (3, 0) est déjà passée au premier tour, celle de
@@ -207,6 +215,57 @@ describe('le recalcul en course', () => {
     const next = spliceRoute(tours, raccord, buildTrack(geometry).cumulative[raccord.joinIndex])
 
     expect(next.crossings.map(({ lon, lat }) => [lon, lat])).toEqual([at(6, 4), at(3, 0), at(6, 4)])
+  })
+})
+
+/**
+ * Contourner un passage à surveiller, avant d'y arriver : la rue 0 longe le bas
+ * de la boucle, et elle est passante de (2, 0) à (5, 0).
+ */
+describe('contourner un passage', () => {
+  // Toutes les rues ont un trottoir, sauf la rue 0, limitée à 50.
+  const ville = grid([], (name) => (name === 'Rue 0' ? { maxspeed: '50', highway: 'secondary' } : { sidewalk: 'both' }))
+  const demande = (more) => ({
+    request: { lat: LAT0, lon: LON0, distance_km: 2.4 },
+    position: at(1, 0), heading: 90, geometry: loop, fromAlong: 100, travelledM: 100, plannedM: 2400, around: [200, 500], ...more,
+  })
+  const contourner = (more, area = ville) => planDetour(demande(more), { loadGraph: async () => area })
+
+  it('quitte la route avant le passage, et ne la reprend qu’après', async () => {
+    const trouve = await contourner()
+    expect(buildTrack(loop).cumulative[trouve.joinIndex]).toBeGreaterThan(498)
+    const surLaRoute = trouve.coords.slice(1).filter((c, i) => Math.abs(c[1] - at(0, 0)[1]) < 1e-9 && Math.abs(trouve.coords[i][1] - at(0, 0)[1]) < 1e-9 && c[0] > at(2, 0)[0] + 1e-9 && c[0] < at(5.1, 0)[0])
+    expect(surLaRoute).toEqual([])
+  })
+
+  it('rend les rues du nouveau chemin, jugées comme celles d’une boucle', async () => {
+    const trouve = await contourner()
+    const somme = trouve.segments.reduce((m, s) => m + s.length_m, 0)
+    expect(somme).toBeCloseTo(trouve.connectM, 0)
+    expect(trouve.segments.some((s) => s.road === 'Rue 1' && s.level === 'safe' && s.separation >= 2)).toBe(true)
+    const next = spliceRoute({ distance_m: 2400, geometry: loop, instructions: [], crossings: [], segments: [{ coords: loop, length_m: 2400, level: 'safe', road: 'Boucle' }] }, trouve, 600)
+    expect(next.segments[0].road).toBe(trouve.segments[0].road)
+    expect(next.segments.at(-1).road).toBe('Boucle')
+  })
+
+  it('ne propose rien quand l’autre chemin est aussi passant', async () => {
+    const partout = grid([], () => ({ maxspeed: '50', highway: 'secondary' }))
+    expect(await contourner({}, partout)).toBe(null)
+  })
+
+  it('ne propose rien quand le détour serait bien plus long que le passage', async () => {
+    // Une seule rue, et un grand tour pour l'éviter : trois cents mètres de route
+    // ne valent pas un kilomètre et demi de plus.
+    const cells = (list) => ({ nodes: list.map(([x, y]) => id(x, y)), flat: Float64Array.from(list.flatMap(([x, y]) => at(x, y))) })
+    const vide = buildGraph({
+      ways: [
+        { id: 1, tags: { highway: 'secondary', maxspeed: '50', name: 'Route' }, ...cells([[0, 0], [1, 0], [2, 0], [5, 0], [6, 0]]) },
+        { id: 2, tags: { highway: 'residential', sidewalk: 'both', name: 'Tour' }, ...cells([[1, 0], [1, 6], [6, 6], [6, 0]]) },
+      ],
+      landuse: [], crossings: [],
+    })
+    const ligne = [[0, 0], [1, 0], [2, 0], [5, 0], [6, 0]].map(([x, y]) => at(x, y))
+    expect(await contourner({ position: at(0.5, 0), geometry: ligne, fromAlong: 50, travelledM: 50, plannedM: 600 }, vide)).toBe(null)
   })
 })
 

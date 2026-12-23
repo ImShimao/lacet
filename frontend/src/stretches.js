@@ -53,6 +53,33 @@ export function streetTotals(route, sport = 'run') {
   return out
 }
 
+/** Un tracé coupé en bouts de ces longueurs ; le dernier va jusqu'à l'arrivée. */
+export function cutLine(line, lengths) {
+  const parts = []
+  let i = 1
+  let from = line[0]
+  for (const [n, length] of lengths.entries()) {
+    const part = [from]
+    let left = n === lengths.length - 1 ? Infinity : length
+    while (i < line.length) {
+      const step = haversine(from, line[i])
+      if (step > left) {
+        const f = left / step
+        from = [from[0] + (line[i][0] - from[0]) * f, from[1] + (line[i][1] - from[1]) * f]
+        part.push(from)
+        break
+      }
+      left -= step
+      from = line[i]
+      part.push(from)
+      i += 1
+    }
+    if (part.length < 2) part.push(from)
+    parts.push(part)
+  }
+  return parts
+}
+
 /** Le point du tracé à `along` mètres du départ. */
 function pointAt(geometry, along) {
   let done = 0

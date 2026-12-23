@@ -28,14 +28,15 @@
 // depuis la position, mais vers le seuil de la porte seul, au moins coûteux
 // pour le profil : le plus court chemin *sûr*, pas le plus court tout court.
 
-import { BLOCK_RADIUS_M } from './blocked'
+import { BLOCK_RADIUS_M, toSegment } from './blocked'
 import { INF, dijkstra, nodeSequence, reconstruct } from './dijkstra'
 import { carryWeights, nearestSpot, openDoor } from './door'
 import { bearingDeg, haversineM } from './geo'
 import { headings, pathSteps, turnOf } from './navigation'
 import { withLandmarks } from './landmarks'
 import { pymod } from './py'
-import { UNSURE_FACTOR } from './weights'
+import { Candidate, measure } from './loops'
+import { BLOCKED_FACTOR, UNSURE_FACTOR } from './weights'
 
 // Un point candidat tous les 25 m de boucle : assez fin pour rejoindre au bon
 // carrefour, assez peu pour rester instantané sur 20 km.
@@ -80,15 +81,19 @@ const CARDINALS = ['le nord', 'le nord-est', "l'est", 'le sud-est', 'le sud', 'l
  * @param home     [lon, lat] du départ pour y rentrer au plus court sûr, la
  *   distance prévue oubliée ; ou null pour finir la boucle
  * @param onward   on vient d'ignorer un « fais demi-tour » : chercher plus loin devant
- * @returns `{ coords, connectM, joinIndex, steps }` ou `null` s'il n'y a pas de chemin.
+ * @param around   `[début, fin]` d'un passage du tracé à éviter, en mètres : « Contourner ».
+ *   Le chemin rejoint la boucle après lui, et n'est rendu que s'il vaut le coup
+ * @param watched  tous les passages à surveiller du tracé, sous la même forme
+ * @returns `{ coords, connectM, joinIndex, steps, cand }` ou `null` s'il n'y a pas de chemin.
  *   `coords` va de la position au point de jonction, `geometry[joinIndex]` —
  *   avec `home`, au départ, et `joinIndex` est la fin du tracé : rien ne suit ;
- *   `steps` sont les consignes du raccord, distances comptées depuis la position.
+ *   `steps` sont les consignes du raccord, distances comptées depuis la position ;
+ *   `cand`, ses rues mesurées comme celles d'une boucle.
  */
 export function planRejoin(
   area,
   areaWeights,
-  { position, heading = null, geometry, fromAlong = 0, travelledM = 0, plannedM = null, blocked = [], sport = 'run', home = null, onward = false },
+  { position, heading = null, geometry, fromAlong = 0, travelledM = 0, plannedM = null, blocked = [], sport = 'run', home = null, onward = false, around = null, watched = around ? [around] : [] },
 ) {
   if (!geometry || geometry.length < 2 || !position) return null
 
@@ -109,14 +114,18 @@ export function planRejoin(
   // (`UNSURE_FACTOR`) : la rue de devant devenait plus chère qu'un demi-tour. Sur
   // 859 virages ratés en Alsace, on redisait « Fais demi-tour » 43 fois sur 100 à
   // qui venait de l'ignorer, contre 33 ainsi. Le retour au départ, lui, les évite.
-  weights = weights.map((w, e) => (graph.edgeSafety[e].unsure ? w / UNSURE_FACTOR : w))
+  // « Contourner » non plus n'en veut pas : c'est pour les fuir qu'on l'a touché.
+  if (!around) weights = weights.map((w, e) => (graph.edgeSafety[e].unsure ? w / UNSURE_FACTOR : w))
   const threshold = graph.door?.node ?? source
 
   const cumulative = new Float64Array(geometry.length)
   for (let i = 1; i < geometry.length; i += 1) cumulative[i] = cumulative[i - 1] + haversineM(geometry[i - 1], geometry[i])
   const total = cumulative[geometry.length - 1]
-  const planned = plannedM ?? total
-  const beyond = obstacleAlong(geometry, cumulative, fromAlong, blocked)
+  // Contourner se compare à ce qui restait à courir, pas à la distance demandée :
+  // un détour déjà fait n'a pas à se rattraper ici.
+  const planned = around ? travelledM + total - fromAlong : (plannedM ?? total)
+  const beyond = Math.max(around ? around[1] - PASSED_M : -Infinity, obstacleAlong(geometry, cumulative, fromAlong, blocked))
+  if (around) weights = weights.map(wall(graph, geometry, cumulative, around))
 
   // Le demi-tour se paie dans la recherche elle-même : ajouté après coup, il
   // laissait caché tout chemin devant soi à peine plus long que celui de derrière.
@@ -166,9 +175,51 @@ export function planRejoin(
       .slice(0, -1)
       .some((n) => (visits.get(n) ?? []).some((a) => a > best.along && a - best.along <= SPUR_M))
     if (spur) continue
-    return connection(graph, source, edges, best, { position, heading, geometry, lead, sport })
+    const found = connection(graph, source, edges, best, { position, heading, geometry, lead, sport })
+    if (around && !worthIt(found, best.along, { fromAlong, around, watched, sport })) continue
+    return found
   }
   return null
+}
+
+// La fin d'un passage tombe sur un carrefour, à l'arrondi près.
+const PASSED_M = 5
+// Une rue est celle du passage quand son milieu tombe dessus. Les rues qui le
+// croisent, elles, restent ouvertes : il faut parfois traverser pour l'éviter.
+const SAME_STREET_M = 8
+// Ce qu'un détour a le droit d'ajouter, ou d'enlever : deux fois la route évitée,
+// et un peu. Près de la fin, couper court la moitié de la boucle l'évitait aussi.
+const EXTRA_SHARE = 2
+const EXTRA_M = 300
+// Il doit retirer au moins la moitié de la route qu'on voulait éviter.
+const RELIEF_SHARE = 0.5
+
+/** Le poids de chaque rue, celles du passage à contourner murées. */
+function wall(graph, geometry, cumulative, [from, to]) {
+  const line = geometry.filter((_, i) => cumulative[i] >= from - PASSED_M && cumulative[i] <= to + PASSED_M)
+  if (line.length < 2) line.splice(0, line.length, advanceAlong(geometry, 0, from), advanceAlong(geometry, 0, to))
+  const kx = Math.cos((line[0][1] * Math.PI) / 180) * 111_320
+  const [lons, lats] = [line.map((p) => p[0]), line.map((p) => p[1])]
+  const box = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)]
+  return (w, e) => {
+    const [lon, lat] = graph.node(graph.edgeA[e])
+    const reach = graph.edgeLen[e] + SAME_STREET_M
+    if (lon < box[0] - reach / kx || lon > box[1] + reach / kx || lat < box[2] - reach / 110_540 || lat > box[3] + reach / 110_540) return w
+    const [x, y] = upTo(graph.coordsFrom(e, graph.edgeA[e]), graph.edgeLen[e] / 2).at(-1)
+    return line.some((p, i) => i > 0 && toSegment(x, y, ...line[i - 1], ...p, kx) <= SAME_STREET_M) ? w * BLOCKED_FACTOR : w
+  }
+}
+
+/** Longe-t-on des voitures sur ce tronçon ? — les sortes `axe` et `route` de `stretches.js`. */
+const isWatched = (s, sport) =>
+  s.separation < 2 && s.speedKmh > 30 && (s.level !== 'safe' || (sport !== 'bike' && s.separation < 1.5))
+
+/** Ce chemin évite-t-il vraiment la route, sans rallonger plus qu'elle ne vaut ? */
+function worthIt({ cand, connectM }, joinAlong, { fromAlong, around: [from, to], watched, sport }) {
+  const before = watched.reduce((m, [a, b]) => m + Math.max(0, Math.min(b, joinAlong) - Math.max(a, fromAlong)), 0)
+  const after = cand.segments.reduce((m, s) => m + (isWatched(s, sport) ? s.lengthM : 0), 0)
+  const avoided = to - Math.max(from, fromAlong)
+  return after <= before - RELIEF_SHARE * avoided && Math.abs(connectM - (joinAlong - fromAlong)) <= EXTRA_SHARE * avoided + EXTRA_M
 }
 
 // Au-delà, on n'est plus sur un chemin qu'on a quitté : on est ailleurs.
@@ -332,7 +383,14 @@ function connection(graph, source, edges, best, { position, heading, geometry, l
     )
   }
 
-  return { coords, connectM, joinIndex: best.index, steps }
+  const cand = new Candidate(edges, nodeSequence(graph, source, edges))
+  measure(graph, source, cand, { night: false })
+  const end = cand.segments.at(-1)
+  if (lastM !== null && end) {
+    end.lengthM -= graph.edgeLen[edges.at(-1)] - lastM
+    end.coords = upTo(end.coords, end.lengthM)
+  }
+  return { coords, connectM, joinIndex: best.index, steps, cand }
 }
 
 const step = (distM, turn, text, [lon, lat], road) => ({

@@ -82,3 +82,11 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 2. « Commencer », puis « Ma position » : c'est là que la question d'iOS arrive.
 3. Refuse : la page reste, dit « Réglages, puis Lacet », et « Une adresse » et « Sur la carte » marchent.
 4. En mode avion, les deux pages doivent s'afficher entières.
+
+## Route passante et « Contourner »
+
+- Sur une boucle avec un passage jaune ou rouge : la voix prévient environ 300 m
+  avant, une seule fois, et la ligne jaune donne la longueur.
+- « Contourner » : le chemin change en une ou deux secondes, la voix dit par où
+  partir, « Route évitée » s'affiche avec la différence de distance.
+- Écran verrouillé, sans virage proche : « Route passante, sur 800 m », en jaune.

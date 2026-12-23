@@ -192,6 +192,27 @@
   background: var(--sign-yellow-ink);
   color: var(--sign-white);
 }
+/* La route qui arrive : sa longueur d'abord, puis de quoi l'éviter. */
+.runbar__row--road > b {
+  min-width: 0;
+  flex: 1;
+}
+.runbar__row--road > span {
+  text-align: right;
+}
+/* Bleu plus sombre : c'est fait, et ça passe sous la consigne. */
+.runbar__row--blue {
+  padding-right: 18px;
+  background: color-mix(in srgb, var(--accent) 78%, #000);
+  color: var(--on-accent);
+}
+.runbar__row--blue > b {
+  flex: 1;
+  font-size: var(--t20);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: normal;
+}
 .dial {
   position: relative;
   flex: none;
@@ -367,6 +388,9 @@
     min-height: 52px;
     padding: 5px 8px 5px 12px;
     gap: 9px;
+  }
+  .runbar__row--road > b {
+    font-size: var(--t24);
   }
   .runbar__row .sign {
     width: 36px;

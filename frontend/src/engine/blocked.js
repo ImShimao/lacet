@@ -143,7 +143,7 @@ function crossesRing(a, b, ring) {
 }
 
 /** Distance d'un point à un segment, en mètres locaux. */
-function toSegment(pLon, pLat, aLon, aLat, bLon, bLat, kx) {
+export function toSegment(pLon, pLat, aLon, aLat, bLon, bLat, kx) {
   const px = (pLon - aLon) * kx
   const py = (pLat - aLat) * 110_540
   const bx = (bLon - aLon) * kx

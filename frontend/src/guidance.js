@@ -153,9 +153,9 @@ export function announcement(step, remaining, { stage = 'act', following = null,
  *
  * `joined` : le virage d'après est dit ici, il n'a plus à être annoncé.
  */
-export function rerouteSpeech(instructions, connectM, { home = false, speed = DEFAULT_SPEED.run } = {}) {
+export function rerouteSpeech(instructions, connectM, { home = false, avoided = false, speed = DEFAULT_SPEED.run } = {}) {
   const first = instructions[0]
-  const intro = home ? t('Retour au départ.') : t('Nouvel itinéraire.')
+  const intro = home ? t('Retour au départ.') : avoided ? t('Route évitée.') : t('Nouvel itinéraire.')
   if (!first) return { text: intro, joined: false }
   const following = followingStep(instructions, 0)
   // Déjà sur le parcours, ou presque : la seule consigne est la jonction.

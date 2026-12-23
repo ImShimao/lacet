@@ -208,6 +208,24 @@ const RUN_SIGNS = {
       <circle cx="32" cy="45.5" r="3.5" fill="var(--sign-ink)" />
     </>
   ),
+  // Un coureur au bord, une voiture en face : on va longer une route.
+  road: (
+    <>
+      <rect x="3" y="3" width="58" height="58" rx="15" fill="var(--sign-yellow)" />
+      <g fill="var(--sign-yellow-ink)">
+        <circle cx="16.5" cy="17.5" r="4" />
+        <path d="M35 27.5 37.3 21a3.4 3.4 0 0 1 3.2-2.2h8a3.4 3.4 0 0 1 3.2 2.2L54 27.5a4.6 4.6 0 0 1 2.5 4.1V42a2 2 0 0 1-2 2h-20a2 2 0 0 1-2-2V31.6a4.6 4.6 0 0 1 2.5-4.1z" />
+        <rect x="34" y="41" width="5.5" height="7" rx="2" />
+        <rect x="49.5" y="41" width="5.5" height="7" rx="2" />
+      </g>
+      <g fill="var(--sign-yellow)">
+        <path d="m38.6 27 1.7-4.4a1.2 1.2 0 0 1 1.1-.8h6.2a1.2 1.2 0 0 1 1.1.8l1.7 4.4z" />
+        <circle cx="37.3" cy="35" r="2.2" />
+        <circle cx="51.7" cy="35" r="2.2" />
+      </g>
+      <path d="M16.5 26.5V36M16.5 36 12 47M16.5 36l5 10.5M10.5 32.5l6-6 5.5 5.5" fill="none" stroke="var(--sign-yellow-ink)" strokeWidth="4.6" {...round} />
+    </>
+  ),
   report: (
     <>
       <path d="M32 10.5 57.5 54h-51z" fill="var(--sign-yellow)" stroke="var(--sign-yellow)" strokeWidth="9" strokeLinejoin="round" />

@@ -11,6 +11,8 @@ const WAY_SIGNS = { cycleway: 'cycleway', track: 'track', path: 'path', steps: '
 
 // En dessous, le GPS ne sait plus compter : « 0 m » ne dit rien.
 const NOW_M = 8
+// Un détour qui ne change presque rien à la distance ne se chiffre pas.
+const SAME_LENGTH_M = 25
 
 /** « 120 m » : le nombre en très grand, l'unité en petit à côté. */
 function Distance({ metres }) {
@@ -54,7 +56,8 @@ const Dial = ({ n, of = 10 }) => (
  *
  * `about` : la place est supposée, faute de GPS : « environ », et une ligne le dit.
  * `missed` : le virage raté est juste derrière. `running` : les mètres rendus par
- * une pause oubliée.
+ * une pause oubliée. `road` : la route passante qui arrive, et `onAvoid` quand un
+ * chemin plus calme existe. `avoided` : les mètres que ce chemin vient d'ajouter.
  *
  * `guided` : faux en course libre, où seuls le GPS, la pause et un signalement
  * ont quelque chose à dire. `note` : pourquoi « Rentrer » n'a rien changé.
@@ -62,6 +65,7 @@ const Dial = ({ n, of = 10 }) => (
 export default function RunBanner({
   guided = true, step, offRoute, over = null, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance,
   waiting = false, lost = false, missed = false, about = false, running = null, paused = null, note = null, alert = null, stop = null, noted = false, onUndo,
+  road = null, onAvoid, avoided = null,
 }) {
   const now = step && (step.imminent || step.remaining < NOW_M)
   const main = () => {
@@ -165,6 +169,27 @@ export default function RunBanner({
         <div className="runbar__row">
           <Disc icon="satOff" />
           <span>{t('GPS perdu, je te guide quand même')}</span>
+        </div>
+      )
+    }
+    if (avoided != null) {
+      const diff = Math.abs(avoided) < SAME_LENGTH_M ? null : roundedDistance(Math.abs(avoided))
+      return (
+        <div className="runbar__row runbar__row--blue">
+          <Icon name="check" size={26} strokeWidth={2.6} />
+          <b>{t('Route évitée')}</b>
+          <span>{!diff ? t('même distance') : avoided < 0 ? t('{m} de moins', { m: diff }) : t('{m} de plus', { m: diff })}</span>
+        </div>
+      )
+    }
+    if (road) {
+      // « sur 800 m » : le nombre en grand, les mots autour en petit, dans l'ordre de chaque langue.
+      const [before, after] = t('sur {m}').split('{m}')
+      return (
+        <div className="runbar__row runbar__row--warn runbar__row--road" role="alert">
+          <RunSign name="road" size={50} />
+          <b>{before && <small>{before}</small>}<Distance metres={road.length_m} />{after}</b>
+          {onAvoid ? <button onClick={onAvoid}>{t('Contourner')}</button> : <span>{t('route passante')}</span>}
         </div>
       )
     }

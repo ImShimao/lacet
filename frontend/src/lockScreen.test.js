@@ -52,6 +52,13 @@ describe('le bandeau', () => {
     expect(at({ step }).line).toBe('Rue de Lorraine, puis à gauche à 60 m')
   })
 
+  it('annonce la route passante, sans cacher un virage tout proche', () => {
+    const road = { length_m: 800 }
+    const later = { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 400 }
+    expect(at({ road, step: later })).toMatchObject({ tone: 'warn', title: 'Route passante', line: 'sur 800 m', short: '!' })
+    expect(at({ road }).title).toBe('80 m')
+  })
+
   it('passe au jaune hors du parcours, avec les mots de l’écran de course', () => {
     expect(at({ offRoute: true })).toMatchObject({ tone: 'warn', glyph: 'stray', title: 'Hors parcours', line: 'reviens sur la ligne bleue', short: '!' })
     expect(at({ offRoute: true, coming: true }).line).toBe('un nouveau chemin arrive')

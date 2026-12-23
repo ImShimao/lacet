@@ -979,3 +979,57 @@ describe('les arrêts en chemin', () => {
     expect(document.querySelector('.runbar__row')?.textContent).toMatch(/^\d+ mpoint d'eau$/)
   })
 })
+
+/** Prévenir avant une route passante, et laisser la contourner d'un doigt. */
+describe('la route passante devant soi', () => {
+  const [lon, lat] = [7.2, 47.9]
+  const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+  const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
+  const line = Array.from({ length: 21 }, (_, i) => xy(i * 100, 0))
+  const rue = (from, to, watched) => ({ coords: line.slice(from / 100, to / 100 + 1), length_m: to - from, level: watched ? 'caution' : 'safe', separation: watched ? 0 : 2, speed_kmh: 50, road: 'Rue' })
+  const parcours = { ...boucle, distance_m: 2000, geometry: line, segments: [rue(0, 600, false), rue(600, 1200, true), rue(1200, 2000, false)] }
+  const trouve = {
+    coords: [xy(330, 0), xy(330, 100), xy(1200, 100), xy(1200, 0)], connectM: 1070, joinIndex: 12, crossings: [],
+    segments: [{ coords: [xy(330, 0), xy(330, 100), xy(1200, 100), xy(1200, 0)], length_m: 1070, level: 'safe', separation: 2, speed_kmh: 30, road: 'Rue Calme' }],
+    steps: [{ dist_m: 0, turn: 'left', angle: -90, road: 'Rue Calme', text: 'Tourne à gauche dans la rue Calme pour rejoindre le parcours.', lon, lat, caution: false }],
+  }
+
+  async function approcher(reponse) {
+    const { detourOnDevice } = await import('./engine/client')
+    const voice = await import('./voice')
+    detourOnDevice.mockReset()
+    detourOnDevice.mockImplementation(reponse)
+    voice.speak.mockClear()
+    const onReroute = vi.fn()
+    render(<LiveRun route={parcours} request={{ lat, lon }} sport="run" stage={null} onPosition={() => {}} onReroute={onReroute} onStop={vi.fn()} />)
+    let at = Date.now()
+    for (let x = 0; x <= 330; x += 10) await relever(xy(x, 0), (at += 3000))
+    const dit = () => voice.speak.mock.calls.map(([d]) => d)
+    return { detourOnDevice, dit, onReroute, courir: async (from, to) => { for (let x = from; x <= to; x += 10) await relever(xy(x, 0), (at += 3000)) } }
+  }
+
+  it('prévient une fois, et le bouton recalcule un chemin qui l’évite', async () => {
+    const { detourOnDevice, dit, onReroute } = await approcher(async () => trouve)
+    expect(dit().filter((d) => d.startsWith('Route passante'))).toEqual(['Route passante dans 300 mètres, sur 600 mètres. Touche « Contourner » pour l’éviter.'])
+    expect(detourOnDevice.mock.calls[0][0]).toMatchObject({ around: [600, 1200], watched: [[600, 1200]] })
+    await act(async () => {
+      screen.getByRole('button', { name: 'Contourner' }).click()
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    const next = onReroute.mock.calls[0][0]
+    expect(next.avoided[0]).toHaveLength(7)
+    expect(dit().at(-1)).toMatch(/^Route évitée\. Tourne à gauche dans la rue Calme/)
+    expect(screen.getByText('200 m de plus')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Contourner' })).toBeNull()
+  })
+
+  it('sans chemin plus calme, le dit sans proposer de bouton', async () => {
+    const { dit, courir } = await approcher(async () => null)
+    expect(dit().filter((d) => d.startsWith('Route passante'))).toEqual(['Route passante dans 300 mètres, sur 600 mètres. Attention aux voitures.'])
+    expect(screen.queryByRole('button', { name: 'Contourner' })).toBeNull()
+    expect(screen.getByText('route passante')).toBeTruthy()
+    await courir(340, 640)
+    expect(dit().filter((d) => d.startsWith('Route passante'))).toHaveLength(1)
+    expect(screen.queryByText('route passante')).toBeNull()
+  })
+})

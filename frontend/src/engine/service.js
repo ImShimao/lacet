@@ -843,7 +843,18 @@ export async function planDetour(input, { loadGraph, now = () => new Date() }) {
     nature: req.nature,
     side: req.side,
   })
-  return planRejoin(graph, profile.precompute(graph), { ...input, blocked: req.blocked, sport: req.sport })
+  const found = planRejoin(graph, profile.precompute(graph), { ...input, blocked: req.blocked, sport: req.sport })
+  if (!found) return null
+  // Ses rues et ses traversées, comme celles d'une boucle : le trait garde ses
+  // couleurs et les alertes continuent après un recalcul. Les quelques mètres pour
+  // atteindre la rue comptent avec la première.
+  const { cand, ...rest } = found
+  const segments = cand.segments.map(segmentModel)
+  if (segments.length) {
+    const lead = found.connectM - pySum(cand.segments.map((s) => s.lengthM))
+    segments[0] = { ...segments[0], length_m: pyRound(segments[0].length_m + lead, 1) }
+  }
+  return { ...rest, segments, crossings: cand.crossings.map(crossingModel) }
 }
 
 /** La boucle emprunte-t-elle une rue d'une zone à éviter ? */
@@ -1567,6 +1578,27 @@ function guided(graph, start, cand, req) {
   return req.landmarks ? withLandmarks(graph, start, cand.edges, steps) : steps
 }
 
+const segmentModel = (seg) => ({
+  coords: seg.coords.map(round6),
+  length_m: pyRound(seg.lengthM, 1),
+  risk: pyRound(seg.risk, 3),
+  level: seg.level,
+  separation: seg.separation,
+  speed_kmh: seg.speedKmh,
+  surface: seg.surface,
+  lit: seg.lit,
+  road: seg.road,
+  inferred: seg.inferred,
+})
+
+const crossingModel = (c) => ({
+  lon: pyRound(c.lon, 6),
+  lat: pyRound(c.lat, 6),
+  protected: c.protected,
+  speed_kmh: c.speedKmh,
+  kind: c.kind,
+})
+
 function toModel(cand, score, req, elev, rank, steps, name, graph) {
   const s = cand.stats
   const [grade, notes] = gradeRoute(s)
@@ -1592,25 +1624,8 @@ function toModel(cand, score, req, elev, rank, steps, name, graph) {
     ascent_m: ascent,
     descent_m: descent,
     geometry: cand.geometry.map(round6),
-    segments: cand.segments.map((seg) => ({
-      coords: seg.coords.map(round6),
-      length_m: pyRound(seg.lengthM, 1),
-      risk: pyRound(seg.risk, 3),
-      level: seg.level,
-      separation: seg.separation,
-      speed_kmh: seg.speedKmh,
-      surface: seg.surface,
-      lit: seg.lit,
-      road: seg.road,
-      inferred: seg.inferred,
-    })),
-    crossings: cand.crossings.map((c) => ({
-      lon: pyRound(c.lon, 6),
-      lat: pyRound(c.lat, 6),
-      protected: c.protected,
-      speed_kmh: c.speedKmh,
-      kind: c.kind,
-    })),
+    segments: cand.segments.map(segmentModel),
+    crossings: cand.crossings.map(crossingModel),
     elevation_profile: profilePts,
     instructions: steps,
     safety: {

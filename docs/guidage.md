@@ -306,6 +306,19 @@ calculé sur le téléphone, avec les rues déjà chargées et le profil de la b
 rues signalées évitées (`engine/reroute.js`) —, puis guidée à la voix comme un
 recalcul. Sans chemin, l'app le dit et garde la boucle.
 
+**La route passante qui arrive** s'annonce trois cents mètres avant, une fois par
+passage (`roadAhead.js`) : la voix, une vibration, et une ligne jaune sous la
+consigne avec sa longueur. Ce sont les passages de la fiche — cent mètres au
+moins, huit au plus ; à vélo, seulement les plus exposés. L'app cherche aussitôt
+un chemin plus calme, sans rien dire : « Contourner » n'apparaît que s'il existe.
+Un doigt, et le nouveau chemin quitte la route avant le passage et rejoint la
+boucle après (`around`, dans `engine/reroute.js`). Il doit retirer au moins la
+moitié de la route, sans changer la distance de plus de deux fois sa longueur et
+300 m. La route évitée reste sur la carte, en pointillés jaunes. Mesuré sur 104
+passages de huit villes : un chemin trouvé trois fois sur quatre, en moins d'un
+dixième de seconde sur un ordinateur ; un sur quatre commence par un demi-tour.
+Un recalcul garde désormais les couleurs et les traversées du nouveau chemin.
+
 **L'alerte de traversée** prévient 120 m avant chaque passage non protégé, avec
 vibration. Elle revient à chaque passage : sur une boucle à tours ou un « 8 »
 qui repasse par la porte, la même traversée se signale de nouveau une fois

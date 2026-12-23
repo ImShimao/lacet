@@ -6,12 +6,13 @@
 // n'importe quel autre : ses consignes, ses couleurs de sécurité, ses traversées.
 
 import { haversine } from './format'
+import { cutLine } from './stretches'
 
 /**
  * Le nouveau parcours à suivre.
  *
  * @param route     le parcours suivi jusqu'ici
- * @param detour    le raccord : `{ coords, connectM, joinIndex, steps }`
+ * @param detour    le raccord : `{ coords, connectM, joinIndex, steps, segments, crossings }`
  * @param joinAlong où tombe la jonction sur `route`, en mètres depuis son début
  * @param home      le raccord rentre au départ : il n'y a plus de boucle après
  *   lui, et l'arrivée se dit au départ — pas « les trois tours sont terminés »
@@ -28,23 +29,17 @@ export function spliceRoute(route, detour, joinAlong, { home = false } = {}) {
         .filter((s) => s.turn !== 'start' && s.dist_m > joinAlong + 5)
         .map((s) => ({ ...s, dist_m: Math.round((s.dist_m + shift) * 10) / 10 }))
 
-  const connector = {
-    coords: detour.coords,
-    length_m: Math.round(detour.connectM * 10) / 10,
-    level: 'safe',
-    detour: true,
-  }
-  const rest = sliceSegments(route.segments, joinAlong)
+  const connector = (detour.segments ?? [{ coords: detour.coords, length_m: Math.round(detour.connectM * 10) / 10, level: 'safe' }])
+    .map((s) => ({ ...s, detour: true }))
+  const rest = sliceSegments(withCoords(route), joinAlong)
 
   return {
     ...route,
     geometry,
     instructions: [...detour.steps, ...kept],
     home: home || Boolean(route.home),
-    // Sans coordonnées de tronçons — un favori, qui ne les garde pas — le tracé
-    // se dessine d'un seul tenant, comme avant le détour.
-    segments: rest ? [connector, ...rest] : [],
-    crossings: crossingsAhead(route, detour.joinIndex),
+    segments: rest ? [...connector, ...rest] : [],
+    crossings: [...(detour.crossings ?? []), ...crossingsAhead(route, detour.joinIndex)],
     distance_m: Math.round(lengthOf(geometry) * 10) / 10,
     rerouted: true,
     // Où finit le raccord : écarté de lui, c'est la boucle qu'on cherche à
@@ -55,6 +50,17 @@ export function spliceRoute(route, detour, joinAlong, { home = false } = {}) {
     // ceux du parcours d'origine.
     plan_offset_m: (route.plan_offset_m ?? 0) - shift,
   }
+}
+
+/**
+ * Les tronçons d'un favori ne gardent que leur longueur : leur tracé se relit sur
+ * celui du parcours. Sans lui, un recalcul effaçait les routes à surveiller du
+ * reste de la boucle.
+ */
+function withCoords({ segments, geometry }) {
+  if (!segments?.length || segments[0].coords) return segments
+  const lines = cutLine(geometry, segments.map((s) => s.length_m))
+  return segments.map((s, i) => ({ ...s, coords: lines[i] }))
 }
 
 /** Les tronçons au-delà de `along`, le premier coupé à la bonne longueur. */

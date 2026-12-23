@@ -29,6 +29,14 @@ describe('le bandeau de course', () => {
     expect(screen.getByText('Tourne à gauche.')).toBeInTheDocument()
   })
 
+  it('après un recalcul, montre la rue : la voix dit que c’est pour rejoindre le parcours', () => {
+    banner({ step: step({}, { text: 'Tourne à gauche dans la rue du Lac pour rejoindre le parcours.' }) })
+    expect(screen.getByText('Rue du Lac')).toBeInTheDocument()
+    cleanup()
+    banner({ step: step({}, { text: 'Tourne à gauche pour rejoindre le parcours.', road: null }) })
+    expect(screen.getByText('Tourne à gauche pour rejoindre le parcours.')).toBeInTheDocument()
+  })
+
   it('à deux pas du virage, dit « Maintenant » et jamais « 0 m »', () => {
     const el = banner({ step: step({ remaining: 3 }) })
     expect(el.querySelector('.runbar__big').textContent).toBe('Maintenant')
@@ -47,6 +55,34 @@ describe('le bandeau de course', () => {
     const other = banner({ alert: { d: 61, protected: true } })
     expect(other.querySelector('.runbar__row--warn')).toBeNull()
     expect(screen.getByText('passage piéton')).toBeInTheDocument()
+  })
+
+  it('annonce une route passante sous le virage, avec « Contourner »', () => {
+    const onAvoid = vi.fn()
+    const el = banner({ road: { metres: 240, length_m: 800 }, onAvoid })
+    expect(screen.getByText('Rue du Lac')).toBeInTheDocument()
+    expect(el.querySelector('.runbar__row--warn').textContent).toBe('sur 800 mContourner')
+    fireEvent.click(screen.getByRole('button', { name: 'Contourner' }))
+    expect(onAvoid).toHaveBeenCalled()
+    cleanup()
+    // Aucun chemin plus calme : pas de bouton qui ne mènerait à rien.
+    const none = banner({ road: { metres: 240, length_m: 800 } })
+    expect(none.querySelector('.runbar__row--warn').textContent).toBe('sur 800 mroute passante')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('une traversée proche passe devant la route qui suit', () => {
+    const el = banner({ road: { metres: 240, length_m: 800 }, alert: { d: 61, protected: false } })
+    expect(el.querySelector('.runbar__row--warn').textContent).toBe('60 msans passage piéton')
+  })
+
+  it('dit ce que le détour change à la distance', () => {
+    const el = banner({ avoided: -183 })
+    expect(el.querySelector('.runbar__row').textContent).toBe('Route évitée180 m de moins')
+    cleanup()
+    expect(banner({ avoided: 92 }).querySelector('.runbar__row').textContent).toBe('Route évitée90 m de plus')
+    cleanup()
+    expect(banner({ avoided: 12 }).querySelector('.runbar__row').textContent).toBe('Route évitéemême distance')
   })
 
   it('en pause, ne montre que la pause', () => {

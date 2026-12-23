@@ -11,7 +11,7 @@ import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
-import { streetKind } from './stretches'
+import { cutLine, streetKind } from './stretches'
 import { unitLabel } from './units'
 import { useAppearance } from './appearance'
 
@@ -1148,6 +1148,7 @@ export default function MapView({
     const finish = () => {
       m.getSource('route')?.setData(data)
       m.getSource('crossings')?.setData(crossingsToGeoJson(route))
+      m.getSource('avoided')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: route?.avoided ?? [] } })
     }
     const still = nav.current.navigate || matchMedia('(prefers-reduced-motion: reduce)').matches
     const plan = still ? null : drawPlan(data)
@@ -1565,6 +1566,7 @@ function paintLayers(m, contrast) {
   set('sweep-line', 'line-color', accent)
   set('ghost-line', 'line-color', c.ghost)
   set('done-line', 'line-color', c.done)
+  set('avoided-line', 'line-color', c.caution)
   set('turn-edge', 'line-color', c.edge)
   set('turn-line', 'line-color', mapToken('--map-ink'))
   set('route-halo', 'line-color', c.halo)
@@ -1638,6 +1640,15 @@ function addLayers(m) {
     source: 'ghost',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#000000', 'line-width': 18, 'line-opacity': 0.001 },
+  })
+
+  // La route contournée, en pointillés : on voit ce qu'on a évité, et où.
+  m.addSource('avoided', { type: 'geojson', data: empty() })
+  m.addLayer({
+    id: 'avoided-line',
+    type: 'line',
+    source: 'avoided',
+    paint: { 'line-width': 4, 'line-opacity': 0.75, 'line-dasharray': [1, 1.2] },
   })
 
   m.addSource('route', { type: 'geojson', data: empty() })
@@ -2023,33 +2034,6 @@ function paceFeatures(line, bands) {
     else out.push({ type: 'Feature', properties: { level }, geometry: { type: 'LineString', coordinates: [line[i], line[i + 1]] } })
   })
   return out
-}
-
-/** Un tracé coupé en bouts de ces longueurs ; le dernier va jusqu'à l'arrivée. */
-function cutLine(line, lengths) {
-  const parts = []
-  let i = 1
-  let from = line[0]
-  for (const [n, length] of lengths.entries()) {
-    const part = [from]
-    let left = n === lengths.length - 1 ? Infinity : length
-    while (i < line.length) {
-      const step = haversine(from, line[i])
-      if (step > left) {
-        const f = left / step
-        from = [from[0] + (line[i][0] - from[0]) * f, from[1] + (line[i][1] - from[1]) * f]
-        part.push(from)
-        break
-      }
-      left -= step
-      from = line[i]
-      part.push(from)
-      i += 1
-    }
-    if (part.length < 2) part.push(from)
-    parts.push(part)
-  }
-  return parts
 }
 
 function crossingsToGeoJson(route) {

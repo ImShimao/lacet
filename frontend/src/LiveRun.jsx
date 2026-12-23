@@ -13,6 +13,7 @@ import { actAt, announcement, chains, distanceWords, followingStep, previewAt, r
 import { forgottenPause, motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
 import { REPORT_KINDS, activeReports, addReport, blockedPoints, removeReport } from './reports'
+import { roadAhead, roadsOf } from './roadAhead'
 import { avoidedZones } from './zones'
 import { load } from './storage'
 import * as voice from './voice'
@@ -42,6 +43,10 @@ const CROSSING_ALERT_M = 120
 // autant pour s'en éloigner, où un recalcul ne doit pas la redire —, moins
 // qu'un tour, qui fait au moins 1 500 m (`MIN_LAP_M` du moteur).
 const CROSSING_REARM_M = 500
+// Deux routes annoncées à moins que ça l'une de l'autre sont la même.
+const SAME_ROAD_M = 60
+// Au-delà, la voix prévient sans savoir si un autre chemin existe.
+const ROAD_WAIT_MS = 4000
 // Une consigne et une traversée à moins que ça l'une de l'autre sont le même carrefour.
 const SAME_PLACE_M = 30
 
@@ -203,6 +208,7 @@ const turnNear = (instructions, along) =>
     .filter((s) => !NOT_A_TURN.has(s.turn) && Math.abs(s.dist_m - along) <= MISSED_TURN_M)
     .sort((a, b) => Math.abs(a.dist_m - along) - Math.abs(b.dist_m - along))[0] ?? null
 
+const spanOf = (p) => [p.from_m, p.from_m + p.length_m]
 const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 
 /**
@@ -269,6 +275,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // Ce que « Rentrer au départ » a à dire sans rien changer : déjà là, ou pas de chemin.
   const [homeNote, setHomeNote] = useState(null)
   const detouring = useRef(false)
+  // La route passante annoncée — `ready` : un chemin plus calme existe —, celles
+  // déjà dites, et ce que le dernier contournement a changé à la distance.
+  const road = useRef(null)
+  const [roadShown, setRoadShown] = useState(null)
+  const saidRoads = useRef([])
+  const [avoided, setAvoided] = useState(null)
+  const avoidedTimer = useRef(null)
   // Le plus loin atteint sur le tracé, et le demi-tour quand on revient sur ses
   // pas : voir `watchTurnBack`.
   const farthest = useRef(0)
@@ -462,6 +475,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       clearTimeout(alertTimer.current)
       clearTimeout(splitTimer.current)
       clearTimeout(notedTimer.current)
+      clearTimeout(avoidedTimer.current)
     },
     [],
   )
@@ -944,6 +958,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       gps: guess.current ? 'about' : gpsLost.current ? 'lost' : null,
       fromStart: here.current && origin.current ? haversine(here.current, origin.current) : null,
       startedAt: wallStart.current,
+      road: road.current,
     })
   }
 
@@ -1235,6 +1250,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       if (!found.offRoute && !overRef.current) {
         announceStop(found.along)
         announceMilestone(found.along)
+        warnRoad(point, found.along)
       }
     }
 
@@ -1558,6 +1574,41 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     if (turnedBack.current) setTurnBack({ ...turnedBack.current })
   }
 
+  /** Demande au moteur un chemin depuis `point` : voir `engine/reroute.js`. */
+  function askDetour(point, { homeward = false, around = null } = {}) {
+    const { route: guided } = guideRef.current
+    return detourOnDevice({
+      // Les signalements sont relus ici, et non gardés avec la demande : le
+      // plus utile des trois est celui qu'on vient de faire, il y a une
+      // seconde, et c'est lui qui doit écarter la rue barrée.
+      // Et le point où l'on a fait demi-tour, le temps de cette sortie : ce
+      // qui nous a fait rebrousser chemin est encore là. Les zones à éviter
+      // aussi : une boucle d'un favori n'a pas de demande qui les porte.
+      request: {
+        ...request,
+        blocked: [...blockedPoints(), ...(turnedBack.current ? [turnedBack.current.point] : [])],
+        zones: avoidedZones(),
+      },
+      position: point,
+      // Le cap du GPS, et non celui de la carte : sur le tracé, la carte suit le
+      // tracé. Qui ne suivait pas l'itinéraire proposé passait pour courir dans
+      // l'autre sens, et « Fais demi-tour » tombait à contretemps.
+      heading: lastCourse.current ?? heading.current,
+      geometry: guided.geometry,
+      // Jamais le raccord d'avant : on vient de le quitter. Rejoué sur la sortie
+      // du 19 décembre 2026, chaque recalcul ramenait au précédent, et la voix
+      // en proposait un nouveau toutes les vingt secondes.
+      fromAlong: around ? lastOnAlong.current : Math.max(lastOnAlong.current, guided.detour_m ?? 0),
+      travelledM: covered.current,
+      plannedM,
+      onward: Boolean(proposed.current?.uturn && Date.now() - proposed.current.at < REROUTE_AGAIN_MS),
+      // Le départ du parcours choisi : la porte, même après un recalcul.
+      home: homeward ? route.geometry[0] : null,
+      // « Contourner » : la route à éviter, parmi toutes celles du parcours.
+      ...(around && { around: spanOf(around), watched: roadsOf(guided, sport).map(spanOf) }),
+    })
+  }
+
   /**
    * Un nouveau chemin, depuis là où l'on est, pour finir la boucle — voir
    * `engine/reroute.js`. Calculé sur l'appareil, avec les rues de la
@@ -1565,7 +1616,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
    *
    * `home` : le chemin du départ, demandé au bouton — voir `goHome`.
    */
-  async function detour(point = here.current, { forced = false, home = false } = {}) {
+  async function detour(point = here.current, { forced = false, home = false, around = null } = {}) {
     if (!canDetour || detouring.current || !point) return
     detouring.current = true
     dueAt.current = null
@@ -1578,34 +1629,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // true : adopté ; false : pas de chemin ; 'moot' : revenu sur le tracé entre-temps.
     let outcome = false
     try {
-      const found = await detourOnDevice({
-        // Les signalements sont relus ici, et non gardés avec la demande : le
-        // plus utile des trois est celui qu'on vient de faire, il y a une
-        // seconde, et c'est lui qui doit écarter la rue barrée.
-        // Et le point où l'on a fait demi-tour, le temps de cette sortie : ce
-        // qui nous a fait rebrousser chemin est encore là. Les zones à éviter
-        // aussi : une boucle d'un favori n'a pas de demande qui les porte.
-        request: {
-          ...request,
-          blocked: [...blockedPoints(), ...(turnedBack.current ? [turnedBack.current.point] : [])],
-          zones: avoidedZones(),
-        },
-        position: point,
-        // Le cap du GPS, et non celui de la carte : sur le tracé, la carte suit le
-        // tracé. Qui ne suivait pas l'itinéraire proposé passait pour courir dans
-        // l'autre sens, et « Fais demi-tour » tombait à contretemps.
-        heading: lastCourse.current ?? heading.current,
-        geometry: guided.geometry,
-        // Jamais le raccord d'avant : on vient de le quitter. Rejoué sur la sortie
-        // du 19 décembre 2026, chaque recalcul ramenait au précédent, et la voix
-        // en proposait un nouveau toutes les vingt secondes.
-        fromAlong: Math.max(lastOnAlong.current, guided.detour_m ?? 0),
-        travelledM: covered.current,
-        plannedM,
-        onward: Boolean(proposed.current?.uturn && Date.now() - proposed.current.at < REROUTE_AGAIN_MS),
-        // Le départ du parcours choisi : la porte, même après un recalcul.
-        home: homeward ? route.geometry[0] : null,
-      })
+      const found = await askDetour(point, { homeward, around })
       if (!found) throw new Error(t('Aucun chemin'))
       // Revenu sur le tracé pendant le calcul : rien à changer. Sauf quand
       // c'est nous qui avons demandé le détour — là, le tracé n'est pas en
@@ -1615,6 +1639,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         return
       }
       const next = spliceRoute(guided, found, track.cumulative[found.joinIndex] ?? 0, { home: homeward })
+      if (around) {
+        const [from, to] = spanOf(around)
+        next.avoided = [...(guided.avoided ?? []), guided.geometry.filter((_, i) => track.cumulative[i] >= from - 5 && track.cumulative[i] <= to + 5)]
+        setAvoided(next.distance_m - (track.total - lastOnAlong.current))
+        clearTimeout(avoidedTimer.current)
+        avoidedTimer.current = setTimeout(() => setAvoided(null), SPLIT_SHOWN_MS)
+      }
       adopt(next)
       outcome = true
       // La consigne s'affiche tout de suite, sans attendre le relevé suivant.
@@ -1626,7 +1657,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // répète pas au relevé suivant.
       acted.current.add(0)
       previewed.current.add(0)
-      const { text, joined } = rerouteSpeech(next.instructions, found.connectM, { home: homeward, speed: runSpeed() })
+      const { text, joined } = rerouteSpeech(next.instructions, found.connectM, { home: homeward, avoided: Boolean(around), speed: runSpeed() })
       if (joined) {
         previewed.current.add(1)
         if (rightAfter(followingStep(next.instructions, 0), runSpeed())) toldSoon.current.add(1)
@@ -1642,6 +1673,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       if (home) {
         setHomeNote(t('Pas de chemin sûr d\'ici : la boucle reste ton parcours.'))
         talk(t('Je n\'ai pas trouvé de chemin sûr pour rentrer d\'ici. Je garde la boucle.'))
+      } else if (around) {
+        if (road.current) setRoadShown((road.current = { ...road.current, ready: false }))
+        talk(t('Pas de chemin plus calme d’ici. Attention aux voitures.'))
       } else if (forced) {
         talk(t('Je n\'ai pas trouvé d\'autre chemin d\'ici. Le signalement est gardé pour les prochaines sorties.'))
       } else if (strayCount.current >= OFF_ROUTE_FIXES) {
@@ -1657,7 +1691,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         }
       }
     } finally {
-      diag.current.detours.push({ t: t0, m: Math.round(covered.current), ms: Date.now() - t0, outcome, forced, home })
+      diag.current.detours.push({ t: t0, m: Math.round(covered.current), ms: Date.now() - t0, outcome, forced, home, around: Boolean(around) })
       detouring.current = false
       setRerouting(false)
     }
@@ -1711,10 +1745,44 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // Les distances des arrêts se comptent désormais sur le nouveau tracé.
     saidStops.current = new Set()
     lastStopSaid.current = {}
+    road.current = null
+    setRoadShown(null)
     setOffRoute(false)
     setRerouteDue(null)
     setCurrent(null)
     setProgress(null)
+  }
+
+  /**
+   * La route passante qui arrive : un bandeau, une vibration, la voix — une fois par
+   * passage. « Contourner » n'est proposé que si un chemin plus calme existe : on
+   * le cherche d'abord, en silence.
+   */
+  async function warnRoad(point, along) {
+    const { route: guided } = guideRef.current
+    const next = roadAhead(guided, along, sport)
+    if (!next || next.from_m !== road.current?.from_m) setRoadShown((road.current = next))
+    else return
+    if (!next) return
+    // Repérée par sa place : un recalcul change les distances, un second tour y repasse.
+    const said = saidRoads.current.some((r) => next.mid && r.mid && haversine(r.mid, next.mid) < SAME_ROAD_M && covered.current - r.ran < CROSSING_REARM_M)
+    saidRoads.current.push({ mid: next.mid, ran: covered.current })
+    if (!said) haptic('warnHaptic')
+    // La voix n'attend pas un téléphone qui relit ses rues : le bouton, lui, vient après.
+    const answer = canDetour && !guided.home ? askDetour(point, { around: next }).catch(() => null) : Promise.resolve(null)
+    const show = (found) => {
+      if (found && road.current?.from_m === next.from_m && guideRef.current.route === guided) setRoadShown((road.current = { ...road.current, ready: true }))
+      return found
+    }
+    const found = await Promise.race([answer.then(show), new Promise((done) => setTimeout(done, ROAD_WAIT_MS, null))])
+    if (said || guideRef.current.route !== guided) return
+    const where = { v1: distanceWords(next.metres), v2: distanceWords(next.length_m) }
+    talk(
+      found
+        ? t('Route passante dans {v1}, sur {v2}. Touche « Contourner » pour l’éviter.', where)
+        : t('Route passante dans {v1}, sur {v2}. Attention aux voitures.', where),
+      { priority: false, keep: true },
+    )
   }
 
   /** L'alerte de traversée : un bandeau, une vibration, et la voix si rien ne protège. */
@@ -1850,6 +1918,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             note={homeNote}
             alert={alert}
             stop={nextStop && nextStop.along - along <= STOP_SHOWN_M ? { metres: nextStop.along - along, label: KINDS[nextStop.kind].label } : null}
+            road={roadShown}
+            onAvoid={roadShown?.ready ? () => detour(here.current, { forced: true, around: roadShown }) : null}
+            avoided={avoided}
             noted={Boolean(noted)}
             onUndo={undoReport}
           />

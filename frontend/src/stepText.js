@@ -112,8 +112,9 @@ export function stepWords(step) {
 }
 
 // Une consigne simple se dit par sa flèche et le nom de la rue. Un rond-point,
-// deux virages de suite, un retour sur le parcours : la phrase entière, la rue
-// seule y perdrait la sortie à prendre.
+// deux virages de suite : la phrase entière, la rue seule y perdrait la sortie à
+// prendre. Le but d'un recalcul, « pour rejoindre le parcours », la voix le dit.
+const GOAL = / pour (rejoindre le parcours|rentrer)\.?$/
 const SIMPLE = /^(Tourne|Serre|Continue)\b(?!.*( puis | pour | : ))/
 
 /** Ce qu'on écrit à côté de la flèche et de sa distance : la rue, le plus souvent. */
@@ -122,7 +123,7 @@ export function turnPlace(step) {
   if (turn === 'finish') return t('Arrivée')
   const street = road || mark?.street
   // La phrase entière, sinon ; sans « Au feu » : son dessin le dit déjà.
-  if (!SIMPLE.test(text)) return stepWords({ ...step, mark: { ...mark, light: false } })
+  if (!SIMPLE.test(street ? text.replace(GOAL, '') : text)) return stepWords({ ...step, mark: { ...mark, light: false } })
   return street || whereTo(step).trim() || stepWords({ ...step, mark: null })
 }
 
