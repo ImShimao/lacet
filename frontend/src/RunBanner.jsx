@@ -3,6 +3,8 @@ import { RunSign, WaySign } from './Pictos.jsx'
 import { roundedDistance, turnIcon } from './runFormat'
 
 import { t } from './i18n'
+import { km } from './format'
+import { unitLabel } from './units'
 import { turnPlace } from './stepText'
 
 /** Le petit dessin à droite : le feu d'abord, puis ce sur quoi on va courir. */
@@ -64,7 +66,7 @@ const Dial = ({ n, of = 10 }) => (
  */
 export default function RunBanner({
   guided = true, step, offRoute, over = null, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance,
-  waiting = false, lost = false, missed = false, about = false, running = null, paused = null, note = null, alert = null, stop = null, noted = false, onUndo,
+  waiting = false, lost = false, missed = false, about = false, running = null, paused = null, note = null, homeward = null, alert = null, stop = null, noted = false, onUndo,
   road = null, onAvoid, avoided = null,
 }) {
   const now = step && (step.imminent || step.remaining < NOW_M)
@@ -154,6 +156,16 @@ export default function RunBanner({
       )
     }
     if (paused || over || offRoute || rerouting) return null
+    if (homeward) {
+      return (
+        <div className="runbar__row runbar__row--blue">
+          {homeward.grade ? <span className={`grade grade--${homeward.grade}`}>{homeward.grade}</span> : <Icon name="home" size={26} />}
+          <b>{t('Vers le départ')}</b>
+          <span>{`${km(homeward.metres, 1)} ${unitLabel()}`}</span>
+        </div>
+      )
+    }
+    if (note) return <div className="runbar__row"><Icon name="home" size={26} /><p><b>{note}</b></p></div>
     if (alert || (step?.step.caution && (!lost || about) && !turnBack)) {
       const safe = alert?.protected
       return (

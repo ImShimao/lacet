@@ -1203,6 +1203,12 @@ export default function MapView({
     m.getSource('turn')?.setData(turnToGeoJson(walk, guide?.turnAt ?? null))
   }, [walk, guide?.turnAt, revision])
 
+  // Écarté du parcours : des points, de soi à l'endroit où le retrouver.
+  useEffect(() => {
+    const line = navigate && position && guide?.rejoin ? [position, guide.rejoin] : null
+    map.current?.getSource('rejoin')?.setData(line ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } } : empty())
+  }, [navigate, position, guide?.rejoin, revision])
+
   // La fiche ouverte ne laisse qu'un tiers de l'écran à la carte : la boucle s'y
   // recadre, une fois la feuille en place, et retrouve sa taille à la fermeture.
   const lastSheet = useRef(sheet)
@@ -1751,6 +1757,12 @@ function addLayers(m) {
       'icon-ignore-placement': true,
     },
   })
+
+  // Des points blancs cernés d'encre, à vol d'oiseau : un repère, pas un chemin à suivre.
+  m.addSource('rejoin', { type: 'geojson', data: empty() })
+  const dots = { type: 'line', source: 'rejoin', layout: { 'line-cap': 'round' } }
+  m.addLayer({ ...dots, id: 'rejoin-edge', paint: { 'line-width': 10, 'line-dasharray': [0, 1.8], 'line-color': '#0B0D10' } })
+  m.addLayer({ ...dots, id: 'rejoin-dots', paint: { 'line-width': 6, 'line-dasharray': [0, 3], 'line-color': '#FFFFFF' } })
 
   m.addSource('turn', { type: 'geojson', data: empty() })
   const bend = { type: 'line', source: 'turn', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' } }

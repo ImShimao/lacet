@@ -1678,6 +1678,11 @@ export default {
   "Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.": "Nothing reported. While running, tap “Report”: your next loops will take it into account.",
   "Un trottoir longe cette rue : tu l’as vu.": "There’s a sidewalk along this street: you saw it.",
   "La rue en rouge est évitée par tes prochaines boucles.": "Your next loops avoid the street in red.",
+  "Rentrer": "Head back",
+  "Annuler le retour": "Cancel the way back",
+  "Pas de chemin sûr d’ici": "No safe way from here",
+  "Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.": "I couldn’t find a safe way back from here.",
+  "Vers le départ": "Way back",
   // Les pluriels : un modèle au singulier, un au pluriel (`tn`).
   "{favorites} favori (plafond de {MAX_FAVORITES})": "{favorites} favorite (limit {MAX_FAVORITES})",
   "{favorites} favoris (plafond de {MAX_FAVORITES})": "{favorites} favorites (limit {MAX_FAVORITES})",

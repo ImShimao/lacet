@@ -1715,4 +1715,9 @@ export default {
   "Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.": "Niets gemeld. Tik tijdens het lopen op ‘Melden’: je volgende rondjes houden er rekening mee.",
   "Un trottoir longe cette rue : tu l’as vu.": "Langs deze straat ligt een stoep: je hebt hem gezien.",
   "La rue en rouge est évitée par tes prochaines boucles.": "Je volgende rondjes vermijden de rode straat.",
+  "Rentrer": "Naar huis",
+  "Annuler le retour": "Terugweg annuleren",
+  "Pas de chemin sûr d’ici": "Geen veilige weg vanaf hier",
+  "Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.": "Ik heb vanaf hier geen veilige weg terug gevonden.",
+  "Vers le départ": "Naar de start",
 }

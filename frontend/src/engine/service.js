@@ -862,7 +862,7 @@ export async function planDetour(input, { loadGraph, now = () => new Date() }) {
     const lead = found.connectM - pySum(cand.segments.map((s) => s.lengthM))
     segments[0] = { ...segments[0], length_m: pyRound(segments[0].length_m + lead, 1) }
   }
-  return { ...rest, segments, crossings: cand.crossings.map(crossingModel) }
+  return { ...rest, segments, crossings: cand.crossings.map(crossingModel), grade: gradeRoute(cand.stats)[0] }
 }
 
 /** La boucle emprunte-t-elle une rue d'une zone à éviter ? */

@@ -228,7 +228,7 @@ const guideOf = (route) => ({ route, track: buildTrack(route?.geometry) })
 // `resuming` et non `resume` : une fonction interne porte déjà ce nom, et en
 // JavaScript une déclaration de fonction écrase le paramètre de même nom — la
 // sortie reprise repartait alors de zéro, sans une erreur.
-export default function LiveRun({ route, request, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onGuide, onReroute, onStop }) {
+export default function LiveRun({ route: planned, request: asked, wayBack = null, sport, resuming, stage, speaking, stops = [], demo = false, onPosition, onGuide, onReroute, onStop }) {
   const [state, setState] = useState({ distance: 0, elapsed: 0, points: 0 })
   const [error, setError] = useState(null)
   const [alert, setAlert] = useState(null)
@@ -273,7 +273,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // Le tracé suivi : le parcours choisi, puis, après un recalcul, le raccord et
   // la fin de la boucle. Tenu aussi en référence : les relevés GPS arrivent
   // dans un rappel créé une fois pour toutes, qui doit lire le tracé du moment.
-  const [guide, setGuide] = useState(() => guideOf(route))
+  const [guide, setGuide] = useState(() => guideOf(planned))
   const guideRef = useRef(guide)
   // `true` pendant un recalcul ; `'home'` quand il cherche le chemin du départ.
   const [rerouting, setRerouting] = useState(false)
@@ -287,6 +287,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const [roadShown, setRoadShown] = useState(null)
   const saidRoads = useRef([])
   const [avoided, setAvoided] = useState(null)
+  // Le chemin du retour qu'on vient de trouver : sa note et sa longueur, le temps de les lire.
+  const [homeward, setHomeward] = useState(null)
+  const homewardTimer = useRef(null)
   const avoidedTimer = useRef(null)
   // Le plus loin atteint sur le tracé, et le demi-tour quand on revient sur ses
   // pas : voir `watchTurnBack`.
@@ -348,7 +351,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const lastCourse = useRef(null)
   const moved = useRef(null)
   // L'écran de verrouillage — voir `useLiveActivity.js` — et la consigne qu'il montre.
-  const lockScreen = useLiveActivity(route, {
+  const lockScreen = useLiveActivity(planned, {
     build: () => lockState(route ? nextInstruction(route.instructions || [], 0, new Set()) : null, resuming ? undefined : 0),
     onPause: (wanted) => wanted !== Boolean(pausedKind.current) && togglePause(),
   })
@@ -468,6 +471,10 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // une batterie vide, elle se retrouve au lancement suivant.
   const savedAt = useRef(0)
 
+  // Le chemin du retour d'une course libre, et la demande qui l'a trouvé — voir `goHome`.
+  const [back, setBack] = useState(null)
+  const route = planned ?? back?.route ?? null
+  const request = asked ?? back?.request ?? null
   const plannedM = route?.distance_m || 0
   const canDetour = Boolean(route && request && route.geometry?.length > 1)
   const laps = route?.laps || 1
@@ -482,16 +489,17 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       clearTimeout(splitTimer.current)
       clearTimeout(notedTimer.current)
       clearTimeout(avoidedTimer.current)
+      clearTimeout(homewardTimer.current)
     },
     [],
   )
 
   // Un autre parcours — ce qui n'arrive qu'au démarrage : on repart de lui.
   useEffect(() => {
-    const g = guideOf(route)
+    const g = guideOf(planned)
     guideRef.current = g
     setGuide(g)
-  }, [route])
+  }, [planned])
 
   // Le baromètre mesure pendant toute la sortie ; on relit son cumul de loin
   // en loin. Le cumul vit côté natif : rien n'est perdu entre deux lectures.
@@ -532,187 +540,24 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     }
   }, [])
 
+  // Le GPS et l'horloge appellent toujours le dernier rendu : en course libre,
+  // « Rentrer » donne un parcours à une sortie qui n'en avait pas, sans relancer le suivi.
+  const latest = useRef(null)
+  latest.current = { wake: onWake, tick: onTick, fix: onFix }
+
   useEffect(() => {
     // Écran éteint, la carte et le panneau ne se redessinent pas : personne ne les
     // voit, et les refaire chaque seconde usait la batterie toute la sortie. La
     // voix, la trace et l'écran verrouillé, eux, continuent.
-    const showPosition = (point) => {
-      if (!document.hidden) onPosition(onLine(point), heading.current)
-    }
     mark(resuming ? 'restart' : 'start')
-    const wake = () => {
-      mark(document.hidden ? 'screen_off' : 'screen_on')
-      if (document.hidden) return
-      setState((s) => ({ distance: covered.current, elapsed: movingSeconds(), points: s.points || (seen.current ? 1 : 0) }))
-      if (here.current) onPosition(onLine(here.current), heading.current)
-    }
+    const wake = () => latest.current.wake()
     document.addEventListener('visibilitychange', wake)
-
-    const tick = setInterval(() => {
-      if (!document.hidden) setState((s) => ({ ...s, elapsed: movingSeconds() }))
-      timeTick()
-      keepRun()
-      guessAhead()
-      if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
-        gpsLost.current = true
-        mark('gps_lost')
-        setLostSignal(true)
-        talk(guess.current ? t('Signal GPS perdu. Je te guide à ton allure.') : t('Signal GPS perdu. Je reprends dès qu’il revient.'), { priority: false, keep: true })
-      }
-      // Une course libre n'a pas de consigne pour rafraîchir l'écran verrouillé, et
-      // un GPS perdu n'envoie plus rien : la seconde s'en charge.
-      refreshLockScreen(upcomingStep.current, strayCount.current >= OFF_ROUTE_FIXES ? lastOnAlong.current : (fix.current?.along ?? 0))
-    }, 1000)
+    const tick = setInterval(() => latest.current.tick(), 1000)
 
     // `background` : le suivi continue écran verrouillé, téléphone dans la poche.
     // En démonstration, la position parcourt la boucle d'elle-même.
-    const follow = demo && route?.geometry ? (onFix) => simulatePosition(route.geometry, onFix) : watchPosition
-    const stopWatching = follow(
-      (position) => {
-        setError(null)
-        const { longitude, latitude, accuracy } = position.coords
-        const point = [longitude, latitude]
-        here.current = point
-        accuracyNow.current = Number.isFinite(accuracy) ? accuracy : null
-        diag.current.fixes += 1
-        if (Number.isFinite(accuracy)) diag.current.accuracy[ACCURACY_BUCKETS_M.findIndex((b) => accuracy < b)] += 1
-        // Le cap du GPS : il dit dans quel sens on suit le tracé — voir `locate`.
-        // Lu sur la vitesse, pas sur les positions : un reflet ne le fausse pas.
-        // À l'arrêt, il ne vaut rien.
-        const { heading: cap, speed: vitesse } = position.coords
-        const course = Number.isFinite(cap) && cap >= 0 && vitesse > 1 ? cap : null
-        if (course != null) lastCourse.current = course
-        logSample(diag.current, {
-          t: wallSeconds(),
-          m: covered.current,
-          accuracy,
-          speed: vitesse,
-          alt: position.coords.altitude,
-          baro: baroAltitude(),
-          along: fix.current?.along,
-          screenOn: !document.hidden,
-          paused: Boolean(pausedKind.current),
-        })
-
-        // Un point trop imprécis déplace le repère, mais ne compte pas et ne
-        // réoriente pas la carte.
-        if (accuracy > ACCURACY_LIMIT_M) {
-          diag.current.rejected += 1
-          showPosition(point)
-          return
-        }
-
-        lastGoodAt.current = Date.now()
-        if (guess.current) {
-          guess.current = null
-          setGuessed(false)
-        }
-        if (gpsLost.current) {
-          gpsLost.current = false
-          mark('gps_back')
-          setLostSignal(false)
-          talk(t('Signal GPS retrouvé.'), { priority: false, keep: true })
-        }
-        if (door.current === undefined) {
-          const first = route?.geometry?.[0]
-          door.current = first && accuracy <= DOOR_ACCURACY_M && haversine(point, first) <= DOOR_NEAR_M ? point : null
-        }
-
-        // La pause automatique. Une pause mise à la main, elle, ne se lève pas
-        // pour quelques pas : on peut marcher jusqu'à la fontaine sans que le
-        // chrono reparte. Oubliée, elle se lève quand on recourt vraiment.
-        if (autoPause.current && pausedKind.current !== 'manual') {
-          const anchor = motion.current.anchor
-          const event = motion.current.push({
-            t: position.timestamp ?? Date.now(),
-            point,
-            speed: position.coords.speed,
-          })
-          if (event === 'stop') pause('auto', motion.current.since)
-          if (event === 'resume') {
-            resume()
-            // La distance reprend du point d'arrêt : les mètres faits pour
-            // repartir comptent, le tremblement de l'arrêt non.
-            last.current = anchor
-            base.current = covered.current
-          }
-        }
-
-        // En pause, rien ne compte — ni la distance ni le chrono. Mais le
-        // guidage continue : on repart souvent en marchant, sous le seuil de la
-        // pause automatique, et c'est là qu'arrive le carrefour. Figé, le
-        // bandeau restait sur « 40 m » et la voix se taisait jusqu'à ce qu'on
-        // se remette à courir.
-        if (pausedKind.current) {
-          if (pausedKind.current === 'manual') {
-            const running = idle.current?.push({
-              t: position.timestamp ?? Date.now(),
-              point,
-              speed: position.coords.speed,
-              altitude: position.coords.altitude ?? null,
-              altitudeAccuracy: position.coords.altitudeAccuracy ?? null,
-            })
-            if (running) runOn(running)
-          }
-          setState((s) => (s.points ? s : { ...s, points: 1 }))
-          if (route) {
-            // Arrêté à la main, on a le droit d'aller remplir sa gourde en face :
-            // l'écran suit, mais rien ne se dit ni ne se recalcule.
-            const quiet = pausedKind.current === 'manual'
-            followRoute(point, { quiet, at: position.timestamp ?? Date.now(), course })
-            if (!quiet) warnCrossing(point)
-          }
-          heading.current = runHeading(point) ?? heading.current
-          showPosition(point)
-          return
-        }
-
-        const at = position.timestamp ?? Date.now()
-        if (last.current) {
-          const step = haversine(seen.current ?? last.current, point)
-          // Voir `JUMP_SLACK_M` : un saut n'est compté que si le temps l'explique.
-          const seconds = lastAt.current ? Math.max(0, (at - lastAt.current) / 1000) : 0
-          if (step <= seconds * (TOP_SPEED_MS[sport] ?? TOP_SPEED_MS.run) + JUMP_SLACK_M) {
-            const from = haversine(last.current, point)
-            // Le dernier bout compte tout de suite, sans jamais faire reculer
-            // la distance affichée.
-            covered.current = Math.max(covered.current, base.current + from)
-            if (from >= DISTANCE_STEP_M) {
-              base.current += from
-              last.current = point
-            }
-            if (!document.hidden) setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
-            announceSplit(covered.current)
-          } else {
-            last.current = point
-            base.current = covered.current
-          }
-          const now = Date.now()
-          trail.current.push({ t: now, covered: covered.current })
-          while (trail.current.length && now - trail.current[0].t > GUESS_SPEED_MS) trail.current.shift()
-        } else {
-          last.current = point
-          base.current = covered.current
-        }
-        seen.current = point
-        lastAt.current = at
-        trace.current.push(point, position.coords.altitude ?? null, position.coords.altitudeAccuracy ?? null, {
-          t: Math.round((Date.now() - wallStart.current) / 1000),
-          alt: baroAltitude(),
-        })
-        if (route) {
-          followRoute(point, { at, course })
-          warnCrossing(point)
-        } else {
-          watchHome(point)
-        }
-        heading.current = runHeading(point) ?? heading.current
-        showPosition(point)
-      },
-      (err) => setError(t(err.message)),
-      { background: true },
-    )
-
+    const follow = demo && planned?.geometry ? (onFix) => simulatePosition(planned.geometry, onFix) : watchPosition
+    const stopWatching = follow((position) => latest.current.fix(position), (err) => setError(t(err.message)), { background: true })
     return () => {
       document.removeEventListener('visibilitychange', wake)
       clearInterval(tick)
@@ -724,7 +569,177 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       onPosition(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route])
+  }, [planned])
+
+  const showPosition = (point) => {
+    if (!document.hidden) onPosition(onLine(point), heading.current)
+  }
+
+  function onWake() {
+    mark(document.hidden ? 'screen_off' : 'screen_on')
+    if (document.hidden) return
+    setState((s) => ({ distance: covered.current, elapsed: movingSeconds(), points: s.points || (seen.current ? 1 : 0) }))
+    if (here.current) onPosition(onLine(here.current), heading.current)
+  }
+
+  function onTick() {
+    if (!document.hidden) setState((s) => ({ ...s, elapsed: movingSeconds() }))
+    timeTick()
+    keepRun()
+    guessAhead()
+    if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
+      gpsLost.current = true
+      mark('gps_lost')
+      setLostSignal(true)
+      talk(guess.current ? t('Signal GPS perdu. Je te guide à ton allure.') : t('Signal GPS perdu. Je reprends dès qu’il revient.'), { priority: false, keep: true })
+    }
+    // Une course libre n'a pas de consigne pour rafraîchir l'écran verrouillé, et
+    // un GPS perdu n'envoie plus rien : la seconde s'en charge.
+    refreshLockScreen(upcomingStep.current, strayCount.current >= OFF_ROUTE_FIXES ? lastOnAlong.current : (fix.current?.along ?? 0))
+  }
+
+  /** Un relevé du GPS. */
+  function onFix(position) {
+    setError(null)
+    const { longitude, latitude, accuracy } = position.coords
+    const point = [longitude, latitude]
+    here.current = point
+    accuracyNow.current = Number.isFinite(accuracy) ? accuracy : null
+    diag.current.fixes += 1
+    if (Number.isFinite(accuracy)) diag.current.accuracy[ACCURACY_BUCKETS_M.findIndex((b) => accuracy < b)] += 1
+    // Le cap du GPS : il dit dans quel sens on suit le tracé — voir `locate`.
+    // Lu sur la vitesse, pas sur les positions : un reflet ne le fausse pas.
+    // À l'arrêt, il ne vaut rien.
+    const { heading: cap, speed: vitesse } = position.coords
+    const course = Number.isFinite(cap) && cap >= 0 && vitesse > 1 ? cap : null
+    if (course != null) lastCourse.current = course
+    logSample(diag.current, {
+      t: wallSeconds(),
+      m: covered.current,
+      accuracy,
+      speed: vitesse,
+      alt: position.coords.altitude,
+      baro: baroAltitude(),
+      along: fix.current?.along,
+      screenOn: !document.hidden,
+      paused: Boolean(pausedKind.current),
+    })
+
+    // Un point trop imprécis déplace le repère, mais ne compte pas et ne
+    // réoriente pas la carte.
+    if (accuracy > ACCURACY_LIMIT_M) {
+      diag.current.rejected += 1
+      showPosition(point)
+      return
+    }
+
+    lastGoodAt.current = Date.now()
+    if (guess.current) {
+      guess.current = null
+      setGuessed(false)
+    }
+    if (gpsLost.current) {
+      gpsLost.current = false
+      mark('gps_back')
+      setLostSignal(false)
+      talk(t('Signal GPS retrouvé.'), { priority: false, keep: true })
+    }
+    if (door.current === undefined) {
+      const first = route?.geometry?.[0]
+      door.current = first && accuracy <= DOOR_ACCURACY_M && haversine(point, first) <= DOOR_NEAR_M ? point : null
+    }
+
+    // La pause automatique. Une pause mise à la main, elle, ne se lève pas
+    // pour quelques pas : on peut marcher jusqu'à la fontaine sans que le
+    // chrono reparte. Oubliée, elle se lève quand on recourt vraiment.
+    if (autoPause.current && pausedKind.current !== 'manual') {
+      const anchor = motion.current.anchor
+      const event = motion.current.push({
+        t: position.timestamp ?? Date.now(),
+        point,
+        speed: position.coords.speed,
+      })
+      if (event === 'stop') pause('auto', motion.current.since)
+      if (event === 'resume') {
+        resume()
+        // La distance reprend du point d'arrêt : les mètres faits pour
+        // repartir comptent, le tremblement de l'arrêt non.
+        last.current = anchor
+        base.current = covered.current
+      }
+    }
+
+    // En pause, rien ne compte — ni la distance ni le chrono. Mais le
+    // guidage continue : on repart souvent en marchant, sous le seuil de la
+    // pause automatique, et c'est là qu'arrive le carrefour. Figé, le
+    // bandeau restait sur « 40 m » et la voix se taisait jusqu'à ce qu'on
+    // se remette à courir.
+    if (pausedKind.current) {
+      if (pausedKind.current === 'manual') {
+        const running = idle.current?.push({
+          t: position.timestamp ?? Date.now(),
+          point,
+          speed: position.coords.speed,
+          altitude: position.coords.altitude ?? null,
+          altitudeAccuracy: position.coords.altitudeAccuracy ?? null,
+        })
+        if (running) runOn(running)
+      }
+      setState((s) => (s.points ? s : { ...s, points: 1 }))
+      if (route) {
+        // Arrêté à la main, on a le droit d'aller remplir sa gourde en face :
+        // l'écran suit, mais rien ne se dit ni ne se recalcule.
+        const quiet = pausedKind.current === 'manual'
+        followRoute(point, { quiet, at: position.timestamp ?? Date.now(), course })
+        if (!quiet) warnCrossing(point)
+      }
+      heading.current = runHeading(point) ?? heading.current
+      showPosition(point)
+      return
+    }
+
+    const at = position.timestamp ?? Date.now()
+    if (last.current) {
+      const step = haversine(seen.current ?? last.current, point)
+      // Voir `JUMP_SLACK_M` : un saut n'est compté que si le temps l'explique.
+      const seconds = lastAt.current ? Math.max(0, (at - lastAt.current) / 1000) : 0
+      if (step <= seconds * (TOP_SPEED_MS[sport] ?? TOP_SPEED_MS.run) + JUMP_SLACK_M) {
+        const from = haversine(last.current, point)
+        // Le dernier bout compte tout de suite, sans jamais faire reculer
+        // la distance affichée.
+        covered.current = Math.max(covered.current, base.current + from)
+        if (from >= DISTANCE_STEP_M) {
+          base.current += from
+          last.current = point
+        }
+        if (!document.hidden) setState((s) => ({ ...s, distance: covered.current, points: s.points + 1 }))
+        announceSplit(covered.current)
+      } else {
+        last.current = point
+        base.current = covered.current
+      }
+      const now = Date.now()
+      trail.current.push({ t: now, covered: covered.current })
+      while (trail.current.length && now - trail.current[0].t > GUESS_SPEED_MS) trail.current.shift()
+    } else {
+      last.current = point
+      base.current = covered.current
+    }
+    seen.current = point
+    lastAt.current = at
+    trace.current.push(point, position.coords.altitude ?? null, position.coords.altitudeAccuracy ?? null, {
+      t: Math.round((Date.now() - wallStart.current) / 1000),
+      alt: baroAltitude(),
+    })
+    if (route) {
+      followRoute(point, { at, course })
+      warnCrossing(point)
+    } else {
+      watchHome(point)
+    }
+    heading.current = runHeading(point) ?? heading.current
+    showPosition(point)
+  }
 
   /**
    * Écrit la sortie sur le disque, toutes les dix secondes.
@@ -737,8 +752,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     if (!force && now - savedAt.current < 10_000) return
     savedAt.current = now
     saveRun({
-      route: route ? { ...route, segments: [] } : null,
-      free: !route,
+      route: planned ? { ...planned, segments: [] } : null,
+      free: !planned,
       sport,
       covered: covered.current,
       elapsed: movingSeconds(now),
@@ -767,7 +782,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     return Math.round(pausedBefore.current + (pausedMs.current + current) / 1000)
   }
 
-  const wasRerouted = () => reroutedBefore.current || Boolean(guideRef.current.route?.rerouted)
+  const wasRerouted = () => reroutedBefore.current || Boolean(planned && guideRef.current.route?.rerouted)
 
   /**
    * L'altitude du moment d'après le baromètre, ou `null` s'il n'a rien dit —
@@ -1582,8 +1597,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   }
 
   /** Demande au moteur un chemin depuis `point` : voir `engine/reroute.js`. */
-  function askDetour(point, { homeward = false, around = null } = {}) {
-    const { route: guided } = guideRef.current
+  function askDetour(point, { homeward = false, around = null, guided = guideRef.current.route, request = askedRequest() } = {}) {
     const notes = fieldNotes()
     return detourOnDevice({
       // Les signalements sont relus ici, et non gardés avec la demande : le
@@ -1612,7 +1626,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       plannedM,
       onward: Boolean(proposed.current?.uturn && Date.now() - proposed.current.at < REROUTE_AGAIN_MS),
       // Le départ du parcours choisi : la porte, même après un recalcul.
-      home: homeward ? route.geometry[0] : null,
+      home: homeward ? doorstep() : null,
       // « Contourner » : la route à éviter, parmi toutes celles du parcours.
       ...(around && { around: spanOf(around), watched: roadsOf(guided, sport).map(spanOf) }),
     })
@@ -1626,10 +1640,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
    * `home` : le chemin du départ, demandé au bouton — voir `goHome`.
    */
   async function detour(point = here.current, { forced = false, home = false, around = null } = {}) {
-    if (!canDetour || detouring.current || !point) return
+    // En course libre, il n'y a rien à rejoindre : seulement un départ, derrière soi.
+    const free = home && !route
+    if (!(canDetour || free) || detouring.current || !point) return
     detouring.current = true
     dueAt.current = null
-    const { route: guided, track } = guideRef.current
+    const { route: guided, track } = free ? guideOf({ geometry: [doorstep(), point], instructions: [], segments: [], crossings: [], distance_m: 0 }) : guideRef.current
+    const request = free ? wayBack(doorstep(), point) : askedRequest()
     // Sur le chemin du retour, un écart se rattrape vers la porte, pas vers la
     // boucle qu'on a quittée.
     const homeward = home || Boolean(guided.home)
@@ -1638,7 +1655,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     // true : adopté ; false : pas de chemin ; 'moot' : revenu sur le tracé entre-temps.
     let outcome = false
     try {
-      const found = await askDetour(point, { homeward, around })
+      const found = await askDetour(point, { homeward, around, guided, request })
       if (!found) throw new Error(t('Aucun chemin'))
       // Revenu sur le tracé pendant le calcul : rien à changer. Sauf quand
       // c'est nous qui avons demandé le détour — là, le tracé n'est pas en
@@ -1656,7 +1673,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         clearTimeout(avoidedTimer.current)
         avoidedTimer.current = setTimeout(() => setAvoided(null), SPLIT_SHOWN_MS)
       }
+      if (free) setBack({ route: next, request })
       adopt(next)
+      if (home) {
+        setHomeward({ grade: found.grade ?? null, metres: found.connectM })
+        clearTimeout(homewardTimer.current)
+        homewardTimer.current = setTimeout(() => setHomeward(null), SPLIT_SHOWN_MS)
+      }
       outcome = true
       // La consigne s'affiche tout de suite, sans attendre le relevé suivant.
       const first = nextInstruction(next.instructions, 0, announced.current)
@@ -1681,8 +1704,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       if (home && pausedKind.current) togglePause()
     } catch {
       if (home) {
-        setHomeNote(t('Pas de chemin sûr d\'ici : la boucle reste ton parcours.'))
-        talk(t('Je n\'ai pas trouvé de chemin sûr pour rentrer d\'ici. Je garde la boucle.'))
+        tellHome(free ? t('Pas de chemin sûr d’ici') : t('Pas de chemin sûr d\'ici : la boucle reste ton parcours.'))
+        talk(free ? t('Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.') : t('Je n\'ai pas trouvé de chemin sûr pour rentrer d\'ici. Je garde la boucle.'))
       } else if (around) {
         if (road.current) setRoadShown((road.current = { ...road.current, ready: false }))
         talk(t('Pas de chemin plus calme d’ici. Attention aux voitures.'))
@@ -1712,11 +1735,34 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
    * tombe. La distance prévue ne compte plus ; le plus court chemin sûr jusqu'à
    * la porte remplace la fin de la boucle, et se guide comme un recalcul.
    */
+  /** Le départ : celui du parcours, ou là où la course libre a commencé. */
+  const doorstep = () => planned?.geometry[0] ?? origin.current
+
+  const askedRequest = () => request
+
+  /** Pourquoi « Rentrer » n'a rien changé : lu en pause, ou le temps d'y jeter un œil en courant. */
+  function tellHome(text) {
+    setHomeNote(text)
+    clearTimeout(homewardTimer.current)
+    homewardTimer.current = setTimeout(() => pausedKind.current || setHomeNote(null), SPLIT_SHOWN_MS)
+  }
+
+  /** En course libre, on change d'avis : plus de parcours, la sortie continue. */
+  function stopHome() {
+    setBack(null)
+    setHomeward(null)
+    adopt(null)
+    upcomingStep.current = null
+    onReroute?.(null)
+  }
+
   function goHome() {
     const point = here.current
     if (!point) return
-    if (haversine(point, route.geometry[0]) <= HOME_NEAR_M) {
-      setHomeNote(t('Tu es déjà au départ : termine quand tu veux.'))
+    const target = doorstep()
+    if (!target) return
+    if (haversine(point, target) <= HOME_NEAR_M) {
+      tellHome(t('Tu es déjà au départ : termine quand tu veux.'))
       talk(t('Tu es déjà au départ.'))
       return
     }
@@ -1881,6 +1927,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const onTrack = Boolean(progress && !progress.offRoute)
   const rerouteIn = rerouteDue ? Math.max(0, Math.ceil((rerouteDue - Date.now()) / 1000)) : null
   const goingHome = Boolean(guide.route?.home)
+  const canHome = canDetour || (!planned && Boolean(wayBack))
 
   // Le temps qu'il reste : à l'allure tenue depuis le départ tant qu'elle est
   // mesurée, à celle demandée au moteur avant. Sans l'une ni l'autre, rien —
@@ -1895,9 +1942,13 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const turnAt = missed
     ? Math.round(missed.dist_m / 5) * 5
     : onTrack && current && !NOT_A_TURN.has(current.step.turn) ? Math.round((along + current.remaining) / 5) * 5 : null
+  // Écarté du parcours : des points mènent à l'endroit le plus proche où le retrouver.
+  const astrayNow = Boolean(route && offRoute && !over)
+  const rejoin = astrayNow && progress ? pointAt(guide.track, progress.along) : null
   useEffect(() => {
-    if (!document.hidden) onGuide?.({ along: shownAlong, turnAt, reports: activeReports() })
-  }, [shownAlong, turnAt, noted, onGuide])
+    if (!document.hidden) onGuide?.({ along: shownAlong, turnAt, reports: activeReports(), rejoin })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownAlong, turnAt, noted, astrayNow, onGuide])
 
   // Le bandeau et « Signaler » se posent sur la carte ; sans elle, à leur place.
   const onMap = (node) => (stage ? createPortal(node, stage) : node)
@@ -1916,7 +1967,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             about={guessed}
             running={backRunning}
             turnBack={turnBack}
-            over={!ended ? null : over ?? (route ? 'arrived' : 'home')}
+            over={!ended ? null : over ?? (planned ? 'arrived' : 'home')}
             onBlocked={turnBack ? () => report('closed', turnBack.point) : null}
             rerouting={rerouting}
             rerouteIn={canDetour ? rerouteIn : null}
@@ -1926,6 +1977,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             lost={!error && lostSignal}
             paused={paused}
             note={homeNote}
+            homeward={homeward}
             alert={alert}
             stop={nextStop && nextStop.along - along <= STOP_SHOWN_M ? { metres: nextStop.along - along, label: KINDS[nextStop.kind].label } : null}
             road={roadShown}
@@ -1984,7 +2036,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             onFinish={() => finish()}
             onProfile={hasProfile ? () => setSheet('profile') : null}
             onTogglePause={togglePause}
-            onHome={canDetour && !goingHome ? goHome : null}
+            onHome={canHome && !goingHome ? goHome : null}
+            free={!planned && canHome}
+            onStopHome={!planned && goingHome ? stopHome : null}
             homeBusy={Boolean(rerouting)}
             onArrived={backHome ? () => finish(arrivedShown.current ? { arrived: true } : null) : null}
             here={here}

@@ -96,3 +96,10 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - « Pas de trottoir » en courant : noté, sans demi-tour ni nouveau chemin
 - à l'arrivée, « Y avait-il un trottoir ? » sur une route vraiment longée
 - la même recherche ensuite évite la rue ; le signalement retiré, elle revient
+
+## Rentrer d'une course libre
+
+- « Rentrer » après un kilomètre : un chemin, sa note, et la voix qui guide
+- « Annuler » : plus de tracé, le chrono et la distance n'ont pas bougé
+- arrivé au départ, la sortie se termine seule
+- écarté d'une boucle : les points blancs, tant que le nouveau chemin n'est pas là

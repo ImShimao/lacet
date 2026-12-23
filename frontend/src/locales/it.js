@@ -1715,4 +1715,9 @@ export default {
   "Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.": "Nessuna segnalazione. Mentre corri, tocca «Segnala»: i tuoi prossimi anelli ne terranno conto.",
   "Un trottoir longe cette rue : tu l’as vu.": "Lungo questa strada c’è un marciapiede: l’hai visto.",
   "La rue en rouge est évitée par tes prochaines boucles.": "I tuoi prossimi anelli evitano la strada in rosso.",
+  "Rentrer": "Torna",
+  "Annuler le retour": "Annulla il ritorno",
+  "Pas de chemin sûr d’ici": "Nessuna via sicura da qui",
+  "Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.": "Non ho trovato una via sicura per tornare da qui.",
+  "Vers le départ": "Verso la partenza",
 }

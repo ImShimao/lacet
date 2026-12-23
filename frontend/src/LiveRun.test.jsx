@@ -1053,3 +1053,98 @@ describe('la route passante devant soi', () => {
     expect(screen.queryByText('route passante')).toBeNull()
   })
 })
+
+/**
+ * « Rentrer », en course libre : on est parti sans parcours, et l'on ne sait plus par
+ * où revenir. Le chemin arrive sans relancer la sortie, et se retire d'un doigt.
+ */
+describe('rentrer d’une course libre', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    fixes = null
+  })
+  afterEach(cleanup)
+
+  const loin = geometry[10]
+  const chemin = {
+    coords: geometry.slice(10),
+    connectM: 200,
+    joinIndex: 1,
+    grade: 'B',
+    steps: [{ dist_m: 0, turn: 'left', angle: 0, road: null, text: 'Tourne à gauche.', lon: loin[0], lat: loin[1], caution: false }],
+  }
+
+  async function partir() {
+    const props = { onReroute: vi.fn(), onStop: vi.fn(), wayBack: vi.fn(() => ({ lat: 47.9, lon: 7.2 })) }
+    render(<LiveRun route={null} request={null} sport="run" stage={null} onPosition={() => {}} {...props} />)
+    await relever(geometry[0], Date.now())
+    await relever(loin, Date.now() + 60_000)
+    return props
+  }
+  const toucher = (nom) =>
+    act(async () => {
+      screen.getByRole('button', { name: nom }).click()
+      await new Promise((r) => setTimeout(r, 0))
+    })
+
+  it('demande le chemin du départ, montre sa note, et garde la même sortie', async () => {
+    const { detourOnDevice } = await import('./engine/client')
+    detourOnDevice.mockReset()
+    detourOnDevice.mockResolvedValueOnce(chemin)
+    const abonnement = fixes
+    const { onReroute, wayBack } = await partir()
+    await toucher('Rentrer au départ')
+
+    expect(abonnement).toBeNull()
+    expect(wayBack).toHaveBeenCalledWith(geometry[0], loin)
+    expect(detourOnDevice.mock.calls[0][0]).toMatchObject({ home: geometry[0], position: loin })
+    expect(onReroute.mock.calls[0][0]).toMatchObject({ home: true })
+    expect(document.querySelector('.grade--B')).toBeTruthy()
+
+    await toucher('Annuler le retour')
+    expect(onReroute).toHaveBeenLastCalledWith(null)
+    expect(screen.getByRole('button', { name: 'Rentrer au départ' })).toBeTruthy()
+  })
+
+  it('sur le chemin du retour, l’arrivée termine la sortie', async () => {
+    const { detourOnDevice } = await import('./engine/client')
+    detourOnDevice.mockReset()
+    detourOnDevice.mockResolvedValueOnce(chemin)
+    const { onStop } = await partir()
+    await toucher('Rentrer au départ')
+    let t = Date.now() + 120_000
+    for (const point of [...geometry.slice(10), geometry[0], geometry[1], geometry[2]]) await relever(point, (t += 7_000))
+    expect(onStop).toHaveBeenCalled()
+    expect(onStop.mock.calls[0][0]).toMatchObject({ arrived: true, rerouted: false })
+  })
+
+  it('sans chemin, le dit, et la course libre continue', async () => {
+    const { detourOnDevice } = await import('./engine/client')
+    detourOnDevice.mockReset()
+    detourOnDevice.mockResolvedValueOnce(null)
+    const { onReroute } = await partir()
+    await toucher('Rentrer au départ')
+    expect(screen.getByText('Pas de chemin sûr d’ici')).toBeTruthy()
+    expect(onReroute).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Rentrer au départ' })).toBeTruthy()
+  })
+})
+
+describe('écarté du parcours', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    fixes = null
+  })
+  afterEach(cleanup)
+
+  it('dit à la carte où le retrouver, et se tait une fois dessus', async () => {
+    const onGuide = vi.fn()
+    render(<LiveRun route={boucle} request={null} sport="run" stage={null} onPosition={() => {}} onGuide={onGuide} onStop={vi.fn()} />)
+    let t = Date.now()
+    for (const point of geometry.slice(0, 5)) await relever(point, (t += 7_000))
+    expect(onGuide.mock.lastCall[0].rejoin).toBeNull()
+    const [lon, lat] = geometry[4]
+    for (let i = 1; i <= 12; i += 1) await relever([lon + 0.0004, lat - 0.0003 * i], (t += 7_000))
+    expect(onGuide.mock.lastCall[0].rejoin).toHaveLength(2)
+  })
+})

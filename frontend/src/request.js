@@ -3,6 +3,7 @@
 // traductions, et elles se testent comme telles.
 
 import { RELIEFS, TERRAINS, directionOf, formatDistance, formatKm, raceOf, secondsPerKm } from './FiltersSheet.jsx'
+import { haversine } from './format'
 import { slim } from './storage'
 import { closeClimb, runFactor } from './effort'
 import { bestTimes } from './knownRoutes'
@@ -92,6 +93,17 @@ export function toRequest(p, start) {
   if (p.sport === 'bike') body.speed_kmh = p.speed_kmh
   else body.pace_sec_per_km = Math.min(MAX_PACE, Math.max(MIN_PACE, Math.round(secondsPerKm(p))))
   return body
+}
+
+/**
+ * « Rentrer », en course libre : les rues autour du départ, assez loin pour
+ * atteindre l'endroit où l'on est, et un détour s'il le faut. `home`, `here` : `[lon, lat]`.
+ */
+export function wayBackRequest(p, home, here) {
+  // Le moteur charge un disque de six dixièmes de la distance demandée.
+  const reach = (haversine(home, here) * 1.3) / 600
+  const distance_km = Math.min(p.sport === 'bike' ? 120 : 60, Math.max(3, Math.ceil(reach)))
+  return toRequest({ ...p, mode: 'distance', distance_km, range_km: null, climb_m: null }, { lat: home[1], lon: home[0] })
 }
 
 // La forme choisie, dite sur la pastille : « Auto » ne se dit pas.

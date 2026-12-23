@@ -38,7 +38,7 @@ import useGeolocation from './useGeolocation'
 import useStart, { PARIS } from './useStart'
 import useOnline from './useOnline'
 import usePois from './usePois'
-import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest } from './request'
+import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest, wayBackRequest } from './request'
 import { activeReports, fieldNotes } from './reports'
 import { questionsAfter } from './questions'
 import useDodge from './useDodge'
@@ -794,7 +794,7 @@ export default function App() {
   }
 
   // Le parcours qu'on regarde ou qu'on court, et ce qu'on croise en chemin.
-  const shownRoute = running ? (freeRun ? null : liveRoute ?? selected) : viewing || summary ? null : selected
+  const shownRoute = running ? liveRoute ?? (freeRun ? null : selected) : viewing || summary ? null : selected
   const stops = usePois(shownRoute, poiPrefs)
 
   // Ce que dessine la carte : la sortie relue ou terminée prend la place du
@@ -804,7 +804,7 @@ export default function App() {
   // au cadrage complet au rendu suivant — à chaque relevé GPS, position suivie.
   const mapRoute = useMemo(() => {
     if (viewing || summary?.track) return ranRoute(viewing ?? summary)
-    if (running) return freeRun ? null : liveRoute ?? selected
+    if (running) return liveRoute ?? (freeRun ? null : selected)
     // La sortie coupée : ce qu'on avait déjà couru.
     if (!selected && pending?.trail?.length > 1) return ranRoute({ track: pending.trail, track_t: pending.trailT })
     return selected
@@ -1106,7 +1106,7 @@ export default function App() {
             runView={runView}
             onRunView={toggleRunView}
             compassRef={compassRef}
-            onOverview={freeRun ? null : () => setOverviewAt(Date.now())}
+            onOverview={freeRun && !liveRoute ? null : () => setOverviewAt(Date.now())}
           />
         ) : (
           <MapTools
@@ -1260,6 +1260,7 @@ export default function App() {
             <LiveRun
               route={freeRun ? null : selected}
               request={freeRun ? null : detourRequest}
+              wayBack={(home, here) => wayBackRequest(params, home, here)}
               sport={params.sport}
               resuming={resume}
               stage={stageRef.current}
@@ -1276,7 +1277,7 @@ export default function App() {
                 // minuscule en haut de la carte une fois la feuille baissée.
                 setSheet('peek')
                 // Avant de ranger la sortie : le parcours recalculé s'oublie avec elle.
-                setQuestions(questionsAfter(freeRun ? null : liveRoute ?? selected, stats?.trail, params.sport, activeReports()))
+                setQuestions(questionsAfter(liveRoute ?? (freeRun ? null : selected), stats?.trail, params.sport, activeReports()))
                 run.finish(stats, { route: selected, sport: params.sport })
               }}
             />

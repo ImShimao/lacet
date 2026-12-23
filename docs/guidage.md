@@ -310,6 +310,16 @@ cherche plus loin devant. La phrase donne le départ, le virage tout proche et l
 distance : « Nouvel itinéraire. Continue tout droit dans la rue de la Marne pour
 rejoindre le parcours. Tu le retrouves dans 90 mètres. »
 
+**Rentrer, en course libre** : le bouton est à gauche de « Pause », là où une
+boucle met le dénivelé. Le chemin suit les mêmes refus qu'une boucle, et sa note
+s'affiche quelques secondes avec sa longueur (`goHome` dans `LiveRun.jsx`,
+`wayBackRequest` dans `request.js`). « Annuler » rend la course libre. Trente-trois
+retours simulés de 1 à 5 km dans onze villes : tous trouvés, 32 A et un C.
+
+**Écarté du parcours**, des points blancs mènent en ligne droite à l'endroit le
+plus proche où le retrouver, le temps du compte à rebours ; c'est un repère, pas
+un chemin.
+
 **Rentrer au départ** se propose en pause, à côté de « Terminer » : une
 blessure, un orage, la nuit qui tombe, et la distance prévue ne compte plus. La
 fin de la boucle est remplacée par le plus court chemin *sûr* jusqu'à la porte —

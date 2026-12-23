@@ -1715,4 +1715,9 @@ export default {
   "Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.": "Nichts gemeldet. Tippe beim Laufen auf „Melden“: Deine nächsten Runden berücksichtigen es.",
   "Un trottoir longe cette rue : tu l’as vu.": "An dieser Straße gibt es einen Gehweg: Du hast ihn gesehen.",
   "La rue en rouge est évitée par tes prochaines boucles.": "Deine nächsten Runden meiden die rote Straße.",
+  "Rentrer": "Heim",
+  "Annuler le retour": "Rückweg abbrechen",
+  "Pas de chemin sûr d’ici": "Kein sicherer Weg von hier",
+  "Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.": "Ich habe von hier keinen sicheren Rückweg gefunden.",
+  "Vers le départ": "Zum Start",
 }

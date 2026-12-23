@@ -1715,4 +1715,9 @@ export default {
   "Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.": "Nada avisado. Mientras corres, toca «Avisar»: tus próximos circuitos lo tendrán en cuenta.",
   "Un trottoir longe cette rue : tu l’as vu.": "Esta calle tiene acera: la has visto.",
   "La rue en rouge est évitée par tes prochaines boucles.": "Tus próximos circuitos evitan la calle en rojo.",
+  "Rentrer": "Volver",
+  "Annuler le retour": "Cancelar la vuelta",
+  "Pas de chemin sûr d’ici": "No hay camino seguro desde aquí",
+  "Je n’ai pas trouvé de chemin sûr pour rentrer d’ici.": "No he encontrado un camino seguro para volver desde aquí.",
+  "Vers le départ": "Hacia la salida",
 }

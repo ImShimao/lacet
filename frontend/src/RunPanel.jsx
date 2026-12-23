@@ -221,7 +221,7 @@ export const ReportSheet = ({ road, onReport, onClose }) => (
  * `onHome` : « Rentrer au départ », proposé en pause — c'est là qu'on décide
  * d'abandonner, pas en courant. `onArrived` : on est au bout.
  */
-export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome = null, homeBusy = false, onArrived = null, here, distance, elapsed }) {
+export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome = null, homeBusy = false, free = false, onStopHome = null, onArrived = null, here, distance, elapsed }) {
   return (
     <div className="live__controls">
       {onArrived ? (
@@ -231,14 +231,19 @@ export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome
           <button className="wide" onClick={onHome} disabled={homeBusy}><Icon name="home" size={21} />{homeBusy ? t('Calcul…') : t('Rentrer au départ')}</button>
         )
       )}
-      <div className={`runctl ${paused || onProfile ? '' : 'runctl--two'}`}>
+      <div className={`runctl ${paused || onProfile || free ? '' : 'runctl--two'}`}>
         {paused ? (
           <button className="runctl__side" onClick={onFinish}>
             <Icon name="stop" size={22} />
             <span>{t('Terminer')}</span>
           </button>
         ) : (
-          onProfile && (
+          free ? (
+            <button className="runctl__side" onClick={onStopHome ?? onHome} disabled={homeBusy || Boolean(onArrived)} aria-label={onStopHome ? t('Annuler le retour') : t('Rentrer au départ')}>
+              <Icon name={onStopHome ? 'close' : 'home'} size={22} />
+              <span>{onStopHome ? t('Annuler') : homeBusy ? t('Calcul…') : t('Rentrer')}</span>
+            </button>
+          ) : onProfile && (
             <button className="runctl__side" onClick={onProfile} aria-label={t('Voir le dénivelé prévu')}>
               <Icon name="mountain" size={22} />
               <span>{t('Dénivelé')}</span>
