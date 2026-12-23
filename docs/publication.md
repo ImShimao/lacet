@@ -190,6 +190,7 @@ refait `public/en/`, `public/de/`… (à ne pas éditer à la main). Les capture
 langue viennent de `node scripts/captures_store.mjs site` (dans `frontend/`, dev lancé),
 rangées par `traduire.py --images`. L'accueil s'ouvre dans la langue du téléphone
 (`worker.js`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
+qui refait d'abord la page des liens (`frontend/boucle.html`, `src/loopPage.js`),
 puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 « Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
 le lien. La version

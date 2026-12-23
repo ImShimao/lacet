@@ -25,6 +25,10 @@ frontend/android/
 # Carte régionale : produite par la compilation (scripts/region_tiles.py), jamais versionnée.
 frontend/public/region/
 
+# La page des liens, refaite à chaque mise en ligne du site (cloudflare/wrangler.toml).
+cloudflare/public/boucle.html
+cloudflare/public/boucle/
+
 # Le dossier servi à AltStore : la source, qui porte l’adresse du PC sur le
 # réseau local, l’icône et les copies versionnées de l’IPA. Il se régénère
 # (scripts/altstore_source.py) et n’a rien à faire dans le dépôt.

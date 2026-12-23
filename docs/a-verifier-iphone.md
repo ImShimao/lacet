@@ -103,3 +103,9 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - « Annuler » : plus de tracé, le chrono et la distance n'ont pas bougé
 - arrivé au départ, la sortie se termine seule
 - écarté d'une boucle : les points blancs, tant que le nouveau chemin n'est pas là
+
+## Envoyer à un ami, par un lien
+
+- Partager › « À un ami » › « Envoyer le lien » : Messages ou WhatsApp s'ouvre
+- le lien ouvert sur trois téléphones : la carte, la note, le fichier pour la montre
+- départ caché : le trait s'arrête à 200 m de la porte

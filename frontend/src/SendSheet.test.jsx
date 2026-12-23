@@ -2,6 +2,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import SendSheet from './SendSheet.jsx'
+import { readLoop } from './loopLink'
+
+const shareText = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('./contact', async (original) => ({ ...(await original()), shareText }))
 
 /**
  * Où envoyer la boucle. Garmin, COROS et Suunto la prennent d'un toucher ;
@@ -24,5 +28,35 @@ describe('envoyer la boucle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revenir' }))
     fireEvent.click(screen.getByRole('button', { name: /Strava/ }))
     expect(screen.getByText(/abonnement payant/)).toBeTruthy()
+  })
+
+  // Une boucle part de chez soi : le lien ne montre la porte que si on l'a voulu.
+  const loop = {
+    geometry: Array.from({ length: 101 }, (_, i) => [7 + 0.02 * Math.cos((i * Math.PI) / 50), 48 + 0.013 * Math.sin((i * Math.PI) / 50)]),
+    distance_m: 9100, duration_s: 3300, safety: { grade: 'A' },
+  }
+  const sent = () => readLoop(shareText.mock.lastCall[0].match(/#\S+/)[0])
+
+  it('part chez un ami par un lien, départ caché', () => {
+    render(<SendSheet onSend={() => {}} route={loop} sport="run" />)
+    fireEvent.click(screen.getByRole('button', { name: /À un ami/ }))
+    expect(screen.getByRole('switch', { name: /Cacher mon départ/ }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
+    expect(sent()).toMatchObject({ grade: 'A', distanceM: 9100, hidden: true })
+  })
+
+  it('montre le départ quand on le demande', () => {
+    render(<SendSheet onSend={() => {}} route={loop} sport="run" />)
+    fireEvent.click(screen.getByRole('button', { name: /À un ami/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Cacher mon départ/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
+    expect(sent().hidden).toBe(false)
+  })
+
+  it('dit qu’une boucle trop courte montre son départ', () => {
+    render(<SendSheet onSend={() => {}} route={{ ...loop, geometry: [[7, 48], [7.001, 48], [7, 48]] }} sport="run" />)
+    fireEvent.click(screen.getByRole('button', { name: /À un ami/ }))
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.getByText('Boucle trop courte pour cacher ton départ : le lien le montre.')).toBeTruthy()
   })
 })

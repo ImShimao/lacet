@@ -822,6 +822,28 @@
   background: var(--surface-2);
   color: var(--text-2);
 }
+.sendsheet__friend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 9px 14px 9px 9px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  text-align: left;
+}
+.sendsheet__friend > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+}
+.sendsheet__friend b {
+  font-size: var(--t17);
+}
+.sendsheet__friend em {
+  font-style: normal;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
 .sendsheet__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

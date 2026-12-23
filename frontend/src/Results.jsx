@@ -95,7 +95,7 @@ export default function Results({
       setExporting(false)
     }
   }
-  const send = sharing && <SendModal onSend={exportGpx} busy={exporting} onClose={() => onSharing(false)} />
+  const send = sharing && <SendModal route={selected} sport={sport} onSend={exportGpx} busy={exporting} onClose={() => onSharing(false)} />
 
   const heart = (
     <button

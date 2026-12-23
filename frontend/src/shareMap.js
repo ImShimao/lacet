@@ -2,31 +2,11 @@
 // l'écran, rendue une fois, recopiée, puis jetée.
 
 import maplibregl from 'maplibre-gl'
-import { haversine } from './format'
 import { loadOptions, offlineStyleFor } from './mapStyles'
 import { offlineRequest } from './offlineMaps'
 
 const SCALE = 3
 const WAIT_MS = 9000
-// L'image part chez des gens qu'on ne choisit pas toujours, et une boucle part
-// de chez soi : les premiers et derniers mètres n'y sont pas dessinés.
-export const HIDDEN_M = 200
-
-/** La trace sans ses `metres` premiers et derniers mètres ; `null` s'il n'en reste rien. */
-export function withoutEnds(track, metres = HIDDEN_M) {
-  if (!(track?.length > 2)) return null
-  const cut = (line) => {
-    let along = 0
-    for (let i = 1; i < line.length; i += 1) {
-      along += haversine(line[i - 1], line[i])
-      if (along >= metres) return i
-    }
-    return line.length
-  }
-  const from = cut(track)
-  const to = track.length - cut([...track].reverse())
-  return to - from > 1 ? { line: track.slice(from, to), from } : null
-}
 
 /**
  * La carte autour de `line`, en `w` × `h` pixels : l'image, la trace en pixels de

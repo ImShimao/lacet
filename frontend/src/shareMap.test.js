@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { haversine } from './format'
 
 vi.mock('maplibre-gl', () => ({ default: { addProtocol: () => {} } }))
-const { withoutEnds } = await import('./shareMap')
+const { withoutEnds } = await import('./trail')
 
 // Un point tous les cinquante mètres environ, aller puis retour par la même rue.
 const out = Array.from({ length: 41 }, (_, i) => [7.2 + (i * 50) / 74_600, 47.9])

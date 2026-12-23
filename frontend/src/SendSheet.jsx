@@ -18,7 +18,13 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
+import { Switch } from './AccountParts.jsx'
+import { shareText } from './contact'
+import { km } from './format'
+import { loopLink } from './loopLink'
 import { isNative } from './platform'
+import { withoutEnds } from './trail'
+import { unitLabel } from './units'
 import useModal from './useModal'
 
 import { t } from './i18n'
@@ -98,12 +104,50 @@ const openSite = async (url) => {
   window.open(url, '_blank', 'noopener')
 }
 
-export default function SendSheet({ onSend, busy = false, onClose }) {
+/** Le lien à envoyer : la carte et la note, à voir sans l'app — `loopLink.js`. */
+function FriendLink({ route, sport, onBack }) {
+  const [hide, setHide] = useState(true)
+  const canHide = Boolean(withoutEnds(route.geometry))
+  const grade = route.safety?.grade ?? route.grade
+  const send = () => {
+    const far = `${km(route.distance_m, 1)} ${unitLabel()}`
+    const link = loopLink(route, { sport, hide })
+    shareText(grade ? t('Un parcours de {far}, noté {grade} : {link}', { far, grade, link }) : t('Un parcours de {far} : {link}', { far, link }), t('Un parcours Lacet'))
+  }
+  return (
+    <section className="sendsheet" aria-label={t('À un ami')}>
+      <header className="sendsheet__head">
+        <span>
+          <b>{t('À un ami')}</b>
+          <em>{t('Il voit la carte et la note, sans installer l’app.')}</em>
+        </span>
+        <button className="sendsheet__close" onClick={onBack} aria-label={t('Revenir')}>
+          <Icon name="close" size={16} />
+        </button>
+      </header>
+      {canHide ? (
+        <Switch label="Cacher mon départ" sub="Les 200 premiers et derniers mètres, pour ne pas montrer ta porte." on={hide} onChange={setHide} />
+      ) : (
+        <p className="sendsheet__warn">
+          <Icon name="warning" size={15} />
+          {t('Boucle trop courte pour cacher ton départ : le lien le montre.')}
+        </p>
+      )}
+      <button className="btn btn--primary" onClick={send}>
+        <Icon name="share" size={18} />{t('Envoyer le lien')}</button>
+    </section>
+  )
+}
+
+export default function SendSheet({ onSend, busy = false, onClose, route = null, sport = 'run' }) {
   const [guide, setGuide] = useState(null)
+  const [friend, setFriend] = useState(false)
   const native = isNative()
   const phoneWeb = onPhoneWeb()
   // Le premier pas d'un guide : comment le fichier sort, selon où l'on est.
   const firstStep = native ? null : phoneWeb ? STEP_FILES : STEP_DESKTOP
+
+  if (friend) return <FriendLink route={route} sport={sport} onBack={() => setFriend(false)} />
 
   if (guide) {
     const { title, brand, guide: g } = guide
@@ -157,6 +201,13 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
           </button>
         )}
       </header>
+      {route?.geometry?.length > 1 && (
+        <button className="sendsheet__friend" onClick={() => setFriend(true)}>
+          <span className="brand brand--app" aria-hidden="true"><Icon name="share" size={22} /></span>
+          <span><b>{t('À un ami')}</b><em>{t('par un lien')}</em></span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+      )}
       <div className="sendsheet__grid">
         {DESTINATIONS.map((d) => ({ ...d, guide: d.guide ?? (phoneWeb && d.brand ? FILES_GUIDE : null) })).map((d) => (
           <button key={d.key} onClick={() => (d.guide ? setGuide(d) : onSend())} disabled={busy && !d.guide}>
@@ -177,7 +228,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
 }
 
 /** La même, par-dessus tout. */
-export function SendModal({ onSend, busy, onClose }) {
+export function SendModal({ onSend, busy, onClose, route, sport }) {
   const panel = useModal(onClose)
   return createPortal(
     <div className="modal" onClick={onClose}>
@@ -190,7 +241,7 @@ export function SendModal({ onSend, busy, onClose }) {
         aria-label={t('Envoyer ce parcours')}
         onClick={(e) => e.stopPropagation()}
       >
-        <SendSheet onSend={onSend} busy={busy} onClose={onClose} />
+        <SendSheet onSend={onSend} busy={busy} onClose={onClose} route={route} sport={sport} />
       </div>
     </div>,
     document.getElementById('root') ?? document.body,

@@ -1,3 +1,4 @@
+import { haversineM } from './engine/geo'
 // La trace de ce qu'on a réellement couru.
 //
 // Le parcours proposé est un plan ; la trace est ce qui s'est passé. Les deux
@@ -168,4 +169,24 @@ function distanceToSegment(p, a, b) {
   const length = bx * bx + by * by
   const t = length > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / length)) : 0
   return Math.hypot(px - bx * t, py - by * t)
+}
+
+// Une image ou un lien part chez des gens qu'on ne choisit pas toujours, et une boucle part
+// de chez soi : les premiers et derniers mètres n'y sont pas dessinés.
+export const HIDDEN_M = 200
+
+/** La trace sans ses `metres` premiers et derniers mètres ; `null` s'il n'en reste rien. */
+export function withoutEnds(track, metres = HIDDEN_M) {
+  if (!(track?.length > 2)) return null
+  const cut = (line) => {
+    let along = 0
+    for (let i = 1; i < line.length; i += 1) {
+      along += haversineM(line[i - 1], line[i])
+      if (along >= metres) return i
+    }
+    return line.length
+  }
+  const from = cut(track)
+  const to = track.length - cut([...track].reverse())
+  return to - from > 1 ? { line: track.slice(from, to), from } : null
 }

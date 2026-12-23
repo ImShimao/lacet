@@ -13,6 +13,12 @@ directory = "public"
 binding = "ASSETS"
 html_handling = "none"
 
+# La page des liens « Envoyer à un ami » (`frontend/boucle.html`), refaite avant
+# chaque mise en ligne : sans elle, les liens déjà envoyés mèneraient à une page 404.
+[build]
+command = "npx vite build --config vite.boucle.config.js"
+cwd = "../frontend"
+
 [[r2_buckets]]
 binding = "PACKS"
 bucket_name = "lacet-packs"

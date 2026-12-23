@@ -57,7 +57,7 @@ export default function ShareSheet({ entry, verdict = null, mapStyle = null, onC
     let alive = true
     ;(async () => {
       try {
-        const { mapBehind, withoutEnds } = await import('./shareMap')
+        const { mapBehind } = await import('./shareMap')
         const kept = withoutEnds(entry.track)
         if (!kept) return
         const map = await mapBehind(kept.line, mapStyle, 1080, 1350, { top: 60, bottom: 170, left: 30, right: 30 })
