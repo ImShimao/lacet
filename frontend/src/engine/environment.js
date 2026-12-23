@@ -105,6 +105,8 @@ export async function currentWind(lat, lon, fetchImpl = fetch) {
       const temp = Number(current.temp_c)
       const rain = Number(current.rain_mm)
       if (Number.isFinite(temp)) wind.weather = { temp_c: temp, rain_mm: Number.isFinite(rain) ? rain : 0 }
+      // Les heures qui viennent, pour l'idée du jour ; l'ancien relais ne les donne pas.
+      if (Array.isArray(current.hours)) wind.hours = current.hours
     }
   } catch {
     wind = null // la météo est un bonus, jamais un socle

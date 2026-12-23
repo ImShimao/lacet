@@ -1,0 +1,150 @@
+/* ══ l'idée du jour ════════════════════════════════════════════════════ */
+
+.idea {
+  position: relative;
+  padding-right: 48px;
+}
+.idea p {
+  margin: 0;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.idea h1 {
+  margin: 2px 0 4px;
+  font-size: var(--t30);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.idea > span {
+  font-size: var(--t15);
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.idea button {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-2);
+}
+.idea__wait {
+  height: 168px;
+}
+.hours {
+  display: flex;
+  gap: 4px;
+  height: 104px;
+  padding: 24px 0 22px;
+}
+.hours span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+.hours i {
+  width: 100%;
+  border-radius: var(--r-6);
+  background: var(--pic-on-2);
+}
+.hours [data-night] i {
+  background: var(--surface-3);
+}
+.hours [data-best] i {
+  background: var(--pic-lace);
+}
+.hours b,
+.hours small {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.hours b {
+  bottom: calc(100% + 3px);
+  font-size: var(--t17);
+  font-weight: 700;
+  color: var(--text);
+}
+.hours small {
+  top: calc(100% + 4px);
+}
+.hours [data-best] small {
+  font-weight: 700;
+  color: var(--text);
+}
+.hours span:first-child small {
+  left: 0;
+  transform: none;
+}
+.hours span:last-child small {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.idea__when {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.idea__when .icon {
+  flex: none;
+  color: var(--caution);
+}
+.idea__when p {
+  display: grid;
+  margin: 0;
+}
+.idea__when b {
+  font-size: var(--t17);
+  font-weight: 650;
+}
+.idea__when span {
+  font-size: var(--t15);
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.idea__other {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.idea__other:disabled {
+  visibility: hidden;
+}
+
+@container lacet (max-height: 720px) {
+  .panel--idea {
+    gap: 6px;
+  }
+  .idea h1 {
+    margin: 0;
+    font-size: var(--t24);
+  }
+  .hours {
+    height: 82px;
+  }
+  .idea__when {
+    min-height: 44px;
+  }
+  .idea__wait {
+    height: 132px;
+  }
+  .panel--idea .btn--big {
+    min-height: 52px;
+  }
+}

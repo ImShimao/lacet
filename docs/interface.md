@@ -18,6 +18,10 @@ barre dit d'où l'on part et si les rues sont prêtes sans réseau (`StartBar.js
 Quatre onglets : Boucle ; Séance ; Aller à…, avec ses trois trajets dessinés ;
 Libre, pour courir sans parcours (dans l'app seulement).
 
+L'idée du jour (`Idea.jsx`) prend la place de l'accueil une fois par jour. Son panneau
+s'ouvre tout de suite, sur la seule distance ; la météo et la boucle le rejoignent à
+des places déjà tenues, pour que le bouton ne bouge pas sous le doigt.
+
 Une séance se lit sur une frise (`Frieze.jsx`) : une barre haute pour chaque partie
 rapide, une basse pour chaque partie douce, une vague pour une côte. La même frise
 sert à choisir, à régler (`WorkoutSheet.jsx`), sur la boucle trouvée et pendant la

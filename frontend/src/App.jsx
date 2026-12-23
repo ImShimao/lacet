@@ -18,6 +18,8 @@ import PlaceSheet from './PlaceSheet.jsx'
 import Explore from './Explore.jsx'
 import ResultBar from './ResultBar.jsx'
 import Library from './Library.jsx'
+import { ideaParams, useIdea } from './Idea.jsx'
+import { dayKey } from './idea'
 import MonthReport from './MonthReport.jsx'
 import { lapTime } from './format'
 import RunDetail from './RunDetail.jsx'
@@ -269,6 +271,8 @@ export default function App() {
   // règle en pleine page, et celle dont on a demandé le chemin.
   const [workouts, setWorkouts] = useState(() => keptWorkouts(stored.workouts))
   const [tuned, setTuned] = useState(null)
+  // Le jour où l'on a vu ou écarté l'idée : elle ne revient que le lendemain.
+  const [ideaDay, setIdeaDay] = useState(stored.ideaDay ?? null)
   const [workout, setWorkout] = useState(null)
   const [destination, setDestination] = useState(null)
   const [placingDest, setPlacingDest] = useState(false)
@@ -300,11 +304,12 @@ export default function App() {
   // faire autour — ranger les filtres, revenir à l'onglet, replier la feuille.
   // Le calcul, son jeton et son élargissement sont dans `useSearch.js`.
   const search = useCallback(
-    async (next, { regenerate = false, through = stages, from = start, to = destination, trip = journey, kind = tripKind, drill = session ? workout : null } = {}) => {
+    async (next, { regenerate = false, keep = true, through = stages, from = start, to = destination, trip = journey, kind = tripKind, drill = session ? workout : null } = {}) => {
       const active = next || params
       if (next) {
         setParams(next)
-        save({ params: next })
+        // L'idée du jour a sa distance à elle : l'habituelle attend la prochaine ouverture.
+        if (keep) save({ params: next })
       }
       setFiltersOpen(false)
       if (!from) {
@@ -829,13 +834,41 @@ export default function App() {
   // chaque nouveau tracé, et un objet refait à chaque rendu en était un. On
   // zoomait sur un carrefour d'une sortie relue, et la carte revenait d'elle-même
   // au cadrage complet au rendu suivant — à chaque relevé GPS, position suivie.
+  const suggestion = useIdea({
+    wanted: welcomed && looping && params.sport !== 'bike' && !params.hiddenFilters?.includes('idea') && !stages.length && !destination && !running && ideaDay !== dayKey(),
+    start: start === PARIS ? null : start,
+    ready: streetsReady,
+    params,
+    history,
+    pace: secondsPerKm(params),
+  })
+  const ideaShown = Boolean(suggestion.idea) && !running && !viewing && !summary && tab === 'explore' && !result && !busy && !error && !pending && !placing && !siding && !stagesOpen && !spot
+  const closeIdea = () => {
+    setIdeaDay(dayKey())
+    save({ ideaDay: dayKey() })
+  }
+  const openIdea = () => {
+    const { idea, found: ready, route } = suggestion
+    const next = ideaParams(params, idea)
+    closeIdea()
+    haptic('tickHaptic')
+    // Pas encore prête, ou introuvable : une recherche ordinaire, qui montre où elle en est.
+    if (!route) return search(next, { keep: false })
+    setParams(next)
+    found.adopt(ready, route)
+    const asked = askedOf(start)
+    const [lon, lat] = route.geometry[0]
+    here.setPoint({ lat, lon, asked })
+    rememberShown(asked, ready.routes)
+  }
+
   const mapRoute = useMemo(() => {
     if (viewing || summary?.track) return ranRoute(viewing ?? summary)
     if (running) return liveRoute ?? (freeRun ? null : selected)
     // La sortie coupée : ce qu'on avait déjà couru.
     if (!selected && pending?.trail?.length > 1) return ranRoute({ track: pending.trail, track_t: pending.trailT })
-    return selected
-  }, [viewing, summary, running, freeRun, liveRoute, selected, pending])
+    return selected ?? (ideaShown ? suggestion.route : null)
+  }, [viewing, summary, running, freeRun, liveRoute, selected, pending, ideaShown, suggestion.route])
 
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Les boucles trouvées, à l'écran : la barre du haut dit la demande, et les
@@ -871,7 +904,7 @@ export default function App() {
         onCloseGeo: () => setGeoNoticeOpen(false),
       })
   const quiet = !welcomed || cut || messages.length || busy || error || tuning || placing || placingDest || finding || filtersOpen || tuned || zoneDraft || !onMapTab
-  const tipScreen = quiet ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' && !selected?.workout ? 'results' : null) : folded || !looping ? null : 'home'
+  const tipScreen = quiet ? null : ideaShown ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' && !selected?.workout ? 'results' : null) : folded || !looping ? null : 'home'
   useEffect(() => {
     if (onMapTab) return
     setSpot(null)
@@ -929,7 +962,7 @@ export default function App() {
         ? haversineM([start.lon, start.lat], [destination.lon, destination.lat])
         : roundM
   // Le même rayon, dessiné sur l'accueil dès qu'on règle la distance.
-  const reachM = onMapTab && !busy && (looping || session) && (siding || !result) && start && !zoneDraft ? roundM : null
+  const reachM = onMapTab && !busy && (looping || session) && (siding || !result) && !ideaShown && start && !zoneDraft ? roundM : null
   // Les points d'un trajet pas encore cherché, reliés à vol d'oiseau ; les étapes aussi.
   const crow = useMemo(() => {
     if (!onMapTab || busy || result || !start) return null
@@ -1491,6 +1524,7 @@ export default function App() {
               onOpenFilters={openFilters}
               workouts={workouts}
               onWorkout={setTuned}
+              idea={ideaShown ? { ...suggestion, onOpen: openIdea, onOther: suggestion.other, onClose: closeIdea } : null}
               onTuneWorkout={workout ? () => setTuned(workout) : null}
               onQuickParams={changeParams}
               onFavorite={() => {

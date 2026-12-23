@@ -27,6 +27,14 @@ describe('currentWind', () => {
     expect(wind.weather).toEqual({ temp_c: 2.5, rain_mm: 1.2 })
   })
 
+  it('garde les heures qui viennent, pour l’idée du jour', async () => {
+    const hours = [[1798000000, 3.2, 0], [1798003600, 4, 0.5]]
+    const relay = async () => ({ ok: true, json: async () => ({ speed_kmh: 5, from_deg: 0, temp_c: 2.5, hours }) })
+    expect((await currentWind(31.5, 41.5, relay)).hours).toEqual(hours)
+    const ancien = async () => ({ ok: true, json: async () => ({ speed_kmh: 5, from_deg: 0, hours: 'x' }) })
+    expect((await currentWind(32.5, 42.5, ancien)).hours).toBeUndefined()
+  })
+
   it('sans relais, pas de vent — et pas d’erreur', async () => {
     const panne = async () => ({ ok: false, status: 502 })
     expect(await currentWind(10.5, 20.5, panne)).toBeNull()

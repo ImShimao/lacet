@@ -68,6 +68,13 @@ plus que les réglages, les départs et les zones (`storage.js`).
 - **Les anciennes sorties** (`oldRuns.js`) : GPX, TCX, FIT et ZIP, sans
   bibliothèque. Une sortie finie à moins de dix minutes d'une autre est la même.
 
+## L'idée du jour
+
+`idea.js` choisit la distance (sorties du mois, `effortOf`) et l'heure ; `useIdea`, dans
+`Idea.jsx`, prépare la boucle par la recherche ordinaire, une fois les rues là. Les
+heures viennent du relais (`/wind`, champ `hours`) : s'il ne les donne pas, l'idée se
+montre sans elles.
+
 ## Une séance
 
 `engine/workoutParts.js` découpe la demande en parties et dit où tombent les

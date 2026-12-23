@@ -101,6 +101,12 @@ export default function useSearch() {
       setResult({ routes: [route], rejected: [], meta: {} })
       setSelected(route)
     },
+    /** Montre les boucles que l'idée du jour avait préparées, comme si on venait de les chercher. */
+    adopt({ payload, request, routes }, route) {
+      setError(null)
+      setResult({ ...payload, routes, request })
+      setSelected(route)
+    },
     /**
      * Remplace un parcours de la liste par sa nouvelle version — la même
      * boucle retournée, par exemple, qui garde sa place et reste choisie.

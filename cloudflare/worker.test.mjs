@@ -68,6 +68,22 @@ test('le vent : km/h, direction, et une seule question à MET Norway par kilomè
   assert.match(calls[0].agent, /^Lacet\//)
 })
 
+test("les vingt-quatre heures qui viennent, pour choisir la plus agréable", async () => {
+  const start = Date.UTC(2026, 11, 21, 8)
+  const series = Array.from({ length: 60 }, (_, i) => ({
+    time: new Date(start + i * 3_600_000).toISOString(),
+    data: {
+      instant: { details: { wind_speed: 2, wind_from_direction: 90, air_temperature: i + 0.26 } },
+      ...(i === 3 ? { next_1_hours: { details: { precipitation_amount: 1.2 } } } : {}),
+    },
+  }))
+  const met = async () => new Response(JSON.stringify({ properties: { timeseries: series } }))
+  const { hours } = await (await worker.fetch(new Request('https://x/wind?lat=47.9&lon=7.2'), { CACHE: memoryCache(), FETCH: met }, ctx)).json()
+  assert.equal(hours.length, 24)
+  assert.deepEqual(hours[0], [start / 1000, 0.3, 0])
+  assert.deepEqual(hours[3], [start / 1000 + 3 * 3600, 3.3, 1.2])
+})
+
 test('refuse une position absurde', async () => {
   const res = await worker.fetch(new Request('https://x/wind?lat=abc&lon=7'), { PACKS: packs, CACHE: memoryCache() }, ctx)
   assert.equal(res.status, 400)

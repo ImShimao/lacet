@@ -36,6 +36,11 @@ doucement », ou celle d'un carnet d'entraîneur. Il la dessine à mesure, deman
 chiffre qui manque et dit le mot qu'il n'a pas compris. Ce sont des règles écrites,
 pas une intelligence artificielle : gratuit à faire tourner, et sans réseau.
 
+**Il a une idée par jour.** Après trois sorties dans le mois, l'accueil s'ouvre sur une
+boucle déjà tracée : courte après une sortie dure, un peu plus longue après du repos,
+et l'heure la plus agréable d'ici ce soir. Une croix l'écarte jusqu'au lendemain, un
+interrupteur (Mon compte › Accueil) pour de bon.
+
 **Il aide à choisir.** « Comparer », au bout des vignettes, met toutes les boucles
 côte à côte : note, distance, durée, montée, part sans voitures, longueur à
 surveiller, la meilleure valeur en bleu.

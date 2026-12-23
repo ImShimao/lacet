@@ -38,6 +38,8 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
 - **Le profil monté**, calé sur l'altitude du GPS au départ puis suivi au
   baromètre (`baroAltitude`, `LiveRun.jsx`). Le baromètre lui-même n'a jamais
   été éprouvé sur l'appareil.
+- **L'idée du jour** n'a été essayée que sur des semaines inventées : ses seuils (deux jours
+  après une sortie dure, dix jours d'arrêt) sont à relire après quelques semaines vécues.
 - **Milo ne lit que le français**, et des phrases qui ressemblent à ses 104 essais : il
   dit ce qu'il n'a pas compris, mais une tournure nouvelle peut lui échapper.
 - **Une vraie séance** : la voix, les demi-tours et l'écran n'ont suivi que des coureurs

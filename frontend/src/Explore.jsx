@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import Home from './Home.jsx'
+import Idea from './Idea.jsx'
 import Results, { NothingFound } from './Results.jsx'
 import { askLine } from './request'
 
@@ -44,6 +45,7 @@ export default function Explore({
   workouts,
   onWorkout = null,
   onTuneWorkout = null,
+  idea = null,
   folded = false,
   onUnfold = null,
   onMoveStart = null,
@@ -99,16 +101,18 @@ export default function Explore({
         <button className="folded__open" onClick={onUnfold} aria-expanded={false}>
           <Icon name="chevronUp" size={18} />
           <span>
-            <b>{workout ? t('Choisis ta séance') : askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
-            <em>{workout ? t('touche pour les revoir') : t('touche pour rouvrir les réglages')}</em>
+            <b>{idea ? t('L’idée du jour') : workout ? t('Choisis ta séance') : askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
+            <em>{idea ? t('touche pour la revoir') : workout ? t('touche pour les revoir') : t('touche pour rouvrir les réglages')}</em>
           </span>
         </button>
-        {!workout && (!journey || destination) && (
+        {!workout && !idea && (!journey || destination) && (
           <button className="btn btn--primary" onClick={onSearch} disabled={!start && locating}>{t('Trouver')}</button>
         )}
       </div>
     )
   }
+
+  if (!result && idea) return <Idea history={history} {...idea} />
 
   if (!result) {
     return <Home {...{ start, params, history, learned, goal, onGoal, destination, tripKind, onTripKind, onQuickParams, onOpenFilters, onSearch, onFreeRun, workouts, onWorkout, locating }} />

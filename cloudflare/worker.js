@@ -11,6 +11,7 @@
  *   interdit son offre gratuite à une app commerciale ; MET Norway l'autorise
  *   mais demande qu'une app passe par un relais qui s'identifie et garde les
  *   réponses en cache jusqu'à leur expiration. C'est ce que fait celui-ci.
+ *   La réponse porte aussi les vingt-quatre heures qui viennent.
  * - `/` : le site, dans la langue du téléphone (voir `langOf`). Les autres pages
  *   sont des fichiers de `public/`, servis sans passer par ici.
  *
@@ -127,7 +128,8 @@ async function wind(url, ctx, cache, fetchImpl) {
   const [la, lo] = at.split(',')
   const answer = await fetchImpl(`${MET_URL}?lat=${la}&lon=${lo}`, { headers: { 'User-Agent': USER_AGENT } })
   if (!answer.ok) return text(`MET Norway : HTTP ${answer.status}`, 502)
-  const now = (await answer.json())?.properties?.timeseries?.[0]?.data ?? {}
+  const series = (await answer.json())?.properties?.timeseries ?? []
+  const now = series[0]?.data ?? {}
   const details = now.instant?.details ?? {}
   const speed = Number(details.wind_speed)
   const from = Number(details.wind_from_direction)
@@ -141,10 +143,19 @@ async function wind(url, ctx, cache, fetchImpl) {
     ...(Number.isFinite(rain) ? { rain_mm: rain } : {}),
   }
 
+  // Heure par heure, un jour durant : l'instant en secondes, la température, la pluie.
+  // L'idée du jour y lit l'heure la plus agréable.
+  const hours = series.slice(0, 24).flatMap(({ time, data }) => {
+    const degrees = Number(data?.instant?.details?.air_temperature)
+    const at = Date.parse(time) / 1000
+    if (!Number.isFinite(at) || !Number.isFinite(degrees)) return []
+    return [[at, Math.round(degrees * 10) / 10, data.next_1_hours?.details?.precipitation_amount ?? 0]]
+  })
+
   // MET Norway dit jusqu'à quand sa réponse vaut : on ne lui redemande rien avant.
   const expires = Date.parse(answer.headers.get('Expires') ?? '')
   const seconds = Number.isFinite(expires) ? Math.max(60, Math.min(3600, Math.round((expires - Date.now()) / 1000))) : 1800
-  const response = new Response(JSON.stringify({ speed_kmh: Math.round(speed * 3.6 * 10) / 10, from_deg: from, ...weather }), {
+  const response = new Response(JSON.stringify({ speed_kmh: Math.round(speed * 3.6 * 10) / 10, from_deg: from, ...weather, ...(hours.length ? { hours } : {}) }), {
     headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${seconds}` },
   })
   ctx.waitUntil(cache.put(key, response.clone()))

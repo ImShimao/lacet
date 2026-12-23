@@ -138,6 +138,7 @@ export function HomePage({ params, onProfile }) {
         </div>
       </Block>
       <Note>{t('Un filtre caché reprend son réglage habituel.')}</Note>
+      <Switch icon="sun" label="L’idée du jour" sub="une boucle prête, d’après ton mois et la météo" on={!hidden.includes('idea')} onChange={() => toggle('idea')} />
     </>
   )
 }

@@ -104,6 +104,12 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - arrivé au départ, la sortie se termine seule
 - écarté d'une boucle : les points blancs, tant que le nouveau chemin n'est pas là
 
+## L'idée du jour
+
+- à la première ouverture du jour : la distance, la raison, puis la boucle sur la carte
+- la croix : elle ne revient que le lendemain
+- « Une autre idée » change la boucle et recadre la carte
+
 ## Une séance
 
 - écran verrouillé du début à la fin : « Vite », « Doucement » et « Demi-tour » à l'heure
