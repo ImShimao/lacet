@@ -3,6 +3,7 @@ import { generateLoops } from './api'
 import { prefetchOnDevice } from './engine/client'
 import { haversineM } from './engine/geo'
 import { formatDistance, formatKm } from './FiltersSheet.jsx'
+import { LOOSE_TOLERANCE, PRECISE_TOLERANCE } from './request'
 import { save } from './storage'
 import { unitLabel } from './units'
 import { inLaunchZone } from './zone'
@@ -148,7 +149,7 @@ export default function useSearch() {
       }
       try {
         let payload = await generateLoops(request, etape)
-        if (!payload.routes.length && request.tolerance) {
+        if (!payload.routes.length && request.tolerance && request.tolerance < LOOSE_TOLERANCE) {
           const { tolerance, ...large } = request
           const relache = await generateLoops(large, etape)
           if (relache.routes.length) {
@@ -157,7 +158,7 @@ export default function useSearch() {
               meta: {
                 ...relache.meta,
                 relaxed: true,
-                message: t('Aucune boucle à ±2,5 % de {v1} {v2} depuis ce départ : voici les plus proches, à ±10 %.', { v1: formatDistance(request.distance_km), v2: unitLabel() }),
+                message: t(request.tolerance !== PRECISE_TOLERANCE ? 'Aucune boucle dans l’écart demandé : voici les plus proches de {v1} {v2}.' : 'Aucune boucle à ±2,5 % de {v1} {v2} depuis ce départ : voici les plus proches, à ±10 %.', { v1: formatDistance(request.distance_km), v2: unitLabel() }),
               },
             }
           }

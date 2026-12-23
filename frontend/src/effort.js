@@ -86,7 +86,7 @@ export const runEnergy = (entry, weightKg) => energy(entry.actual_distance_m || 
 
 // Le tour du pâté de maisons ne dit pas une allure.
 const LEARN_MIN_M = 1500
-const LEARN_RUNS = 3
+export const LEARN_RUNS = 3
 const DAY_MS = 86_400_000
 
 const ofSport = (history, sport) => (history ?? []).filter((r) => (r.sport || 'run') === sport && r.actual_distance_m >= LEARN_MIN_M)
@@ -110,6 +110,9 @@ export function learnedPace(history, now = new Date()) {
   return null
 }
 
+/** Les sorties des trente derniers jours : celles auxquelles se compare une distance. */
+export const monthRuns = (history, sport = 'run', now = new Date()) => ofSport(history, sport).filter((r) => now - new Date(r.ranAt) <= 30 * DAY_MS)
+
 /** Les mots de `effortFor`, du plus doux au plus rude — ceux du ressenti d'après course. */
 export const EFFORTS = ['facile', 'normal', 'dur', 'très dur']
 
@@ -121,8 +124,7 @@ export const EFFORTS = ['facile', 'normal', 'dur', 'très dur']
  * `null` avant trois sorties : deux ne font pas une habitude.
  */
 export function effortFor(route, history, sport = 'run', now = new Date()) {
-  const runs = ofSport(history, sport)
-    .filter((r) => now - new Date(r.ranAt) <= 30 * DAY_MS)
+  const runs = monthRuns(history, sport, now)
     .map((r) => ({ m: r.actual_distance_m, flat_m: r.actual_distance_m * runFactor(r), ranAt: r.ranAt }))
     .sort((a, b) => a.flat_m - b.flat_m)
   if (runs.length < LEARN_RUNS || !(route?.distance_m > 0)) return null

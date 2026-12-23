@@ -114,7 +114,7 @@ describe('la recherche d’un départ', () => {
       cherche.mockResolvedValue([lieu('Guebwiller')])
       render(<SearchBar onPick={() => {}} />)
       taper('guebwiller')
-      const liste = await screen.findByRole('listbox')
+      const liste = (await screen.findByRole('listbox')).parentElement
       expect(liste.style.maxHeight).toBe('840px')
       view.height = 490
       view.dispatchEvent(new Event('resize'))
@@ -228,7 +228,7 @@ describe('comme dans Plans', () => {
     // Un départ nommé n'est pas recopié dans l'historique.
     expect(JSON.parse(localStorage.getItem('lacet.v1') ?? '{}').recentPlaces ?? []).toHaveLength(0)
     fireEvent.click(screen.getByRole('combobox'))
-    fireEvent.click(await screen.findByRole('option', { name: /Ma position/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ma position' }))
     expect(onHere).toHaveBeenCalled()
   })
 
@@ -248,4 +248,56 @@ describe('comme dans Plans', () => {
     // Au début d'un mot seulement.
     expect(highlight('Colmar', 'ma')).toEqual([['Colmar', false]])
   })
+})
+
+describe('la demande écrite', () => {
+  const ecrire = async (texte, props = {}) => {
+    const onAsk = vi.fn().mockResolvedValue()
+    render(<SearchBar onPick={() => {}} onAsk={onAsk} {...props} />)
+    taper(texte)
+    await screen.findByText('Ta demande')
+    return onAsk
+  }
+
+  it('montre une vignette par chose comprise, et lance la recherche', async () => {
+    const onAsk = await ecrire('15 km vallonné sur chemins')
+    expect(screen.getByRole('button', { name: 'Retirer 15 km Distance' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Trouver ma boucle' }))
+    await waitFor(() => expect(onAsk).toHaveBeenCalled())
+    expect(onAsk.mock.calls[0][0]).toMatchObject({ km: 15, relief: 'rolling', sol: 'trail' })
+    // Ce n'est pas un lieu : rien ne part vers le service d'adresses.
+    expect(cherche).not.toHaveBeenCalled()
+  })
+
+  it('retire une vignette, et dit tel qu’écrit le mot qu’elle n’a pas compris', async () => {
+    const onAsk = await ecrire('15 km ombragé')
+    expect(screen.getByText('« ombragé » : pas compris. La recherche se fait sans.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Retirer ombragé/ }))
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+    await waitFor(() => expect(onAsk).toHaveBeenCalled())
+    expect(onAsk.mock.calls[0][0].pasCompris).toBeUndefined()
+  })
+
+  it('dit le lieu introuvable au lieu de partir d’ailleurs', async () => {
+    const onAsk = vi.fn().mockRejectedValue(new Error('« Nullepart » reste introuvable.'))
+    await ecrire('10 km', { onAsk })
+    fireEvent.click(screen.getByRole('button', { name: 'Trouver ma boucle' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('introuvable')
+  })
+
+  it('laisse un nom de lieu à la recherche de lieux', async () => {
+    cherche.mockResolvedValue([lieu('Annecy')])
+    render(<SearchBar onPick={() => {}} onAsk={() => {}} />)
+    taper('annecy')
+    expect(await screen.findByRole('option', { name: /Annecy/ })).toBeInTheDocument()
+    expect(screen.queryByText('Ta demande')).not.toBeInTheDocument()
+  })
+})
+
+it('rend une recherche gardée d’un toucher', () => {
+  const onSearch = vi.fn()
+  const gardee = { id: 's1', name: 'Le midi', params: { sport: 'run', mode: 'distance', distance_km: 8, surface: 'mixed', elevation: 'flat' } }
+  render(<SearchBar onPick={() => {}} searches={[gardee]} onSearch={onSearch} onForgetSearch={() => {}} />)
+  fireEvent.click(screen.getByText('Le midi'))
+  expect(onSearch).toHaveBeenCalledWith(gardee)
 })

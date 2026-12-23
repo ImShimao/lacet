@@ -7,7 +7,7 @@ import Icon from './Icon.jsx'
 
 import { t } from './i18n'
 
-export default function ResultBar({ sheet, ask, onHome, onPeek, onOpenFilters, onShare }) {
+export default function ResultBar({ sheet, ask, onHome, onPeek, onOpenFilters, onShare, waiting = false }) {
   if (sheet === 'full') {
     return (
       <div className="stage__top stage__top--sheet">
@@ -31,10 +31,11 @@ export default function ResultBar({ sheet, ask, onHome, onPeek, onOpenFilters, o
         {comparing ? (
           <b>{first}</b>
         ) : (
-          <button className="askbar__ask" onClick={onOpenFilters}>
+          // Pendant la recherche, elle dit seulement ce qu'on a demandé.
+          <button className="askbar__ask" onClick={onOpenFilters} disabled={waiting}>
             <b>{first}</b>
             <span>{others.join(' · ')}</span>
-            <Icon name="sliders" size={21} />
+            {!waiting && <Icon name="sliders" size={21} />}
           </button>
         )}
       </div>

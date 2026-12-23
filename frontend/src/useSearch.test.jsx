@@ -72,6 +72,28 @@ describe('la recherche', () => {
     expect(api.result.meta.message).toContain('±10')
   })
 
+  it('« entre 10 et 12 km » s’élargit aussi, et le dit sans parler de ±2,5 %', async () => {
+    render(<Sonde />)
+    repondre = async (request) => reponse(request.tolerance ? [] : [boucle('large')])
+    await act(async () => {
+      await api.run({ distance_km: 11, tolerance: 1 / 11 })
+    })
+    expect(api.result.meta.message).toContain('dans l’écart demandé')
+  })
+
+  it('un écart plus large que ±10 % ne se resserre pas quand il ne donne rien', async () => {
+    render(<Sonde />)
+    const vues = []
+    repondre = async (request) => {
+      vues.push(request.tolerance)
+      return reponse([])
+    }
+    await act(async () => {
+      await api.run({ distance_km: 10, tolerance: 0.3 })
+    })
+    expect(vues).toEqual([0.3])
+  })
+
   it('fait rejoindre la rue au repère, et ne le dit que si ça se voit', async () => {
     render(<Sonde />)
     // La boucle commence à cent vingt mètres du point posé : sur la chaussée.

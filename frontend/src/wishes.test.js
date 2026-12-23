@@ -28,6 +28,18 @@ describe('ce que tient la boucle', () => {
     expect(dit(boucle({ ascent_m: 80 }), { climb_m: 150 })[1]).toEqual(['relief', '150 m de montée', false, '70 m de moins'])
   })
 
+  it('« au plus » n’est raté que par le haut', () => {
+    const most = { climb_m: 100, climb_most: true }
+    expect(dit(boucle({ ascent_m: 20 }), most)[1]).toEqual(['relief', '100 m au plus', true, null])
+    expect(dit(boucle({ ascent_m: 130 }), most)[1]).toEqual(['relief', '100 m au plus', false, '30 m de trop'])
+  })
+
+  it('« entre 9 et 9,6 km » n’est pas tenu à 10 km', () => {
+    const range = { ...DEFAULTS, mode: 'distance', distance_km: 9.3, range_km: [9, 9.6] }
+    expect(holdsRequest(boucle(), range)).toBe(false)
+    expect(holdsRequest(boucle(), { ...range, distance_km: 10, range_km: [9, 11] })).toBe(true)
+  })
+
   it('ne dit rien de « Mixte » en ville, ni du relief sans altitudes', () => {
     expect(dit(boucle({ ascent_m: null, surfaces: { paved_m: 10_000, gravel_m: 0, trail_m: 0, unknown_m: 0 } }), {})).toEqual([])
   })
@@ -48,7 +60,7 @@ describe('les filtres qu’on peut enlever', () => {
     const tout = droppable({ ...DEFAULTS, surface: 'trail', elevation: 'flat', avoid: ['steps', 'known'], direction: 'N', form: 'laps', precise: true })
     expect(tout.map((f) => f.label)).toEqual(['Sentier', 'Plat', 'Sans escaliers', 'Boucles jamais courues', 'vers le nord', '2 tours', 'Distance exacte'])
     expect(tout[0].patch).toEqual({ surface: 'mixed' })
-    expect(tout[1].patch).toEqual({ elevation: 'rolling', climb_m: null })
+    expect(tout[1].patch).toEqual({ elevation: 'rolling', climb_m: null, climb_most: false })
     expect(tout[2].patch).toEqual({ avoid: ['known'] })
   })
 

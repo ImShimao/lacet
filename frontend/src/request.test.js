@@ -173,3 +173,33 @@ describe('une sortie interrompue, rangée après coup', () => {
     expect(entry([null, null]).track_t).toBeNull()
   })
 })
+
+describe('les demandes que l’app ne savait pas faire', () => {
+  const HERE = { lat: 47.9, lon: 7.2 }
+  it('« au plus » limite la montée au lieu de la viser', () => {
+    const asked = toRequest({ ...DEFAULTS, climb_m: 100, climb_most: true }, HERE)
+    expect(asked.climb_max_m).toBe(100)
+    expect(asked).not.toHaveProperty('climb_m')
+  })
+
+  it('« entre 10 et 12 km » vise le milieu, à la moitié de l’écart près', () => {
+    const asked = toRequest({ ...DEFAULTS, mode: 'distance', distance_km: 11, range_km: [10, 12] }, HERE)
+    expect(asked.distance_km).toBe(11)
+    expect(asked.tolerance).toBeCloseTo(1 / 11, 6)
+  })
+
+  it('un écart plus large que ce que le calcul accepte est ramené à sa limite', () => {
+    expect(toRequest({ ...DEFAULTS, mode: 'distance', distance_km: 10, range_km: [2, 18] }, HERE).tolerance).toBe(0.35)
+    expect(toRequest({ ...DEFAULTS, mode: 'distance', distance_km: 10, range_km: [9.95, 10.05] }, HERE).tolerance).toBe(0.02)
+  })
+
+  it('l’écart ne vaut plus rien en durée', () => {
+    expect(toRequest({ ...DEFAULTS, mode: 'duration', range_km: [10, 12] }, HERE)).not.toHaveProperty('tolerance')
+  })
+
+  it('la barre du haut dit l’écart et la limite', () => {
+    const line = askLine({ ...DEFAULTS, mode: 'distance', distance_km: 11, range_km: [10, 12], climb_m: 100, climb_most: true })
+    expect(line).toMatch(/^10 à 12 km · /)
+    expect(line).toContain('100 m au plus')
+  })
+})

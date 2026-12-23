@@ -1,178 +1,168 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import FiltersSheet, { DEFAULTS } from './FiltersSheet.jsx'
 
 /**
- * Le panneau des filtres, tel qu'on s'en sert.
+ * La page des filtres, telle qu'on s'en sert.
  *
- * Trois choses à tenir. **Ce qu'on règle se voit tout de suite** : c'est toute
- * la raison du retour de l'allure ici — une heure de course ne veut rien dire
- * tant qu'on ignore à quelle allure, et le nombre de kilomètres doit bouger
- * sous les doigts. **Rien ne part avant « Rechercher »** : on ouvre souvent le
- * panneau pour regarder, et une recherche déclenchée par un réglage effleuré
- * coûterait dix secondes et des données. Et **« Annuler » annule vraiment** —
- * les réglages touchés ne doivent pas rester.
+ * Trois choses à tenir. **Ce qu'on choisit se lit sans ouvrir** : les images
+ * portent leur nom, et chaque porte dit sa valeur. **Rien ne part avant le
+ * bouton** : on ouvre souvent la page pour regarder, et une recherche déclenchée
+ * par un réglage effleuré coûterait dix secondes et des données. Et **la croix
+ * renonce vraiment** — les réglages touchés ne doivent pas rester.
  */
 
 afterEach(cleanup)
 
-const ouvrir = (value = DEFAULTS) => {
+const ouvrir = (value = DEFAULTS, props = {}) => {
   const onApply = vi.fn()
   const onClose = vi.fn()
-  render(<FiltersSheet value={value} onApply={onApply} onClose={onClose} />)
+  render(<FiltersSheet value={value} onApply={onApply} onClose={onClose} {...props} />)
   return { onApply, onClose }
 }
+const bouton = (name) => screen.getByRole('button', { name })
+const toucher = (name) => fireEvent.click(bouton(name))
+const chercher = () => toucher(/^(Trouver ma boucle|Voir)/)
 
-/** Les réglages se replient en une ligne (nom, valeur, flèche) : on les ouvre comme au doigt. */
-const déplier = (nom) => fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + nom) }))
-
-/** Le texte de conversion « environ 9,2 km », sans se soucier des espaces. */
-const conversion = () => screen.getByText(/Converti en distance/).textContent.replace(/\s+/g, ' ')
-
-describe('le panneau des filtres', () => {
-  it('convertit la durée en distance, et suit l’allure qu’on règle', () => {
-    ouvrir({ ...DEFAULTS, mode: 'duration', duration_min: 60, pace_sec_per_km: 390 })
-    déplier('(Distance|Durée)')
-    expect(conversion()).toContain('environ 9,2 km')
-
-    // Une allure plus lente, c'est moins de kilomètres dans la même heure.
-    const plus = screen.getAllByRole('button', { name: 'Augmenter' })
-    fireEvent.click(plus[plus.length - 1])
-    expect(screen.getAllByText(/6:35 \/km/).length).toBeGreaterThan(0)
-    expect(conversion()).toContain('environ 9,1 km')
-  })
-
-  it('annonce la durée de la boucle quand on règle une distance', () => {
-    ouvrir({ ...DEFAULTS, mode: 'distance', distance_km: 10, pace_sec_per_km: 390 })
-    expect(screen.getByText(/Environ 1 h 05 sur du plat/)).toBeInTheDocument()
-  })
-
-  it('suit l’allure des sorties, et la rend quand on l’a réglée soi-même', () => {
-    const onApply = vi.fn()
-    render(<FiltersSheet value={{ ...DEFAULTS, pace_sec_per_km: 350, pace_auto: true }} learned={350} onApply={onApply} onClose={() => {}} />)
-    expect(screen.getByText(/d’après tes dernières sorties/)).toBeInTheDocument()
-    cleanup()
-    render(<FiltersSheet value={{ ...DEFAULTS, pace_sec_per_km: 420 }} learned={350} onApply={onApply} onClose={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /Reprendre l’allure de mes sorties : 5:50/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Rechercher/ }))
-    expect(onApply.mock.calls[0][0]).toMatchObject({ pace_sec_per_km: 350, pace_auto: true })
-  })
-
+describe('la page des filtres', () => {
   it('ne lance rien tant qu’on n’a pas demandé', () => {
     const { onApply } = ouvrir()
-    // Le terrain se lit sans rien ouvrir : un rond, le nom, ce qu'il donne.
     fireEvent.click(screen.getByRole('radio', { name: /Sentier/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Vélo' }))
-    // Le terrain change de nom avec l'activité — « Sentier » à pied, « VTT » à
-    // vélo —, et le panneau le suit sans rien lancer.
+    toucher('Vélo')
+    // Le terrain change de nom avec l'activité — « Sentier » à pied, « VTT » à vélo.
     expect(screen.getByRole('radio', { name: /^VTT/ })).toHaveAttribute('aria-checked', 'true')
     expect(onApply).not.toHaveBeenCalled()
   })
 
   it('applique tout d’un coup, et seulement à la demande', () => {
     const { onApply } = ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Vélo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+    toucher('Vélo')
+    chercher()
     expect(onApply).toHaveBeenCalledTimes(1)
-    expect(onApply.mock.calls[0][0]).toMatchObject({ sport: 'bike' })
+    expect(onApply.mock.calls[0][0]).toMatchObject({ sport: 'bike', speedUnit: 'speed' })
   })
 
   it('oublie ce qu’on a touché si l’on renonce', () => {
     const { onApply, onClose } = ouvrir()
-    fireEvent.click(screen.getByRole('button', { name: 'Vélo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    toucher('Vélo')
+    toucher('Fermer les filtres')
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onApply).not.toHaveBeenCalled()
   })
 
-  it('laisse la direction, la sécurité et la forme à « Mon compte »', () => {
-    // Réglés une fois pour toutes, ils ne sont plus dans le panneau, et
-    // « Réinitialiser » n'y touche pas.
-    const { onApply } = ouvrir({ ...DEFAULTS, direction: 'O', safety: 'standard', form: 'laps', avoid: ['known'] })
-    expect(screen.queryByText('Direction')).not.toBeInTheDocument()
-    expect(screen.queryByText('Sécurité')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    expect(onApply.mock.calls[0][0]).toMatchObject({ direction: 'O', safety: 'standard', form: 'laps', avoid: ['known'] })
+  it('compte la montée de chaque relief pour la distance demandée', () => {
+    ouvrir({ ...DEFAULTS, distance_km: 15 })
+    expect(screen.getByRole('radio', { name: /Vallonné/ })).toHaveTextContent('≈ 150 m')
+    expect(screen.getByRole('radio', { name: /Côtes/ })).toHaveTextContent('300 m et +')
   })
 
-  it('demande un D+ précis à la place des trois réglages', () => {
+  it('demande une montée précise, à peu près ou au plus', () => {
     // « On ne peut pas demander un D+ en particulier », reprochait-on à RunnrZ.
-    const { onApply } = ouvrir({ ...DEFAULTS, mode: 'distance', distance_km: 10 })
-    déplier('Relief')
-    fireEvent.click(screen.getByRole('radio', { name: /Un D\+ précis/ }))
-    // On part de 10 m par kilomètre, la cible de Vallonné, qui se décoche.
-    expect(screen.getAllByText('100 m de D+').length).toBe(2)
-    expect(screen.getByRole('radio', { name: /Vallonné/ })).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByText(/entre 80 et 120 m passent devant/)).toBeInTheDocument()
-
-    // Au clavier, comme la distance : « environ 150 m ».
-    fireEvent.click(screen.getAllByText('100 m de D+').at(-1))
-    const champ = screen.getByRole('textbox', { name: 'Valeur' })
+    const { onApply } = ouvrir({ ...DEFAULTS, distance_km: 10 })
+    toucher('D+ précis')
+    // On part de 10 m par kilomètre, la cible de Vallonné.
+    const champ = screen.getByRole('textbox', { name: 'm de D+' })
+    expect(champ).toHaveValue('100')
+    expect(screen.getByText('entre 80 et 120 m')).toBeInTheDocument()
     fireEvent.change(champ, { target: { value: '150' } })
-    fireEvent.keyDown(champ, { key: 'Enter' })
-    expect(screen.getByText(/entre 120 et 180 m passent devant/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    expect(onApply.mock.calls[0][0]).toMatchObject({ climb_m: 150 })
+    toucher('Augmenter')
+    expect(champ).toHaveValue('160')
+    toucher('Au plus')
+    expect(screen.getByText('160 m, pas plus')).toBeInTheDocument()
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ climb_m: 160, climb_most: true })
   })
 
-  it('reprend une tuile de relief en oubliant le D+ précis', () => {
-    const { onApply } = ouvrir({ ...DEFAULTS, climb_m: 150 })
-    déplier('Relief')
+  it('revient aux trois reliefs en oubliant la montée précise', () => {
+    const { onApply } = ouvrir({ ...DEFAULTS, climb_m: 150, climb_most: true })
+    toucher('À peu près')
     fireEvent.click(screen.getByRole('radio', { name: /Plat/ }))
-    expect(screen.queryByText(/m de D\+/)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    expect(onApply.mock.calls[0][0]).toMatchObject({ elevation: 'flat', climb_m: null })
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ elevation: 'flat', climb_m: null, climb_most: false })
   })
 
-  it('montre la vitesse et non l’allure à vélo', () => {
-    ouvrir({ ...DEFAULTS, sport: 'bike', speedUnit: 'speed', speed_kmh: 20 })
-    expect(screen.getByText('Vitesse')).toBeInTheDocument()
-    expect(screen.getByText(/20 km\/h/)).toBeInTheDocument()
-    // Le choix d'unité n'a pas de sens à vélo : c'est la vitesse qui part au
-    // moteur, quoi qu'on affiche.
-    expect(screen.queryByRole('button', { name: 'min/km' })).not.toBeInTheDocument()
+  it('choisit les notes, la forme et ce qu’on évite', () => {
+    const { onApply } = ouvrir()
+    toucher('Seulement les A')
+    toucher(/^Forme/)
+    const forme = within(screen.getByRole('dialog', { name: 'Forme' }))
+    fireEvent.click(forme.getByRole('radio', { name: /Des tours/ }))
+    fireEvent.click(forme.getByRole('button', { name: 'Un tour de plus' }))
+    fireEvent.click(forme.getByRole('button', { name: 'Valider' }))
+    expect(bouton(/^Forme/)).toHaveTextContent('3 tours')
+    toucher(/^À éviter/)
+    const eviter = within(screen.getByRole('dialog', { name: 'À éviter' }))
+    fireEvent.click(eviter.getByRole('button', { name: 'Escaliers' }))
+    fireEvent.click(eviter.getByRole('button', { name: 'Valider' }))
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ safety: 'strict', form: 'laps', laps: 3, avoid: ['steps'] })
   })
 
-  it('replie la longueur en une ligne qui dit sa valeur, mais laisse l’allure ouverte', () => {
-    ouvrir({ ...DEFAULTS, mode: 'distance', distance_km: 10, precise: true, pace_sec_per_km: 390 })
-    expect(screen.getByRole('button', { name: /^Distance.*10 km · exacte/ })).toHaveAttribute('aria-expanded', 'false')
-    // L'allure se lit et se règle sans rien dérouler (demandé le 21 novembre).
-    expect(screen.getByRole('button', { name: 'min/km' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Allure/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Semi' })).not.toBeInTheDocument()
-    déplier('(Distance|Durée)')
-    expect(screen.getByRole('button', { name: 'Semi' })).toBeInTheDocument()
+  it('emporte les réglages en cours quand on va choisir le côté sur la carte', () => {
+    const onSide = vi.fn()
+    ouvrir(DEFAULTS, { onSide })
+    fireEvent.click(screen.getByRole('radio', { name: /Route/ }))
+    toucher(/^Direction/)
+    expect(onSide.mock.calls[0][0]).toMatchObject({ surface: 'road' })
+  })
+
+  it('garde la longueur et l’allure à un toucher', () => {
+    const { onApply } = ouvrir({ ...DEFAULTS, pace_sec_per_km: 390 })
+    expect(bouton(/^Distance/)).toHaveTextContent('10 km')
+    toucher(/^Ton rythme/)
+    const rythme = within(screen.getByRole('dialog', { name: 'Ton rythme' }))
+    fireEvent.click(rythme.getByRole('button', { name: 'Moins vite' }))
+    fireEvent.click(rythme.getByRole('button', { name: 'Valider' }))
+    expect(bouton(/^Ton rythme/)).toHaveTextContent('6:35 /km')
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ pace_sec_per_km: 395, pace_auto: false })
   })
 
   it('n’affiche pas un filtre masqué dans les réglages, mais garde la longueur', () => {
     ouvrir({ ...DEFAULTS, hiddenFilters: ['terrain'] })
     expect(screen.queryByRole('radiogroup', { name: 'Terrain' })).not.toBeInTheDocument()
-    // Les essentiels et les autres filtres restent.
-    expect(screen.getByRole('button', { name: /^(Distance|Durée)/ })).toBeInTheDocument()
-    expect(screen.getByText('Allure')).toBeInTheDocument()
-    expect(screen.getByText('Relief')).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Relief' })).toBeInTheDocument()
+    expect(bouton(/^Distance/)).toBeInTheDocument()
   })
 
-  it('propose à vélo des distances et des durées de cycliste', () => {
-    ouvrir({ ...DEFAULTS, sport: 'bike', speedUnit: 'speed', mode: 'distance', distance_km: 40 })
-    déplier('(Distance|Durée)')
-    expect(screen.queryByRole('button', { name: 'Semi' })).not.toBeInTheDocument()
-    const usuelles = within(screen.getByRole('group', { name: 'Distances usuelles' }))
-    fireEvent.click(usuelles.getByRole('button', { name: '75 km' }))
-    expect(usuelles.getByRole('button', { name: '75 km' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Durée' }))
-    expect(screen.getByRole('button', { name: '3 h' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '30 min' })).not.toBeInTheDocument()
+  it('réinitialise ce que montre la page, et rien d’autre', () => {
+    const { onApply } = ouvrir({ ...DEFAULTS, hiddenFilters: ['relief'], count: 12, distance_km: 15, surface: 'trail', direction: 'O', safety: 'standard', form: 'laps', avoid: ['known'] })
+    toucher('Réinitialiser')
+    chercher()
+    expect(onApply.mock.calls[0][0]).toMatchObject({ hiddenFilters: ['relief'], count: 12, distance_km: 15, surface: 'mixed', direction: 'auto', safety: 'safe', form: 'auto', avoid: [] })
+  })
+})
+
+describe('l’essai rapide', () => {
+  afterEach(() => vi.useRealTimers())
+  const essayer = async (réponse) => {
+    vi.useFakeTimers()
+    const onTry = vi.fn().mockResolvedValue(réponse)
+    const rendu = ouvrir({ ...DEFAULTS, elevation: 'hilly' }, { onTry })
+    await act(async () => vi.advanceTimersByTime(700))
+    return { ...rendu, onTry }
+  }
+
+  it('dit combien de boucles attendent, sans dépasser le nombre demandé', async () => {
+    await essayer({ count: 9, closest: { climb_m: 180 }, nearby: [] })
+    expect(bouton('Voir 5 boucles')).toBeInTheDocument()
   })
 
-  it('réinitialise les filtres sans réafficher ceux qu’on a masqués', () => {
-    const { onApply } = ouvrir({ ...DEFAULTS, hiddenFilters: ['relief'], count: 12, surface: 'trail' })
-    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
-    // Le nombre de propositions se règle dans « Mon compte » : il reste aussi.
-    expect(onApply.mock.calls[0][0]).toMatchObject({ hiddenFilters: ['relief'], count: 12, surface: 'mixed' })
+  it('prévient quand rien ne tient, et propose ce qui marche', async () => {
+    const { onApply } = await essayer({
+      count: 0,
+      closest: { climb_m: 50, unpaved: 0.4 },
+      nearby: [{ surface: 'mixed', elevation: 'rolling', climb_m: null, climb_max_m: null, count: 2 }],
+    })
+    expect(screen.getByText('Peu probable ici')).toBeInTheDocument()
+    expect(screen.getByText('au mieux +50 m')).toBeInTheDocument()
+    // On peut insister : la recherche rend alors les plus proches.
+    toucher('Voir les plus proches')
+    expect(onApply.mock.calls[0][0]).toMatchObject({ elevation: 'hilly' })
+    toucher(/Vallonné/)
+    expect(screen.getByRole('radio', { name: /Vallonné/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByText('Peu probable ici')).not.toBeInTheDocument()
   })
 })

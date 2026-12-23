@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useModal from './useModal'
+import AskSheet from './AskSheet.jsx'
 import Icon from './Icon.jsx'
-import { Segmented, Stepper, Tile } from './Controls.jsx'
+import { Segmented } from './Controls.jsx'
 import { InfoButton } from './Explain.jsx'
 import { climbBand, reliefBadge } from './explain'
 import { reliefHintOnDevice } from './engine/client'
 import { pace } from './format'
-import { fromKm, paceLabel, speedIn, speedLabel, toKm, unitLabel, units } from './units'
+import NumberSheet from './NumberSheet.jsx'
+import PaceSheet from './PaceSheet.jsx'
+import { ForbidSign, GroundPic, ReliefPic, ShapePic, SidePic, SpeedSign, WalkSign } from './Pictos.jsx'
+import PlusTag from './PlusTag.jsx'
+import { minutes } from './runFormat'
+import { fromKm, paceLabel, speedIn, speedLabel, unitLabel, units } from './units'
 
-import { t, dec } from './i18n'
+import { t, tn, dec } from './i18n'
 export const SPORTS = [
   { key: 'run', label: 'Course', icon: 'run' },
   { key: 'bike', label: 'Vélo', icon: 'bike' },
@@ -83,10 +89,10 @@ export const COUNTS = [
 
 // Plafonds par sport — au-delà, l'extrait de carte à télécharger devient
 // démesuré. Le backend applique les mêmes limites.
-const MAX_KM = { run: 60, bike: 250 }
-const MIN_KM = 0.5
-const MAX_MIN = 900
-const MIN_MIN = 10
+export const MAX_KM = { run: 60, bike: 250 }
+export const MIN_KM = 0.5
+export const MAX_MIN = 900
+export const MIN_MIN = 10
 
 /**
  * Les distances de course, au mètre près.
@@ -160,6 +166,10 @@ export const DEFAULTS = {
   elevation: 'rolling',
   // Un D+ visé, en mètres — « environ 150 m » —, à la place des trois tuiles.
   climb_m: null,
+  // Ce D+ est une limite, « au plus », et non une visée.
+  climb_most: false,
+  // « Entre 10 et 12 km » : les deux bouts, `distance_km` au milieu.
+  range_km: null,
   safety: 'safe',
   time_of_day: 'auto',
   pace_sec_per_km: 390,
@@ -218,12 +228,11 @@ export const OPTIONAL_FILTERS = [
     label: 'Relief',
     hint: 'Plat, vallonné, côtes, ou un D+ précis.',
     fixed: 'Vallonné.',
-    reset: { elevation: DEFAULTS.elevation, climb_m: null },
+    reset: { elevation: DEFAULTS.elevation, climb_m: null, climb_most: false },
   },
 ]
 
-// Ce que « Réinitialiser » ne touche pas : ce qui se règle dans « Mon compte »,
-// pas dans ce panneau. Il remettait à 5 les douze propositions choisies là-bas,
+// Ce que « Réinitialiser » ne touche pas : ce qui ne se règle pas dans cette page. Il remettait à 5 les douze propositions choisies là-bas,
 // et aurait réaffiché les filtres masqués.
 const KEPT_ON_RESET = [
   'sport',
@@ -234,31 +243,17 @@ const KEPT_ON_RESET = [
   'side',
   'count',
   'hiddenFilters',
-  // Réglés dans « Mon compte » depuis qu'ils ont quitté le panneau.
-  'safety',
-  'direction',
-  'form',
-  'laps',
-  'avoid',
+  // La longueur et l'allure se règlent sur l'accueil.
+  'mode',
+  'distance_km',
+  'duration_min',
+  'range_km',
+  'precise',
+  'pace_sec_per_km',
+  'pace_auto',
+  'speed_kmh',
+  'speedUnit',
 ]
-
-/**
- * Pas d'incrément de la distance.
- *
- * Un pas fixe d'un kilomètre est trop grossier en bas de gamme — entre 3 et
- * 4 km il y a un monde — et ridicule en haut : personne ne règle une sortie
- * vélo de 180 km au kilomètre près. Le pas suit donc l'ordre de grandeur.
- */
-function distanceStep(km) {
-  if (km < 5) return 0.25
-  if (km < 15) return 0.5
-  if (km < 40) return 1
-  return 5
-}
-
-function durationStep(min) {
-  return min < 120 ? 5 : 15
-}
 
 // Le D+ visé : au-delà, le moteur refuse (`normalizeRequest`).
 const MAX_CLIMB = 5000
@@ -270,29 +265,112 @@ function climbStep(m) {
   return 50
 }
 
+// Ce qu'on accepte de courir, en lettres : les mêmes valeurs que dans « Mon compte ».
+const GRADES = [
+  { key: 'strict', letters: ['A'], title: 'Seulement les A' },
+  { key: 'safe', letters: ['A', 'B'], title: 'Les A et les B' },
+  { key: 'standard', letters: ['A', 'B', 'C'], title: 'Toutes les notes' },
+]
+
+export const FORMS = [
+  { key: 'auto', label: 'Peu importe', said: 'Lacet choisit ce qui marche le mieux d’ici.' },
+  { key: 'loop', label: 'Une boucle', said: 'D’une traite, sans repasser au départ.' },
+  { key: 'stretched', label: 'Étirée', said: 'Une boucle qui part plus loin avant de revenir.' },
+  { key: 'eight', label: 'Deux boucles', said: 'Deux boucles différentes : tu repasses au départ au milieu.' },
+  { key: 'clover', label: 'Trois boucles', said: 'Trois boucles différentes : tu repasses deux fois au départ.' },
+  { key: 'laps', label: 'Des tours', said: 'La même boucle, plusieurs fois.' },
+]
+
+const SIGN_NAMES = { steps: 'Escaliers', lights: 'Feux rouges', unlit: 'Rues sans éclairage', known: 'Boucles déjà courues' }
+
+/** La forme de la boucle, dessinée depuis le départ. */
+function FormSheet({ value, laps, onApply, onClose }) {
+  const [form, setForm] = useState(value)
+  const [n, setN] = useState(laps)
+  return (
+    <AskSheet title={t('Forme')} caption={t('comment la boucle se dessine')} onAct={() => onApply({ form, laps: n })} onClose={onClose}>
+      <div className="signs signs--3" role="radiogroup" aria-label={t('Forme')}>
+        {FORMS.map((f) => (
+          <button key={f.key} role="radio" aria-checked={form === f.key} onClick={() => setForm(f.key)}>
+            <ShapePic form={f.key} laps={n} /><b>{t(f.label)}</b>
+          </button>
+        ))}
+      </div>
+      <div className="signs__say">
+        <p>{t(FORMS.find((f) => f.key === form)?.said)}</p>
+        {form === 'laps' && (
+          <div className="rounds">
+            <button onClick={() => setN(n - 1)} disabled={n <= 2} aria-label={t('Un tour de moins')}><Icon name="minus" size={19} /></button>
+            <b>{t('{n} tours', { n })}</b>
+            <button onClick={() => setN(n + 1)} disabled={n >= MAX_LAPS} aria-label={t('Un tour de plus')}><Icon name="plus" size={19} /></button>
+          </div>
+        )}
+      </div>
+    </AskSheet>
+  )
+}
+
+/** Ce qu'on refuse de croiser, en panneaux ; et la porte des zones et des passages signalés. */
+function AvoidSheet({ value, sport, zones, reports, onZones, onReports, onApply, onClose }) {
+  const [avoid, setAvoid] = useState(value ?? [])
+  const toggle = (key) => setAvoid((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]))
+  return (
+    <AskSheet title={t('À éviter')} caption={t('quand un autre chemin existe')} onAct={() => onApply({ avoid })} onClose={onClose}>
+      <div className="signs">
+        {AVOIDABLE.filter((a) => !a.sport || a.sport === sport).map((a) => (
+          <button key={a.key} aria-pressed={avoid.includes(a.key)} onClick={() => toggle(a.key)}>
+            <ForbidSign name={a.key} on={avoid.includes(a.key)} /><b>{t(SIGN_NAMES[a.key])}</b>
+          </button>
+        ))}
+      </div>
+      {(onZones || onReports) && (
+        <div className="goto">
+          {onZones && <button onClick={onZones}><Icon name="zone" size={22} /><b>{t('Mes zones')}</b><PlusTag /><span>{zones ? tn('{n} zone', '{n} zones', zones, { n: zones }) : t('Aucune')}</span><Icon name="chevronRight" size={18} /></button>}
+          {onReports && <button onClick={onReports}><Icon name="warning" size={22} /><b>{t('Passages signalés')}</b><span>{reports || t('Aucun')}</span><Icon name="chevronRight" size={18} /></button>}
+        </div>
+      )}
+    </AskSheet>
+  )
+}
+
 /**
- * Ce qui change le tracé, et rien d'autre.
+ * Ce qui change le tracé : l'activité, le terrain, le relief, ce qu'on accepte
+ * et ce qu'on évite. Des images à la place des mots, et tout sur un écran.
  *
- * Le panneau accueillait aussi l'allure, le moment de la journée et le nombre
- * de propositions : trois réglages qu'on touche une fois puis plus jamais, au
- * milieu de ceux qu'on ajuste à chaque sortie. Ils sont passés dans « Mon
- * compte », sous « Recherche ». Ce qui reste ici agit sur les boucles
- * proposées : l'activité, le terrain, le relief — puis la longueur et l'allure,
- * repliées en une ligne chacune, puisque l'accueil règle déjà la longueur.
+ * `onTry` fait l'essai rapide de ces réglages (`tryWishes`, `engine/service.js`) :
+ * le bouton dit alors combien de boucles attendent, ou ce qui marcherait à la place.
  */
-export default function FiltersSheet({ value, origin = null, learned = null, onApply, onClose }) {
+export default function FiltersSheet({
+  value,
+  origin = null,
+  learned = null,
+  history = [],
+  zones = 0,
+  reports = 0,
+  journey = false,
+  onTry = null,
+  onSide = null,
+  onZones = null,
+  onReports = null,
+  onKeep = null,
+  onApply,
+  onClose,
+}) {
   const [draft, setDraft] = useState(value)
+  const [asking, setAsking] = useState(null)
   const panel = useModal(onClose)
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
+  const apply = (patch) => {
+    set(patch)
+    setAsking(null)
+  }
   const isBike = draft.sport === 'bike'
-  // À vélo c'est la vitesse qui part au moteur, quoi qu'affiche le réglage : le
-  // panneau montre donc exactement ce qui sera utilisé.
-  const usesSpeed = isBike || draft.speedUnit === 'speed'
-  const maxKm = MAX_KM[draft.sport]
-  const km = draft.mode === 'distance' ? draft.distance_km : estimateKm(draft)
+  const speed = isBike || draft.speedUnit === 'speed'
+  const km = expectedKm(draft)
   const climbing = draft.climb_m != null
-  // Le D+ possible autour du départ, lu sur les tuiles déjà gardées : un badge
-  // par relief, avant de chercher. Sans départ ou sans tuile, pas de badge.
+  const terrains = TERRAINS[draft.sport] ?? TERRAINS.run
+  // Le D+ possible autour du départ, lu sur les tuiles déjà gardées : ce qui
+  // tient à peine ici est grisé avant d'être choisi.
   const [reachable, setReachable] = useState(null)
   const originLat = origin?.lat
   const originLon = origin?.lon
@@ -306,398 +384,189 @@ export default function FiltersSheet({ value, origin = null, learned = null, onA
       live = false
     }
   }, [originLat, originLon, km])
-  const shown = (key) => !(draft.hiddenFilters ?? []).includes(key)
+
+  // L'essai rapide attend que les doigts s'arrêtent, et sa réponse ne vaut que
+  // pour les réglages qui l'ont demandée.
+  const [trial, setTrial] = useState(null)
+  const tryRef = useRef(onTry)
+  tryRef.current = onTry
+  const key = JSON.stringify(draft)
+  useEffect(() => {
+    setTrial(null)
+    if (!tryRef.current) return undefined
+    let live = true
+    const timer = setTimeout(() => {
+      tryRef.current(JSON.parse(key))
+        .then((v) => live && setTrial(v))
+        .catch(() => {})
+    }, 600)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [key])
+  const rare = trial?.count === 0
+  const found = trial ? Math.min(trial.count, draft.count ?? 5) : 0
+
+  const shown = (name) => !(draft.hiddenFilters ?? []).includes(name)
+  const perKm = (r) => Math.max(10, Math.round((CLIMB_PER_KM[r] * km) / 10) * 10)
+  const unlikely = (relief) => reliefBadge(relief, reachable) === t('Peu probable')
+  const [low, high] = climbing ? climbBand(draft.climb_m, km, draft.climb_most).map(Math.round) : []
+  const climbTo = (d) => {
+    const step = climbStep(draft.climb_m + (d > 0 ? 0 : -0.001))
+    set({ climb_m: round(clamp(draft.climb_m + d * step, 0, MAX_CLIMB), step) })
+  }
+  const side = directionOf(draft.direction)
+  const form = FORMS.find((f) => f.key === draft.form) ?? FORMS[0]
+  const avoided = (draft.avoid ?? []).filter((k) => k !== 'steps' || !isBike)
+  const pair = avoided.length ? avoided.slice(0, 2) : isBike ? ['lights', 'unlit'] : ['steps', 'lights']
 
   return (
-    <div className="modal" onClick={onClose}>
-      <div
-        className="modal__panel"
-        ref={panel}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('Filtres de recherche')}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div className="modal modal--page">
+      <div className="modal__panel filters" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('Filtres')}>
         <div className="modal__head">
-          <span />
+          <button onClick={onClose} aria-label={t('Fermer les filtres')}><Icon name="close" size={23} /></button>
           <h2>{t('Filtres')}</h2>
           <button
             className="modal__reset"
-            onClick={() =>
-              setDraft({ ...DEFAULTS, ...Object.fromEntries(KEPT_ON_RESET.map((k) => [k, draft[k] ?? DEFAULTS[k]])) })
-            }
+            onClick={() => setDraft({ ...DEFAULTS, ...Object.fromEntries(KEPT_ON_RESET.map((k) => [k, draft[k] ?? DEFAULTS[k]])) })}
           >{t('Réinitialiser')}</button>
         </div>
 
         <div className="modal__body">
           {shown('sport') && (
-            <Field label={t('Activité')} info="sport" sport={draft.sport}>
-              <div className="tiles">
-                {SPORTS.map((s) => (
-                  <Tile
-                    key={s.key}
-                    label={t(s.label)}
-                    icon={s.icon}
-                    on={draft.sport === s.key}
-                    // Le focus d'ouverture tombe sur l'activité choisie, pas sur
-                    // « Réinitialiser », premier bouton dans l'ordre du document.
-                    focusFirst={draft.sport === s.key}
-                    onClick={() =>
-                      set({
-                        sport: s.key,
-                        speedUnit: s.key === 'bike' ? 'speed' : 'pace',
-                        distance_km: Math.min(draft.distance_km, MAX_KM[s.key]),
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            </Field>
+            <Segmented
+              options={SPORTS.map((s) => ({ key: s.key, title: t(s.label), label: <><Icon name={s.icon} size={20} />{t(s.label)}</> }))}
+              value={draft.sport}
+              onChange={(sport) =>
+                set({
+                  sport,
+                  speedUnit: sport === 'bike' ? 'speed' : 'pace',
+                  distance_km: Math.min(draft.distance_km, MAX_KM[sport]),
+                  range_km: null,
+                })
+              }
+            />
           )}
 
           {shown('terrain') && (
-            <Field label={t('Terrain')} info="terrain" sport={draft.sport}>
-              <Choices label={t('Terrain')} options={TERRAINS[draft.sport]} value={draft.surface} onChange={(surface) => set({ surface })} />
-              <div className="checks checks--after">
-                <button
-                  role="checkbox"
-                  aria-checked={draft.carfree !== false}
-                  className={`check ${draft.carfree !== false ? 'check--on' : ''}`}
-                  onClick={() => set({ carfree: draft.carfree === false })}
-                >
-                  <span className="check__box">
-                    <Icon name="check" size={13} />
-                  </span>
-                  <span>{t('Voies sans voitures d\'abord')}<em>{t('Pistes, chemins et allées ; la route quand il le faut')}</em>
-                  </span>
-                </button>
-              </div>
-            </Field>
-          )}
-
-          {shown('relief') && (
-            <Field
-              label={t('Relief')}
-              info="relief"
-              sport={draft.sport}
-              value={climbing ? t('{climb_m} m de D+', { climb_m: draft.climb_m }) : t(RELIEFS.find((o) => o.key === draft.elevation)?.label ?? 'Auto')}
-            >
-              {/* « On ne peut pas demander un D+ en particulier » : la plainte
-                  revient chez RunnrZ. 150 m sur 10 km tombaient entre Vallonné
-                  (100 m) et Côtes (220 m). On part de 10 m par kilomètre, la
-                  cible de Vallonné. */}
-              <Choices
-                label={t('Relief')}
-                options={[...RELIEFS, { key: 'climb', label: t('Un D+ précis'), sub: t('« Environ 150 m », au mètre près'), icon: 'trendUp' }].map((o) => ({
-                  ...o,
-                  badge: reliefBadge(o.key, reachable, o.key === 'climb' ? draft.climb_m / km : null),
-                }))}
-                value={climbing ? 'climb' : draft.elevation}
-                onChange={(key) =>
-                  key === 'climb'
-                    ? set({ climb_m: climbing ? draft.climb_m : Math.max(10, Math.round(km) * 10) })
-                    : set({ elevation: key, climb_m: null })
-                }
-              />
-              {climbing && (
-                <>
-                  <Stepper
-                    text={t('{climb_m} m de D+', { climb_m: draft.climb_m })}
-                    editable={{
-                      value: draft.climb_m,
-                      onCommit: (v) => set({ climb_m: Math.round(clamp(v, 0, MAX_CLIMB)) }),
-                    }}
-                    onStep={(d) => {
-                      const step = climbStep(draft.climb_m + (d > 0 ? 0 : -0.001))
-                      set({ climb_m: round(clamp(draft.climb_m + d * step, 0, MAX_CLIMB), step) })
-                    }}
-                    canDown={draft.climb_m > 0}
-                    canUp={draft.climb_m < MAX_CLIMB}
-                  />
-                  <p className="field__hint">
-                    {t('Environ {v1} m par kilomètre. Les boucles entre {v2} m passent devant ; entre elles, la sécurité décide.', { v1: formatKm(Math.round((draft.climb_m / km) * 10) / 10), v2: climbBand(
-                      draft.climb_m,
-                      km,
-                    )
-                      .map(Math.round)
-                      .join(' et ') })}
-                  </p>
-                </>
-              )}
-            </Field>
-          )}
-
-          {/* La longueur se règle déjà sur l'accueil, à la règle : ici elle se
-              replie en une ligne, et ne s'ouvre que pour le semi au mètre près,
-              la saisie au clavier ou la tolérance. Même chose pour l'allure,
-              qu'on règle une fois. Ouvertes, les deux poussaient le terrain et le
-              relief — ce qu'on vient vraiment changer ici — sous le pli. (L'allure
-              a été rouverte depuis : voir plus bas.) Le nom suit le mode :
-              « Distance · 5 km » ou « Durée · 45 min » se lisent sans détour, là
-              où « Longueur » ne se disait pas d'une durée. */}
-          <Field
-            label={draft.mode === 'distance' ? t('Distance') : t('Durée')}
-            value={
-              draft.mode === 'distance'
-                ? `${formatDistance(draft.distance_km)} ${unitLabel()} · ${t(draft.precise ? 'exacte' : 'souple')}`
-                : formatMinutes(draft.duration_min)
-            }
-          >
-            <Segmented
-              options={[
-                { key: 'duration', label: t('Durée') },
-                { key: 'distance', label: t('Distance') },
-              ]}
-              value={draft.mode}
-              onChange={(mode) => set({ mode })}
-            />
-            {draft.mode === 'distance' && isBike && (
-              <div className="races" role="group" aria-label={t('Distances usuelles')}>
-                {RIDES.map((ride) => {
-                  const on = Math.abs(draft.distance_km - ride) < 0.01
-                  return (
-                    <button
-                      key={ride}
-                      className={`chip ${on ? 'chip--on' : ''}`}
-                      aria-pressed={on}
-                      onClick={() => set({ distance_km: ride })}
-                    >
-                      {ride} km
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            {draft.mode === 'distance' && !isBike && (
-              <div className="races" role="group" aria-label={t('Distances de course')}>
-                {RACES.map((race) => {
-                  const on = Math.abs(draft.distance_km - race.km) < 0.01
-                  return (
-                    <button
-                      key={race.key}
-                      className={`chip ${on ? 'chip--on' : ''}`}
-                      aria-pressed={on}
-                      disabled={race.km > maxKm}
-                      onClick={() => set({ distance_km: race.km, precise: true })}
-                      title={race.detail ? `${t(race.label)} — ${t(race.detail)}` : t(race.label)}
-                    >
-                      {t(race.label)}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            {draft.mode === 'distance' ? (
-              <Stepper
-                text={`${formatDistance(draft.distance_km)} ${unitLabel()}`}
-                editable={{
-                  value: Number(fromKm(draft.distance_km).toFixed(3)),
-                  suffix: unitLabel(),
-                  min: MIN_KM,
-                  max: maxKm,
-                  // Au mètre près : c'est tout l'intérêt de taper soi-même —
-                  // 21,0975 pour un semi, 8,4 pour une boucle connue.
-                  onCommit: (v) => set({ distance_km: round(clamp(toKm(v), MIN_KM, maxKm), 0.001) }),
-                }}
-                onStep={(d) => {
-                  const step = distanceStep(draft.distance_km + (d > 0 ? 0 : -0.001))
-                  set({
-                    distance_km: round(clamp(draft.distance_km + d * step, MIN_KM, maxKm), step),
-                  })
-                }}
-                canDown={draft.distance_km > MIN_KM}
-                canUp={draft.distance_km < maxKm}
-              />
-            ) : (
-              <>
-              <div className="races" role="group" aria-label={t('Durées courantes')}>
-                {(DURATIONS[draft.sport] ?? DURATIONS.run).map((minutes) => {
-                  const on = draft.duration_min === minutes
-                  return (
-                    <button
-                      key={minutes}
-                      className={`chip ${on ? 'chip--on' : ''}`}
-                      aria-pressed={on}
-                      onClick={() => set({ duration_min: minutes })}
-                    >
-                      {formatMinutes(minutes)}
-                    </button>
-                  )
-                })}
-              </div>
-              <Stepper
-                text={formatMinutes(draft.duration_min)}
-                onStep={(d) =>
-                  set({
-                    duration_min: clamp(
-                      draft.duration_min + d * durationStep(draft.duration_min),
-                      MIN_MIN,
-                      MAX_MIN,
-                    ),
-                  })
-                }
-                canDown={draft.duration_min > MIN_MIN}
-                canUp={draft.duration_min < MAX_MIN}
-              />
-              </>
-            )}
-            {draft.mode === 'distance' && (
-              <Segmented
-                options={[
-                  { key: 'loose', label: t('Souple · ±10 %') },
-                  { key: 'exact', label: t('Exacte · ±2,5 %') },
-                ]}
-                value={draft.precise ? 'exact' : 'loose'}
-                onChange={(v) => set({ precise: v === 'exact' })}
-              />
-            )}
-            {/* Une ligne, pas deux paragraphes : la fourchette suffit, le reste
-                (pas du réglage, champ au clavier) se découvre en touchant. */}
-            <p className="field__hint">
-              {draft.mode === 'duration'
-                ? // Une estimation à trois décimales se lirait comme une promesse.
-                  t('Converti en distance selon l\'allure : environ {v1} {v2}.', { v1: formatDistance(
-                    Math.round(estimateKm(draft) * 10) / 10,
-                  ), v2: unitLabel() })
-                : t('Entre {v1} et {v2} {v3}{v4}', { v1: formatDistance(draft.distance_km * (draft.precise ? 0.975 : 0.9)), v2: formatDistance(
-                    draft.distance_km * (draft.precise ? 1.025 : 1.1),
-                  ), v3: unitLabel(), v4: draft.precise ? t(' ; élargi tout seul s’il n’y a rien.') : '.' })}
-            </p>
-
-            {/* L'allure appartient à ce champ : c'est elle qui convertit une
-                durée en distance, et qui donne la durée annoncée d'une boucle.
-                Elle avait été rangée dans « Mon compte » ; on ne voyait plus
-                l'effet de ce qu'on réglait. Ici, « 1 h à 5:30 » et « 1 h à
-                6:30 » ne font pas la même sortie, et ça se lit tout de suite. */}
-          </Field>
-
-          {/* L'allure reste ouverte : min/km ou km/h et le compteur se lisent
-              sans rien dérouler (demandé le 21 novembre, dd784ff). Repliée par
-              le désencombrage du 24, elle a été rouverte. */}
-          <Field label={isBike ? t('Vitesse') : t('Allure')}>
-            <div className="field__pace">
-              {!isBike && (
-                <Segmented
-                  options={[
-                    { key: 'pace', label: `min${paceLabel()}` },
-                    { key: 'speed', label: speedLabel() },
-                  ]}
-                  value={usesSpeed ? 'speed' : 'pace'}
-                  onChange={(speedUnit) => set({ speedUnit })}
-                />
-              )}
-              {usesSpeed ? (
-                <Stepper
-                  text={`${formatKm(Math.round(speedIn(draft.speed_kmh) * 10) / 10)} ${speedLabel()}`}
-                  onStep={(d) => set({ speed_kmh: round(clamp(draft.speed_kmh + d * 0.5, 5, 60), 0.5) })}
-                  canDown={draft.speed_kmh > 5}
-                  canUp={draft.speed_kmh < 60}
-                />
-              ) : (
-                <Stepper
-                  text={`${pace(draft.pace_sec_per_km)} ${paceLabel()}`}
-                  onStep={(d) => set({ pace_sec_per_km: clamp(draft.pace_sec_per_km + d * 5, 150, 1200), pace_auto: false })}
-                  canDown={draft.pace_sec_per_km > 150}
-                  canUp={draft.pace_sec_per_km < 1200}
-                />
-              )}
-              {!usesSpeed && learned && (
-                followsRuns(draft) ? (
-                  <p className="field__hint">{t('Ton allure sur du plat, d’après tes dernières sorties.')}</p>
-                ) : (
-                  <button className="linkish" onClick={() => set({ pace_sec_per_km: learned, pace_auto: true })}>
-                    {t('Reprendre l’allure de mes sorties : {v1} {v2}', { v1: pace(learned), v2: paceLabel() })}
+            <section>
+              <header><h3>{t('Terrain')}</h3><span>{t(terrains.find((o) => o.key === draft.surface)?.sub)}</span><InfoButton topic="terrain" sport={draft.sport} /></header>
+              <div className="pics" role="radiogroup" aria-label={t('Terrain')}>
+                {terrains.map((o) => (
+                  <button key={o.key} role="radio" aria-checked={draft.surface === o.key} data-autofocus={draft.surface === o.key || undefined} onClick={() => set({ surface: o.key })}>
+                    <GroundPic surface={o.key} /><b>{t(o.label)}</b>
                   </button>
-                )
+                ))}
+              </div>
+            </section>
+          )}
+
+          {shown('relief') && !journey && (
+            <section>
+              <header>
+                <h3>{t('Relief')}</h3>
+                <span>{climbing ? (draft.climb_most ? t('{n} m, pas plus', { n: draft.climb_m }) : t('entre {a} et {b} m', { a: low, b: high })) : t('pour {n} {unit}', { n: formatDistance(Math.round(km * 10) / 10), unit: unitLabel() })}</span>
+                <InfoButton topic="relief" sport={draft.sport} />
+                <button className="filters__switch" onClick={() => set(climbing ? { climb_m: null, climb_most: false } : { climb_m: perKm(draft.elevation) })}>{climbing ? t('À peu près') : t('D+ précis')}</button>
+              </header>
+              {climbing ? (
+                <>
+                  <div className="precise">
+                    <button onClick={() => climbTo(-1)} disabled={draft.climb_m <= 0} aria-label={t('Diminuer')}><Icon name="minus" size={22} /></button>
+                    <label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={t('m de D+')}
+                        value={draft.climb_m}
+                        onChange={(e) => set({ climb_m: clamp(Number(e.target.value.replace(/\D/g, '')) || 0, 0, MAX_CLIMB) })}
+                      />
+                      <span>{t('m de D+')}</span>
+                    </label>
+                    <button onClick={() => climbTo(1)} disabled={draft.climb_m >= MAX_CLIMB} aria-label={t('Augmenter')}><Icon name="plus" size={22} /></button>
+                  </div>
+                  <Segmented
+                    options={[{ key: 'about', label: t('Environ') }, { key: 'most', label: t('Au plus') }]}
+                    value={draft.climb_most ? 'most' : 'about'}
+                    onChange={(v) => set({ climb_most: v === 'most' })}
+                  />
+                </>
+              ) : (
+                <div className="pics pics--relief" role="radiogroup" aria-label={t('Relief')}>
+                  {RELIEFS.map((o) => (
+                    <button key={o.key} role="radio" aria-checked={draft.elevation === o.key} data-rare={unlikely(o.key) || undefined} onClick={() => set({ elevation: o.key, climb_m: null, climb_most: false })}>
+                      <ReliefPic relief={o.key} /><b>{t(o.label)}</b>
+                      <small>{unlikely(o.key) ? t('peu probable') : o.key === 'hilly' ? t('{n} m et +', { n: perKm(o.key) }) : `≈ ${perKm(o.key)} m`}</small>
+                    </button>
+                  ))}
+                </div>
               )}
-              <p className="field__hint">
-                {draft.mode === 'duration'
-                  ? t('Convertit la durée en distance ; ne change pas le tracé.')
-                  : t('Environ {v1} sur du plat, un peu plus s’il y a des côtes ; ne change pas le tracé.', { v1: formatMinutes(
-                      Math.round((draft.distance_km * secondsPerKm(draft)) / 60),
-                    ) })}
-              </p>
+            </section>
+          )}
+
+          <div className="filters__rows">
+            {shown('terrain') && (
+              <button className="toggle" role="switch" aria-checked={draft.carfree !== false} onClick={() => set({ carfree: draft.carfree === false })}>
+                <WalkSign /><span><b>{t('Sans voitures d’abord')}</b><small>{t('pistes, chemins, allées')}</small></span><i />
+              </button>
+            )}
+            <div className="toggle">
+              <SpeedSign /><span><b>{t('Notes')}</b><small>{t('acceptées')}</small></span>
+              <Segmented
+                options={GRADES.map((g) => ({ key: g.key, title: t(g.title), label: <span className="filters__grades">{g.letters.map((l) => <i key={l} className={`grade grade--${l}`}>{l}</i>)}</span> }))}
+                value={draft.safety ?? 'safe'}
+                onChange={(safety) => set({ safety })}
+              />
             </div>
-          </Field>
+          </div>
+
+          {!journey && (
+            <div className="trio">
+              <button onClick={() => onSide?.(draft)}><SidePic deg={side?.deg ?? null} /><span>{t('Direction')}</span><b>{side ? t(side.title) : t('Partout')}</b></button>
+              <button onClick={() => setAsking('form')}><ShapePic form={form.key} laps={draft.laps ?? 2} size={44} /><span>{t('Forme')}</span><b>{form.key === 'laps' ? t('{n} tours', { n: draft.laps ?? 2 }) : t(form.label)}</b></button>
+              <button onClick={() => setAsking('avoid')}><i className="trio__pair">{pair.map((k) => <ForbidSign key={k} name={k} on={avoided.includes(k)} size={38} />)}</i><span>{t('À éviter')}</span><b>{avoided.length ? t('{n} choix', { n: avoided.length }) : t('Rien')}</b></button>
+            </div>
+          )}
+
+          {/* La longueur et l'allure sont sur l'accueil ; devant des boucles, on les
+              change d'ici sans y revenir. */}
+          <div className="goto">
+            {!journey && <button onClick={() => setAsking('number')}><Icon name="ruler" size={22} /><b>{draft.mode === 'duration' ? t('Durée') : t('Distance')}</b><span>{draft.mode === 'duration' ? minutes(draft.duration_min) : `${draft.range_km ? draft.range_km.map(formatDistance).join('–') : formatDistance(draft.distance_km)} ${unitLabel()}`}</span><Icon name="chevronRight" size={18} /></button>}
+            <button onClick={() => setAsking('pace')}><Icon name={isBike ? 'bike' : 'run'} size={22} /><b>{t('Ton rythme')}</b><span>{speed ? `${formatKm(Math.round(speedIn(draft.speed_kmh) * 10) / 10)} ${speedLabel()}` : `${pace(draft.pace_sec_per_km)} ${paceLabel()}`}</span><Icon name="chevronRight" size={18} /></button>
+            {onKeep && !journey && <button onClick={() => onKeep(draft)}><Icon name="heart" size={22} /><b>{t('Garder cette recherche')}</b></button>}
+          </div>
         </div>
 
         <div className="modal__foot">
-          <button className="btn" onClick={onClose}>{t('Annuler')}</button>
-          <button className="btn btn--primary" onClick={() => onApply(draft)}>
-            <Icon name="search" size={17} />{t('Rechercher')}</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Des choix lisibles d'un coup d'œil : un rond, le nom, une ligne qui dit ce
- * qu'il donne, et son icône — comme les « Préférences de parcours » de RunnrZ.
- * Des tuiles muettes demandaient d'ouvrir l'aide pour savoir ce que « Mixte »
- * voulait dire.
- */
-export function Choices({ label, options, value, onChange }) {
-  return (
-    <div className="choices" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={String(o.key)}
-          role="radio"
-          aria-checked={value === o.key}
-          className={`choice ${value === o.key ? 'choice--on' : ''}`}
-          onClick={() => onChange(o.key)}
-        >
-          <span className="choice__radio" />
-          <span className="choice__text">
-            <b>{t(o.label)}</b>
-            {o.sub && <em>{t(o.sub)}</em>}
-          </span>
-          {o.badge && <span className={`choice__badge choice__badge--${o.badge === 'Probable' ? 'yes' : 'maybe'}`}>{o.badge}</span>}
-          {o.icon && <Icon name={o.icon} size={22} className="choice__icon" />}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Un réglage. Avec `value`, il se replie en une ligne — son nom, ce qui est
- * choisi, une flèche —, comme chez RunnrZ : on lit tous les filtres d'un coup
- * d'œil, et on n'ouvre que celui qu'on vient changer. Sans, il reste ouvert :
- * l'activité et la longueur, qu'on règle à chaque sortie.
- */
-export function Field({ label, info, sport, value = null, children }) {
-  const [open, setOpen] = useState(false)
-  if (value == null) {
-    return (
-      <div className="field">
-        <div className="field__head">
-          <span className="label">{label}</span>
-          {info && <InfoButton topic={info} sport={sport} />}
-        </div>
-        {children}
-      </div>
-    )
-  }
-  return (
-    <div className={`field field--fold ${open ? 'field--open' : ''}`}>
-      <button className="field__toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span className="field__name">{label}</span>
-        <span className="field__value">{value}</span>
-        <Icon name="chevronDown" size={16} className="field__chev" />
-      </button>
-      {open && (
-        <div className="field__body">
-          {info && (
-            <div className="field__info">
-              <InfoButton topic={info} sport={sport} />
+          {rare && (
+            <div className="rare">
+              <p><b>{t('Peu probable ici')}</b>{!journey && <span>{t('au mieux +{n} m', { n: trial.closest.climb_m })}</span>}</p>
+              {trial.nearby.length > 0 && (
+                <div>
+                  {trial.nearby.slice(0, 2).map((n) => {
+                    const ground = n.surface !== draft.surface
+                    const to = ground ? terrains.find((o) => o.key === n.surface) : RELIEFS.find((o) => o.key === n.elevation)
+                    const count = Math.min(n.count, draft.count ?? 5)
+                    return (
+                      <button key={to.key} onClick={() => set(ground ? { surface: n.surface } : { elevation: n.elevation, climb_m: null, climb_most: false })}>
+                        <Icon name={to.icon} size={21} /><span><b>{t(to.label)}</b><small>{tn('{n} boucle', '{n} boucles', count, { n: count })}</small></span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
-          {children}
+          <button className={`btn btn--big ${rare ? '' : 'btn--primary'}`} onClick={() => onApply(draft)}>
+            {rare ? t('Voir les plus proches') : journey ? t('Trouver mon trajet') : found ? tn('Voir {n} boucle', 'Voir {n} boucles', found, { n: found }) : t('Trouver ma boucle')}
+          </button>
         </div>
-      )}
+      </div>
+      {asking === 'form' && <FormSheet value={form.key} laps={draft.laps ?? 2} onApply={apply} onClose={() => setAsking(null)} />}
+      {asking === 'avoid' && <AvoidSheet {...{ value: draft.avoid, sport: draft.sport, zones, reports, onReports }} onZones={onZones} onApply={apply} onClose={() => setAsking(null)} />}
+      {asking === 'number' && <NumberSheet params={draft} onChange={apply} onClose={() => setAsking(null)} />}
+      {asking === 'pace' && <PaceSheet {...{ params: draft, history, learned }} onChange={apply} onClose={() => setAsking(null)} />}
     </div>
   )
 }
@@ -721,13 +590,6 @@ export function formatKm(v) {
   return Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', dec())
 }
 
-function formatMinutes(total) {
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  if (!h) return `${m} min`
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
-}
-
 /**
  * L'allure suit-elle celle des sorties ? Oui tant qu'on ne l'a pas réglée : celle
  * d'une installation d'avant ce choix, restée à sa valeur de départ, aussi.
@@ -744,3 +606,24 @@ export function secondsPerKm(params) {
 export function estimateKm(params) {
   return (params.duration_min * 60) / secondsPerKm(params)
 }
+
+// La montée qu'on vise par kilomètre pour chaque relief (`engine/service.js`), et
+// ce que chaque mètre par kilomètre ajoute au temps à pied : +2 % sur du plat,
+// +7 % vallonné, +13 % en côtes, comme mesuré sur 37 boucles tracées.
+export const CLIMB_PER_KM = { flat: 3, rolling: 10, hilly: 20 }
+const SLOPE_COST = 0.0065
+
+/** La montée attendue, en mètres, pour cette longueur : celle qu'on a chiffrée, sinon celle du relief. */
+export const expectedClimb = (p, km) => (p.climb_m ?? (CLIMB_PER_KM[p.elevation] ?? 0) * km)
+
+/** La distance que donneront ces réglages : montée comprise quand on a choisi une durée. */
+export function expectedKm(p) {
+  if (p.mode === 'distance') return p.distance_km
+  const flat = estimateKm(p)
+  if (p.sport === 'bike') return flat
+  return p.climb_m != null ? Math.max(0.5, flat - SLOPE_COST * p.climb_m) : flat / (1 + SLOPE_COST * (CLIMB_PER_KM[p.elevation] ?? 0))
+}
+
+/** Le temps, en minutes, que prendra une sortie de cette longueur avec ces réglages. */
+export const expectedMinutes = (p, km = expectedKm(p)) =>
+  ((km + (p.sport === 'bike' ? 0 : SLOPE_COST * expectedClimb(p, km))) * secondsPerKm(p)) / 60

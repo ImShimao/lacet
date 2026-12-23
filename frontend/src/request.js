@@ -12,7 +12,12 @@ import { unitLabel } from './units'
 import { t } from './i18n'
 import { FREE_LOOPS, plusActive } from './plus'
 // « Distance exacte » : l'écart toléré entre la boucle et la distance visée.
-const PRECISE_TOLERANCE = 0.025
+export const PRECISE_TOLERANCE = 0.025
+// L'écart d'une recherche ordinaire (`engine/service.js`) : l'élargir n'a de sens qu'en dessous.
+export const LOOSE_TOLERANCE = 0.1
+// Les écarts que le moteur accepte (`normalizeRequest`).
+const MIN_TOLERANCE = 0.02
+const MAX_TOLERANCE = 0.35
 // Les allures que le moteur accepte (`normalizeRequest`), en secondes par km.
 const MIN_PACE = 150
 const MAX_PACE = 1200
@@ -60,7 +65,7 @@ export function toRequest(p, start) {
   // l'autre choix se dit.
   if (p.side === 'right' || p.side === 'any') body.side = p.side
   // Un D+ visé remplace Plat, Vallonné, Côtes dans le moteur.
-  if (p.climb_m != null) body.climb_m = p.climb_m
+  if (p.climb_m != null) body[p.climb_most ? 'climb_max_m' : 'climb_m'] = p.climb_m
   // La pente maximale, en pour cent dans les réglages, en fraction pour le
   // moteur ; « Libre » (0) ne se dit pas, et à pied elle ne vaut rien.
   if (p.sport === 'bike' && p.max_grade > 0) body.max_grade = p.max_grade / 100
@@ -75,6 +80,11 @@ export function toRequest(p, start) {
   else body.duration_min = p.duration_min
   // Viser un semi à ±10 %, c'est viser à deux kilomètres près.
   if (p.mode === 'distance' && p.precise) body.tolerance = PRECISE_TOLERANCE
+  // « Entre 10 et 12 km » : le moteur vise le milieu (`distance_km`), à la moitié de l'écart près.
+  if (p.mode === 'distance' && p.range_km) {
+    const [low, high] = p.range_km
+    body.tolerance = Math.min(MAX_TOLERANCE, Math.max(MIN_TOLERANCE, (high - low) / (high + low)))
+  }
   // Le moteur lit la vitesse d'un cycliste, l'allure d'un coureur : un coureur
   // qui compte en km/h envoie donc l'allure équivalente. Envoyée telle quelle,
   // sa vitesse était ignorée — « 1 h à 12 km/h », annoncé ≈12 km dans les
@@ -87,16 +97,23 @@ export function toRequest(p, start) {
 // La forme choisie, dite sur la pastille : « Auto » ne se dit pas.
 const FORM_WORDS = { loop: 'une boucle', stretched: 'étirée', eight: 'deux boucles', clover: 'trois boucles' }
 
+/** « 10 », ou « 10 à 12 » quand on a donné un écart : la distance demandée, sans son unité. */
+export const lengthText = (p) => (p.range_km ? t('{a} à {b}', { a: formatDistance(p.range_km[0]), b: formatDistance(p.range_km[1]) }) : formatDistance(p.distance_km))
+
 /**
  * « 10 km · Mixte · Vallonné » — ce qu'on a demandé, en haut des résultats. Un
  * trajet n'a pas de distance réglée, sauf « plus long » : la dire tromperait.
  */
 export function askLine(p, { journey = false, roundtrip = false, stretched = false } = {}) {
   // « Semi » se dit d'une course ; à vélo, 21,0975 km restent des kilomètres.
-  const race = p.mode === 'distance' && p.sport !== 'bike' ? raceOf(p.distance_km) : null
-  const length = race?.label ?? (p.mode === 'distance' ? `${formatDistance(p.distance_km)} ${unitLabel()}` : minutes(p.duration_min))
+  const race = p.mode === 'distance' && p.sport !== 'bike' && !p.range_km ? raceOf(p.distance_km) : null
+  const length = race?.label ?? (p.mode === 'distance' ? `${lengthText(p)} ${unitLabel()}` : minutes(p.duration_min))
   return [journey && (roundtrip ? t('Aller-retour') : t('Trajet')), (!journey || stretched) && length, filtersLine(p)].filter(Boolean).join(' · ')
 }
+
+/** Combien de choix la page des filtres porte en plus du terrain et du relief : le chiffre sur son bouton. */
+export const filterCount = (p) =>
+  [p.carfree === false, (p.safety ?? 'safe') !== 'safe', Boolean(directionOf(p.direction)), p.form && p.form !== 'auto', p.avoid?.length > 0].filter(Boolean).length
 
 /**
  * « Mixte · Vallonné » — ce que règlent les filtres, sous leur bouton. La
@@ -105,7 +122,7 @@ export function askLine(p, { journey = false, roundtrip = false, stretched = fal
  */
 export function filtersLine(p) {
   const terrain = t((TERRAINS[p.sport] ?? TERRAINS.run).find((x) => x.key === p.surface)?.label ?? '')
-  const relief = p.climb_m != null ? `D+ ${p.climb_m} m` : t(RELIEFS.find((r) => r.key === p.elevation)?.label ?? '')
+  const relief = p.climb_m != null ? (p.climb_most ? t('{n} m au plus', { n: p.climb_m }) : `D+ ${p.climb_m} m`) : t(RELIEFS.find((r) => r.key === p.elevation)?.label ?? '')
   const form = p.form === 'laps' ? t('{n} tours', { n: p.laps ?? 2 }) : t(FORM_WORDS[p.form] ?? '')
   const fresh = (p.avoid ?? []).includes('known') ? t('inédites') : null
   return [terrain, relief, form, fresh].filter(Boolean).join(' · ')

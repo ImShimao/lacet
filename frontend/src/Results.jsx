@@ -292,7 +292,7 @@ export default function Results({
  */
 function Notices({ meta, params, routes, selected, freshImport, onSearch, onSearchWith, isJourney, searched, all }) {
   // Un trajet va où l'on va : « pas de boucle plate d'ici » n'y aurait pas de sens.
-  const relief = !all || !searched ? null : params.climb_m != null ? climbMismatch(params.climb_m, routes) : reliefMismatch(params.elevation, routes)
+  const relief = !all || !searched ? null : params.climb_m != null ? climbMismatch(params.climb_m, routes, params.climb_most) : reliefMismatch(params.elevation, routes)
   const ground = !all || !searched ? null : surfaceMismatch(params.surface, routes)
   // Partie maintenant, la boucle finit-elle de nuit ? Une rue sans éclairage ni
   // trottoir devient alors dangereuse : le dire avant de partir.
@@ -324,10 +324,12 @@ function Notices({ meta, params, routes, selected, freshImport, onSearch, onSear
       {relief && (
         <Notice
           action={relief.kind === 'climb' ? t('Viser {ascent} m', { ascent: relief.ascent }) : t('Chercher en Vallonné')}
-          onAct={onSearchWith && (() => onSearchWith(relief.kind === 'climb' ? { climb_m: relief.ascent } : { elevation: 'rolling', climb_m: null }))}
+          onAct={onSearchWith && (() => onSearchWith(relief.kind === 'climb' ? { climb_m: relief.ascent } : { elevation: 'rolling', climb_m: null, climb_most: false }))}
         >
           {relief.kind === 'climb'
-            ? t('Rien autour de {climb_m} m d\'ici : la boucle la plus proche monte de {ascent} m.', { climb_m: params.climb_m, ascent: relief.ascent })
+            ? params.climb_most
+              ? t('Tout monte plus de {climb_m} m ici : la boucle la plus douce monte de {ascent} m.', { climb_m: params.climb_m, ascent: relief.ascent })
+              : t('Rien autour de {climb_m} m d\'ici : la boucle la plus proche monte de {ascent} m.', { climb_m: params.climb_m, ascent: relief.ascent })
             : relief.kind === 'hilly'
               ? t('Pas de côtes à portée d\'ici : la plus vallonnée ne monte que de {ascent} m. Pars plus près du relief pour en trouver.', { ascent: relief.ascent })
               : t('Pas de boucle plate d\'ici : la plus douce monte déjà de {ascent} m.', { ascent: relief.ascent })}

@@ -65,6 +65,11 @@ describe('climbMismatch', () => {
     expect(climbMismatch(400, [boucle(120), boucle(210), boucle(90)])).toEqual({ kind: 'climb', ascent: 210 })
   })
 
+  it('« au plus » ne se plaint que si tout monte trop', () => {
+    expect(climbMismatch(100, [boucle(20)], true)).toBeNull()
+    expect(climbMismatch(100, [boucle(190), boucle(140)], true)).toEqual({ kind: 'climb', ascent: 140 })
+  })
+
   it('se tait dès qu’une boucle tient le D+, ou sans D+ visé', () => {
     expect(climbMismatch(150, [boucle(60), boucle(170)])).toBeNull()
     expect(climbMismatch(null, [boucle(60)])).toBeNull()

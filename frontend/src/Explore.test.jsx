@@ -200,43 +200,69 @@ describe('un « 8 »', () => {
 
 /** L'accueil, sans proposition : la distance se règle d'un geste, sans ouvrir les filtres. */
 describe('l’accueil : la distance en grand', () => {
-  const accueil = (onQuickParams) =>
-    render(
-      <Explore
-        start={[7.2, 47.9]}
-        startLabel="Guebwiller"
-        geo={{ status: 'ready', accuracy: 8 }}
-        params={{ sport: 'run', mode: 'distance', distance_km: 10, surface: 'mixed', elevation: 'rolling', safety: 'safe' }}
-        history={[]}
-        onQuickParams={onQuickParams}
-        onSearch={() => {}}
-        onOpenFilters={() => {}}
-        onFreeRun={() => {}}
-      />,
-    )
+  const params = { sport: 'run', mode: 'distance', distance_km: 10, surface: 'mixed', elevation: 'rolling', safety: 'safe', pace_sec_per_km: 390 }
+  const accueil = (props = {}) => {
+    const onQuickParams = vi.fn()
+    render(<Explore start={{ lat: 47.9, lon: 7.2 }} params={params} history={[]} onQuickParams={onQuickParams} onSearch={() => {}} onOpenFilters={() => {}} {...props} />)
+    return onQuickParams
+  }
+  const sortie = (jours, metres = 6000) => ({ sport: 'run', ranAt: new Date(Date.now() - jours * 864e5).toISOString(), actual_distance_m: metres, actual_duration_s: metres * 0.38 })
 
-  it('affiche la distance choisie en grand', () => {
-    accueil(vi.fn())
-    expect(screen.getByText('10')).toBeInTheDocument()
+  it('affiche la distance en grand, et le temps avec la montée', () => {
+    accueil()
+    expect(screen.getByRole('button', { name: 'Taper la distance, 10 km' })).toBeInTheDocument()
+    // 10 km à 6:30 font 1 h 05 à plat ; vallonné, quelques minutes de plus.
+    expect(screen.getByRole('button', { name: /^Ton rythme : 1 h 09 temps, 6:55 par km/ })).toBeInTheDocument()
   })
 
   it('se règle à la règle, par demi-kilomètre : au défilement comme au clavier', () => {
-    const onQuickParams = vi.fn()
-    accueil(onQuickParams)
+    const onQuickParams = accueil()
     const regle = screen.getByRole('slider', { name: 'Distance de la boucle' })
-    // Vingt-trois crans de 12 px depuis 1 km : 12,5 km.
+    // Vingt-trois crans de 12 px depuis 1 km : 12,5 km. L'écart demandé au clavier s'efface.
     regle.scrollLeft = 23 * 12
     fireEvent.scroll(regle)
-    expect(onQuickParams).toHaveBeenLastCalledWith({ distance_km: 12.5, mode: 'distance' })
+    expect(onQuickParams).toHaveBeenLastCalledWith({ distance_km: 12.5, mode: 'distance', range_km: null })
     fireEvent.keyDown(regle, { key: 'ArrowRight' })
-    expect(onQuickParams).toHaveBeenLastCalledWith({ distance_km: 10.5, mode: 'distance' })
+    expect(onQuickParams).toHaveBeenLastCalledWith({ distance_km: 10.5, mode: 'distance', range_km: null })
   })
 
-  it('passe en durée, avec ses propres raccourcis', () => {
-    const onQuickParams = vi.fn()
-    accueil(onQuickParams)
-    fireEvent.click(screen.getByRole('button', { name: 'Durée' }))
+  it('garde une distance plus longue que la règle', () => {
+    // La règle s'arrête à 42 km : sa mise en place ne doit pas ramener 60 à 42.
+    const onQuickParams = accueil({ params: { ...params, distance_km: 60 } })
+    fireEvent.scroll(screen.getByRole('slider'))
+    const regle = screen.getByRole('slider')
+    regle.scrollLeft = 82 * 12
+    fireEvent.scroll(regle)
+    expect(onQuickParams).not.toHaveBeenCalledWith(expect.objectContaining({ distance_km: 42 }))
+  })
+
+  it('passe en durée d’un toucher sur l’unité', () => {
+    const onQuickParams = accueil()
+    fireEvent.click(screen.getByRole('button', { name: 'Choisir une durée' }))
     expect(onQuickParams).toHaveBeenLastCalledWith({ mode: 'duration' })
+  })
+
+  it('dit l’effort de chaque raccourci quand il connaît la personne, et rien avant', () => {
+    accueil({ history: [sortie(2)] })
+    expect(screen.getByText('Encore 2 sorties pour savoir ce qui est facile pour toi')).toBeInTheDocument()
+    expect(screen.queryByText('facile')).not.toBeInTheDocument()
+    cleanup()
+    accueil({ history: [2, 5, 9, 12].map((j) => sortie(j)) })
+    expect(screen.getByRole('button', { name: /^3 km ?facile/ })).toBeInTheDocument()
+    expect(screen.getByText('pour toi, d’après tes 4 sorties du mois')).toBeInTheDocument()
+  })
+
+  it('compte sur le bouton les choix faits dans les filtres', () => {
+    accueil({ params: { ...params, avoid: ['steps'], direction: 'SE' } })
+    expect(screen.getByRole('button', { name: 'Filtres, 2 choix' })).toBeInTheDocument()
+  })
+
+  it('court sans parcours depuis « Libre »', () => {
+    const onFreeRun = vi.fn()
+    accueil({ goal: 'free', onFreeRun, onGoal: () => {} })
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Démarrer' }))
+    expect(onFreeRun).toHaveBeenCalledOnce()
   })
 })
 
@@ -297,84 +323,69 @@ describe('rien trouvé', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enlever « Sentier »' }))
     expect(onSearchWith).toHaveBeenLastCalledWith({ surface: 'mixed' })
     fireEvent.click(screen.getByRole('button', { name: 'Chercher sans filtre' }))
-    expect(onSearchWith).toHaveBeenLastCalledWith({ surface: 'mixed', elevation: 'rolling', climb_m: null, avoid: [] })
+    expect(onSearchWith).toHaveBeenLastCalledWith({ surface: 'mixed', elevation: 'rolling', climb_m: null, climb_most: false, avoid: [] })
   })
 })
 
 /**
- * « Aller à… » sans arrivée : le panneau ne pose qu'une question, pour laisser
- * la carte libre — et pendant qu'on pose l'arrivée, il n'en reste qu'une ligne.
+ * « Aller à… » : le type de trajet en dessins, la longueur seulement quand elle
+ * compte — et pendant qu'on pose l'arrivée sur la carte, une ligne.
  */
 describe("l'écran Aller à", () => {
+  const parc = { lat: 47.91, lon: 7.21, label: 'Parc' }
   const formulaire = (props) =>
     render(
       <Explore
         start={{ lat: 47.9, lon: 7.2 }}
-        startLabel="Guebwiller"
-        geo={{ status: 'ready', position: [7.2, 47.9], accuracy: 8, following: false }}
         busy={false}
         error={null}
         result={null}
-        params={{ sport: 'run', surface: 'mixed', elevation: 'rolling', safety: 'safe', distance_km: 10, mode: 'distance' }}
-        journey
+        params={{ sport: 'run', surface: 'mixed', elevation: 'rolling', safety: 'safe', distance_km: 10, mode: 'distance', pace_sec_per_km: 390 }}
+        goal="journey"
         tripKind="stretch"
         onGoal={() => {}}
         onTripKind={() => {}}
         onQuickParams={() => {}}
-        onPlaceDestination={() => {}}
-        onClearDestination={() => {}}
         onSearch={() => {}}
-        onFreeRun={() => {}}
         onOpenFilters={() => {}}
         {...props}
       />,
     )
 
-  it("sans arrivée, cache la longueur", () => {
+  it('ne demande une longueur que pour un trajet « Plus long »', () => {
     formulaire()
-    expect(screen.getByText('Où vas-tu ?')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /10 km/ })).toBeNull()
+    expect(screen.getByRole('slider')).toBeInTheDocument()
+    cleanup()
+    formulaire({ tripKind: 'oneway' })
+    expect(screen.queryByRole('slider')).toBeNull()
   })
 
-  it("laisse les filtres à la pastille et la course libre à la carte", () => {
-    // Le panneau s'arrête à « Trouver… » : les filtres passent sous la
-    // recherche, la course libre dans la colonne de boutons de la carte.
-    formulaire({ destination: { lat: 47.91, lon: 7.21, label: 'Parc' } })
-    expect(screen.queryByRole('button', { name: /^Filtres/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Courir libre/ })).toBeNull()
+  it("demande l'arrivée, puis cherche", () => {
+    formulaire()
+    expect(screen.getByRole('button', { name: "Choisir l'arrivée" })).toBeInTheDocument()
+    cleanup()
+    formulaire({ destination: parc })
+    expect(screen.getByRole('button', { name: 'Trouver mon trajet' })).toBeInTheDocument()
   })
 
-  it("pendant la pose, ne garde que la ligne d'arrivée", () => {
-    formulaire({ placingDest: true })
+  it("pendant la pose, ne garde que la consigne, qu'on peut abandonner", () => {
+    const onStopPlacing = vi.fn()
+    formulaire({ placingDest: true, onStopPlacing })
     expect(screen.getByText('touche la carte là où tu veux arriver')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Choisir l'arrivée/ })).toBeNull()
     expect(screen.queryByRole('radio', { name: 'Plus long' })).toBeNull()
-  })
-
-  it("une fois l'arrivée posée, tout revient", () => {
-    formulaire({ destination: { lat: 47.91, lon: 7.21, label: 'Parc' } })
-    expect(screen.getByRole('button', { name: /Trouver mon trajet/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(onStopPlacing).toHaveBeenCalled()
   })
 
   it('replié, rend la carte : une barre, qui cherche et se rouvre', () => {
     const onUnfold = vi.fn()
     const onSearch = vi.fn()
-    formulaire({ destination: { lat: 47.91, lon: 7.21, label: 'Parc' }, folded: true, onUnfold, onSearch })
+    formulaire({ destination: parc, folded: true, onUnfold, onSearch })
     expect(screen.queryByRole('radio', { name: 'Plus long' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Parc/ }))
+    fireEvent.click(screen.getByRole('button', { name: /touche pour rouvrir/ }))
     expect(onUnfold).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Trouver' }))
     expect(onSearch).toHaveBeenCalled()
-  })
-
-  it('montre sur la carte le bout du trajet dont on touche le nom', () => {
-    const onShowPoint = vi.fn()
-    const parc = { lat: 47.91, lon: 7.21, label: 'Parc' }
-    formulaire({ destination: parc, onShowPoint })
-    fireEvent.click(screen.getByRole('button', { name: /Parc/ }))
-    expect(onShowPoint).toHaveBeenLastCalledWith(parc)
-    fireEvent.click(screen.getByRole('button', { name: /Guebwiller/ }))
-    expect(onShowPoint).toHaveBeenLastCalledWith({ lat: 47.9, lon: 7.2 })
   })
 })
 

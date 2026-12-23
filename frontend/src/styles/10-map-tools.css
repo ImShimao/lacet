@@ -132,7 +132,6 @@
    boutons s'effacent ; la croix, en haut, l'arrête. */
 .shell[data-flying] .side,
 .shell[data-flying] .stage__top,
-.shell[data-flying] .sportpill,
 .shell[data-flying] .stage__tools {
   opacity: 0;
   pointer-events: none;
@@ -521,8 +520,7 @@
   position: relative;
 }
 /* La croix reste petite ; sa zone touchée, elle, est à la taille du doigt. */
-.presetrow__chip button::after,
-.search__clear::after {
+.presetrow__chip button::after {
   content: '';
   position: absolute;
   inset: -8px;

@@ -181,8 +181,10 @@ export function reliefMismatch(elevation, routes) {
 /**
  * La fourchette d'un D+ visé, en mètres — celle de `elevationGoal`, dans
  * `engine/service.js` : 20 % de part et d'autre, jamais moins de 2 m/km.
+ * « Au plus » n'a pas de bas : une boucle plus plate que demandé convient.
  */
-export function climbBand(climb, km) {
+export function climbBand(climb, km, most = false) {
+  if (most) return [0, climb]
   const half = Math.max(0.2 * climb, 2 * km)
   return [Math.max(0, climb - half), climb + half]
 }
@@ -192,11 +194,11 @@ export function climbBand(climb, km) {
  * `{ kind: 'climb', ascent }` — la boucle la plus proche, et son D+ — ou `null`
  * dès qu'une boucle tombe dans la fourchette.
  */
-export function climbMismatch(climb, routes) {
+export function climbMismatch(climb, routes, most = false) {
   const measured = (routes ?? []).filter((r) => r.ascent_m != null && r.distance_m > 0)
   if (climb == null || !measured.length) return null
   const best = measured.reduce((a, b) => (Math.abs(b.ascent_m - climb) < Math.abs(a.ascent_m - climb) ? b : a))
-  const [low, high] = climbBand(climb, best.distance_m / 1000)
+  const [low, high] = climbBand(climb, best.distance_m / 1000, most)
   return best.ascent_m < low || best.ascent_m > high ? { kind: 'climb', ascent: Math.round(best.ascent_m) } : null
 }
 

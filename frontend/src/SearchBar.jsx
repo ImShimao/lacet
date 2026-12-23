@@ -1,5 +1,11 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { RELIEFS, TERRAINS } from './FiltersSheet.jsx'
 import Icon from './Icon.jsx'
+import { GroundPic, ReliefPic } from './Pictos.jsx'
+import PlusTag from './PlusTag.jsx'
+import { heardOf, readPhrase, without } from './phrase'
+import { lengthText } from './request'
+import { minutes } from './runFormat'
 import { searchPlaces } from './api'
 import { forgetPlace, recentPlaces, rememberPlace } from './storage'
 import { km } from './format'
@@ -7,7 +13,7 @@ import { unitLabel } from './units'
 import { CATEGORIES, fold } from './engine/geocode'
 import { haversineM } from './engine/geo'
 
-import { t } from './i18n'
+import { lang, t } from './i18n'
 // L'air entre la liste et le clavier, et la hauteur de deux lignes, gardée même
 // sur un écran minuscule.
 const KEYBOARD_GAP = 12
@@ -19,21 +25,22 @@ const LOCAL_MAX = 3
 const SAME_M = 120
 
 /**
- * Recherche d'un point de départ, n'importe où dans le monde : une adresse,
- * une ville, ou un lieu par son nom — « macdo guebwiller », « one fitness ».
- * `near` est là où l'on est : les lieux proches passent devant, et chacun dit
- * à quelle distance il se trouve.
+ * Recherche d'un lieu, n'importe où dans le monde : une adresse, une ville, ou
+ * un lieu par son nom — « macdo guebwiller », « one fitness ». `near` est là où
+ * l'on est : les lieux proches passent devant, et chacun dit à quelle distance il
+ * se trouve. Une page entière, comme dans Plans : sur la carte, le clavier de
+ * l'iPhone ne laissait que trois lignes à la liste.
  *
- * Vide, le champ propose les derniers départs choisis. On revient courir aux
- * mêmes endroits, et les retaper était d'autant plus pénible que c'est souvent
- * en déplacement — parfois sans réseau, là où rien ne répondrait.
+ * Vide, elle propose les derniers départs choisis. On revient courir aux mêmes
+ * endroits, et les retaper était d'autant plus pénible que c'est souvent en
+ * déplacement — parfois sans réseau, là où rien ne répondrait.
+ *
+ * On peut aussi y écrire sa demande, « 15 km vallonné » (`onAsk`, `phrase.js`) :
+ * chaque chose comprise devient une vignette, qu'une croix retire.
  *
  * Le champ se pilote entièrement au clavier. Ce n'est pas un raffinement : on
  * arrive ici en tapant une adresse, les doigts sur les touches, et il faut
- * pouvoir choisir sans attraper la souris. La version précédente l'interdisait
- * de deux façons — `Entrée` ne faisait rien, et passer au clavier sur un
- * résultat le faisait disparaître, puisque quitter le champ fermait la liste
- * avant qu'on ait pu l'atteindre.
+ * pouvoir choisir sans attraper la souris.
  */
 export default function SearchBar({
   onPick,
@@ -42,11 +49,18 @@ export default function SearchBar({
   near = null,
   places = [],
   onHere = null,
+  onMap = null,
+  onClose = null,
+  onAsk = null,
+  onKeep = null,
+  searches = [],
+  onSearch = null,
+  onForgetSearch = null,
+  hint = null,
   label = t('Chercher un lieu de départ'),
 }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
-  const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const [searching, setSearching] = useState(false)
   // Les départs déjà choisis, relus une fois : la liste ne change qu'ici.
@@ -62,8 +76,36 @@ export default function SearchBar({
   const nearRef = useRef(near)
   nearRef.current = near
 
+  // Ce qu'on a compris d'une demande écrite, moins les vignettes retirées ;
+  // `null` tant que ce n'est qu'un lieu. Écrites en français seulement.
+  const [dropped, setDropped] = useState([])
+  useEffect(() => setDropped([]), [query])
+  const wish = useMemo(() => {
+    if (!onAsk || query.trim().length < 3 || lang() !== 'fr') return null
+    const read = readPhrase(query)
+    if (read.lieuSeul || read.seance) return null
+    const asked = heardOf(read).some((h) => !['place', 'stop', 'goal', 'lost'].includes(h.kind))
+    return asked ? dropped.reduce(without, read) : null
+  }, [query, dropped, onAsk])
+  // Un mot pas compris revient tel qu'il a été tapé, accents compris.
+  const typed = (word) => query.split(/[\s,;]+/).find((w) => fold(w) === word) ?? word
+  const heard = wish ? heardOf(wish).map((h) => (h.kind === 'lost' ? { ...h, label: typed(h.label) } : h)) : []
+  const [asking, setAsking] = useState(false)
+  const [missing, setMissing] = useState(null)
+  useEffect(() => setMissing(null), [query])
+  const ask = async () => {
+    setAsking(true)
+    try {
+      await onAsk(wish)
+    } catch (error) {
+      setMissing(error.message)
+    } finally {
+      setAsking(false)
+    }
+  }
+
   useEffect(() => {
-    if (query.trim().length < 3) {
+    if (query.trim().length < 3 || wish) {
       setResults([])
       setSearching(false)
       setAnswered(null)
@@ -86,7 +128,6 @@ export default function SearchBar({
         setActive(0)
         setAnswered(asked)
         setFailed(false)
-        setOpen(true)
       } catch (error) {
         // Une frappe qui continue annule la précédente : ce n'est pas une
         // panne, et l'annoncer ferait clignoter une erreur à chaque lettre.
@@ -94,20 +135,18 @@ export default function SearchBar({
         setResults([])
         setAnswered(asked)
         setFailed(true)
-        setOpen(true)
       } finally {
         if (controller.current === mine) setSearching(false)
       }
     }, 350)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, Boolean(wish)])
 
   const clear = () => {
     setQuery('')
     setResults([])
     setAnswered(null)
     setFailed(false)
-    setOpen(false)
     controller.current?.abort()
     // Le champ garde le curseur : on efface pour retaper, pas pour partir.
     field.current?.focus()
@@ -116,23 +155,18 @@ export default function SearchBar({
   // `pick` : le geste principal (le départ, ou l'arrivée en trajet) ; le bouton
   // de droite d'une ligne passe `onPickOther`, l'autre bout du trajet.
   const choose = (place, pick = onPick) => {
-    if (place.source === 'here') {
-      onHere()
-    } else {
-      // La rue de l'adresse suit le lieu : c'est sur elle que la boucle partira.
-      const street = place.street ? { street: place.street } : {}
-      pick({ lat: place.lat, lon: place.lon, label: place.short, ...street })
-      // Un départ nommé a déjà sa place ; le garder aussi en récent le montrerait deux fois.
-      if (place.source !== 'saved') {
-        rememberPlace({ label: place.short, sub: place.kind || place.label || '', lat: place.lat, lon: place.lon, ...street })
-        setRecents(recentPlaces())
-      }
+    // La rue de l'adresse suit le lieu : c'est sur elle que la boucle partira.
+    const street = place.street ? { street: place.street } : {}
+    pick({ lat: place.lat, lon: place.lon, label: place.short, ...street })
+    // Un départ nommé a déjà sa place ; le garder aussi en récent le montrerait deux fois.
+    if (place.source !== 'saved') {
+      rememberPlace({ label: place.short, sub: place.kind || place.label || '', lat: place.lat, lon: place.lon, ...street })
+      setRecents(recentPlaces())
     }
     setQuery('')
     setResults([])
     setAnswered(null)
     setFailed(false)
-    setOpen(false)
     // Le départ est choisi : le clavier de l'iPhone se range. Le champ restait
     // actif — la liste garde le focus pour que le clic l'atteigne —, et le
     // clavier couvrait « Trouver ma boucle », le geste suivant.
@@ -141,7 +175,11 @@ export default function SearchBar({
 
   const onKeyDown = (event) => {
     if (event.key === 'Escape') {
-      setOpen(false)
+      onClose?.()
+      return
+    }
+    if (wish) {
+      if (event.key === 'Enter') ask()
       return
     }
     if (!shown.length) return
@@ -150,7 +188,6 @@ export default function SearchBar({
       // Sinon le curseur saute au début ou à la fin du texte saisi pendant
       // qu'on parcourt la liste.
       event.preventDefault()
-      setOpen(true)
       const step = event.key === 'ArrowDown' ? 1 : -1
       const next = (active + step + shown.length) % shown.length
       setActive(next)
@@ -179,10 +216,9 @@ export default function SearchBar({
     ? [...saved, ...recent]
     : [...saved, ...recent].filter((p) => matches(`${p.short} ${p.label}`, query)).slice(0, LOCAL_MAX)
   const found = memories ? [] : results.filter((r) => !local.some((p) => haversineM([p.lon, p.lat], [r.lon, r.lat]) < SAME_M))
-  const here = memories && onHere ? [{ short: t('Ma position'), label: t('Partir d’ici'), source: 'here' }] : []
-  const shown = [...here, ...local, ...found]
+  const shown = [...local, ...found]
   const chips = memories && near ? CATEGORIES : []
-  const visible = open && (shown.length > 0 || empty || chips.length > 0)
+  const visible = !wish && (shown.length > 0 || empty || chips.length > 0)
 
   const forget = (place) => {
     forgetPlace(place)
@@ -201,7 +237,7 @@ export default function SearchBar({
   const list = useRef(null)
   useLayoutEffect(() => {
     const view = window.visualViewport
-    if (!visible || !view) return undefined
+    if (!view) return undefined
     const fit = () => {
       const room = view.offsetTop + view.height - list.current.getBoundingClientRect().top - KEYBOARD_GAP
       list.current.style.maxHeight = `${Math.max(MIN_LIST, room)}px`
@@ -213,11 +249,12 @@ export default function SearchBar({
       view.removeEventListener('resize', fit)
       view.removeEventListener('scroll', fit)
     }
-  }, [visible])
+  }, [])
 
   return (
     <div className="search">
-      <Icon name="search" size={16} className="search__icon" />
+      <div className="search__field">
+        <button type="button" className="search__back" onClick={onClose} aria-label={t('Fermer la recherche')}><Icon name="chevronLeft" size={24} /></button>
       <input
         ref={field}
         type="search"
@@ -229,13 +266,9 @@ export default function SearchBar({
         autoComplete="off"
         enterKeyHint="search"
         value={query}
-        placeholder={`${label}…`}
+        placeholder={onAsk && lang() === 'fr' ? 'Un lieu, ou « 10 km plat »' : `${label}…`}
+        autoFocus
         onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => setOpen(true)}
-        // Un champ déjà actif ne redonne pas le focus : sans ce clic, après
-        // avoir choisi un départ, retoucher le champ ne rouvrait rien.
-        onClick={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
         aria-label={label}
         role="combobox"
@@ -258,12 +291,63 @@ export default function SearchBar({
             aria-label={t('Effacer la recherche')}
             title={t('Effacer')}
           >
-            <Icon name="close" size={13} />
+            <Icon name="close" size={15} />
           </button>
         )
       )}
+      </div>
+      <div ref={list} className="search__body">
+      {memories && (onHere || onMap) && (
+        <div className="search__fast">
+          {onHere && <button type="button" onClick={onHere}><Icon name="locate" size={21} />{t('Ma position')}</button>}
+          {onMap && <button type="button" onClick={onMap}><Icon name="pin" size={21} />{t('Sur la carte')}</button>}
+        </div>
+      )}
+      {memories && searches.length > 0 && (
+        <section className="kept">
+          <h2>{t('Mes recherches')}</h2>
+          <div className="kept__row">
+            {searches.map((s) => (
+              <div key={s.id}>
+                <button type="button" onClick={() => onSearch(s)}>
+                  <b>{s.params.mode === 'duration' ? minutes(s.params.duration_min) : <>{lengthText(s.params)} <small>{unitLabel()}</small></>}</b>
+                  <span>{s.name}</span>
+                  <i>
+                    <Icon name={(TERRAINS[s.params.sport] ?? TERRAINS.run).find((x) => x.key === s.params.surface)?.icon} size={20} />
+                    <Icon name={s.params.climb_m != null ? 'trendUp' : RELIEFS.find((x) => x.key === s.params.elevation)?.icon} size={20} />
+                  </i>
+                </button>
+                <button type="button" className="kept__drop" onClick={() => onForgetSearch(s.id)} aria-label={t('Oublier {name}', { name: s.name })}><Icon name="close" size={14} /></button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {wish && (
+        <section className="wish">
+          <h2>{t('Ta demande')}</h2>
+          <div className="pics">
+            {heard.map((h, i) => (
+              <button type="button" key={`${h.kind}-${i}`} data-lost={h.kind === 'lost' || undefined} onClick={() => setDropped((d) => [...d, h])} aria-label={t('Retirer {name}', { name: h.icon || ['lost', 'ground', 'relief'].includes(h.kind) ? h.label : [h.value, h.unit, h.label].filter(Boolean).join(' ') })}>
+                {h.kind === 'ground' ? <GroundPic surface={h.value} /> : h.kind === 'relief' ? <ReliefPic relief={h.value} /> : (
+                  <span className="wish__big">{h.kind === 'lost' ? '?' : h.icon ? <Icon name={h.icon} size={34} /> : <><b>{h.value}</b>{h.unit && <small>{h.unit}</small>}</>}</span>
+                )}
+                <b>{h.label}</b>
+                <i><Icon name="close" size={13} /></i>
+              </button>
+            ))}
+          </div>
+          {heard.some((h) => h.kind === 'lost') && (
+            <p>{t('{words} : pas compris. La recherche se fait sans.', { words: heard.filter((h) => h.kind === 'lost').map((h) => `« ${h.label} »`).join(', ') })}</p>
+          )}
+          {missing && <p className="notice notice--error" role="alert">{missing}</p>}
+          <button type="button" className="btn btn--primary btn--big" onClick={ask} disabled={asking || !heard.some((h) => h.kind !== 'lost')}>{t('Trouver ma boucle')}</button>
+          {onKeep && <button type="button" className="wish__keep" onClick={() => onKeep(wish)}><Icon name="heart" size={20} />{t('Garder cette recherche')}</button>}
+        </section>
+      )}
+      {hint && !memories && !wish && found.length > 0 && <p className="search__hint">{hint}</p>}
       {visible && (
-        <div ref={list} className="search__results" id="search-results" role="listbox">
+        <div className="search__results" id="search-results" role="listbox">
           {chips.length > 0 && (
             <div className="search__chips" role="group" aria-label={t('Autour de toi')}>
               {chips.map((c) => (
@@ -274,7 +358,7 @@ export default function SearchBar({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => browse(c)}
                 >
-                  <Icon name={c.icon} size={14} />
+                  <i><Icon name={c.icon} size={21} /></i>
                   <span>{t(c.label)}</span>
                 </button>
               ))}
@@ -323,7 +407,7 @@ export default function SearchBar({
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(place)}
             >
-              <Icon name={iconOf(place)} size={16} className="search__kind" />
+              <i className="search__kind"><Icon name={iconOf(place)} size={20} /></i>
               <span className="search__text">
                 <span className="search__name">
                   <span>
@@ -355,7 +439,7 @@ export default function SearchBar({
             {/* L'autre bout, d'un toucher : comme « Itinéraire » dans Plans.
                 Sans lui, faire d'un lieu cherché l'arrivée demandait de passer
                 en « Aller à… » d'abord, puis de chercher à nouveau. */}
-            {onPickOther && other && place.source !== 'here' && !memories && (
+            {onPickOther && other && !memories && (
               <button
                 type="button"
                 className="search__other"
@@ -365,6 +449,7 @@ export default function SearchBar({
               >
                 <Icon name={other.icon} size={17} />
                 <span>{t(other.label)}</span>
+                {other.plus && <PlusTag />}
               </button>
             )}
             </div>
@@ -372,12 +457,13 @@ export default function SearchBar({
           ))}
         </div>
       )}
+      </div>
     </div>
   )
 }
 
 /** « 350 m », « 2,4 km », « 38 km » : la précision qui sert à choisir. */
-function distanceText(metres) {
+export function distanceText(metres) {
   if (metres < 950) return `${Math.max(50, Math.round(metres / 50) * 50)} m`
   return `${km(metres, metres < 20_000 ? 1 : 0)} ${unitLabel()}`
 }
@@ -385,13 +471,12 @@ function distanceText(metres) {
 // L'icône d'une ligne : d'où vient le lieu, sinon son genre.
 const KIND_ICONS = {
   Parc: 'forest', Jardin: 'forest', Forêt: 'forest', Bois: 'forest', 'Réserve naturelle': 'forest',
-  Sommet: 'mountain', 'Point de vue': 'compass',
+  Sommet: 'mountain', 'Point de vue': 'view',
   Stade: 'run', Piste: 'run', 'Centre sportif': 'run', 'Salle de sport': 'run', 'Terrain de sport': 'run',
   Lac: 'water', Piscine: 'water', 'Point d’eau': 'water', Fontaine: 'water',
-  Rue: 'road', Adresse: 'road', Gare: 'navigation', Point: 'locate',
+  Rue: 'road', Adresse: 'road', Gare: 'train', Parking: 'parking', Point: 'locate',
 }
 function iconOf(place) {
-  if (place.source === 'here') return 'locate'
   if (place.source === 'saved') return 'heart'
   if (place.source === 'recent') return 'history'
   return KIND_ICONS[place.kind] ?? 'pin'

@@ -729,9 +729,9 @@ export const CATEGORIES = [
   { key: 'sports', label: 'Stades', icon: 'run', tags: ['leisure:stadium', 'leisure:track', 'leisure:sports_centre'], words: ['stade', 'stades', 'piste', 'pistes', "piste d'athletisme", 'stadium', 'stadiums'] },
   { key: 'water', label: 'Points d’eau', icon: 'water', tags: ['amenity:drinking_water', 'amenity:fountain'], words: ["point d'eau", "points d'eau", 'fontaine', 'fontaines', 'eau potable', 'drinking water'] },
   { key: 'peaks', label: 'Sommets', icon: 'mountain', tags: ['natural:peak'], words: ['sommet', 'sommets', 'peak', 'peaks'] },
-  { key: 'views', label: 'Points de vue', icon: 'compass', tags: ['tourism:viewpoint'], words: ['point de vue', 'points de vue', 'belvedere', 'viewpoint', 'viewpoints'] },
-  { key: 'parking', label: 'Parkings', icon: 'pin', tags: ['amenity:parking'], words: ['parking', 'parkings', 'car park'] },
-  { key: 'stations', label: 'Gares', icon: 'navigation', tags: ['railway:station'], words: ['gare', 'gares', 'station', 'stations'] },
+  { key: 'views', label: 'Points de vue', icon: 'view', tags: ['tourism:viewpoint'], words: ['point de vue', 'points de vue', 'belvedere', 'viewpoint', 'viewpoints'] },
+  { key: 'parking', label: 'Parkings', icon: 'parking', tags: ['amenity:parking'], words: ['parking', 'parkings', 'car park'] },
+  { key: 'stations', label: 'Gares', icon: 'train', tags: ['railway:station'], words: ['gare', 'gares', 'station', 'stations'] },
 ]
 
 /** Le genre demandé par ce qu'on a tapé, s'il n'y a que lui : « parcs », pas « parc de la tête d'or ». */

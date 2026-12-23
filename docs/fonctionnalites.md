@@ -13,7 +13,7 @@ contrôle : l'app dit aussi ce qu'elle a écarté, et pourquoi.
 
 **Il va aussi de A à B.** « Aller à… » : on cherche une adresse ou on pose
 l'arrivée sur la carte — le bouton ⇅ inverse départ et arrivée ; une
-adresse choisie amène la carte dessus, toucher la carte replie le panneau en une barre, toucher un nom montre le point de près —, et Lacet propose jusqu'à trois chemins — le plus sûr,
+adresse choisie amène la carte dessus, et un pointillé relie les deux —, et Lacet propose jusqu'à trois chemins — le plus sûr,
 l'équilibré, le plus direct —, chacun noté A, B ou C, pour voir ce que coûte en
 sécurité le kilomètre gagné. Même guidage à la voix, même relief, même recalcul
 si l'on s'écarte, et « Trajet retour » refait le chemin de B vers A. En
@@ -77,7 +77,17 @@ s'exporte en un fichier si tu veux les emporter.
 
 **Il passe par où tu veux.** Un appui long sur la carte — un parc, une
 fontaine, la rue d'un ami — et toutes les boucles proposées y passent, notées
-comme les autres.
+comme les autres. Jusqu'à trois étapes, que Lacet met dans le bon ordre ; si la
+boucle demandée est trop courte pour les relier, il le dit et propose la longueur
+qui irait.
+
+**Il comprend une phrase.** « 15 km vallonné sur chemins », écrit dans la
+recherche : chaque chose comprise s'affiche en dessin avant de chercher (en
+français). Une demande se garde, et se relance d'un toucher.
+
+**Il prévient avant de chercher.** Dans les filtres, un essai rapide dit combien
+de boucles tiennent ce qu'on demande ; quand c'est peu probable d'ici, il le dit
+et propose ce qui s'en approche.
 
 **Et il évite ce que tu ne veux pas.** Un quartier, une forêt de chasse, un
 chantier qui dure : le cercle hachuré des outils de carte pose une zone — un

@@ -74,31 +74,6 @@
   padding: 0;
   border-bottom: none;
 }
-/* L'activité et ses réglages : une pastille posée **sous la recherche**,
-   avec elle. Les deux disent la même chose — ce qu'on cherche, et pour quel
-   sport — et les séparer, l'une en haut, l'autre flottant au milieu de la
-   carte au-dessus des propositions, donnait un écran encombré sans qu'on
-   sache où regarder. En haut, la carte reste dégagée.
-
-   Posée en `fixed` : elle appartient à l'en-tête du panneau, qui vit en bas
-   de l'écran, et seule cette place la sort de là. `#root` porte la
-   rotation de l'app, donc téléphone couché elle suit. */
-.shell[data-sheet='peek'] .sportpill {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 63px);
-  left: 12px;
-  z-index: 6;
-  width: auto;
-  align-self: flex-start;
-  /* 44 px de haut : la pastille de parcours était à 39 px, sous la cible tactile. */
-  min-height: 44px;
-  padding: 8px 13px;
-  background: var(--glass);
-  box-shadow: var(--lift);
-}
-.shell[data-sheet='peek'] .sportpill__spec {
-  margin-left: 6px;
-}
 .shell[data-sheet='peek'] .side__body {
   mask-image: none;
 }
@@ -111,11 +86,6 @@
 }
 .shell[data-sheet='peek'] .panel:not(.panel--results) {
   padding: 16px 20px 8px;
-}
-.shell[data-sheet='peek'] .panel:not(.panel--results) .origin {
-  padding: 0;
-  border: none;
-  background: none;
 }
 /* Devant des boucles : le doigt qui monte ouvre la fiche (`useSheetDrag`). Sans
    `pan-x`, iOS le prend pour un défilement et annule le pointeur en route. */
@@ -223,9 +193,6 @@
 .shell[data-sheet='page'] .side__title {
   display: block;
   padding-inline: 4px;
-}
-.shell[data-sheet='page'] .sportpill {
-  display: none;
 }
 .shell[data-sheet='live'] .side {
   max-height: 64cqh;

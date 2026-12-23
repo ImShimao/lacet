@@ -449,6 +449,56 @@ const PATHS = {
       <path d="m15.5 8.5-2 5-5 2 2-5z" />
     </>
   ),
+
+  // --- chercher un lieu, taper un nombre -----------------------------------
+  view: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+      <circle cx="12" cy="12" r="2.8"/>
+    </>
+  ),
+  parking: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4"/>
+      <path d="M10 16.5v-9h2.8a2.7 2.7 0 0 1 0 5.4H10"/>
+    </>
+  ),
+  train: (
+    <>
+      <rect x="5.5" y="3.5" width="13" height="13.5" rx="3.5"/>
+      <path d="M5.5 11h13M9 14h.010M15 14h.010M8.5 17 6.5 20.5M15.5 17l2 3.5"/>
+    </>
+  ),
+  erase: (
+    <>
+      <path d="M8.5 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-10L3 12z"/>
+      <path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>
+    </>
+  ),
+  via: (
+    <>
+      <circle cx="12" cy="12" r="3.2" fill="currentColor"/>
+      <path d="M2.5 17.5C5 17.5 6 12 12 12s7-5.5 9.5-5.5"/>
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>
+    </>
+  ),
+  offline: (
+    <>
+      <path d="M3 3l18 18"/>
+      <path d="M8.5 15.8a5 5 0 0 1 7 0M5.3 12.6a9.5 9.5 0 0 1 4.4-2.5M14.8 10.3a9.5 9.5 0 0 1 3.9 2.3M2.5 9.3a14 14 0 0 1 4.3-2.8M11 5a14 14 0 0 1 10.5 4.3"/>
+      <circle cx="12" cy="19.3" r="1.2" fill="currentColor"/>
+    </>
+  ),
+  box: (
+    <>
+      <path d="M4.5 8.5h15v11h-15zM3 4.5h18v4H3zM10 12.5h4"/>
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 20, className = '', strokeWidth = 1.75 }) {

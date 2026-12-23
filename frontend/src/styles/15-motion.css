@@ -20,8 +20,7 @@
 .menu__row,
 .field__toggle,
 .runctl__side,
-.runctl__main,
-.sportpill {
+.runctl__main {
   transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 .btn:active,
@@ -30,8 +29,7 @@
 .tab:active,
 .menu__row:active,
 .field__toggle:active,
-.runctl__side:active,
-.sportpill:active {
+.runctl__side:active {
   transform: scale(0.97);
 }
 .runctl__main:active {
@@ -193,11 +191,6 @@
 .tab--on .icon {
   animation: bounce-in 0.4s var(--ease);
 }
-/* Le chiffre de l'accueil bat à chaque cran de la règle. */
-.dist__value b {
-  display: inline-block;
-  animation: tick 0.18s var(--ease);
-}
 @keyframes tick {
   from {
     transform: scale(1.06);
@@ -240,7 +233,7 @@
   .notice,
   .panel--folded,
   .panel--home,
-    .panel .stats,
+  .panel .stats,
   .panel .block,
   .loopacts,
   .startmenu,
@@ -253,7 +246,6 @@
   .tab--on .icon,
   .acct > *,
   .grade,
-  .dist__value b,
   .field__body,
   .list__group,
   .origin__pin--done {
@@ -266,8 +258,7 @@
   .menu__row:active,
   .field__toggle:active,
   .runctl__side:active,
-  .runctl__main:active,
-  .sportpill:active {
+  .runctl__main:active {
     transform: none;
   }
 }

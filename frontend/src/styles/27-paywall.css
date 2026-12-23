@@ -150,7 +150,9 @@
   width: 17px;
   height: 17px;
   margin-left: 6px;
-  vertical-align: -3px;
+  /* À mi-hauteur du mot, sans grandir la ligne : elle descendait de 2 px. */
+  vertical-align: middle;
+  margin-block: -3px;
   border-radius: var(--r-6);
   background: var(--accent-soft);
   color: var(--accent-text);

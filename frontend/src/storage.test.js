@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { exportAll, forgetPlace, importAll, load, mirrorTo, recentPlaces, rememberPlace, rememberShown, restoreFrom, save, shownFrom, slim, wipe } from './storage'
+import { exportAll, forgetPlace, forgetSearch, importAll, keepSearch, load, mirrorTo, recentPlaces, rememberPlace, rememberShown, restoreFrom, save, savedSearches, shownFrom, slim, wipe } from './storage'
 
 /**
  * La persistance locale.
@@ -355,3 +355,19 @@ describe('la copie sur fichier', () => {
   })
 })
 
+describe('les recherches gardées', () => {
+  it('gardent la demande, sans le lieu, et reviennent d’une sauvegarde', () => {
+    vi.stubGlobal('localStorage', fauxStockage())
+    keepSearch('Le midi', { sport: 'run', mode: 'distance', distance_km: 8, surface: 'mixed', weight_kg: 70 })
+    const [gardee] = savedSearches()
+    expect(gardee).toMatchObject({ name: 'Le midi', params: { sport: 'run', mode: 'distance', distance_km: 8, surface: 'mixed' } })
+    // Le poids se règle dans « Mon compte » : une recherche ne le ramène pas en arrière.
+    expect(gardee.params).not.toHaveProperty('weight_kg')
+    const fichier = exportAll()
+    forgetSearch(gardee.id)
+    expect(savedSearches()).toEqual([])
+    importAll(fichier)
+    expect(savedSearches()).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+})

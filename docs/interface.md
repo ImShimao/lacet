@@ -6,6 +6,18 @@
 
 La carte occupe tout l'écran. Dessus, trois choses seulement : une barre en
 haut, une colonne de boutons à droite, et un panneau posé au bord bas.
+
+**L'accueil** (`Home.jsx`) montre un grand chiffre : la longueur. On le touche
+pour le taper (`NumberSheet.jsx` : à peu près, pile, ou entre deux valeurs), on
+touche « kilomètres » pour choisir un temps, on glisse la règle. À côté, le temps
+et l'allure que ça donne, montée comprise ; les toucher règle son rythme
+(`PaceSheet.jsx`). Sous chaque raccourci, un mot dit s'il est facile ou dur *pour
+toi*, dès trois sorties dans le mois. Le cercle bleu, sur la carte, montre
+jusqu'où ira la boucle, à peu près : sa longueur divisée par π. En haut, une
+barre dit d'où l'on part et si les rues sont prêtes sans réseau (`StartBar.jsx`).
+Trois onglets : Boucle ; Aller à…, avec ses trois trajets dessinés ; Libre, pour
+courir sans parcours (dans l'app seulement).
+
 Une fois les boucles trouvées, la barre dit la demande (« 6 km · Mixte ·
 Vallonné », `ResultBar.jsx`), et le panneau porte une vignette par boucle avec
 son dessin (`RouteCards.jsx`), puis celle qu'on regarde (`Results.jsx`) : sa
@@ -108,8 +120,8 @@ du fond Clair et le sombre de Nuit.
 recherche d'adresse, ou directement sur la carte — le repère se fait glisser, et
 le mode placement permet de le poser d'une touche.
 
-**La recherche** se lit comme celle de Plans. Champ vide : « Ma position », des
-pastilles pour les lieux autour de soi (parcs, stades, points d'eau, sommets,
+**La recherche** prend tout l'écran et se lit comme celle de Plans. Champ vide :
+« Ma position », « Sur la carte », des pastilles pour les lieux autour de soi (parcs, stades, points d'eau, sommets,
 points de vue, parkings, gares, du plus proche au plus loin dans un rayon de
 10 km), les départs nommés, puis les huit derniers départs, qu'une croix oublie un
 par un et « Tout effacer » d'un coup. En tapant, les départs connus qui répondent
@@ -130,6 +142,13 @@ d'adresses alsaciennes, elle tombe au même bâtiment, ou sur la parcelle que le
 cadastre donne à l'adresse quand Google s'en écarte.
 (`SearchBar.jsx`, `engine/geocode.js`)
 
+**La même barre comprend une demande écrite** : « 15 km vallonné sur chemins ».
+Chaque chose comprise devient une vignette avec son dessin, qu'une croix retire ;
+un mot inconnu reste en jaune, tel qu'écrit, et la recherche se fait sans lui.
+Tout se lit sur le téléphone, par règles (`phrase.js`), et 212 phrases rejouées
+par les essais le tiennent. En français seulement. Une demande se garde sous un
+nom, et se relance d'un toucher (`keepSearch`, `storage.js`).
+
 **La boucle part de la rue, devant ce point** — pas du carrefour d'à côté, ni de
 la maison elle-même. Le point d'une adresse est posé sur le toit : on coupe la
 rue au droit de la porte, et c'est de là que la boucle part et là qu'elle
@@ -149,13 +168,15 @@ du soleil (le même calcul que le moteur, `isNight`), un avertissement le dit
 avec l'heure — c'est le moment où une rue sans éclairage ni trottoir devient
 dangereuse.
 
-**Avant de chercher**, le bouton « Filtres » dit ce qu'il règle — « Mixte ·
-Vallonné », « VTT · D+ 300 m · 3 tours » — sans avoir à l'ouvrir
-(`filtersLine`) ; la longueur est écrite en grand juste au-dessus. Dans le
-panneau, l'activité, le terrain et le relief viennent d'abord ; la longueur et
-l'allure, déjà réglées sur l'accueil ou une fois pour toutes, s'y replient en
-une ligne qui dit leur valeur (« 5 km · souple », « 6:30 /km ») et s'ouvrent
-pour le semi au mètre près, la saisie au clavier ou la tolérance.
+**Les filtres** (`FiltersSheet.jsx`) s'ouvrent sous la longueur, qui porte le
+nombre de choix faits (`filterCount`). Le terrain et le relief se choisissent sur
+des dessins, avec la montée que ça fait à cette distance ; « D+ précis » demande
+un nombre, environ ou au plus. Puis les voies sans voitures, les notes acceptées,
+et trois portes : la direction, qui se touche sur la carte, la forme et ce qu'on
+évite. Un essai rapide compte les boucles pendant qu'on règle : « Voir 5
+boucles ». Quand rien ne tient, une carte jaune le dit — « Peu probable ici, au
+mieux +50 m » — et propose ce qui marche d'ici ; on peut aussi demander quand même
+les plus proches.
 
 **L'allure s'apprend.** À la première ouverture, « Tu cours souvent ? » donne une
 allure de départ (7:30, 6:30 ou 5:45 au kilomètre). Dès trois sorties à pied sur
@@ -176,11 +197,9 @@ au lieu de 12, sans s'écarter de la distance demandée. Chaque nouvelle recherc
 varie d'elle-même, et ne remet pas en tête ce qu'elle vient de montrer d'ici
 (voir [generation.md](generation.md#le-choix-des-propositions)).
 
-**La forme de la sortie** se choisit dans les filtres, sous la longueur : Auto,
-1 boucle, 2 boucles (un « 8 » qui repasse au départ) ou Tours, avec le nombre de
-tours. La ligne dit ce que ça donnera à cette longueur — « Une boucle d'environ
-3,3 km, à faire 3 fois en repassant au départ » — et prévient quand un tour
-tomberait sous 1,5 km. Une forme choisie est tenue strictement : s'il n'y en a
+**La forme de la sortie** se choisit dans les filtres, sur des dessins : peu
+importe, une boucle, étirée, deux ou trois boucles qui repassent au départ, ou des
+tours, avec leur nombre. Une forme choisie est tenue strictement : s'il n'y en a
 pas d'ici, l'app le dit au lieu d'en proposer une autre (voir
 [generation.md](generation.md#choisir-la-forme)).
 
@@ -197,10 +216,13 @@ défis tiennent sur une bande qu'on fait glisser au pouce (`.statstrip`) :
 empilés, ils poussaient la liste sous le pli. Chaque mois forme un seul bloc,
 comme un relevé de compte, la distance de chaque sortie en gros à droite.
 
-**Le point de passage** : un appui long sur la carte (ou « Passer par un
-point » dans le menu du départ) pose un fanion, et la recherche repart avec
-des boucles qui y passent toutes. Le fanion se fait glisser ; la pastille
-« Par ce point », sous la recherche, le retire d'un ✕.
+**Un appui long sur la carte** nomme le lieu et propose quatre choses : partir
+d'ici, passer par là, y aller, éviter ce coin (`MapPanels.jsx`). « Passer par là »
+ouvre la liste des **étapes**, trois au plus, numérotées sur la carte et reliées
+en pointillé ; Lacet choisit leur ordre. Une barre dit ce qu'il faut pour les
+relier, et prévient en jaune quand la boucle demandée est trop courte, avec la
+longueur qui irait. Les repères se font glisser ; la pastille « 2 étapes », sous
+la recherche, les retire d'un ✕.
 
 **La zone à éviter** : le cercle hachuré des outils de carte efface la feuille,
 un toucher sur la carte pose le centre (un autre toucher, ou glisser la poignée
@@ -280,10 +302,9 @@ qui vient de se passer — « 5 itinéraires proposés, le premier : Boucle nord
 langue, les unités, le thème et la couleur en lignes, déjà remplis d'après
 l'iPhone, sans défiler), trois autres disent ce que fait l'app (`Welcome.jsx`),
 puis une **visite guidée** pose des bulles sur l'écran d'Explorer
-(`Tour.jsx`), dans l'ordre où l'œil lit l'écran : le départ, les filtres, les
-outils de la carte (une seule bulle pour les quatre : position, fond et calques,
-personnalisation, course libre), Boucle ou trajet, la longueur et « Trouver ma
-boucle ». La barre d'onglets, qui porte ses mots, n'a pas de bulle. L'éclairage
+(`Tour.jsx`), dans l'ordre où l'œil lit l'écran : le départ, les outils de la
+carte (une seule bulle pour les trois), Boucle ou trajet, la longueur, les filtres
+et « Trouver ma boucle ». La barre d'onglets, qui porte ses mots, n'a pas de bulle. L'éclairage
 glisse d'un élément au suivant ; des points disent où l'on en est, « Retour »
 revient d'un cran, « Passer » (en haut de la bulle) ou Échap arrête. Mesurée dans
 le cadre de l'app, la bulle tombe juste aussi sur grand écran. Un élément absent

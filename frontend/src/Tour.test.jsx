@@ -19,7 +19,7 @@ describe('la visite guidée', () => {
   it('montre les éléments présents, puis ne revient plus', async () => {
     vi.useFakeTimers()
     // Seuls la recherche et le bouton de recherche sont à l'écran.
-    document.body.innerHTML = '<div class="search"></div><div class="panel"><button class="btn--big"></button></div>'
+    document.body.innerHTML = '<div class="from"></div><div class="panel"><button class="btn--big"></button></div>'
     const onDone = vi.fn()
     render(<Tour onDone={onDone} />)
     await act(async () => vi.advanceTimersByTime(2000))
@@ -40,7 +40,7 @@ describe('la visite guidée', () => {
 
   it('revient d’un cran, et s’arrête à Échap', async () => {
     vi.useFakeTimers()
-    document.body.innerHTML = '<div class="search"></div><div class="sportpill"></div><div class="panel"><button class="btn--big"></button></div>'
+    document.body.innerHTML = '<div class="from"></div><div class="looks"></div><div class="panel"><button class="btn--big"></button></div>'
     render(<Tour />)
     await act(async () => vi.advanceTimersByTime(2000))
     // À la première bulle, rien derrière : pas de « Retour ».
@@ -58,7 +58,7 @@ describe('la visite guidée', () => {
 
   it('avance d’une bulle quand on touche le voile, et finit à la dernière', async () => {
     vi.useFakeTimers()
-    document.body.innerHTML = '<div class="search"></div><div class="panel"><button class="btn--big"></button></div>'
+    document.body.innerHTML = '<div class="from"></div><div class="panel"><button class="btn--big"></button></div>'
     render(<Tour />)
     await act(async () => vi.advanceTimersByTime(2000))
     fireEvent.click(document.querySelector('.tour'))
@@ -73,10 +73,10 @@ describe('la visite guidée', () => {
   it('se mesure dans le cadre de l’app, pas dans la fenêtre', async () => {
     vi.useFakeTimers()
     // Sur grand écran, l'app est un cadre de 390 px centré à 200 px du bord.
-    document.body.innerHTML = '<div id="root"><div class="search"></div></div>'
+    document.body.innerHTML = '<div id="root"><div class="from"></div></div>'
     const box = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height })
     document.getElementById('root').getBoundingClientRect = box(200, 10, 390, 844)
-    document.querySelector('.search').getBoundingClientRect = box(212, 22, 310, 44)
+    document.querySelector('.from').getBoundingClientRect = box(212, 22, 310, 44)
     render(<Tour />)
     await act(async () => vi.advanceTimersByTime(2000))
     const hole = document.querySelector('.tour__hole')

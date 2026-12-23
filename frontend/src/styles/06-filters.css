@@ -91,23 +91,6 @@
   font-weight: 700;
   color: var(--text-3);
 }
-/* L'allure, dans le champ « Longueur » : rattachée à ce qu'elle convertit, mais
-   séparée par un filet pour qu'on la lise comme un réglage à part. */
-.field__pace {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-}
-
-/* La direction : neuf boutons sur 358 px, soit 36 px chacun. Avec les 8 px de
-   marge de chaque côté des autres choix, « Auto » débordait. */
-.directions .seg button {
-  padding-left: 0;
-  padding-right: 0;
-}
 
 .field__hint {
   margin: 0;
@@ -588,11 +571,6 @@
   display: flex;
   justify-content: flex-end;
   margin-top: -4px;
-}
-.field--fold .field__pace {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
 }
 @keyframes fold-in {
   from {

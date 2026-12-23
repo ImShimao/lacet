@@ -180,7 +180,7 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   }
 
   await open()
-  await page.locator('.sportpill').click()
+  await page.locator('.looks button').last().click()
   await shot('filtres')
 
   // Le relief arrive parfois trop tard : un visuel sans dénivelé ne vaut rien.

@@ -30,11 +30,11 @@ const GAP = 14
 // puis le panneau du bas. Les quatre outils de la carte tiennent dans une
 // seule bulle : séparés, ils faisaient la moitié de la visite.
 export const STEPS = [
-  { target: '.search', title: 'Le départ', text: "Cherche une adresse ou un lieu. Touché, le champ propose aussi ce qu'il y a autour de toi et tes départs récents." },
-  { target: '.sportpill', title: 'Les filtres', text: 'Course ou vélo, terrain, relief, allure : touche ici pour choisir ce que tu veux sous tes pieds.' },
-  { target: '.stage__tools', title: 'Les outils de la carte', text: 'De haut en bas : te retrouver sur la carte, changer le fond et ses calques, personnaliser le parcours, et courir libre, sans tracé.' },
-  { target: '.panel--home > .seg:first-child', title: 'Boucle ou trajet', text: "Une boucle revient à ta porte ; « Aller à… » trace un trajet jusqu'à une arrivée." },
-  { target: '.ruler', title: 'La longueur', text: 'Fais glisser la règle, ou touche une distance toute prête. « Durée » règle le temps de course à la place.' },
+  { target: '.from', title: 'Le départ', text: 'Touche ici pour partir d’ailleurs : une adresse, un parc, un lieu déjà choisi. Le cercle bleu montre jusqu’où ira ta boucle, à peu près.' },
+  { target: '.stage__tools', title: 'Les outils de la carte', text: 'De haut en bas : changer le fond, te retrouver, personnaliser le parcours. Ton doigt posé longtemps sur la carte ouvre aussi ce qu’on peut faire d’un lieu.' },
+  { target: '.panel--home > .seg:first-child', title: 'Boucle ou trajet', text: 'Une boucle revient à ta porte ; « Aller à… » t’emmène quelque part.' },
+  { target: '.num', title: 'La longueur', text: 'Touche le chiffre pour le taper, ou « kilomètres » pour choisir un temps. La règle, dessous, se fait glisser.' },
+  { target: '.looks', title: 'Les filtres', text: 'Course ou vélo, terrain, relief, ce que tu évites : touche ici pour choisir ce que tu veux sous tes pieds.' },
   { target: '.panel .btn--big', title: 'Trouver ma boucle', text: 'Lacet propose plusieurs boucles, notées A, B ou C selon leur sécurité.' },
 ]
 
@@ -190,7 +190,7 @@ export default function Tour({ onDone = () => {}, delay = SHOW_AFTER_MS }) {
             </button>
           )}
         </div>
-        <p>{t(step.text)}</p>
+        <p>{t(step.text).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}</p>
         <div className="tour__foot">
           <span className="tour__dots" role="img" aria-label={t('Étape {n} sur {total}', { n: i + 1, total: steps.length })}>
             {steps.map((_, n) => (

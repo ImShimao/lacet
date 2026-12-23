@@ -906,15 +906,6 @@
   mask-image: none;
 }
 
-/* ── retouches d'ensemble ─────────────────────────────────────────────── */
-
-.origin {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-18);
-  padding: 12px;
-}
-
 .banner > span {
   flex: 1;
   min-width: 0;

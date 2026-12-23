@@ -165,14 +165,6 @@ html.native textarea {
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
-/* « Annuler » sur la ligne de l'étape, au bout du pouce : 44 px de haut. */
-.progress__cancel {
-  min-height: 44px;
-  margin-right: -10px;
-  padding: 0 10px;
-  font-weight: 700;
-  color: var(--text);
-}
 .progress__bar {
   height: 4px;
   border-radius: 4px;
@@ -216,7 +208,6 @@ html.native textarea {
 .info-btn,
 .mapsheet__close,
 .modal__reset,
-.dist .chip,
 .chips .chip {
   position: relative;
 }
@@ -227,7 +218,6 @@ html.native textarea {
   inset: -6px;
 }
 .modal__reset::after,
-.dist .chip::after,
 .chips .chip::after {
   content: '';
   position: absolute;

@@ -65,7 +65,7 @@ const open = async () => {
 
 // Les filtres, avant d'avoir cherché.
 await open()
-await page.locator('.sportpill').click()
+await page.locator('.looks button').last().click()
 await shot('5-filtres')
 
 // Les réglages : le profil, puis les deux onglets ; et les fonds de carte.
@@ -81,10 +81,10 @@ await shot('7-fonds')
 
 // Le départ, les boucles, le détail.
 await open()
-await page.getByPlaceholder(/Chercher un lieu/).click()
-await page.getByPlaceholder(/Chercher un lieu/).fill('Annecy')
+await page.locator('.from').click()
+await page.getByRole('combobox').fill('Annecy')
 await page.getByText('Annecy', { exact: true }).first().click()
-await page.getByRole('button', { name: 'Trouver', exact: true }).click()
+await button('Trouver ma boucle').click()
 await button(/Démarrer/).waitFor({ timeout: 120_000 })
 await page.waitForTimeout(4000)
 // L'altitude ne répond pas toujours du premier coup : sans elle, ni profil ni D+.

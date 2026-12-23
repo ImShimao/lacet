@@ -13,7 +13,6 @@
 /* ══ étiquettes de section ═══════════════════════════════════════════════ */
 
 .label,
-.search__title,
 .startmenu b,
 .acct__label {
   font-family: var(--display);
@@ -22,20 +21,6 @@
   letter-spacing: -0.005em;
   text-transform: none;
   color: var(--text-2);
-}
-
-/* Le départ, sur l'accueil : une ligne d'information, pas une carte. */
-.panel > .origin,
-.panel > div > .origin:only-child {
-  background: none;
-  border: 0;
-  padding: 0 2px;
-}
-.panel > .origin .origin__pin,
-.panel > div > .origin:only-child .origin__pin {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-14);
 }
 /* « Courir libre » : un geste secondaire, sobre — les pointillés le faisaient
    passer pour une zone de dépôt. Un filet discret quand même : sans contour,

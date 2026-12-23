@@ -25,14 +25,16 @@ test('le lancement se joue puis disparaît', async ({ page }) => {
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
 })
 
-test("l'allure reste ouverte dans les filtres", async ({ page }) => {
+test("les filtres s'ouvrent depuis l'accueil, et leurs feuilles passent devant", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
   await page.getByRole('button', { name: 'Explorer' }).first().click()
-  // Les filtres s'ouvrent par la pastille sous la recherche.
-  await page.locator('.sportpill').click()
-  await expect(page.getByRole('button', { name: 'min/km' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'km/h' })).toBeVisible()
+  await page.locator('.looks button').last().click()
+  await page.getByRole('button', { name: /^Ton rythme/ }).last().click()
+  // Un vrai toucher : il échoue si la page des filtres reste par-dessus.
+  await page.getByRole('button', { name: 'Moins vite' }).click()
+  await page.getByRole('button', { name: 'Valider' }).click()
+  await expect(page.getByRole('button', { name: /^Ton rythme/ }).last()).toContainText('6:35')
 })
 
 test('un menu de réglage passe devant les lignes qui suivent', async ({ page }) => {

@@ -16,7 +16,8 @@ import { useAppearance } from './appearance'
 import { t, dec } from './i18n'
 import { routeName } from './stepText'
 import { ringOf } from './zones'
-import { circlePolygon, zoneShape } from './circle'
+import { awayFrom, circlePolygon, sectorPolygon, zoneShape } from './circle'
+import { DIRECTIONS } from './FiltersSheet.jsx'
 // Les cartes gardées hors ligne : `offlineRequest` détourne
 // vers ce protocole ce qui est sur l'appareil. Voir `offlineMaps.js`.
 maplibregl.addProtocol(OFFLINE_PROTOCOL, loadOffline)
@@ -54,8 +55,10 @@ const THIN_M = 120
 // les pose hors de React, en HTML.
 const svg = (inner) =>
   `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
-const FLAG_SVG =
-  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V3.5"/><path d="M6 4.5h12l-2.6 4 2.6 4H6"/></svg>'
+// Toujours la même liste : une neuve à chaque rendu referait les repères.
+const NO_STOPS = []
+const SPOT_SVG =
+  '<svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 50C9 35 3 27 3 19a17 17 0 0 1 34 0c0 8-6 16-17 31z" fill="var(--marker-ring)"/><circle cx="20" cy="19" r="6.5" fill="var(--accent)"/></svg>'
 // Le drapeau à damier de l'arrivée.
 const FINISH_SVG =
   '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 4h14v9H5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 4h3.5v3H5zM12 4h3.5v3H12zM8.5 7H12v3H8.5zM15.5 7H19v3h-3.5zM5 10h3.5v3H5zM12 10h3.5v3H12z" fill="currentColor"/></svg>'
@@ -89,7 +92,7 @@ export default function MapView({
   onUncover,
   flyover = false,
   onFlyoverEnd,
-  via = null,
+  via = NO_STOPS,
   placingVia = false,
   onVia,
   zones = [],
@@ -100,6 +103,15 @@ export default function MapView({
   onDestination,
   covered = false,
   sweepM = null,
+  // L'accueil : jusqu'où ira la boucle (`reachM`), de quel côté (`side`, un cap),
+  // et le droit de le choisir en touchant une lettre (`onSide`).
+  reachM = null,
+  crow = null,
+  side = null,
+  onSide = null,
+  // L'appui long : un lieu à qui on n'a encore rien demandé.
+  spot = null,
+  onSpot = null,
   sport = 'run',
   // Les passages à surveiller, numérotés comme dans la fiche ouverte.
   passages = null,
@@ -117,7 +129,7 @@ export default function MapView({
 
   const handlers = useRef({})
   handlers.current = {
-    onPlace, onPickRoute, onUserMove, onUncover, onFlyoverEnd, onVia, placing, placingVia, compassRef, navigate,
+    onPlace, onPickRoute, onUserMove, onUncover, onFlyoverEnd, onVia, onSpot, onSide, placing, placingVia, compassRef, navigate,
     drawingZone: Boolean(zoneDraft), onZoneCenter, zones, zoneDraft, placingDest, onDestination,
   }
 
@@ -235,8 +247,8 @@ export default function MapView({
     instance.on('styledata', collapseAttribution)
     instance.on('idle', collapseAttribution)
 
-    // **L'appui long** pose le point de passage : « passer par ici », le geste
-    // des cartes routières. Un doigt immobile une demi-seconde, et rien
+    // **L'appui long** montre un lieu et ce qu'on peut en faire, le geste des
+    // cartes routières. Un doigt immobile une demi-seconde, et rien
     // d'autre — un déplacement, un pincement ou un doigt levé l'annulent.
     let press = null
     const unpress = () => {
@@ -245,7 +257,7 @@ export default function MapView({
     }
     instance.on('touchstart', (event) => {
       unpress()
-      if (event.originalEvent.touches?.length !== 1 || handlers.current.navigate || !handlers.current.onVia) return
+      if (event.originalEvent.touches?.length !== 1 || handlers.current.navigate || !handlers.current.onSpot) return
       if (handlers.current.drawingZone) return
       // Un repère qu'on tient avant de le faire glisser n'est pas un appui long sur la carte.
       if (event.originalEvent.target?.closest?.('.maplibregl-marker')) return
@@ -255,7 +267,7 @@ export default function MapView({
         timer: setTimeout(() => {
           const { lng, lat } = instance.unproject(at)
           press = null
-          handlers.current.onVia?.({ lat, lon: lng })
+          handlers.current.onSpot?.({ lat, lon: lng })
         }, LONG_PRESS_MS),
       }
     })
@@ -266,7 +278,7 @@ export default function MapView({
     instance.on('touchcancel', unpress)
     // À la souris, dans l'aperçu : le clic droit.
     instance.on('contextmenu', (event) => {
-      if (!handlers.current.navigate) handlers.current.onVia?.({ lat: event.lngLat.lat, lon: event.lngLat.lng })
+      if (!handlers.current.navigate) handlers.current.onSpot?.({ lat: event.lngLat.lat, lon: event.lngLat.lng })
     })
 
     instance.on('click', (event) => {
@@ -314,8 +326,10 @@ export default function MapView({
       // elle restait sans repère de départ, au zoom d'ouverture.
       startMarker.current?.remove()
       startMarker.current = null
-      viaMarker.current?.remove()
-      viaMarker.current = null
+      for (const marker of viaMarkers.current) marker.remove()
+      viaMarkers.current = []
+      spotMarker.current?.remove()
+      spotMarker.current = null
       destMarker.current?.remove()
       destMarker.current = null
       zoneMarker.current?.remove()
@@ -443,34 +457,93 @@ export default function MapView({
     }
   }, [start, revision])
 
-  // --- point de passage, déplaçable -------------------------------------------
-  const viaMarker = useRef(null)
+  // --- étapes de la boucle, déplaçables ---------------------------------------
+  // Leurs numéros sont ceux de la liste.
+  const viaMarkers = useRef([])
   useEffect(() => {
     const m = map.current
     if (!m || !revision) return
-    if (!via) {
-      viaMarker.current?.remove()
-      viaMarker.current = null
-      return
-    }
-    if (!viaMarker.current) {
+    for (const marker of viaMarkers.current) marker.remove()
+    viaMarkers.current = via.map((point, i) => {
       const el = document.createElement('div')
       el.className = 'viapin'
       el.setAttribute('role', 'img')
-      el.setAttribute('aria-label', t('Point de passage — fais-le glisser pour le déplacer'))
-      el.innerHTML = FLAG_SVG
-      // La pointe du fanion est en bas à gauche : ancré par le milieu, il
+      el.setAttribute('aria-label', t('Étape {n} — fais-la glisser pour la déplacer', { n: i + 1 }))
+      el.textContent = i + 1
+      // La pointe est en bas à gauche : ancré par le milieu, le repère
       // montrait un endroit décalé de 15 px, des dizaines de mètres vu de loin.
-      viaMarker.current = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left' })
-      viaMarker.current.on('dragend', () => {
-        const { lat, lng } = viaMarker.current.getLngLat()
-        handlers.current.onVia?.({ lat, lon: lng })
+      const marker = new maplibregl.Marker({ element: el, draggable: true, anchor: 'bottom-left' })
+      marker.on('dragend', () => {
+        const { lat, lng } = marker.getLngLat()
+        handlers.current.onVia?.({ lat, lon: lng }, i)
       })
-      viaMarker.current.setLngLat([via.lon, via.lat]).addTo(m)
-    } else {
-      viaMarker.current.setLngLat([via.lon, via.lat])
-    }
+      return marker.setLngLat([point.lon, point.lat]).addTo(m)
+    })
   }, [via, revision])
+
+  // --- le lieu qu'un appui long vient de toucher ------------------------------
+  const spotMarker = useRef(null)
+  useEffect(() => {
+    const m = map.current
+    spotMarker.current?.remove()
+    spotMarker.current = null
+    if (!m || !revision || !spot) return
+    const el = document.createElement('div')
+    el.className = 'spotpin'
+    el.setAttribute('aria-hidden', 'true')
+    el.innerHTML = SPOT_SVG
+    spotMarker.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([spot.lon, spot.lat]).addTo(m)
+    // Sous le panneau qui vient de s'ouvrir, on ne verrait plus ce qu'on a touché.
+    const at = m.project([spot.lon, spot.lat])
+    const pad = dockPadding(m)
+    if (at.y > m.getContainer().clientHeight - pad.bottom - 20) m.easeTo({ center: [spot.lon, spot.lat], offset: visibleCentre(m), duration: 300 })
+  }, [spot?.lat, spot?.lon, revision])
+
+  // --- jusqu'où ira la boucle --------------------------------------------------
+  // Un anneau autour du départ, à la mesure de la distance réglée : on voit si
+  // elle atteint la forêt ou s'arrête au rond-point. Ce n'est pas une limite, d'où
+  // « à peu près » : une boucle ronde s'éloigne de son diamètre au plus.
+  const wantRing = Boolean(reachM && start && !covered)
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !m.getSource('reach')) return
+    const at = [start?.lon, start?.lat]
+    const features = wantRing ? [{ type: 'Feature', properties: { kind: 'ring' }, geometry: circlePolygon(at, reachM, 72) }] : []
+    if (wantRing && side !== null) features.push({ type: 'Feature', properties: { kind: 'side' }, geometry: sectorPolygon(at, reachM, side) })
+    m.getSource('reach').setData({ type: 'FeatureCollection', features })
+  }, [wantRing, reachM, side, start?.lat, start?.lon, revision])
+  // La carte recule ou s'approche pour garder l'anneau entier, une fois le doigt
+  // posé ailleurs que sur la règle. Déplacer le départ ne la fait pas bouger.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !wantRing || focus?.zoom) return undefined
+    const timer = setTimeout(() => {
+      const ring = circlePolygon([start.lon, start.lat], reachM * (onSide ? 1.12 : 1)).coordinates[0]
+      const bounds = ring.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(ring[0], ring[0]))
+      m.fitBounds(bounds, { padding: dockPadding(m), bearing: 0, pitch: 0, duration: 700 })
+    }, focus && Date.now() - focus.at < FLY_MS ? FLY_MS : 450)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantRing, reachM, focus?.at, Boolean(onSide), revision])
+
+  // --- le côté où partir : huit lettres autour de l'anneau ---------------------
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !onSide || !wantRing) return undefined
+    const letters = DIRECTIONS.filter((d) => d.deg !== undefined).map((d) => {
+      const el = document.createElement('button')
+      el.className = 'cap'
+      el.textContent = t(d.label)
+      el.setAttribute('aria-label', t(d.title))
+      el.setAttribute('aria-pressed', String(d.deg === side))
+      el.addEventListener('click', (event) => {
+        event.stopPropagation()
+        handlers.current.onSide?.(d.key)
+      })
+      return new maplibregl.Marker({ element: el }).setLngLat(awayFrom([start.lon, start.lat], reachM, d.deg)).addTo(m)
+    })
+    return () => letters.forEach((marker) => marker.remove())
+  }, [Boolean(onSide), wantRing, side, reachM, start?.lat, start?.lon, revision])
 
   // --- arrivée d'un trajet de A à B, déplaçable --------------------------------
   // Un damier au bout d'une hampe : l'arrivée se distingue du départ (le rond)
@@ -993,6 +1066,21 @@ export default function MapView({
     }
   }, [cursor, revision])
 
+  // --- le trajet avant la recherche ---------------------------------------------
+  // `crow` : les points à relier à vol d'oiseau, le départ, les étapes, l'arrivée.
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !m.getSource('crow')) return undefined
+    m.getSource('crow').setData(crow?.length > 1 ? { type: 'LineString', coordinates: crow } : empty())
+    if (!(crow?.length > 1) || covered) return undefined
+    // Le panneau vient peut-être de changer de hauteur : la carte se cadre après lui.
+    const timer = setTimeout(() => {
+      const bounds = crow.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(crow[0], crow[0]))
+      m.fitBounds(bounds, { padding: dockPadding(m), maxZoom: 15, bearing: 0, pitch: 0, duration: 700 })
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [crow, covered, revision])
+
   // --- l'attente ------------------------------------------------------------------
   // Pendant la recherche, des ondes partent de la porte jusqu'où la boucle peut
   // aller : la carte montre où l'on cherche, au lieu d'attendre immobile sous un
@@ -1193,7 +1281,7 @@ function dockPadding(m) {
   // passe entre eux, sous l'encoche.
   const pad = { top: document.querySelector('.stage__top--sheet') ? 66 : 32, bottom: 32, left: 32, right: 32 }
 
-  for (const selector of ['.side', '.stage__top:not(.stage__top--sheet)', '.sportpill', '.viapill', '.stage__tools', '.runbar']) {
+  for (const selector of ['.side', '.stage__top:not(.stage__top--sheet)', '.viapill', '.stage__tools', '.runbar']) {
     const el = document.querySelector(selector)
     if (!el) continue
     const r = el.getBoundingClientRect()
@@ -1224,14 +1312,18 @@ function dockPadding(m) {
 
   // Bornées : feuille dépliée, ce qui recouvre dépasse ce qui reste de carte,
   // et des marges plus grandes que la carte font échouer le cadrage.
-  shrink(pad, 'top', 'bottom', map.height)
+  // Entre un trajet « Plus long » et ses deux bouts, il ne reste qu'une bande : le
+  // haut cède d'abord, sinon l'arrivée passait sous le panneau.
+  const free = map.height - pad.top - pad.bottom
+  if (free < 40) pad.top = Math.max(32, pad.top + free - 40)
+  shrink(pad, 'top', 'bottom', map.height, 40)
   shrink(pad, 'left', 'right', map.width)
   return pad
 }
 
-/** Réduit deux marges opposées, à proportion, pour laisser au moins 80 px de carte. */
-function shrink(pad, a, b, size) {
-  const room = Math.max(0, size - 80)
+/** Réduit deux marges opposées, à proportion, pour laisser au moins `least` px de carte. */
+function shrink(pad, a, b, size, least = 80) {
+  const room = Math.max(0, size - least)
   const total = pad[a] + pad[b]
   if (total <= room) return
   pad[a] = Math.floor((pad[a] * room) / total)
@@ -1374,6 +1466,9 @@ function paintLayers(m, contrast) {
   const accent = c.unknown
   const set = (layer, key, value) => m.getLayer(layer) && m.setPaintProperty(layer, key, value)
   set('accuracy-fill', 'fill-color', mapToken('--map-accuracy'))
+  set('reach-side', 'fill-color', accent)
+  set('reach-line', 'line-color', accent)
+  set('crow-line', 'line-color', accent)
   set('sweep-fill', 'fill-color', accent)
   set('sweep-line', 'line-color', accent)
   set('ghost-line', 'line-color', c.ghost)
@@ -1401,6 +1496,13 @@ function addLayers(m) {
     paint: { 'fill-opacity': 0.12 },
   })
 
+  // L'anneau de l'accueil et le côté choisi (voir « jusqu'où ira la boucle »).
+  m.addSource('reach', { type: 'geojson', data: empty() })
+  m.addLayer({ id: 'reach-side', type: 'fill', source: 'reach', filter: ['==', ['get', 'kind'], 'side'], paint: { 'fill-opacity': 0.3 } })
+  m.addLayer({ id: 'reach-line', type: 'line', source: 'reach', filter: ['==', ['get', 'kind'], 'ring'], paint: { 'line-width': 3, 'line-opacity': 0.85 } })
+  // Le trajet avant d'être cherché : à vol d'oiseau, en pointillés pour ne pas passer pour un chemin.
+  m.addSource('crow', { type: 'geojson', data: empty() })
+  m.addLayer({ id: 'crow-line', type: 'line', source: 'crow', layout: { 'line-cap': 'round' }, paint: { 'line-width': 5, 'line-dasharray': [0.1, 2] } })
   // Les ondes de l'attente (voir « l'attente »), sous tous les tracés.
   m.addSource('sweep', { type: 'geojson', data: empty() })
   m.addLayer({

@@ -53,6 +53,19 @@ export function forgetPlace(place = null) {
   save({ recentPlaces: kept })
 }
 
+// Les recherches gardées : « 8 km, Le midi ». Des réglages, sans lieu ; une vingtaine se parcourt encore.
+const MAX_SEARCHES = 20
+const ASKED = ['sport', 'mode', 'distance_km', 'duration_min', 'range_km', 'precise', 'surface', 'elevation', 'climb_m', 'climb_most', 'safety', 'carfree', 'direction', 'form', 'laps', 'avoid']
+
+export const savedSearches = () => load().searches || []
+
+export function keepSearch(name, params) {
+  const kept = { id: `s${Date.now()}`, name, params: Object.fromEntries(ASKED.filter((k) => params[k] !== undefined).map((k) => [k, params[k]])) }
+  save({ searches: [kept, ...savedSearches()].slice(0, MAX_SEARCHES) })
+}
+
+export const forgetSearch = (id) => save({ searches: savedSearches().filter((s) => s.id !== id) })
+
 // Les boucles montrées, gardées par départ pour ne pas les remettre en tête à
 // la recherche suivante — un autre jour, l'app rouverte (`familiar`,
 // `engine/service.js`). Dix par départ, deux recherches de cinq, et trois
@@ -459,6 +472,7 @@ export function importAll(text) {
   // Les départs nommés aussi : « Chez moi » enregistré depuis la sauvegarde
   // ne doit pas disparaître parce qu'elle ne le connaissait pas.
   const places = merge(current.places, data.places, (p) => p.id ?? `${p.name}|${p.lat}|${p.lon}`)
+  const searches = merge(current.searches, data.searches, (s) => s.id)
   history.sort((a, b) => String(b.ranAt || '').localeCompare(String(a.ranAt || '')))
 
   const kept = {
@@ -466,7 +480,7 @@ export function importAll(text) {
     history: history.slice(0, MAX_HISTORY).map((s, i) => (i < MAX_TRACKS ? s : brief(s))),
     places: places.slice(0, MAX_PLACES),
   }
-  save({ ...data, ...kept, reports: reports.slice(0, 200), zones: zones.slice(0, 30) })
+  save({ ...data, ...kept, reports: reports.slice(0, 200), zones: zones.slice(0, 30), searches: searches.slice(0, MAX_SEARCHES) })
   return {
     favorites: kept.favorites.length,
     history: kept.history.length,

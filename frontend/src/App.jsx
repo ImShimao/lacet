@@ -3,8 +3,12 @@ import Icon from './Icon.jsx'
 import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
-import FiltersSheet, { DEFAULTS, SPORTS, estimateKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
+import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
+import StartBar from './StartBar.jsx'
+import { SidePanel, SpotPanel, StopsPanel } from './MapPanels.jsx'
+import { MAX_STOPS } from './engine/stops'
+import { patchOf } from './phrase'
 import LiveRun from './LiveRun.jsx'
 import RunSummary from './RunSummary.jsx'
 import PlaceSheet from './PlaceSheet.jsx'
@@ -27,23 +31,23 @@ import useSearch, { usePrefetch } from './useSearch'
 import useGeolocation from './useGeolocation'
 import useStart, { PARIS } from './useStart'
 import usePois from './usePois'
-import { askLine, askedOf, filtersLine, placeOf, requestFor, runEntry, toRequest } from './request'
-import { blockedPoints } from './reports'
+import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest } from './request'
+import { activeReports, blockedPoints } from './reports'
 import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
 import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
 import { startAppearance, useAppearance } from './appearance'
 import { syncIcon } from './Logo.jsx'
-import { startLang, t, useLang } from './i18n'
-import { load, rememberShown, save, shownFrom } from './storage'
+import { startLang, t, tn, useLang } from './i18n'
+import { forgetSearch, keepSearch, load, rememberShown, save, savedSearches, shownFrom } from './storage'
 import { ranFrom } from './knownRoutes'
 import { haptic, isNative } from './platform'
 import { closeOverlay, onBackButton } from './android'
-import { describePlace } from './api'
+import { describePlace, searchPlaces } from './api'
 import { locateOnce } from './position'
 import { startHere } from './restart'
 import { announceDeparture, announcing } from './contact'
 import * as offline from './offlineMaps'
-import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
+import { clearEngineData, matchOnDevice, reverseOnDevice, tryWishesOnDevice } from './engine/client'
 import { routesSpeech } from './explain'
 import { watchList } from './stretches'
 import { keyOf } from './offlineMaps'
@@ -57,6 +61,12 @@ import { plusActive, requirePlus, usePlus } from './plus'
 const Account = lazy(() => import('./Account.jsx'))
 // Chargé seulement quand une boucle traverse des carrés pas encore gardés.
 const ZoneSheet = lazy(() => import('./ZoneSheet.jsx'))
+
+// Une étape reste un point de passage (`via`) ; à partir de deux, le moteur en cherche l'ordre.
+const stagesAsked = (stages) => {
+  const points = stages.map(({ lat, lon }) => ({ lat, lon }))
+  return points.length > 1 ? { stops: points } : points.length ? { via: points[0] } : {}
+}
 
 // L'écran d'attente d'un import, au moins le temps d'un dessin et d'une lueur.
 const IMPORT_SHOWN_MS = 2600
@@ -166,10 +176,19 @@ export default function App() {
   // Le survol 3D de la boucle choisie (`MapView`) : tant qu'il tourne, le
   // panneau s'efface pour laisser toute la carte.
   const [flying, setFlying] = useState(false)
-  // « Passer par ici » : le point par lequel toutes les boucles passent, posé
-  // d'un appui long sur la carte ou depuis le menu du départ.
-  const [via, setVia] = useState(null)
-  const [placingVia, setPlacingVia] = useState(false)
+  // Les étapes par lesquelles toutes les boucles passent, trois au plus
+  // (`engine/stops.js`), et le panneau qui les range.
+  const [stages, setStages] = useState([])
+  const [stagesOpen, setStagesOpen] = useState(false)
+  // Le lieu qu'un appui long vient de toucher, et ce qu'on peut en faire.
+  const [spot, setSpot] = useState(null)
+  // Le côté où partir se choisit sur la carte.
+  const [siding, setSiding] = useState(false)
+  // La recherche d'un lieu, en pleine page : `start`, `to` ou `stop`.
+  const [finding, setFinding] = useState(null)
+  const [searches, setSearches] = useState(savedSearches)
+  // Les réglages qu'on est en train de nommer pour les garder.
+  const [keeping, setKeeping] = useState(null)
   // Les zones à éviter, gardées dans le stockage, et celle qu'on pose — `null`
   // hors du geste, `{ radius_m, name }` puis le centre une fois la carte touchée.
   const [zones, setZones] = useState(listZones)
@@ -188,6 +207,7 @@ export default function App() {
   // aller-retour par d'autres rues : un choix d'habitude, gardé.
   const [tripKind, setTripKind] = useState(['stretch', 'round'].includes(stored.tripKind) ? stored.tripKind : 'oneway')
   const journey = goal === 'journey'
+  const free = goal === 'free'
   // Il s'arrête de lui-même dès qu'on change d'écran ou de boucle : laissé
   // allumé, il serait reparti au retour sur la carte.
   useEffect(() => setFlying(false), [running, tab, viewing, summary, selected?.id])
@@ -195,10 +215,11 @@ export default function App() {
   const compassRef = useRef(null)
 
   const keepPlace = (name) => {
-    if (!start) return
+    const from = naming === true ? start : naming
+    if (!from) return
     // Le point choisi, et non le seuil de la rue où le repère s'est posé : c'est
     // de lui que se déduit, à chaque recherche, le côté par où sortir.
-    const { lat, lon, street } = askedOf(start)
+    const { lat, lon, street } = askedOf(from)
     library.keepPlace({ id: `p${Date.now()}`, name, lat, lon, ...(street ? { street } : {}) })
     setNaming(false)
   }
@@ -208,7 +229,7 @@ export default function App() {
   // faire autour — ranger les filtres, revenir à l'onglet, replier la feuille.
   // Le calcul, son jeton et son élargissement sont dans `useSearch.js`.
   const search = useCallback(
-    async (next, { regenerate = false, through = via, from = start, to = destination } = {}) => {
+    async (next, { regenerate = false, through = stages, from = start, to = destination, trip = journey, kind = tripKind } = {}) => {
       const active = next || params
       if (next) {
         setParams(next)
@@ -216,11 +237,10 @@ export default function App() {
       }
       setFiltersOpen(false)
       if (!from) return
-      // Un trajet sans arrivée : la recherche ne peut rien, la carte attend qu'on la pose.
-      if (journey && !to) {
+      // Un trajet sans arrivée : il n'y a rien à calculer, on demande où aller.
+      if (trip && !to) {
         setPlacing(false)
-        setPlacingVia(false)
-        setPlacingDest(true)
+        setFinding('to')
         return
       }
 
@@ -229,13 +249,13 @@ export default function App() {
       // même demande relancée sur ses propres propositions — les filtres
       // rouverts et validés sans rien changer — en est une aussi : refaite à
       // l'identique, elle rendait exactement les mêmes boucles.
-      const request = journey
+      const request = trip
         ? {
             ...toRequest(active, from),
             to: { lat: to.lat, lon: to.lon, ...(to.label ? { label: to.label } : {}) },
-            ...(tripKind === 'round' ? { roundtrip: true } : tripKind === 'stretch' ? { stretch: true } : {}),
+            ...(kind === 'round' ? { roundtrip: true } : kind === 'stretch' ? { stretch: true } : {}),
           }
-        : { ...toRequest(active, from), ...(through ? { via: through } : {}) }
+        : { ...toRequest(active, from), ...stagesAsked(through) }
       const key = JSON.stringify(request)
       const again = regenerate || (Boolean(result?.request && result.routes.length) && key === lastAsked.current)
       lastAsked.current = key
@@ -279,16 +299,16 @@ export default function App() {
       if (shown?.routes.length) rememberShown(asked, shown.routes)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [params, start, result, via, history, journey, destination, tripKind],
+    [params, start, result, stages, history, journey, destination, tripKind],
   )
 
   // L'arrivée posée ou cherchée. Un point touché sur la carte n'a pas de nom :
   // on le demande, comme pour le départ, pour le favori et la carte du panneau.
   const pickDestination = async (point, label) => {
     setPlacingDest(false)
-    // Le panneau s'efface pour qu'on voie où elle tombe ; cherchée, la carte y va.
-    setFolded(true)
-    if (label !== undefined) here.look(point)
+    setFolded(false)
+    // Sans départ à relier, la carte va la voir ; sinon elle cadre les deux bouts (`crow`).
+    if (label !== undefined && !start) here.look(point)
     haptic('tickHaptic')
     found.forget()
     const placed = { lat: point.lat, lon: point.lon, label: label ?? null }
@@ -299,7 +319,8 @@ export default function App() {
   }
   const chooseGoal = (next) => {
     setGoal(next)
-    save({ goal: next })
+    // « Libre » est l'envie d'un jour : l'app rouvre sur une boucle ou un trajet.
+    if (next !== 'free') save({ goal: next })
     setPlacingDest(false)
     found.forget()
   }
@@ -327,29 +348,83 @@ export default function App() {
     else found.forget()
   }
   const returnTrip = () => swapEnds()
-  // Le départ ou l'arrivée du panneau, vu de près sur la carte.
-  const showPoint = (point) => {
-    setFolded(true)
-    here.look(point)
-  }
   // Un lieu choisi dans la recherche devient le départ, sous les yeux aussi.
   const startFrom = (p) => {
     setFolded(true)
     applyStart(placeOf(p), p.label, true)
   }
 
-  // Le point posé, la recherche repart aussitôt : c'est la question qu'on vient
-  // de poser. Retiré, elle repart sans lui — si des boucles étaient affichées.
-  const passBy = (point) => {
-    setPlacingVia(false)
-    setPlacing(false)
+  // --- les étapes ---------------------------------------------------------------
+  // Le nom vient après : le repère se pose sans attendre le réseau.
+  const nameIt = (point, put) =>
+    describePlace(point.lat, point.lon)
+      .then((place) => place?.label && put((p) => (p?.lat === point.lat && p?.lon === point.lon ? { ...p, label: place.label } : p)))
+      .catch(() => {})
+  const nameStage = (point) => nameIt(point, (change) => setStages((list) => list.map(change)))
+  const addStage = (point) => {
+    if (!requirePlus('via')) return
     haptic('tickHaptic')
-    setVia(point)
-    search(undefined, { through: point })
+    setSpot(null)
+    setPlacing(false)
+    setStagesOpen(true)
+    if (stages.length >= MAX_STOPS) return
+    setStages((list) => [...list, point].slice(0, MAX_STOPS))
+    if (!point.label) nameStage(point)
   }
-  const dropVia = () => {
-    setVia(null)
-    if (result) search(undefined, { through: null })
+  // Un repère glissé change d'endroit, et de nom.
+  const moveStage = (point, i) => {
+    setStages((list) => list.map((s, k) => (k === i ? point : s)))
+    nameStage(point)
+    if (result) search(undefined, { through: stages.map((s, k) => (k === i ? point : s)) })
+  }
+  const dropStages = () => {
+    setStages([])
+    if (result) search(undefined, { through: [] })
+  }
+  const closeStages = (patch) => {
+    setStagesOpen(false)
+    if (result) search(patch ? { ...params, ...patch } : undefined)
+    else if (patch) changeParams(patch)
+  }
+
+  // --- un lieu touché sur la carte ----------------------------------------------
+  const openSpot = (point) => {
+    if (siding || stagesOpen || placing || placingDest) return
+    haptic('tickHaptic')
+    setSheet('peek')
+    setSpot(point)
+    nameIt(point, setSpot)
+  }
+
+  // --- la demande écrite -----------------------------------------------------------
+  // « 12 km plat à Annecy » : les réglages d'abord, puis les lieux, cherchés par
+  // leur nom. Un lieu introuvable arrête tout : partir d'ailleurs sans le dire
+  // serait pire que ne rien chercher.
+  const askPhrase = async (read) => {
+    if ((read.par?.length && !requirePlus('via')) || (read.vers && !requirePlus('journey'))) return
+    const near = start ?? null
+    const find = async (name) => {
+      const [place] = await searchPlaces(name, undefined, near).catch(() => [])
+      if (!place) throw new Error(t('« {name} » reste introuvable. Vérifie le nom, ou retire-le.', { name }))
+      return { lat: place.lat, lon: place.lon, label: place.short, ...(place.street ? { street: place.street } : {}) }
+    }
+    const from = read.lieu ? await find(read.lieu) : null
+    const to = read.vers ? await find(read.vers) : null
+    const through = []
+    for (const name of (read.par ?? []).slice(0, MAX_STOPS)) through.push(await find(name))
+    setFinding(null)
+    setFolded(false)
+    if (read.ici) here.startFromHere()
+    if (from) applyStart(placeOf(from), from.label, true)
+    const mine = geo.position && read.ici ? { lat: geo.position[1], lon: geo.position[0] } : null
+    const kind = read.forme === 'ar' ? 'round' : read.km != null || read.kmMin != null || read.min != null ? 'stretch' : 'oneway'
+    if (to) {
+      setDestination(to)
+      setTripKind(kind)
+      chooseGoal('journey')
+    } else if (goal !== 'loop') chooseGoal('loop')
+    if (through.length) setStages(through)
+    search({ ...params, ...patchOf(read, params) }, { from: (from && placeOf(from)) ?? mine ?? start, trip: Boolean(to), ...(to ? { to, kind } : {}), ...(through.length ? { through } : {}) })
   }
 
   // La zone gardée, les boucles affichées sont refaites sans elle : c'est la
@@ -365,6 +440,12 @@ export default function App() {
     if (result) search()
   }
 
+  const changeParams = (patch) => {
+    const next = { ...params, ...patch }
+    setParams(next)
+    save({ params: next })
+  }
+
   // --- préparation en fond -----------------------------------------------------
   // Dès que le départ et les réglages sont connus, les rues de la zone se
   // téléchargent en fond, et leur graphe se construit : la recherche qui suit
@@ -376,6 +457,10 @@ export default function App() {
     return JSON.stringify(toRequest(params, start))
   }, [start, params])
   const { prepared, preparing } = usePrefetch(prefetchKey, running)
+  const streetsReady = prefetchKey !== null && prepared === prefetchKey
+  // Les rues d'ici, déjà là : les réglages qu'on essaie dans les filtres se
+  // jugent sur elles, sans rien télécharger.
+  const tryHere = streetsReady && !journey ? (draft) => tryWishesOnDevice({ ...toRequest(draft, start), ...stagesAsked(stages), blocked: blockedPoints(), zones: avoidedZones() }) : null
 
   // --- favoris et historique --------------------------------------------------
   // La même clé que celle des cartes hors ligne, et pour cause : c'est elle
@@ -594,10 +679,13 @@ export default function App() {
   const goBack = () => {
     if (closeOverlay()) return true
     if (running) return false
-    if (zoneDraft) setZoneDraft(null)
-    else if (placing || placingVia || placingDest) {
+    if (finding) setFinding(null)
+    else if (zoneDraft) setZoneDraft(null)
+    else if (spot) setSpot(null)
+    else if (siding) setSiding(false)
+    else if (stagesOpen) closeStages()
+    else if (placing || placingDest) {
       setPlacing(false)
-      setPlacingVia(false)
       setPlacingDest(false)
     } else if (viewing) setViewing(null)
     else if (summary) run.closeSummary()
@@ -639,7 +727,17 @@ export default function App() {
   const sport = SPORTS.find((s) => s.key === params.sport)
   // Les boucles trouvées, à l'écran : la barre du haut dit la demande, et les
   // onglets s'effacent — on choisit, ou on revient.
-  const browsing = !running && !viewing && !summary && tab === 'explore' && result
+  const onMapTab = !running && !viewing && !summary && tab === 'explore'
+  const browsing = onMapTab && result
+  // Un panneau qui se règle sur la carte prend la place de l'accueil.
+  const tuning = onMapTab && (spot || siding || stagesOpen)
+  useEffect(() => {
+    if (onMapTab) return
+    setSpot(null)
+    setSiding(false)
+    setStagesOpen(false)
+    setFinding(null)
+  }, [onMapTab])
   // L'état que lit la CSS : la sortie et les pages de liste imposent le leur.
   const sheetMode = running
     ? 'live'
@@ -683,7 +781,25 @@ export default function App() {
       ? null
       : journey && destination
         ? haversineM([start.lon, start.lat], [destination.lon, destination.lat])
-        : ((params.mode === 'distance' ? params.distance_km : estimateKm(params)) * 1000) / Math.PI
+        : (expectedKm(params) * 1000) / Math.PI
+  // Le même rayon, dessiné sur l'accueil dès qu'on règle la distance.
+  const reachM = onMapTab && !busy && !journey && !free && (siding || !result) && start && !zoneDraft ? (expectedKm(params) * 1000) / Math.PI : null
+  // Les points d'un trajet pas encore cherché, reliés à vol d'oiseau ; les étapes aussi.
+  const crow = useMemo(() => {
+    if (!onMapTab || busy || result || free || !start) return null
+    const at = (p) => [p.lon, p.lat]
+    if (journey) return destination ? [at(start), at(destination)] : null
+    return stages.length ? [at(start), ...stages.map(at), at(start)] : null
+    // Le panneau change de hauteur avec les étapes et le type de trajet : une
+    // liste neuve, et la carte se recadre au-dessus de lui.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onMapTab, busy, result, free, journey, start, destination, stages, stagesOpen, tripKind])
+
+  const openAccount = (page) => {
+    setFiltersOpen(false)
+    setAccountPage(page)
+    setTab('account')
+  }
 
   const announcement = busy
     ? t('Recherche des itinéraires en cours.')
@@ -701,7 +817,7 @@ export default function App() {
       data-raised={(sheetMode === 'full' && raised) || undefined}
       data-flying={flying || undefined}
       data-zoning={(zoneDraft && !running) || undefined}
-      data-placing={((placing || placingVia) && !running && tab === 'explore') || undefined}
+      data-placing={(placing && !running && tab === 'explore') || undefined}
       ref={shellRef}
     >
       {/* `main` plutôt que `div` : la carte, la recherche de lieu et les
@@ -738,12 +854,18 @@ export default function App() {
           onUserMove={() => here.release()}
           // Devant des propositions, seul un repère attrapé replie : il les
           // efface, et l'accueil reviendrait couvrir le point qu'on déplace.
-          onUncover={running || tab !== 'explore' ? null : (pin) => (pin || !result) && setFolded(true)}
+          onUncover={running || tab !== 'explore' || tuning ? null : (pin) => (pin || !result) && setFolded(true)}
           flyover={flying}
           onFlyoverEnd={() => setFlying(false)}
-          via={running ? null : via}
-          placingVia={placingVia}
-          onVia={running || tab !== 'explore' ? null : passBy}
+          via={running || journey || free ? undefined : stages}
+          placingVia={stagesOpen && stages.length < MAX_STOPS}
+          onVia={running || tab !== 'explore' ? null : (point, i) => (i === undefined ? addStage(point) : moveStage(point, i))}
+          spot={spot}
+          onSpot={onMapTab ? openSpot : null}
+          reachM={reachM}
+          crow={crow}
+          side={directionOf(params.direction)?.deg ?? null}
+          onSide={siding ? (direction) => changeParams({ direction }) : null}
           zones={zones}
           zoneDraft={running ? null : zoneDraft}
           destination={running || !journey ? null : destination}
@@ -800,41 +922,33 @@ export default function App() {
             onShare={() => setSharing(true)}
           />
         )}
-        {!running && !viewing && !summary && !browsing && (
-          <div className="stage__top">
-            <SearchBar
-              near={
-                geo.position
-                  ? { lat: geo.position[1], lon: geo.position[0] }
-                  : start && start !== PARIS
-                    ? start
-                    : null
-              }
-              // En trajet, la recherche d'en haut cherche l'arrivée : le départ
-              // est presque toujours là où l'on est, l'arrivée jamais.
-              label={journey ? t('Chercher une arrivée') : undefined}
-              places={places}
-              // « Ma position » n'a de sens que pour un départ : l'arrivée d'un
-              // trajet n'est jamais là où l'on est.
-              onHere={journey ? null : here.startFromHere}
-              onPick={(p) => (journey ? pickDestination(p, p.label) : startFrom(p))}
-              // Chaque lieu trouvé peut aussi devenir l'autre bout : en boucle,
-              // l'arrivée (on passe alors en trajet) ; en trajet, le départ.
-              other={
-                journey
-                  ? { icon: 'pin', label: 'Départ', aria: 'Partir de {name}' }
-                  : { icon: 'flag', label: 'Arrivée', aria: 'Arriver à {name}' }
-              }
-              onPickOther={(p) => {
-                if (journey) {
-                  startFrom(p)
-                  return
-                }
-                chooseGoal('journey')
-                pickDestination(p, p.label)
+        {siding && (
+          <div className="stage__top stage__top--results">
+            <div className="askbar askbar--title">
+              <button onClick={() => setSiding(false)} aria-label={t('Retour')}><Icon name="chevronLeft" size={22} /></button>
+              <b>{t('De quel côté ?')}</b>
+            </div>
+          </div>
+        )}
+        {onMapTab && !browsing && !siding && (
+          busy === 'search' ? (
+            <ResultBar sheet="peek" ask={askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })} onHome={found.cancel} waiting />
+          ) : (
+            <StartBar
+              start={start}
+              label={startLabel}
+              ready={streetsReady}
+              loading={preparing}
+              journey={journey}
+              destination={destination}
+              onFind={setFinding}
+              onSwap={() => swapEnds({ run: false })}
+              onClear={() => {
+                setDestination(null)
+                found.forget()
               }}
             />
-          </div>
+          )
         )}
 
         {running ? (
@@ -857,7 +971,7 @@ export default function App() {
             onStyles={() => setStylesOpen(true)}
             placing={placing}
             onPlacing={(on) => {
-              setPlacingVia(false)
+              setSpot(null)
               setPlacing(on)
             }}
             places={places}
@@ -865,22 +979,23 @@ export default function App() {
             onDropPlace={(id) => library.dropPlace(id)}
             onFromHere={here.startFromHere}
             onKeepStart={start ? () => setNaming(true) : null}
-            onPlacingVia={() => {
+            onPlacingVia={journey ? null : () => {
               if (!requirePlus('via')) return
               setPlacing(false)
-              setPlacingVia(true)
+              setSpot(null)
+              setStagesOpen(true)
             }}
             drawingZone={Boolean(zoneDraft)}
             onZone={() => {
               if (!zoneDraft && !requirePlus('zones')) return
               setPlacing(false)
-              setPlacingVia(false)
+              setSpot(null)
+              setStagesOpen(false)
               setSheet('peek')
               setZoneDraft((d) => (d ? null : { radius_m: ZONE_RADIUS.initial, name: '' }))
             }}
             compassRef={compassRef}
             onNorth={() => setNorthAt(Date.now())}
-            onFreeRun={isNative() && tab === 'explore' && !result && !summary ? () => beginRun('free') : null}
             flying={flying}
             onFlyover={
               selected?.geometry?.length > 1 && tab === 'explore' && !viewing && !summary
@@ -895,23 +1010,15 @@ export default function App() {
         {placing && (
           <div className="stage__hint">{t('Touche la carte pour poser le départ — ou fais glisser le repère.')}</div>
         )}
-        {placingDest && !running && (
-          <button className="stage__hint" onClick={() => setPlacingDest(false)}>{t('Touche la carte là où tu veux arriver. (Annuler)')}</button>
-        )}
         {zoneDraft && !running && (
           <ZoneDraft draft={zoneDraft} onChange={setZoneDraft} onKeep={keepZone} onCancel={() => setZoneDraft(null)} />
         )}
-        {placingVia && (
-          <button className="stage__hint" onClick={() => setPlacingVia(false)}>{t('Touche la carte là où la boucle doit passer. (Annuler)')}</button>
-        )}
-
-        {/* Le point de passage, dit et retirable d'un geste : sans lui, on
-            oublierait pourquoi toutes les boucles filent du même côté. */}
-        {via && !running && (
-          <div className={`viapill ${tab === 'explore' && result ? 'viapill--low' : ''}`}>
-            <Icon name="flag" size={15} />{t('Par ce point')}<button onClick={dropVia} aria-label={t('Ne plus passer par ce point')}>
-              <Icon name="close" size={13} />
-            </button>
+        {/* Les étapes, dites et retirables d'un geste : sans elles, on oublierait
+            pourquoi toutes les boucles filent du même côté. */}
+        {stages.length > 0 && !running && !journey && !free && !tuning && tab === 'explore' && (
+          <div className={`viapill ${result ? 'viapill--low' : ''}`}>
+            <button className="viapill__open" onClick={() => setStagesOpen(true)}><Icon name="via" size={17} />{tn('{n} étape', '{n} étapes', stages.length, { n: stages.length })}</button>
+            <button onClick={dropStages} aria-label={t('Retirer les étapes')}><Icon name="close" size={14} /></button>
           </div>
         )}
       </main>
@@ -931,17 +1038,6 @@ export default function App() {
             ) : (
               !viewing &&
               tab !== 'explore' && <h2 className="side__title">{tab === 'routes' ? t('Mes parcours') : t('Mon compte')}</h2>
-            )}
-            {/* Le seul accès aux filtres sur l'accueil : elle dit le terrain et le
-                relief — la distance est déjà écrite en grand dans le panneau. Devant
-                des boucles, c'est la barre du haut (`ResultBar`) qui les ouvre. */}
-            {tab === 'explore' && !viewing && !result && (
-              <button className="sportpill" onClick={() => setFiltersOpen(true)}>
-                <Icon name={sport?.icon} size={19} />
-                <b>{t(sport?.label)}</b>
-                <span className="sportpill__spec">{filtersLine(params)}</span>
-                <Icon name="sliders" size={17} className="sportpill__gear" />
-              </button>
             )}
           </header>
         )}
@@ -1139,7 +1235,7 @@ export default function App() {
                   setMapStyle(null)
                   setPoiPrefs({ water: false })
                   setRunView('heading')
-                  setVia(null)
+                  setStages([])
                   run.dropPending()
                 }}
                 onRestored={() => {
@@ -1152,14 +1248,56 @@ export default function App() {
                 }}
               />
             </Suspense>
+          ) : spot ? (
+            <SpotPanel
+              spot={spot}
+              start={start}
+              onStart={() => {
+                setSpot(null)
+                applyStart(placeOf(spot), spot.label, false)
+              }}
+              onThrough={journey ? null : () => addStage(spot)}
+              onGo={() => {
+                if (!requirePlus('journey')) return
+                setSpot(null)
+                if (!journey) chooseGoal('journey')
+                pickDestination(spot, spot.label)
+              }}
+              onAvoid={() => {
+                if (!requirePlus('zones')) return
+                setSpot(null)
+                setZoneDraft({ radius_m: ZONE_RADIUS.initial, name: '', lat: spot.lat, lon: spot.lon })
+              }}
+              onKeep={() => setNaming(spot)}
+              onClose={() => setSpot(null)}
+            />
+          ) : siding ? (
+            <SidePanel
+              value={params.direction}
+              onEverywhere={() => changeParams({ direction: 'auto' })}
+              onDone={() => {
+                setSiding(false)
+                if (result) search()
+              }}
+            />
+          ) : stagesOpen ? (
+            <StopsPanel
+              stops={stages}
+              start={start}
+              params={params}
+              request={start && start !== PARIS ? toRequest(params, start) : null}
+              onRemove={(i) => setStages((list) => list.filter((_, k) => k !== i))}
+              onAdd={() => setFinding('stop')}
+              onLength={(km) => closeStages({ mode: 'distance', distance_km: km, range_km: null })}
+              onDone={() => closeStages()}
+            />
           ) : (
             <Explore
               snapped={snapped}
               history={history}
               progress={progress}
               start={start}
-              startLabel={startLabel}
-              geo={geo}
+              learned={learned}
               busy={busy}
               error={error}
               result={result}
@@ -1175,8 +1313,6 @@ export default function App() {
                 setPlacing(true)
               }}
               params={params}
-              streetsReady={prefetchKey !== null && prepared === prefetchKey}
-              streetsLoading={preparing && prepared !== prefetchKey}
               isFavorite={isFavorite}
               onSelect={setSelected}
               onSearch={() => search()}
@@ -1186,11 +1322,7 @@ export default function App() {
               reversing={reversing}
               onReverse={canReverse ? reverseSelected : null}
               onOpenFilters={() => setFiltersOpen(true)}
-              onQuickParams={(patch) => {
-                const next = { ...params, ...patch }
-                setParams(next)
-                save({ params: next })
-              }}
+              onQuickParams={changeParams}
               onFavorite={() => {
                 haptic('tickHaptic')
                 library.toggleFavorite(selected)
@@ -1204,25 +1336,14 @@ export default function App() {
               }}
               folded={folded}
               onUnfold={() => setFolded(false)}
-              onShowPoint={showPoint}
-              journey={journey}
+              goal={goal}
               onGoal={chooseGoal}
               destination={destination}
               placingDest={placingDest}
-              onPlaceDestination={() => {
-                setPlacing(false)
-                setPlacingVia(false)
-                setSheet('peek')
-                setPlacingDest((on) => !on)
-              }}
-              onClearDestination={() => {
-                setDestination(null)
-                found.forget()
-              }}
+              onStopPlacing={() => setPlacingDest(false)}
               onReturnTrip={journey && destination && !result?.meta?.roundtrip ? returnTrip : null}
               tripKind={tripKind}
               onTripKind={chooseTripKind}
-              onSwapEnds={() => swapEnds({ run: false })}
               freshImport={freshImport !== null && freshImport === selected?.id}
               onScrub={setScrub}
               // Un passage ou une consigne touchés : montée, la fiche couvre la
@@ -1239,7 +1360,7 @@ export default function App() {
           )}
         </div>
 
-        {!running && !(browsing && result.routes.length > 0) && (
+        {!running && !(browsing && result.routes.length > 0) && !tuning && !(onMapTab && busy === 'search') && (
           <TabBar
             tab={tab}
             sportIcon={sport?.icon}
@@ -1271,10 +1392,94 @@ export default function App() {
       </aside>
 
       {filtersOpen && (
-        <FiltersSheet value={params} learned={learned} origin={start ? askedOf(start) : null} onApply={search} onClose={() => setFiltersOpen(false)} />
+        <FiltersSheet
+          value={params}
+          learned={learned}
+          history={history}
+          journey={journey}
+          origin={start ? askedOf(start) : null}
+          zones={zones.filter((z) => z.on !== false).length}
+          reports={activeReports().length}
+          onTry={tryHere}
+          onSide={(draft) => {
+            // Ce qu'on venait de régler ne se perd pas en allant sur la carte.
+            changeParams(draft)
+            setFiltersOpen(false)
+            setSheet('peek')
+            setSiding(true)
+          }}
+          onZones={() => openAccount('zones')}
+          onReports={() => openAccount('reports')}
+          onKeep={setKeeping}
+          onApply={search}
+          onClose={() => setFiltersOpen(false)}
+        />
       )}
       {naming && (
-        <PlaceSheet suggestion={startLabel || ''} onSave={keepPlace} onClose={() => setNaming(false)} />
+        <PlaceSheet suggestion={(naming === true ? startLabel : naming.label) || ''} onSave={keepPlace} onClose={() => setNaming(false)} />
+      )}
+      {keeping && (
+        <PlaceSheet
+          title={t('Garder cette recherche')}
+          hint={t('Elle attendra dans la recherche, en haut de l’écran.')}
+          placeholder={t('Le midi, Dimanche…')}
+          onSave={(name) => {
+            keepSearch(name, keeping)
+            setSearches(savedSearches())
+            setKeeping(null)
+          }}
+          onClose={() => setKeeping(null)}
+        />
+      )}
+      {finding && (
+        <SearchBar
+          near={geo.position ? { lat: geo.position[1], lon: geo.position[0] } : start && start !== PARIS ? start : null}
+          label={finding === 'to' ? t('Chercher une arrivée') : finding === 'stop' ? t('Chercher une étape') : undefined}
+          hint={finding === 'to' ? t('Touche un lieu pour y aller') : finding === 'stop' ? t('Touche un lieu pour y passer') : t('Touche un lieu pour en partir')}
+          places={places}
+          // « Ma position » n'a de sens que pour un départ : l'arrivée d'un
+          // trajet n'est jamais là où l'on est.
+          onHere={
+            finding === 'start'
+              ? () => {
+                  setFinding(null)
+                  here.startFromHere()
+                }
+              : null
+          }
+          onMap={() => {
+            setFinding(null)
+            if (finding === 'start') setPlacing(true)
+            else if (finding === 'to') setPlacingDest(true)
+          }}
+          onPick={(p) => {
+            setFinding(null)
+            if (finding === 'to') pickDestination(p, p.label)
+            else if (finding === 'stop') addStage({ lat: p.lat, lon: p.lon, label: p.label })
+            else startFrom(p)
+          }}
+          // Un lieu trouvé peut aussi devenir l'arrivée, sans revenir sur ses pas.
+          other={finding === 'start' ? { icon: 'flag', label: 'Y aller', aria: 'Arriver à {name}', plus: true } : null}
+          onPickOther={(p) => {
+            if (!requirePlus('journey')) return
+            setFinding(null)
+            if (!journey) chooseGoal('journey')
+            pickDestination(p, p.label)
+          }}
+          onAsk={finding === 'start' ? askPhrase : null}
+          onKeep={(read) => setKeeping({ ...params, ...patchOf(read, params) })}
+          searches={finding === 'start' ? searches : []}
+          onSearch={(kept) => {
+            setFinding(null)
+            if (goal !== 'loop') chooseGoal('loop')
+            search({ ...params, ...kept.params }, { trip: false })
+          }}
+          onForgetSearch={(id) => {
+            forgetSearch(id)
+            setSearches(savedSearches())
+          }}
+          onClose={() => setFinding(null)}
+        />
       )}
       {stylesOpen && (
         <MapStyleSheet

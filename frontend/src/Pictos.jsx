@@ -1,0 +1,187 @@
+/**
+ * Les dessins des choix : ce qu'on aura sous les pieds, combien ça monte, la
+ * forme de la boucle, ce qu'on évite. Un dessin se lit plus vite qu'une phrase,
+ * et sans la traduire. Décoratifs pour un lecteur d'écran : le mot est à côté.
+ *
+ * Les couleurs sont dans `28-ask.css` (`--pic-…`), une par thème.
+ */
+import { Fragment } from 'react'
+
+const LACE = 'var(--pic-lace)'
+const SOFT = 'var(--pic-soft)'
+const DOT = 'var(--pic-dot)'
+const round = { strokeLinecap: 'round', strokeLinejoin: 'round' }
+
+const Lace = ({ d, dots = false }) => <path d={d} fill="none" stroke={LACE} strokeWidth="4.5" strokeDasharray={dots ? '.1 8.5' : undefined} {...round} />
+const Trees = ({ at }) =>
+  at.map(([x, y, r]) => (
+    <Fragment key={`${x},${y}`}>
+      <circle cx={x} cy={y} r={r} fill="var(--pic-tree)" />
+      <circle cx={x - r * 0.25} cy={y - r * 0.3} r={r * 0.5} fill="var(--pic-leaf)" />
+    </Fragment>
+  ))
+const Blocks = ({ at }) => (
+  <g fill="var(--pic-block)">
+    {at.map(([x, y, w, h]) => <rect key={`${x},${y}`} x={x} y={y} width={w} height={h} rx="2" />)}
+  </g>
+)
+
+const GROUNDS = {
+  road: (
+    <>
+      <path d="M30-4v74M82-4v74" stroke="var(--pic-street)" strokeWidth="6" />
+      <Blocks at={[[5, 5, 18, 17], [38, 4, 15, 15], [58, 6, 16, 12], [90, 4, 15, 15], [5, 50, 18, 14], [38, 47, 14, 16], [58, 48, 16, 14], [90, 44, 15, 19]]} />
+      <path d="M-6 37C24 37 34 32 56 31s36-2 62-7" fill="none" stroke="var(--pic-road)" strokeWidth="14" />
+      <Lace d="M-6 37C24 37 34 32 56 31s36-2 62-7" />
+    </>
+  ),
+  mixed: (
+    <>
+      <path d="M57-2c-9 20 7 44-5 72h60V-2z" fill="var(--pic-wood)" />
+      <path d="M26-4v74" stroke="var(--pic-street)" strokeWidth="6" />
+      <Blocks at={[[4, 6, 15, 17], [33, 5, 14, 15], [4, 48, 15, 15], [33, 48, 13, 14]]} />
+      <Trees at={[[70, 11, 7], [84, 17, 5.5], [100, 9, 8], [69, 57, 6.5], [87, 58, 8], [102, 52, 6]]} />
+      <path d="M-6 38C16 38 30 36 53 35" fill="none" stroke="var(--pic-road)" strokeWidth="14" />
+      <Lace d="M-6 38C16 38 30 36 54 35" />
+      <Lace d="M63 34.5C78 32 88 40 116 31" dots />
+    </>
+  ),
+  trail: (
+    <>
+      <rect width="110" height="68" fill="var(--pic-wood)" />
+      <path d="M-4 14C20 4 34 24 58 13S96 4 116 14M-4 62c24-10 44 6 66-3s36-7 54-1" fill="none" stroke="var(--pic-path)" strokeWidth="2" />
+      <Trees at={[[12, 12, 7.5], [32, 7, 5.5], [56, 10, 7], [98, 13, 8], [13, 58, 7], [40, 61, 6], [71, 59, 7.5], [100, 55, 6.5], [79, 8, 5]]} />
+      <Lace d="M-6 45C10 45 14 27 28 27s10 20 25 20 12-21 27-21 14 17 36 15" dots />
+    </>
+  ),
+}
+
+/** Route, mixte, sentier : une rue entre des maisons, ou des pointillés sous les arbres. */
+export const GroundPic = ({ surface }) => (
+  <svg viewBox="0 0 110 68" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="110" height="68" fill="var(--pic-ground)" />
+    {GROUNDS[surface] ?? GROUNDS.mixed}
+  </svg>
+)
+
+const CURVES = {
+  flat: 'M0 36C20 35 38 37.5 58 35.5S94 37 110 35.5',
+  rolling: 'M0 36C12 36 16 22 28 22s16 13 27 11 17-17 29-16 15 15 26 14',
+  hilly: 'M0 41C10 40 17 11 29 9s13 24 23 22S66 5 79 4s17 32 31 33',
+}
+
+/** Plat, vallonné, côtes : le profil qu'on aura. */
+export const ReliefPic = ({ relief }) => (
+  <svg viewBox="0 0 110 48" preserveAspectRatio="none" aria-hidden="true">
+    <path d={`${CURVES[relief]} V48 H0Z`} fill={LACE} fillOpacity=".16" />
+    <path d={CURVES[relief]} fill="none" stroke={LACE} strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+  </svg>
+)
+
+const TRIPS = {
+  oneway: <path d="M12 32 64 12" />,
+  stretch: <path d="M12 32c4-28 22-32 26-14s-4 24 8 22S52 14 64 12" />,
+  round: (
+    <>
+      <path d="M12 32C22 12 44 4 64 12" />
+      <path d="M64 12C58 32 34 42 12 32" stroke={SOFT} />
+    </>
+  ),
+}
+
+/** Au plus court, plus long, aller-retour. */
+export const TripPic = ({ kind }) => (
+  <svg width="76" height="44" viewBox="0 0 76 44" aria-hidden="true">
+    <g fill="none" stroke={LACE} strokeWidth="5" {...round}>{TRIPS[kind]}</g>
+    <circle cx="12" cy="32" r="6" fill={DOT} />
+    <circle cx="64" cy="12" r="5" fill="var(--surface-2)" stroke={DOT} strokeWidth="3.5" />
+  </svg>
+)
+
+const RING = 'M32 53C14 52 8 32 17 19s27-11 34 2 1 33-19 32z'
+const SHAPES = {
+  auto: { paths: ['M32 52C12 50 8 28 20 17s30-6 33 9-4 27-21 26z'], at: [32, 52], text: ['?', 40, 22], dots: true },
+  loop: { paths: [RING], at: [32, 53] },
+  stretched: { paths: ['M12 53c-5-9 6-17 13-25S44 6 52 11s-1 16-8 24-26 27-32 18z'], at: [12, 53] },
+  eight: { paths: ['M32 32C24 14 8 10 7 22s14 14 25 10z', 'M32 32c8 18 24 22 25 10S43 28 32 32z'], at: [32, 32] },
+  clover: { paths: ['M32 36C22 26 22 8 32 8s10 18 0 28z', 'M32 36c13-4 27 5 24 14s-19 0-24-14z', 'M32 36c-5 14-21 23-24 14s11-18 24-14z'], at: [32, 36] },
+  laps: { paths: [RING], at: [32, 53], text: ['×2', 39.5, 19] },
+}
+
+/** La forme de la boucle, depuis le départ (le point). `laps` : le nombre écrit au milieu. */
+export function ShapePic({ form, laps = 2, size = 58 }) {
+  const { paths, at, text, dots } = SHAPES[form] ?? SHAPES.auto
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      {paths.map((d, i) => <path key={d} d={d} fill="none" stroke={i ? SOFT : LACE} strokeWidth="5" strokeDasharray={dots ? '.1 9' : undefined} {...round} />)}
+      {text && (
+        <text x="32" y={text[1]} textAnchor="middle" fontWeight="750" fontSize={text[2]} fill={DOT}>{form === 'laps' ? `×${laps}` : text[0]}</text>
+      )}
+      <circle cx={at[0]} cy={at[1]} r="5.5" fill={DOT} />
+    </svg>
+  )
+}
+
+const FORBIDDEN = {
+  steps: <path d="M3 20h5v-4h5v-4h5V8h3" />,
+  unlit: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
+  known: (
+    <>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3.5 3.5V8H8" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+}
+
+/** Ce qu'on refuse, en panneau d'interdiction : rouge et barré quand on l'évite, gris sinon. */
+export function ForbidSign({ name, on = false, size = 62 }) {
+  const ink = on ? 'var(--sign-ink)' : 'var(--sign-off-ink)'
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill={on ? 'var(--sign-red)' : 'var(--sign-off)'} />
+      <circle cx="32" cy="32" r="22.5" fill={on ? 'var(--sign-white)' : 'var(--sign-off-face)'} />
+      {name !== 'lights' && (
+        <g transform="translate(16.5 16.5) scale(1.29)" fill="none" stroke={ink} strokeWidth="2.3" {...round}>{FORBIDDEN[name]}</g>
+      )}
+      {on && <path d="m15.5 15.5 33 33" stroke="var(--sign-red)" strokeWidth="5.5" />}
+      {/* Le feu passe devant la barre : dessous, ses trois lampes ne se voyaient plus. */}
+      {name === 'lights' && (
+        <>
+          <rect x="22" y="12.5" width="20" height="39" rx="7" fill={ink} stroke={on ? 'var(--sign-white)' : 'var(--sign-off-face)'} strokeWidth="3" />
+          {['--risk-vivid', '--caution-vivid', '--safe-vivid'].map((c, i) => <circle key={c} cx="32" cy={21 + i * 11} r="4.2" fill={on ? `var(${c})` : 'var(--sign-off-face)'} />)}
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** Le panneau bleu des piétons : les voies sans voitures. */
+export const WalkSign = ({ size = 38 }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="29" fill="var(--sign-blue)" />
+    <path d="M32.5 26v12M32.5 38 26 51.5M32.5 38l7 13M24 35.5l8.5-9.5 8 8.5" fill="none" stroke="var(--sign-white)" strokeWidth="5.2" {...round} />
+    <circle cx="33" cy="15.5" r="5" fill="var(--sign-white)" />
+  </svg>
+)
+
+/** Le panneau « 80 » : ce que juge la note. */
+export const SpeedSign = ({ size = 38 }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="29" fill="var(--sign-red)" />
+    <circle cx="32" cy="32" r="22" fill="var(--sign-white)" />
+    <text x="32" y="41" textAnchor="middle" fontWeight="800" fontSize="25" letterSpacing="-1.5" fill="var(--sign-ink)">80</text>
+  </svg>
+)
+
+/** Le côté où part la boucle : un quartier bleu, ou le cercle entier sans choix. `deg` : le cap. */
+export function SidePic({ deg = null, size = 44 }) {
+  const at = (a) => `${(22 + 18 * Math.sin((a * Math.PI) / 180)).toFixed(1)} ${(22 - 18 * Math.cos((a * Math.PI) / 180)).toFixed(1)}`
+  return (
+    <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="18" fill="none" stroke={deg == null ? LACE : 'var(--sign-off)'} strokeWidth="3.5" />
+      {deg != null && <path d={`M22 22 ${at(deg - 45)}A18 18 0 0 1 ${at(deg + 45)}z`} fill={LACE} />}
+      <circle cx="22" cy="22" r="4.5" fill={DOT} />
+    </svg>
+  )
+}
