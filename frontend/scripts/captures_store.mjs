@@ -58,7 +58,6 @@ const wordsOf = (lang) => {
   const turn = t('Tourne à {1}').replace('{1}', `(${t('gauche')}|${t('droite')})`)
   return {
     find: t('Trouver ma boucle'),
-    details: new RegExp(t('Détails')),
     start: t('Démarrer'),
     leave: t('Partir sans télécharger'),
     turn: new RegExp(`^\\D*([5-9]\\d|1\\d\\d) m\\s+${turn} \\S`),
@@ -193,7 +192,7 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
     if (await page.evaluate(() => Boolean(window.__route?.elevation_profile))) break
   }
   await shot('boucles', 6000)
-  await page.getByRole('button', { name: w.details }).first().click()
+  await page.locator('.rcard--on').click()
   await shot('note')
 
   await page.getByRole('button', { name: w.start, exact: true }).click()

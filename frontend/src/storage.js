@@ -391,6 +391,9 @@ export function slim(route) {
       level: s.level,
       surface: s.surface,
       road: s.road,
+      // Ce qui range la rue : trottoir connu, probable ou absent (`stretches.js`).
+      separation: s.separation,
+      speed_kmh: s.speed_kmh,
     })),
     geometry: route.geometry,
     // Un parcours venu d'un fichier ne sera jamais noté : le rouvrir doit le

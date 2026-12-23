@@ -4,12 +4,22 @@
 
 ## Interface
 
-La carte occupe tout l'écran. Dessus, trois choses seulement : la recherche en
-haut, une colonne de boutons à droite, et un panneau posé au bord bas, qui porte
-les cartes de parcours, la barre d'action et les onglets.
-Toucher la carte de parcours choisie, ou la tirer vers le haut, déplie son
-détail — profil, note de sécurité, points d'eau. On le replie en le tirant
-vers le bas, ou en touchant la poignée grise. Comme une feuille d'iOS, un coup
+La carte occupe tout l'écran. Dessus, trois choses seulement : une barre en
+haut, une colonne de boutons à droite, et un panneau posé au bord bas.
+Une fois les boucles trouvées, la barre dit la demande (« 6 km · Mixte ·
+Vallonné », `ResultBar.jsx`), et le panneau porte une vignette par boucle avec
+son dessin (`RouteCards.jsx`), puis celle qu'on regarde (`Results.jsx`) : sa
+distance en grand, sa durée, si elle est dure *pour toi*, son relief, sa note.
+Les étiquettes bleues disent ce qu'elle tient de la demande, les jaunes ce
+qu'elle rate et de combien (`wishes.js`). Quand rien ne sort, l'écran propose
+d'enlever un filtre plutôt que de s'excuser. Les onglets s'effacent.
+
+Toucher la vignette choisie, ou tirer le panneau vers le haut, ouvre sa
+**fiche**, sous un tiers de carte : la note et les rues en quatre couleurs, les
+passages à surveiller numérotés dans la liste et sur la carte (`stretches.js`,
+`SafetyPanel.jsx`), l'effort face à tes sorties (`EffortBars.jsx`), le relief,
+le retour prévu. Faire défiler la fiche la monte sous l'encoche ; revenue en
+haut, elle rend la carte. On la ferme en la tirant vers le bas. Comme une feuille d'iOS, un coup
 sec suffit, la feuille garde l'élan du doigt, revient en place sur un ressort
 quand on la lâche avant le seuil, et se rattrape en plein vol
 (`useSheetDrag`, `Sheet.jsx`). L'app reste en
@@ -24,8 +34,8 @@ filet, et le bouton « garder la carte » n'est plus qu'une icône
 (`20-labels.css`). Les noms vont à l'essentiel : « Terrain », « Route · Rues et
 routes goudronnées ».
 
-**Peu de texte à l'écran.** Dans le détail, l'heure de retour, la météo et le
-vent tiennent sur une rangée de pastilles (`Facts` dans `Explore.jsx`) ; seul
+**Peu de texte à l'écran.** Dans la fiche, l'heure de retour, la météo et le
+vent tiennent en trois chiffres (`BeforeGoing` dans `Results.jsx`) ; seul
 un conseil qui change la tenue (pluie, froid, chaleur) garde sa phrase. Dans
 les filtres et les réglages, une ligne suffit sous chaque champ : la
 fourchette de distance, la durée estimée. Le reste se lit dans l'aide (i).
@@ -55,7 +65,7 @@ les lignes de réglage dans `Prefs.jsx`.
 Toutes les couleurs passent par des jetons CSS (`styles/01-base.css`), carte
 comprise : MapLibre ne lisant pas le CSS, `MapView.jsx` relit les jetons
 `--map-…` (`mapToken`, `traceColors` dans `mapStyles.js`) et repeint le
-tracé, les pointillés des autres propositions, la pastille du survol et sa
+tracé, le bleu pâle des autres propositions, la pastille du survol et sa
 traînée quand l'accent, le thème ou le fond changent.
 
 **Une icône, un sens.** Le fichier fléché exporte (GPX, sauvegarde) ou
@@ -129,7 +139,7 @@ plus près des murs — une maison d'angle, un jardin qui donne sur un chemin. L
 première consigne dit de quel côté partir : « Départ — en sortant, pars à
 droite dans la rue des Tonneliers. » (`engine/door.js`)
 
-**La feuille de route**, dans le détail d'un parcours : chaque consigne à son
+**La feuille de route**, dans la fiche d'une boucle : chaque consigne à son
 kilomètre — « 0,7 · Tourne à gauche sur le quai de Montebello » —, et un
 toucher montre l'endroit sur la carte. On y repère, avant de partir, le virage
 qui piège ou la rue qu'on ne connaît pas.
@@ -253,8 +263,8 @@ faire glisser ou le bouton d'arrêt le termine, et la carte revient à plat sur
 toute la boucle. Si l'iPhone demande moins d'animations, la caméra reste fixe
 sur la boucle inclinée et seule la pastille avance.
 
-**Les propositions** s'affichent ensemble : la retenue en couleur, les autres en
-pointillés. Toucher l'une d'elles sur la carte la met en avant. Chacune porte sa
+**Les propositions** s'affichent ensemble : la retenue en bleu vif cerclé
+de sombre — jaune et rouge là où l'on longe une route —, les autres en bleu pâle. Toucher l'une d'elles sur la carte la met en avant. Chacune porte sa
 distance **et sa direction** — c'est elle qui les distingue vraiment, puisque
 toutes tombent dans la fourchette demandée. Le nombre se règle dans les filtres :
 3, 5, 8 ou 12.

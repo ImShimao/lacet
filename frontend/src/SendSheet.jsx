@@ -42,14 +42,14 @@ export function BrandBadge({ brand }) {
 }
 
 const DESTINATIONS = [
-  { key: 'garmin', brand: 'garmin', title: 'Garmin Connect', sub: 'Choisis Connect dans le menu de partage.' },
-  { key: 'coros', brand: 'coros', title: 'COROS', sub: 'Choisis COROS dans le menu de partage.' },
-  { key: 'suunto', brand: 'suunto', title: 'Suunto', sub: 'Choisis Suunto dans le menu de partage.' },
+  { key: 'garmin', brand: 'garmin', title: 'Garmin', sub: 'direct' },
+  { key: 'coros', brand: 'coros', title: 'COROS', sub: 'direct' },
+  { key: 'suunto', brand: 'suunto', title: 'Suunto', sub: 'direct' },
   {
     key: 'strava',
     brand: 'strava',
     title: 'Strava',
-    sub: 'On te guide pour la pousser sur Strava.',
+    sub: 'abonnés',
     guide: {
       warning: 'Strava demande un abonnement payant pour importer un itinéraire.',
       url: 'https://www.strava.com/athlete/routes',
@@ -65,7 +65,7 @@ const DESTINATIONS = [
     key: 'komoot',
     brand: 'komoot',
     title: 'Komoot',
-    sub: 'On te guide pour la pousser sur Komoot.',
+    sub: '3 étapes',
     guide: {
       url: 'https://www.komoot.com/upload',
       steps: [
@@ -75,7 +75,7 @@ const DESTINATIONS = [
       ],
     },
   },
-  { key: 'file', icon: 'download', title: 'Fichier GPX', sub: 'Pour toute autre montre ou app.' },
+  { key: 'file', icon: 'file', title: 'Fichier', sub: 'GPX' },
 ]
 
 // Hors de l'app, le GPX se télécharge (`saveTextFile`). Le partage de Safari
@@ -83,8 +83,6 @@ const DESTINATIONS = [
 // installé, n'y figurait pas, alors que l'app le proposait. Sur un téléphone,
 // le chemin passe donc par Fichiers, qui reconnaît l'extension.
 const onPhoneWeb = () => !isNative() && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches)
-const SUB_DESKTOP = 'Le GPX se télécharge : importe-le dans son app ou sur son site.'
-const SUB_FILES = 'On te guide pour l’y envoyer par Fichiers.'
 const STEP_DESKTOP = ['Enregistre le GPX', 'Il se télécharge sur cet ordinateur.']
 const STEP_FILES = ['Enregistre le GPX', 'Touche le bouton ci-dessous, puis « Télécharger » : il va dans Fichiers › Téléchargements.']
 const FILES_GUIDE = {
@@ -150,35 +148,27 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
     <section className="sendsheet" aria-label={t('Envoyer ce parcours')}>
       <header className="sendsheet__head">
         <span>
-          <em>{t('Partage')}</em>
-          <b>{t('Envoyer ce parcours')}</b>
+          <b>{t('Envoyer la boucle')}</b>
+          <em>{t('vers ta montre ou une autre appli')}</em>
         </span>
         {onClose && (
           <button className="sendsheet__close" onClick={onClose} aria-label={t('Fermer')}>
-            <Icon name="close" size={16} />
+            <Icon name="close" size={18} />
           </button>
         )}
       </header>
-      <div className="sendsheet__list">
+      <div className="sendsheet__grid">
         {DESTINATIONS.map((d) => ({ ...d, guide: d.guide ?? (phoneWeb && d.brand ? FILES_GUIDE : null) })).map((d) => (
-          <button
-            key={d.key}
-            className="sendsheet__row"
-            onClick={() => (d.guide ? setGuide(d) : onSend())}
-            disabled={busy && !d.guide}
-          >
+          <button key={d.key} onClick={() => (d.guide ? setGuide(d) : onSend())} disabled={busy && !d.guide}>
             {d.brand ? (
               <BrandBadge brand={d.brand} />
             ) : (
               <span className="brand brand--app" aria-hidden="true">
-                <Icon name={d.icon} size={18} />
+                <Icon name={d.icon} size={22} />
               </span>
             )}
-            <span className="sendsheet__text">
-              <b>{t(d.title)}</b>
-              <em>{t(native || !d.brand || DESTINATIONS.find((x) => x.key === d.key).guide ? d.sub : phoneWeb ? SUB_FILES : SUB_DESKTOP)}</em>
-            </span>
-            <Icon name="chevronRight" size={16} />
+            <b>{t(d.title)}</b>
+            <em>{t(d.sub)}</em>
           </button>
         ))}
       </div>
@@ -186,11 +176,7 @@ export default function SendSheet({ onSend, busy = false, onClose }) {
   )
 }
 
-/**
- * La même feuille, ouverte par-dessus tout depuis « Exporter en GPX » : dans le
- * détail, elle s'ouvrait sous la comparaison, hors de vue, et le bouton
- * semblait ne rien faire.
- */
+/** La même, par-dessus tout. */
 export function SendModal({ onSend, busy, onClose }) {
   const panel = useModal(onClose)
   return createPortal(

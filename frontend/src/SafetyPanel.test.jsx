@@ -1,68 +1,72 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
-import SafetyPanel from './SafetyPanel.jsx'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import SafetyPanel, { SafetyRow } from './SafetyPanel.jsx'
 
 /**
- * Le détail de la note. Une boucle courue entièrement sur trottoir, au pied des
- * Vosges, affichait « 51 % » de trottoir ou voie propre et rien d'autre : les
- * rues calmes dont le trottoir manque sur la carte ne figuraient nulle part, et
- * l'autre moitié paraissait sur la chaussée.
+ * Sur quoi repose la note. Une boucle notée A a fait courir quinze kilomètres
+ * dont près de quatre au bord des voitures : l'écran doit dire combien, où, et
+ * ne jamais ranger un trottoir seulement probable avec un trottoir connu.
  */
 
 afterEach(cleanup)
 
-const safety = {
-  grade: 'B',
-  protected_share: 0.51,
-  exposed_m: 4,
-  exposed_share: 0.0004,
-  longest_exposed_m: 4,
-  unprotected_crossings: 1,
-  protected_crossings: 0,
-  unlit_m: null,
-  notes: [],
-}
-const surfaces = { paved_m: 9100, gravel_m: 0, trail_m: 0, unknown_m: 0 }
-const segment = (length_m, separation, inferred, level = 'safe') => ({ length_m, separation, inferred, level })
-const segments = [segment(4640, 2, false), segment(4100, 1.5, true), segment(360, 0, true)]
+const safety = { grade: 'A', protected_share: 0.6, exposed_m: 0, longest_exposed_m: 0, unprotected_crossings: 0, protected_crossings: 0, unlit_m: null, notes: [] }
+const seg = (length_m, separation, level = 'safe', road = '') => ({ length_m, separation, level, road, speed_kmh: 50 })
+const boucle = (segments, extra = {}) => ({
+  distance_m: segments.reduce((m, s) => m + s.length_m, 0),
+  geometry: Array.from({ length: 101 }, (_, i) => [7.2 + i * 0.001341, 47.9]),
+  segments,
+  safety: { ...safety, ...extra },
+})
+const route = boucle([seg(6000, 2), seg(3000, 1.5), seg(800, 1.5, 'caution', 'Rue du Markstein'), seg(200, 0, 'risk', 'D 430')], { grade: 'C' })
 
 describe('le détail de la note', () => {
-  it('compte à part les rues calmes au trottoir probable', () => {
-    render(<SafetyPanel safety={safety} surfaces={surfaces} segments={segments} distance={9100} />)
-    expect(screen.getAllByText('Rue calme, trottoir probable').length).toBeGreaterThan(0)
-    expect(screen.getByText('45 %')).toBeTruthy()
+  it('compte à part chaque sorte de rue', () => {
+    render(<SafetyPanel route={route} />)
+    expect(screen.getByText('Longs passages en bord de route')).toBeTruthy()
+    expect(screen.getByText('1,0 km sur 10,0 sans trottoir confirmé')).toBeTruthy()
+    const lignes = screen.getAllByRole('listitem').slice(0, 4).map((li) => li.textContent)
+    expect(lignes).toEqual([
+      'Sans voituresnoté sur la carte6,0 km',
+      'Rues calmestrottoir probable3,0 km',
+      'Routes passantestrottoir à confirmer800 m',
+      'Autres routesaucun trottoir connu200 m',
+    ])
   })
 
-  it('ne le dit pas à vélo, où un trottoir ne protège personne', () => {
-    render(<SafetyPanel safety={safety} surfaces={surfaces} segments={segments} distance={9100} sport="bike" />)
-    expect(screen.queryByText('Rue calme, trottoir probable')).toBeNull()
+  it('liste les passages, et montre celui qu’on touche', () => {
+    const onShow = vi.fn()
+    render(<SafetyPanel route={route} onShow={onShow} />)
+    fireEvent.click(screen.getByRole('button', { name: /Rue du Markstein/ }))
+    // Les deux bouts se touchent : un seul passage, au nom du plus long.
+    expect(screen.getByText('au km 9,0 · 1,0 km')).toBeTruthy()
+    expect(onShow.mock.calls[0][0][0]).toBeCloseTo(7.3274, 3)
   })
 
-  it('ne compte pas une grande rue de ville parmi les rues calmes', () => {
-    // Son trottoir est probable, lui aussi, mais il y passe des voitures : la
-    // note la compte, et « rue calme » dirait le contraire.
-    const avec = [...segments, segment(2000, 1.5, true, 'caution')]
-    render(<SafetyPanel safety={safety} surfaces={surfaces} segments={avec} distance={11100} />)
-    expect(screen.getByText('37 %')).toBeTruthy()
+  it('ne parle pas de trottoir à vélo', () => {
+    render(<SafetyPanel route={route} sport="bike" />)
+    expect(screen.queryByText(/trottoir/)).toBeNull()
+  })
+
+  it('ne met pas sur le dos des routes une note baissée par les traversées', () => {
+    render(<SafetyPanel route={boucle([seg(5000, 2)], { grade: 'B', unprotected_crossings: 4 })} />)
+    expect(screen.getByText('Des traversées sans passage piéton')).toBeTruthy()
+  })
+
+  it('dit qu’un parcours n’a pas de note, au lieu de laisser un vide', () => {
+    render(<SafetyPanel route={{ ...route, safety: null, segments: [], imported: true }} />)
+    expect(screen.getByText('Pas de note')).toBeTruthy()
+    expect(screen.getByText(/ne suit aucune rue connue/)).toBeTruthy()
   })
 })
 
-describe('les routes passantes', () => {
-  const passante = { ...safety, grade: 'C', unsure_m: 3807, longest_unsure_m: 1585 }
-  const voir = (props) => render(<SafetyPanel safety={passante} surfaces={surfaces} segments={segments} distance={14600} {...props} />)
-
-  it('disent combien on en longe, et le plus long passage', () => {
-    voir()
-    expect(screen.getByText('3,8 km')).toBeTruthy()
-    expect(screen.getAllByText('Au bord d’une route passante').length).toBeGreaterThan(0)
-    expect(screen.getByText(/1,6 km d’affilée/)).toBeTruthy()
-  })
-
-  it('se taisent à vélo, et sur un parcours enregistré avant cette mesure', () => {
-    voir({ sport: 'bike' })
-    cleanup()
-    voir({ safety })
-    expect(screen.queryByText('Au bord d’une route passante')).toBeNull()
+describe('la ligne de la note, sous les vignettes', () => {
+  it('tient en une phrase et ouvre la fiche', () => {
+    const onOpen = vi.fn()
+    render(<SafetyRow route={boucle([seg(7400, 2), seg(2310, 1.5), seg(290, 1.5, 'caution')])} onOpen={onOpen} />)
+    fireEvent.click(screen.getByRole('button', { name: /À l’écart du trafic/ }))
+    expect(screen.getByText('74 % sans voitures · 290 m à surveiller')).toBeTruthy()
+    expect(onOpen).toHaveBeenCalled()
   })
 })

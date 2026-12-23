@@ -2,12 +2,12 @@
 // terminée à son entrée d'historique. Rien ici ne dépend de React : ce sont des
 // traductions, et elles se testent comme telles.
 
-import { RELIEFS, TERRAINS, directionOf, estimateKm, formatDistance, formatKm, raceOf, secondsPerKm } from './FiltersSheet.jsx'
-import { pace } from './format'
+import { RELIEFS, TERRAINS, directionOf, formatDistance, formatKm, raceOf, secondsPerKm } from './FiltersSheet.jsx'
 import { slim } from './storage'
 import { closeClimb, runFactor } from './effort'
 import { bestTimes } from './knownRoutes'
-import { paceLabel, unitLabel } from './units'
+import { minutes } from './runFormat'
+import { unitLabel } from './units'
 
 import { t } from './i18n'
 import { FREE_LOOPS, plusActive } from './plus'
@@ -87,23 +87,15 @@ export function toRequest(p, start) {
 // La forme choisie, dite sur la pastille : « Auto » ne se dit pas.
 const FORM_WORDS = { loop: 'une boucle', stretched: 'étirée', eight: 'deux boucles', clover: 'trois boucles' }
 
-/** « 10 km · 3 tours · 6:30/km » — ce que dit la pastille d'activité. */
-export function summarise(p) {
+/**
+ * « 10 km · Mixte · Vallonné » — ce qu'on a demandé, en haut des résultats. Un
+ * trajet n'a pas de distance réglée, sauf « plus long » : la dire tromperait.
+ */
+export function askLine(p, { journey = false, roundtrip = false, stretched = false } = {}) {
   // « Semi » se dit d'une course ; à vélo, 21,0975 km restent des kilomètres.
   const race = p.mode === 'distance' && p.sport !== 'bike' ? raceOf(p.distance_km) : null
-  const dist = race
-    ? race.label
-    : p.mode === 'distance'
-      ? `${formatDistance(p.distance_km)} ${unitLabel()}`
-      : `≈${Math.round(estimateKm(p))} km`
-  const speed =
-    p.sport === 'bike' || p.speedUnit === 'speed'
-      ? `${p.speed_kmh} km/h`
-      : `${pace(p.pace_sec_per_km)}${paceLabel()}`
-  const form = p.form === 'laps' ? t('{n} tours', { n: p.laps ?? 2 }) : t(FORM_WORDS[p.form] ?? '')
-  // « Éviter › Boucles déjà courues » : ce qu'on cherche, ce sont des inédites.
-  const fresh = (p.avoid ?? []).includes('known') ? t('inédites') : null
-  return [dist, form, fresh, speed].filter(Boolean).join(' · ')
+  const length = race?.label ?? (p.mode === 'distance' ? `${formatDistance(p.distance_km)} ${unitLabel()}` : minutes(p.duration_min))
+  return [journey && (roundtrip ? t('Aller-retour') : t('Trajet')), (!journey || stretched) && length, filtersLine(p)].filter(Boolean).join(' · ')
 }
 
 /**

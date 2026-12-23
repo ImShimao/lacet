@@ -9,6 +9,7 @@ import LiveRun from './LiveRun.jsx'
 import RunSummary from './RunSummary.jsx'
 import PlaceSheet from './PlaceSheet.jsx'
 import Explore from './Explore.jsx'
+import ResultBar from './ResultBar.jsx'
 import Library from './Library.jsx'
 import RunDetail from './RunDetail.jsx'
 import { parentOf, sectionTitle } from './accountSections.js'
@@ -26,7 +27,7 @@ import useSearch, { usePrefetch } from './useSearch'
 import useGeolocation from './useGeolocation'
 import useStart, { PARIS } from './useStart'
 import usePois from './usePois'
-import { askedOf, filtersLine, placeOf, requestFor, runEntry, summarise, toRequest } from './request'
+import { askLine, askedOf, filtersLine, placeOf, requestFor, runEntry, toRequest } from './request'
 import { blockedPoints } from './reports'
 import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
 import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
@@ -44,6 +45,7 @@ import { announceDeparture, announcing } from './contact'
 import * as offline from './offlineMaps'
 import { clearEngineData, matchOnDevice, reverseOnDevice } from './engine/client'
 import { routesSpeech } from './explain'
+import { watchList } from './stretches'
 import { keyOf } from './offlineMaps'
 import { oldGrade, regrade } from './regrade'
 import { learnedPace } from './effort'
@@ -88,11 +90,14 @@ export default function App() {
   const [accountPage, setAccountPage] = useState(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [stylesOpen, setStylesOpen] = useState(false)
-  const [detail, setDetail] = useState(true)
-  // Le panneau des propositions a deux hauteurs. Repliée, la carte occupe
-  // l'écran et seules les cartes de parcours flottent dessus ; dépliée, le
-  // détail du parcours choisi prend la place.
+  // Le panneau des boucles trouvées : replié (`peek`), la fiche de celle qu'on
+  // regarde (`full`), ou toutes côte à côte (`compare`).
   const [sheet, setSheet] = useState('peek')
+  // La fiche qu'on fait défiler monte et couvre la carte ; revenue en haut, elle
+  // la rend.
+  const [raised, setRaised] = useState(false)
+  // « Envoyer la boucle », ouvert depuis la barre du haut.
+  const [sharing, setSharing] = useState(false)
   // L'accueil replié en une barre : ouvert, il couvrait les deux tiers de la
   // carte, et l'on ne voyait ni où tombait l'arrivée ni où la glisser
   // (2026-12-03). Une main sur la carte le replie, un toucher le rouvre.
@@ -305,7 +310,7 @@ export default function App() {
   }
   // Des propositions à l'accueil.
   const backHome = () => {
-    setDetail(false)
+    setSheet('peek')
     setFolded(false)
     found.forget()
   }
@@ -385,7 +390,6 @@ export default function App() {
     found.show(r)
     setTab('explore')
     setSheet('peek')
-    setDetail(true)
   }
 
   // La demande d'où vient le parcours suivi : c'est avec elle qu'un détour se
@@ -599,7 +603,7 @@ export default function App() {
     else if (summary) run.closeSummary()
     else if (tab === 'account' && accountPage) setAccountPage(parentOf(accountPage))
     else if (tab !== 'explore') setTab('explore')
-    else if (sheet === 'full') setSheet('peek')
+    else if (result && sheet !== 'peek') setSheet('peek')
     else if (result) backHome()
     else return false
     return true
@@ -633,6 +637,9 @@ export default function App() {
   }, [viewing, summary, running, freeRun, liveRoute, selected])
 
   const sport = SPORTS.find((s) => s.key === params.sport)
+  // Les boucles trouvées, à l'écran : la barre du haut dit la demande, et les
+  // onglets s'effacent — on choisit, ou on revient.
+  const browsing = !running && !viewing && !summary && tab === 'explore' && result
   // L'état que lit la CSS : la sortie et les pages de liste imposent le leur.
   const sheetMode = running
     ? 'live'
@@ -640,7 +647,21 @@ export default function App() {
       ? 'full'
       : summary || tab !== 'explore'
         ? 'page'
-        : sheet
+        : result?.routes.length
+          ? sheet
+          : 'peek'
+  useEffect(() => setRaised(false), [sheetMode, selected?.id])
+  const passages = useMemo(
+    () => (sheetMode === 'full' && !viewing ? watchList(selected, params.sport).passages : null),
+    [sheetMode, viewing, selected, params.sport],
+  )
+  const toggleFlyover = () => {
+    if (!flying && !requirePlus('flyover')) return
+    // Le suivi de position ramènerait la carte sur soi à chaque relevé.
+    here.release()
+    setSheet('peek')
+    setFlying((f) => !f)
+  }
   // Tirer la feuille vers le bas la referme — y compris celle d'une sortie
   // relue, qui n'est pas un état de `sheet` mais une sortie ouverte : sans
   // ça, le geste laissait la feuille en place, apparemment bloquée.
@@ -676,6 +697,8 @@ export default function App() {
     <div
       className="shell"
       data-sheet={sheetMode}
+      data-results={Boolean(browsing && result.routes.length) || undefined}
+      data-raised={(sheetMode === 'full' && raised) || undefined}
       data-flying={flying || undefined}
       data-zoning={(zoneDraft && !running) || undefined}
       data-placing={((placing || placingVia) && !running && tab === 'explore') || undefined}
@@ -727,6 +750,9 @@ export default function App() {
           placingDest={placingDest}
           onDestination={(p) => pickDestination(p)}
           covered={sheetMode === 'page'}
+          sport={params.sport}
+          sheet={sheetMode}
+          passages={passages}
           sweepM={sweepM}
           // En contour, chaque toucher ajoute un sommet ; en cercle, il pose le centre.
           onZoneCenter={(p) =>
@@ -764,7 +790,17 @@ export default function App() {
 
         {/* Sur une sortie passée ou l'écran de fin, la carte montre une trace
             finie : chercher un lieu de départ n'y a pas de sens. */}
-        {!running && !viewing && !summary && (
+        {browsing && (
+          <ResultBar
+            sheet={sheetMode}
+            ask={result.request ? askLine(params, result.meta) : t('Ce parcours')}
+            onHome={backHome}
+            onPeek={() => setSheet('peek')}
+            onOpenFilters={() => setFiltersOpen(true)}
+            onShare={() => setSharing(true)}
+          />
+        )}
+        {!running && !viewing && !summary && !browsing && (
           <div className="stage__top">
             <SearchBar
               near={
@@ -848,13 +884,7 @@ export default function App() {
             flying={flying}
             onFlyover={
               selected?.geometry?.length > 1 && tab === 'explore' && !viewing && !summary
-                ? () => {
-                    if (!flying && !requirePlus('flyover')) return
-                    // Le suivi de position ramènerait la carte sur soi à chaque relevé.
-                    here.release()
-                    setSheet('peek')
-                    setFlying((f) => !f)
-                  }
+                ? toggleFlyover
                 : null
             }
           />
@@ -902,26 +932,14 @@ export default function App() {
               !viewing &&
               tab !== 'explore' && <h2 className="side__title">{tab === 'routes' ? t('Mes parcours') : t('Mon compte')}</h2>
             )}
-            {/* La pastille n'est pas un titre : c'est le seul accès aux filtres,
-                avant comme après la recherche. Sur l'accueil, le bouton
-                « Filtres » et « Courir libre » faisaient une rangée de plus sous
-                « Trouver ma boucle », et le panneau montait jusqu'au milieu de
-                la carte (2026-11-27). Avant la recherche, elle dit le terrain et
-                le relief — la distance est déjà écrite en grand dans le panneau.
-                Détail ouvert, elle reste en tête de la feuille : effacée, rien
-                n'ouvrait plus les filtres sans replier d'abord la feuille. */}
-            {tab === 'explore' && (
+            {/* Le seul accès aux filtres sur l'accueil : elle dit le terrain et le
+                relief — la distance est déjà écrite en grand dans le panneau. Devant
+                des boucles, c'est la barre du haut (`ResultBar`) qui les ouvre. */}
+            {tab === 'explore' && !viewing && !result && (
               <button className="sportpill" onClick={() => setFiltersOpen(true)}>
                 <Icon name={sport?.icon} size={19} />
                 <b>{t(sport?.label)}</b>
-                {/* Un trajet n'a pas de distance réglée : la dire tromperait. */}
-                <span className="sportpill__spec">
-                  {!result
-                    ? filtersLine(params)
-                    : result.meta?.journey
-                    ? `${result.meta.roundtrip ? t('Aller-retour') : t('Trajet')} · ${(result.meta.stretched ? summarise(params).split(' · ') : summarise(params).split(' · ').slice(1)).join(' · ')}`
-                    : summarise(params)}
-                </span>
+                <span className="sportpill__spec">{filtersLine(params)}</span>
                 <Icon name="sliders" size={17} className="sportpill__gear" />
               </button>
             )}
@@ -936,7 +954,15 @@ export default function App() {
           {announcement}
         </div>
 
-        <div className="side__body" {...sheetGesture(true)}>
+        <div
+          className="side__body"
+          {...sheetGesture(true)}
+          onScroll={(e) => {
+            const { scrollTop } = e.currentTarget
+            if (scrollTop <= 0) setRaised(false)
+            else if (scrollTop > 8) setRaised(true)
+          }}
+        >
           {pending && !running && !summary && tab === 'explore' && (
             <ResumeBanner
               pending={pending}
@@ -1073,9 +1099,7 @@ export default function App() {
                   setWelcomed(false)
                   // Les bulles montrent le générateur : des propositions
                   // affichées le cachaient, et la visite ne venait pas.
-                  setDetail(false)
-                  setFolded(false)
-                  found.forget()
+                  backHome()
                   setAccountPage(null)
                   setTab('explore')
                   setTourRun((n) => n + 1)
@@ -1140,13 +1164,21 @@ export default function App() {
               error={error}
               result={result}
               selected={selected}
-              detail={detail}
+              sheet={sheetMode}
+              onCompare={() => setSheet('compare')}
+              onCloseCompare={() => setSheet('peek')}
+              onFlyover={toggleFlyover}
+              sharing={sharing}
+              onSharing={setSharing}
+              onMoveStart={() => {
+                backHome()
+                setPlacing(true)
+              }}
               params={params}
               streetsReady={prefetchKey !== null && prepared === prefetchKey}
               streetsLoading={preparing && prepared !== prefetchKey}
               isFavorite={isFavorite}
               onSelect={setSelected}
-              onToggleDetail={() => setDetail((d) => !d)}
               onSearch={() => search()}
               onSearchWith={(patch) => search({ ...params, ...patch })}
               onCancel={found.cancel}
@@ -1191,16 +1223,14 @@ export default function App() {
               tripKind={tripKind}
               onTripKind={chooseTripKind}
               onSwapEnds={() => swapEnds({ run: false })}
-              onBack={backHome}
               freshImport={freshImport !== null && freshImport === selected?.id}
               onScrub={setScrub}
-              // Une consigne touchée dans la feuille de route : dépliée, la
-              // feuille couvrait le point, qui s'allumait dessous sans que la
-              // carte bouge. On la replie, et la carte vient au carrefour.
+              // Un passage ou une consigne touchés : montée, la fiche couvre la
+              // carte. Elle redescend, puis la carte vient au carrefour.
               onShowStep={([lon, lat]) => {
                 setScrub([lon, lat])
-                setSheet('peek')
-                here.look({ lat, lon })
+                setRaised(false)
+                setTimeout(() => here.look({ lat, lon }), raised ? 300 : 0)
               }}
               onOpenDetail={() => setSheet('full')}
               stops={stops}
@@ -1209,7 +1239,7 @@ export default function App() {
           )}
         </div>
 
-        {!running && (
+        {!running && !(browsing && result.routes.length > 0) && (
           <TabBar
             tab={tab}
             sportIcon={sport?.icon}

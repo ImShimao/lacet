@@ -115,51 +115,47 @@
 }
 
 .grade {
-  font-family: var(--mono);
-  font-size: var(--t13);
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--r-6);
+  display: inline-grid;
+  place-items: center;
   flex: none;
-  /* Le fond teinté dit déjà la note : un filet en plus en faisait un cadre de
-     plus sur chaque carte. Les couleurs de bord restent pour qui en remet un. */
-  border: 0;
-  /* La note arrive d'un coup de légère surbrillance : on la repère sans la
-     chercher. Une seule fois au montage, pas à chaque geste sur la carte. */
-  animation: grade-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-@keyframes grade-in {
-  from {
-    transform: scale(0.8);
-    opacity: 0;
-  }
+  min-width: 1.5em;
+  height: 1.5em;
+  padding-inline: 0.3em;
+  border-radius: var(--r-6);
+  font-size: var(--t13);
+  font-weight: 800;
+  line-height: 1;
 }
 .grade--A {
-  background: var(--safe-soft);
-  color: var(--safe);
-  border-color: var(--safe-line);
+  background: var(--safe-vivid);
+  color: var(--ink-safe);
 }
 .grade--B {
-  background: var(--caution-soft);
-  color: var(--caution);
-  border-color: var(--caution-line);
-}
-.grade--free {
-  background: var(--surface-3);
-  color: var(--text-3);
+  background: var(--k-axe);
+  color: var(--ink-axe);
 }
 .grade--C {
-  background: var(--risk-soft);
-  color: var(--risk);
-  border-color: var(--risk-line);
+  background: var(--k-route);
+  color: var(--ink-route);
 }
-
-/* Pas de note du tout : un tracé de secours, que Lacet n'a pas pu juger. En
-   couleur d'accent de l'app — ni encouragement ni avertissement. */
-.grade--unknown {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  border-color: var(--accent-line);
+/* Pas de note : un tracé que Lacet n'a pas pu juger, ou une sortie sans
+   parcours. Gris : ni encouragement ni avertissement. */
+.grade--unknown,
+.grade--free {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.grade--big {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-14);
+  font-size: var(--t24);
+}
+.grade--huge {
+  width: 50px;
+  height: 50px;
+  border-radius: var(--r-14);
+  font-size: var(--t30);
 }
 
 .stats {
@@ -202,111 +198,57 @@
   color: var(--text-3);
 }
 
-/* ══ bande de parcours ═════════════════════════════════════════════════ */
+/* ══ le relief ═════════════════════════════════════════════════════════
+   Le trait garde son épaisseur : le dessin s'étire, pas lui. */
 
-.strip {
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface-2);
-  padding: 11px 12px 9px;
-}
-.strip__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 4px;
-}
-.strip__title {
-  font-size: var(--t13);
-  font-weight: 700;
-  color: var(--text-3);
-}
-.strip__read {
-  font-size: var(--t13);
-  color: var(--text-2);
-}
 .strip__svg {
-  width: 100%;
-  height: auto;
   display: block;
-  cursor: crosshair;
+  width: 100%;
+  height: 84px;
+  overflow: visible;
   touch-action: none;
 }
-.strip__grid {
-  stroke: var(--line);
-  stroke-width: 1;
+.strip__svg--mini {
+  height: 42px;
+  touch-action: auto;
 }
-/* En unités du dessin, qui fait 660 de large : sur un iPhone, il s'affiche à
-   moitié de sa taille. Les 8,5 d'avant donnaient des altitudes de quatre pixels. */
-.strip__tick {
-  font-family: var(--mono);
-  font-size: calc(17px * var(--text-scale));
-  fill: var(--text-3);
-  text-anchor: end;
+.strip__area {
+  fill: color-mix(in srgb, var(--k-sure) 16%, transparent);
 }
-.strip__line {
+.strip__line,
+.strip__watch {
   fill: none;
-  stroke: var(--text);
-  stroke-width: 1.6;
+  stroke: var(--k-sure);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
 }
-/* Le sommet : en unités du dessin, comme `.strip__tick`. */
-.strip__peak circle {
-  fill: var(--accent);
-  stroke: var(--surface-2);
-  stroke-width: 2;
+.strip__watch.k-axe {
+  stroke: var(--k-axe);
 }
-.strip__peak text {
-  font-family: var(--mono);
-  font-size: calc(17px * var(--text-scale));
-  font-weight: 700;
-  fill: var(--text);
-  paint-order: stroke;
-  stroke: var(--surface-2);
-  stroke-width: 4;
+.strip__watch.k-route {
+  stroke: var(--k-route);
 }
 .strip__cursor {
-  stroke: var(--accent);
-  stroke-width: 1.5;
+  stroke: var(--text);
+  stroke-width: 2;
 }
-.strip__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 7px;
+.strip__ticks {
+  position: relative;
+  height: 1.4em;
+  margin-top: 5px;
   font-size: var(--t13);
   color: var(--text-3);
 }
-.strip__key {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.strip__ticks span {
+  position: absolute;
+  white-space: nowrap;
 }
-.strip__key i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  flex: none;
+.strip__ticks span:not(:first-child) {
+  transform: translateX(-50%);
 }
 
-.disclose {
-  width: 100%;
-  padding: 9px;
-  border: 1px dashed var(--line);
-  border-radius: var(--r-14);
-  font-size: var(--t13);
-  color: var(--text-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-/* ══ détail sécurité ═══════════════════════════════════════════════════ */
+/* ══ lignes de réglage ═══════════════════════════════════════════════════ */
 
-.safety {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .rows {
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -382,66 +324,6 @@
   color: var(--text-3);
   font-weight: 600;
 }
-.safety__value {
-  font-family: var(--mono);
-  font-size: var(--t13);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--text-2);
-}
-.safety__value--good {
-  color: var(--safe);
-}
-.safety__value--warn {
-  color: var(--caution);
-}
-.safety__value--bad {
-  color: var(--risk);
-}
-.safety__note {
-  margin: 0;
-  font-size: var(--t13);
-  line-height: 1.45;
-  color: var(--text-2);
-}
-
-.bar {
-  display: flex;
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--surface-3);
-}
-.bar__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: var(--t13);
-  color: var(--text-3);
-}
-.bar__key {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.bar__key i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-}
-.s--paved {
-  background: var(--info);
-}
-.s--gravel {
-  background: var(--caution);
-}
-.s--trail {
-  background: var(--trail);
-}
-.s--unknown {
-  background: var(--text-3);
-}
-
 /* ══ écarts, listes, messages ══════════════════════════════════════════ */
 
 .list {
@@ -642,58 +524,6 @@
 }
 
 /* La feuille de route, repliée : une ligne par consigne, le kilomètre en face. */
-.steps {
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface-2);
-}
-.steps summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  font-size: var(--t15);
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-.steps summary::-webkit-details-marker {
-  display: none;
-}
-.steps[open] summary .icon {
-  transform: rotate(180deg);
-}
-.steps ol {
-  margin: 0;
-  padding: 0 6px 6px;
-  list-style: none;
-  max-height: 320px;
-  overflow-y: auto;
-}
-.steps li button {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 22px 44px 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border-radius: var(--r-14);
-  text-align: left;
-  font-size: var(--t13);
-  line-height: 1.35;
-}
-.steps li button:active {
-  background: var(--surface-3);
-}
-.steps li .icon {
-  color: var(--accent-text);
-}
-.steps li em {
-  font-style: normal;
-  font-family: var(--mono);
-  font-size: var(--t13);
-  color: var(--text-3);
-}
 .steps li span {
   font-weight: 500;
 }

@@ -23,6 +23,10 @@
   background: var(--surface);
   box-shadow: var(--lift);
 }
+/* Sous la barre des résultats, qui prend toute la largeur. */
+.stage__top--results ~ .stage__tools {
+  top: calc(76px + env(safe-area-inset-top));
+}
 .tool {
   width: 48px;
   height: 48px;
@@ -153,17 +157,6 @@
   overscroll-behavior: contain;
   box-shadow: var(--lift);
 }
-/* Sur une carte de proposition : ce chemin-là est déjà dans l'historique. */
-.rcard__seen {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--surface-3);
-  color: var(--text-3);
-}
-
 /* L'entrée d'un parcours venu d'ailleurs : un bouton, et ce qu'il faut savoir
    avant de s'y fier. */
 .import {

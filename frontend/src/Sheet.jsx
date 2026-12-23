@@ -143,7 +143,7 @@ export function useSheetDrag(mode, setSheet, shellRef, { canOpen = false } = {})
    */
   const handlers = (fromBody = false) => ({
     onPointerDown: (e) => {
-      const opening = mode === 'peek' && canOpen && fromBody
+      const opening = mode === 'peek' && canOpen
       if (mode !== 'full' && !opening) return
       if (e.target instanceof Element && e.target.closest('input, textarea, select')) return
       const scroller = fromBody && !opening ? e.currentTarget : null
@@ -196,7 +196,7 @@ export function useSheetDrag(mode, setSheet, shellRef, { canOpen = false } = {})
       drag.current = null
       if (d.opening) {
         // Un coup de pouce vers le haut suffit, sans aller jusqu'au seuil.
-        if (d.live && (-dy > OPEN_M || (v < -FLICK_SPEED && -dy > 8))) {
+        if (d.live && (-dy > OPEN_M || (v < -FLICK_SPEED && -dy > 8) || (d.grip && Math.abs(dy) < 8))) {
           haptic('tickHaptic')
           shift(null)
           setSheet('full')

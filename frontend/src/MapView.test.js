@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
  * traits sautent au lieu de glisser — et avancer dans le sens du tracé.
  */
 vi.mock('maplibre-gl', () => ({ default: { addProtocol() {} } }))
-const { flowDashes, startArrowGeoJson, sweepWaves } = await import('./MapView.jsx')
+const { flowDashes, routeToGeoJson, startArrowGeoJson, sweepWaves } = await import('./MapView.jsx')
 
 const sum = (a) => a.reduce((x, y) => x + y, 0)
 
@@ -59,5 +59,29 @@ describe("les ondes de l'attente", () => {
   it('se suivent : la seconde attend que la première soit à mi-chemin', () => {
     expect(sweepWaves([7.2, 47.9], 3000, 0.2).features).toHaveLength(1)
     expect(sweepWaves([7.2, 47.9], 3000, 1.2).features).toHaveLength(2)
+  })
+})
+
+/** Sur la carte comme dans la fiche : bleu partout, jaune et rouge là où l'on longe une route. */
+describe('les couleurs du tracé', () => {
+  const line = [[7.2, 47.9], [7.2134, 47.9], [7.2268, 47.9]]
+  const seg = (separation, level, coords) => ({ length_m: 1000, separation, level, speed_kmh: 50, coords })
+  const levels = (r) => routeToGeoJson(r).features.map((f) => f.properties.level)
+
+  it('suivent la sorte de rue, pas le seul niveau du moteur', () => {
+    const coords = line.slice(0, 2)
+    expect(levels({ geometry: line, segments: [seg(2, 'safe', coords), seg(1.5, 'caution', coords), seg(1, 'safe', coords)] })).toEqual(['safe', 'caution', 'risk'])
+  })
+
+  it('gardent leur place sur un favori, qui n’a plus le tracé de chaque rue', () => {
+    const { features } = routeToGeoJson({ geometry: line, segments: [seg(2, 'safe'), seg(1.5, 'caution')] })
+    expect(features.map((f) => f.properties.level)).toEqual(['safe', 'caution'])
+    expect(features[0].geometry.coordinates.at(-1)).toEqual(features[1].geometry.coordinates[0])
+    expect(features[0].geometry.coordinates.at(-1)[0]).toBeCloseTo(7.2134, 3)
+    expect(features[1].geometry.coordinates.at(-1)).toEqual(line[2])
+  })
+
+  it('un tracé sans rues reconnues reste d’un seul tenant', () => {
+    expect(routeToGeoJson({ geometry: line, segments: [] })).toMatchObject({ properties: { level: 'safe' }, geometry: { coordinates: line } })
   })
 })

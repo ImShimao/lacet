@@ -8,7 +8,8 @@ import { DEM } from './mapPaint'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
-import { km } from './format'
+import { haversine, km } from './format'
+import { streetKind } from './stretches'
 import { unitLabel } from './units'
 import { useAppearance } from './appearance'
 
@@ -99,6 +100,11 @@ export default function MapView({
   onDestination,
   covered = false,
   sweepM = null,
+  sport = 'run',
+  // Les passages à surveiller, numérotés comme dans la fiche ouverte.
+  passages = null,
+  // L'état de la feuille : la carte se recadre quand la place qui lui reste change.
+  sheet = null,
 }) {
   const container = useRef(null)
   const map = useRef(null)
@@ -808,17 +814,14 @@ export default function MapView({
       const profile = route.elevation_profile
       const along = (d / total) * (profile?.at(-1)?.dist_m ?? total)
       const gain = gainAt(along)
-      box.querySelector('[data-gain]').textContent = gain == null ? '—' : String(Math.round(gain))
-      box.querySelector('[data-time]').textContent = clock(elapsed)
+      box.querySelector('[data-gain]').textContent = gain == null ? '—' : `+${Math.round(gain)}`
       const seek = box.querySelector('[data-seek]')
       if (seek && document.activeElement !== seek) seek.value = String(Math.round((d / total) * 1000))
       // La pente du moment, sur 100 m : c'est elle qui dit, en survolant, à
       // quel kilomètre ça monte et où ça redescend.
       const slope = slopeAt(profile, along)
       const flat = slope == null || Math.abs(slope) < 1
-      box.querySelector('[data-slope]').textContent =
-        slope == null ? '—' : flat ? t('Plat') : `${slope > 0 ? '↗' : '↘'} ${Math.round(Math.abs(slope))} %`
-      box.dataset.trend = flat ? 'flat' : slope > 0 ? 'up' : 'down'
+      box.querySelector('[data-slope]').textContent = slope == null ? '—' : `${flat ? 0 : slope > 0 ? `+${Math.round(slope)}` : `−${Math.round(-slope)}`} %`
       box.style.setProperty('--p', String(d / total))
       box.dataset.paused = String(paused)
     }
@@ -1031,7 +1034,7 @@ export default function MapView({
     // Le parcours se dessine depuis le départ, dans son sens, puis ses
     // traversées s'y posent. Pas en course : un détour remplace le tracé sous
     // les pieds, et doit y être tout de suite.
-    const data = routeToGeoJson(route)
+    const data = routeToGeoJson(route, sport)
     // La flèche du départ se pose tout de suite : c'est elle qu'on lit en
     // premier, avant même que la boucle ait fini de se dessiner.
     m.getSource('route-start')?.setData(nav.current.navigate ? empty() : startArrowGeoJson(route))
@@ -1066,7 +1069,39 @@ export default function MapView({
       m.fitBounds(bounds, { padding: dockPadding(m), duration: 700 })
     }
     return () => cancelAnimationFrame(drawing.current)
-  }, [route, ghost, revision])
+  }, [route, ghost, revision, sport])
+
+  // La fiche ouverte ne laisse qu'un tiers de l'écran à la carte : la boucle s'y
+  // recadre, une fois la feuille en place, et retrouve sa taille à la fermeture.
+  const lastSheet = useRef(sheet)
+  useEffect(() => {
+    const before = lastSheet.current
+    lastSheet.current = sheet
+    const line = nav.current.route?.geometry
+    const shown = ['peek', 'full', 'compare']
+    if (before === sheet || !shown.includes(before) || !shown.includes(sheet) || !line?.length) return undefined
+    const timer = setTimeout(() => {
+      const m = map.current
+      if (!m || flying.current || nav.current.navigate) return
+      const bounds = line.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(line[0], line[0]))
+      m.fitBounds(bounds, { padding: dockPadding(m), duration: 500 })
+    }, 320)
+    return () => clearTimeout(timer)
+  }, [sheet])
+
+  // --- passages à surveiller, numérotés --------------------------------------
+  useEffect(() => {
+    const m = map.current
+    if (!m || !revision || !passages?.length) return undefined
+    const pins = passages.flatMap((p, i) => {
+      if (!p.mid) return []
+      const el = document.createElement('div')
+      el.className = `watchpin k-${p.kind}`
+      el.textContent = i + 1
+      return [new maplibregl.Marker({ element: el }).setLngLat(p.mid).addTo(m)]
+    })
+    return () => pins.forEach((pin) => pin.remove())
+  }, [passages, revision])
 
   return (
     <>
@@ -1154,9 +1189,11 @@ function navCamera(m, position, heading, zoom, relock, north = false) {
  */
 function dockPadding(m) {
   const map = m.getContainer().getBoundingClientRect()
-  const pad = { top: 32, bottom: 32, left: 32, right: 32 }
+  // Sur la fiche, il ne reste en haut que deux ronds dans les coins : la boucle
+  // passe entre eux, sous l'encoche.
+  const pad = { top: document.querySelector('.stage__top--sheet') ? 66 : 32, bottom: 32, left: 32, right: 32 }
 
-  for (const selector of ['.side', '.stage__top', '.sportpill', '.viapill', '.stage__tools', '.runbar']) {
+  for (const selector of ['.side', '.stage__top:not(.stage__top--sheet)', '.sportpill', '.viapill', '.stage__tools', '.runbar']) {
     const el = document.querySelector(selector)
     if (!el) continue
     const r = el.getBoundingClientRect()
@@ -1380,18 +1417,14 @@ function addLayers(m) {
   })
 
   m.addSource('ghost', { type: 'geojson', data: empty() })
-  // Les autres propositions : en pointillés, pour qu'elles se lisent comme des
-  // alternatives et non comme des rues du fond de carte.
+  // Les autres propositions : un bleu pâle, qui dit « un chemin de Lacet » sans
+  // rivaliser avec celui qu'on regarde.
   m.addLayer({
     id: 'ghost-line',
     type: 'line',
     source: 'ghost',
-    layout: { 'line-cap': 'butt', 'line-join': 'round' },
-    paint: {
-      'line-width': 3,
-      'line-opacity': 0.8,
-      'line-dasharray': [2, 1.6],
-    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-width': 2.6, 'line-opacity': 0.5 },
   })
   // Zone de toucher élargie et invisible : viser un trait de 3 px au doigt est
   // impossible.
@@ -1411,8 +1444,8 @@ function addLayers(m) {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-width': 9, 'line-opacity': 0.85 },
   })
-  // Un liseré clair entre le halo sombre et la couleur, comme chez RunnrZ : la
-  // boucle se détache de toutes les rues du fond, claires ou sombres.
+  // Un liseré sombre sous la couleur : la boucle se détache de toutes les rues
+  // du fond, claires ou sombres.
   m.addLayer({
     id: 'route-edge',
     type: 'line',
@@ -1522,6 +1555,8 @@ function addLayers(m) {
     id: 'crossing-dots',
     type: 'circle',
     source: 'crossings',
+    // De loin, trente ronds couvraient la boucle : ils viennent en approchant.
+    minzoom: 14,
     paint: {
       'circle-radius': 6,
       'circle-stroke-width': 3,
@@ -1701,32 +1736,52 @@ function startArrowIcon() {
   return ctx.getImageData(0, 0, size, size)
 }
 
-function routeToGeoJson(route) {
-  // Un parcours rechargé depuis les favoris garde la liste de ses tronçons —
-  // leur longueur, leur niveau, leur nom — mais **pas leurs coordonnées** :
-  // elles pèsent à elles seules des centaines de kilooctets et satureraient le
-  // stockage du navigateur. Tester la seule présence de `segments` ne suffit
-  // donc pas ; sans coordonnées, on produisait un GeoJSON aux géométries vides
-  // et le parcours ne s'affichait pas du tout.
-  if (!route?.segments?.length || !route.segments[0]?.coords?.length) {
-    // On le trace alors d'un seul tenant, en neutre, plutôt que rien.
-    if (route?.geometry?.length) {
-      return {
-        type: 'Feature',
-        properties: { level: 'safe' },
-        geometry: { type: 'LineString', coordinates: route.geometry },
-      }
-    }
-    return empty()
+// Les couleurs du tracé : bleu, sauf là où l'on longe une route.
+const TRACE_LEVEL = { sure: 'safe', calme: 'safe', axe: 'caution', route: 'risk' }
+
+export function routeToGeoJson(route, sport = 'run') {
+  if (!route?.geometry?.length) return empty()
+  if (!route.segments?.length) {
+    return { type: 'Feature', properties: { level: 'safe' }, geometry: { type: 'LineString', coordinates: route.geometry } }
   }
+  // Un favori garde la longueur de ses tronçons, pas leurs coordonnées : elles
+  // satureraient le stockage. On les redécoupe alors dans son tracé.
+  const lines = route.segments[0].coords?.length ? route.segments.map((s) => s.coords) : cutLine(route.geometry, route.segments.map((s) => s.length_m))
   return {
     type: 'FeatureCollection',
-    features: route.segments.map((segment) => ({
+    features: route.segments.map((segment, i) => ({
       type: 'Feature',
-      properties: { level: segment.level, road: segment.road || '' },
-      geometry: { type: 'LineString', coordinates: segment.coords },
+      properties: { level: TRACE_LEVEL[streetKind(segment, sport)] ?? 'unknown', road: segment.road || '' },
+      geometry: { type: 'LineString', coordinates: lines[i] },
     })),
   }
+}
+
+/** Un tracé coupé en bouts de ces longueurs ; le dernier va jusqu'à l'arrivée. */
+function cutLine(line, lengths) {
+  const parts = []
+  let i = 1
+  let from = line[0]
+  for (const [n, length] of lengths.entries()) {
+    const part = [from]
+    let left = n === lengths.length - 1 ? Infinity : length
+    while (i < line.length) {
+      const step = haversine(from, line[i])
+      if (step > left) {
+        const f = left / step
+        from = [from[0] + (line[i][0] - from[0]) * f, from[1] + (line[i][1] - from[1]) * f]
+        part.push(from)
+        break
+      }
+      left -= step
+      from = line[i]
+      part.push(from)
+      i += 1
+    }
+    if (part.length < 2) part.push(from)
+    parts.push(part)
+  }
+  return parts
 }
 
 function crossingsToGeoJson(route) {
@@ -1741,7 +1796,7 @@ function crossingsToGeoJson(route) {
   }
 }
 
-/** Les autres propositions, en gris derrière celle qui est sélectionnée. */
+/** Les autres propositions, pâles derrière celle qui est sélectionnée. */
 function ghostToGeoJson(routes, active) {
   if (!routes?.length) return empty()
   return {
@@ -1770,16 +1825,14 @@ function FlyHud({ hud, ctl, route, onClose }) {
   const [speed, setSpeed] = useState(1)
   const call = (name, ...args) => ctl.current?.[name]?.(...args)
   return (
-    <div className="flyhud" ref={hud} data-paused="false" data-trend="flat">
-      <div className="flyhud__head">
-        <span className="flyhud__title">
-          <em>{t('Aperçu 3D')}</em>
-          <b>{routeName(route?.name) ?? t("Boucle")}</b>
-        </span>
-        <button className="flyhud__close" onClick={onClose} aria-label={t('Fermer l\'aperçu 3D')}>
-          <Icon name="close" size={16} />
+    <>
+      <div className="flyhead">
+        <button onClick={onClose} aria-label={t('Fermer l\'aperçu 3D')}>
+          <Icon name="close" size={22} />
         </button>
+        <b>{routeName(route?.name) ?? t('Boucle')}</b>
       </div>
+      <div className="flyhud" ref={hud} data-paused="false">
       <div className="flyhud__views" role="group" aria-label={t('Vue')}>
         {FLY_VIEWS.map((v) => (
           <button
@@ -1795,50 +1848,45 @@ function FlyHud({ hud, ctl, route, onClose }) {
         ))}
       </div>
       <div className="flyhud__stats">
-        <span>
-          <em>{t('Distance')}</em>
-          <b>
-            <span data-km>0,0</span> <small>/ {km(route?.distance_m ?? 0, 1)} {unitLabel()}</small>
-          </b>
-        </span>
-        <span>
-          <em>D+</em>
-          <b>
-            <span data-gain>0</span> <small>/ {route?.ascent_m != null ? Math.round(route.ascent_m) : '—'} m</small>
-          </b>
-        </span>
-        <span className="flyhud__slope">
-          <em>{t('Pente')}</em>
+        <p>
+          <b><span data-km>0,0</span> {unitLabel()}</b>
+          <span>{t('sur {n}', { n: km(route?.distance_m ?? 0, 1) })}</span>
+        </p>
+        <p>
+          <b><span data-gain>0</span> m</b>
+          <span>{route?.ascent_m != null ? t('sur {n}', { n: Math.round(route.ascent_m) }) : t('de montée')}</span>
+        </p>
+        <p>
           <b data-slope>—</b>
-        </span>
+          <span>{t('de pente')}</span>
+        </p>
       </div>
-      {chart && (
-        <div className="flyhud__chart" aria-hidden="true">
-          <svg viewBox="0 0 1000 60" preserveAspectRatio="none">
-            <path d={chart.area} className="flyhud__area" />
-            <path d={chart.line} className="flyhud__line" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="flyhud__done">
-            <path d={chart.area} className="flyhud__area flyhud__area--done" />
-            <path d={chart.line} className="flyhud__line flyhud__line--done" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <i className="flyhud__cursor" />
-        </div>
-      )}
-      <input
-        className="flyhud__seek"
-        data-seek
-        type="range"
-        min="0"
-        max="1000"
-        defaultValue="0"
-        aria-label={t('Avancer dans l\'aperçu')}
-        onInput={(e) => call('seek', Number(e.currentTarget.value) / 1000)}
-        onPointerUp={(e) => e.currentTarget.blur()}
-      />
-      <div className="flyhud__times">
-        <span data-time>0:00</span>
-        <span>{clock(flyDuration(route?.distance_m ?? 0))}</span>
+      {/* Le profil se parcourt du doigt : la barre de temps est posée dessus, invisible. */}
+      <div className="flyhud__chart">
+        {chart && (
+          <>
+            <svg viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
+              <path d={chart.area} className="flyhud__area" />
+              <path d={chart.line} className="flyhud__line" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="flyhud__done" aria-hidden="true">
+              <path d={chart.area} className="flyhud__area flyhud__area--done" />
+              <path d={chart.line} className="flyhud__line flyhud__line--done" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </>
+        )}
+        <i className="flyhud__cursor" />
+        <input
+          className="flyhud__seek"
+          data-seek
+          type="range"
+          min="0"
+          max="1000"
+          defaultValue="0"
+          aria-label={t('Avancer dans l\'aperçu')}
+          onInput={(e) => call('seek', Number(e.currentTarget.value) / 1000)}
+          onPointerUp={(e) => e.currentTarget.blur()}
+        />
       </div>
       <div className="flyhud__controls">
         <button className="flyhud__round" onClick={() => call('restart')} aria-label={t('Recommencer')}>
@@ -1862,7 +1910,8 @@ function FlyHud({ hud, ctl, route, onClose }) {
           {String(speed).replace('.', dec())}×
         </button>
       </div>
-    </div>
+      </div>
+    </>
   )
 }
 
@@ -1875,10 +1924,4 @@ const SPEEDS = [1, 2, 0.5]
 
 // Environ 600 m par seconde : une boucle de 10 km se survole en 17 s.
 const flyDuration = (metres) => Math.min(30_000, Math.max(10_000, metres / 0.6))
-
-/** « 1:05 » à partir de millisecondes. */
-const clock = (ms) => {
-  const s = Math.round(ms / 1000)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
 

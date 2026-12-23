@@ -94,7 +94,7 @@ for (let i = 0; i < 4 && (await button('Relancer').isVisible()); i++) {
 }
 if (await button('Relancer').isVisible()) throw new Error('relief indisponible : à relancer plus tard')
 await shot('1-boucles')
-await button(/Détails/).click()
+await page.locator('.rcard--on').click()
 await shot('3-detail')
 
 // La sortie : après deux minutes, dès qu'un virage approche — c'est là que le

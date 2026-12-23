@@ -1,170 +1,196 @@
-import { km, percent } from './format'
+import Icon from './Icon.jsx'
+import { km } from './format'
+import { KINDS, streetTotals, watchList } from './stretches'
 import { unitLabel } from './units'
 
 import { t } from './i18n'
 import { engineText } from './stepText'
-// « 3807 m » ne se lit pas d'un coup d'œil.
-const metres = (m) => (m < 1000 ? `${Math.round(m)} m` : `${km(m, 1)} ${unitLabel()}`)
+
+/** « 290 m », « 1,5 km » : à dix mètres près, la carte n'en sait pas plus. */
+export const metres = (m) => (m < 995 ? `${Math.round(m / 10) * 10} m` : `${km(m, 1)} ${unitLabel()}`)
+
+const VERDICTS = {
+  A: 'À l’écart du trafic',
+  B: 'Quelques passages à surveiller',
+  C: 'Longs passages en bord de route',
+}
+
+/** La note en quelques mots : ce qui la baisse vraiment, routes ou traversées. */
+export function verdictOf({ safety, distance_m }, watchedM) {
+  if (!safety) return t('Pas de note')
+  if (safety.grade !== 'A' && safety.unprotected_crossings > 0 && watchedM <= 0.05 * distance_m) return t('Des traversées sans passage piéton')
+  return t(VERDICTS[safety.grade] ?? VERDICTS.C)
+}
+
+export function Grade({ grade, className = '' }) {
+  // Sans analyse — un tracé de secours, un fichier —, un tiret dit « on ne sait
+  // pas », là où un « A » mentirait.
+  return (
+    <span className={`grade grade--${grade ?? 'unknown'} ${className}`} title={grade ? undefined : t('Sécurité non évaluée')}>
+      {grade ?? '—'}
+    </span>
+  )
+}
+
+/** Sous les vignettes : la note, et ce qu'il faut savoir avant d'ouvrir la fiche. */
+export function SafetyRow({ route, sport = 'run', onOpen }) {
+  const { total_m } = watchList(route, sport)
+  const { safety } = route
+  return (
+    <button className="saferow" onClick={onOpen}>
+      <Grade grade={safety?.grade} className="grade--big" />
+      <span>
+        <b>{verdictOf(route, total_m)}</b>
+        <em>
+          {!safety
+            ? t('trajet sans rues reconnues')
+            : [
+                `${Math.round(carfreeShare(route, sport) * 100)} % ${sport === 'bike' ? t('aménagé') : t('sans voitures')}`,
+                total_m >= 5 ? t('{m} à surveiller', { m: metres(total_m) }) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+        </em>
+      </span>
+      <Icon name="chevronRight" size={20} />
+    </button>
+  )
+}
+
+/** La part sans voitures : mesurée sur les rues, ou celle du moteur à défaut. */
+export function carfreeShare(route, sport = 'run') {
+  const totals = streetTotals(route, sport)
+  return totals ? totals.sure / Object.values(totals).reduce((a, b) => a + b) : (route.safety?.protected_share ?? 0)
+}
+
+const STREETS = {
+  run: {
+    sure: ['Sans voitures', 'noté sur la carte'],
+    calme: ['Rues calmes', 'trottoir probable'],
+    axe: ['Routes passantes', 'trottoir à confirmer'],
+    route: ['Autres routes', 'aucun trottoir connu'],
+  },
+  // Ce qui protège un cycliste n'est pas ce qui protège un coureur.
+  bike: {
+    sure: ['Voies cyclables', 'notées sur la carte'],
+    calme: ['Rues calmes', 'peu de voitures'],
+    axe: ['Routes passantes', 'on roule avec les voitures'],
+    route: ['Routes rapides', 'à éviter si tu peux'],
+  },
+}
 
 /**
- * Sur quoi repose la note. C'est l'écran qui porte la promesse du produit :
- * il ne suffit pas d'afficher « A », il faut montrer sur quoi elle repose.
- *
- * Deux sections, comme les cartes de Roovr : « Sécurité », quatre chiffres en
- * tuiles qu'on lit d'un coup d'œil, et « Surfaces », la barre des revêtements.
- * Ce qu'expliquent ces chiffres (`open`) se déplie sous les tuiles : le
- * tableau qui les détaillait d'emblée faisait une page de texte avant le
- * moindre graphique.
+ * Sur quoi repose la note. C'est l'écran qui porte la promesse du produit : il
+ * ne suffit pas d'écrire « A », il faut montrer les rues, et dire où regarder.
+ * Ce que Lacet suppose (« probable », « à confirmer ») se distingue de ce que
+ * la carte dit.
  */
-export default function SafetyPanel({ safety, surfaces, segments = [], distance, sport = 'run', open = true }) {
-  // Les rues calmes dont le trottoir manque sur la carte mais est probable : en
-  // ville, à 50 km/h ou moins (`separation` dans `engine/safety.js`). Sans
-  // elles, une boucle courue entièrement sur trottoir affichait « 51 % »
-  // et rien d'autre, comme si l'autre moitié était sur la chaussée.
-  const probable =
-    sport === 'bike' || !distance
-      ? 0
-      : segments.filter((s) => s.inferred && s.separation === 1.5 && s.level !== 'caution').reduce((m, s) => m + s.length_m, 0) / distance
+export default function SafetyPanel({ route, sport = 'run', onShow }) {
+  const { safety, distance_m } = route
+  const totals = streetTotals(route, sport)
+  const { passages, total_m, rest_m } = watchList(route, sport)
 
-  const rows = [
-    {
-      // Ce qui protège un cycliste n'est pas ce qui protège un coureur : le
-      // trottoir ne lui sert à rien, la bande cyclable si.
-      label: sport === 'bike' ? t('Aménagement cyclable') : t('Trottoir ou voie propre'),
-      value: percent(safety.protected_share),
-      // Volontairement sans couleur : c'est un renseignement, pas un verdict.
-      // Un parcours à 46 % de voie dédiée mais zéro mètre d'exposition est un
-      // bon parcours ; le peindre en rouge donnerait une fausse alerte.
-      tone: null,
-      // Ce qui n'y est pas n'est pas pour autant exposé : une rue calme dont le
-      // trottoir manque sur la carte en est absente, et se lisait comme le reste
-      // du parcours livré aux voitures.
-      hint:
-        sport === 'bike'
-          ? t('piste, bande ou voie sans voitures, connue de la carte')
-          : t('trottoir ou chemin connus de la carte — une rue calme au trottoir non noté n’y compte pas'),
-    },
-    ...(probable >= 0.01
-      ? [
-          {
-            label: t('Rue calme, trottoir probable'),
-            value: percent(probable),
-            tone: null,
-            hint: t('en ville, à 50 km/h ou moins : non noté sur la carte, mais presque toujours là'),
-          },
-        ]
-      : []),
-    // Absent d'un parcours enregistré avant cette mesure.
-    ...(sport !== 'bike' && safety.unsure_m !== undefined
-      ? [
-          {
-            label: t('Au bord d’une route passante'),
-            value: metres(safety.unsure_m),
-            tone:
-              safety.unsure_m === 0
-                ? 'good'
-                : safety.unsure_m <= 0.15 * distance && safety.longest_unsure_m <= 800
-                  ? 'warn'
-                  : 'bad',
-            hint:
-              safety.unsure_m > 0
-                ? t('plus de 30 km/h, trottoir non confirmé, dont {v1} d’affilée', { v1: metres(safety.longest_unsure_m) })
-                : t('plus de 30 km/h, trottoir non confirmé'),
-          },
-        ]
-      : []),
-    {
-      label: t('Exposé au trafic rapide'),
-      hint:
-        safety.longest_exposed_m > 0
-          ? t('dont {v1} m d\'un seul tenant', { v1: Math.round(safety.longest_exposed_m) })
-          : t('route à 80 km/h ou plus, sans trottoir ni accotement'),
-      value: `${Math.round(safety.exposed_m)} m`,
-      tone: safety.exposed_m === 0 ? 'good' : safety.exposed_share <= 0.03 ? 'warn' : 'bad',
-    },
-    {
-      label: t('Traversées non protégées'),
-      value: String(safety.unprotected_crossings),
-      // Les ronds blancs cerclés sur la carte : sans cette phrase, rien ne disait
-      // ce qu'ils étaient, et on les prenait pour des étapes.
-      hint:
-        [
-          safety.unprotected_crossings > 0 ? t('ronds cerclés de rouge sur la carte') : null,
-          safety.protected_crossings > 0
-            ? t('{protected_crossings} protégée(s), cerclées de jaune', { protected_crossings: safety.protected_crossings })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' · ') || null,
-      tone: safety.unprotected_crossings === 0 ? 'good' : 'warn',
-    },
-  ]
-
-  if (safety.unlit_m !== null && safety.unlit_m !== undefined) {
-    rows.push({
-      label: t('Non éclairé'),
-      value: `${Math.round(safety.unlit_m)} m`,
-      tone: safety.unlit_m === 0 ? 'good' : 'warn',
-    })
+  if (!safety) {
+    return (
+      <div className="verdict">
+        <Grade className="grade--huge" />
+        <span>
+          <b>{t('Pas de note')}</b>
+          {/* Deux raisons possibles, et elles n'appellent pas le même geste :
+              réessayer plus tard, ou accepter que ce tracé ne sera jamais noté. */}
+          <em>
+            {route.imported
+              ? t('Ce parcours ne suit aucune rue connue d\'ici : pas de note ni de virages dictés. Lacet le suit, le mesure et prévient si tu t\'en écartes.')
+              : t('Tracé par un calculateur public, faute des rues de ce coin : pas de note. Relance plus tard pour en avoir une.')}
+          </em>
+        </span>
+      </div>
+    )
   }
 
-  const surfaceRows = [
-    ['paved', t('Bitume'), surfaces.paved_m],
-    ['gravel', t('Chemin'), surfaces.gravel_m],
-    ['trail', t('Sentier'), surfaces.trail_m],
-    ['unknown', t('Indéterminé'), surfaces.unknown_m],
-  ].filter(([, , metres]) => metres > 1)
-
+  const near = { a: total_m < 995 ? metres(total_m) : `${km(total_m, 1)} ${unitLabel()}`, b: km(distance_m, 1) }
   return (
-    <>
-      <section className="block safety">
-        <div className="block__head">
-          <span className="label">{t('Sécurité')}</span>
-        </div>
-        <div className="safety__tiles">
-          {rows.map((row) => (
-            <div key={row.label} className="safety__tile">
-              <b className={`safety__value ${row.tone ? `safety__value--${row.tone}` : ''}`}>{row.value}</b>
-              <span>{row.label}</span>
-            </div>
-          ))}
-        </div>
-        {open && (
-          <div className="safety__more">
-            {rows
-              .filter((row) => row.hint)
-              .map((row) => (
-                <p key={row.label}>
-                  <b>{row.label}</b> : {row.hint}.
-                </p>
-              ))}
-            {safety.notes.map((note, i) => (
-              <p key={i} className="safety__note">
-                {engineText(note)}
-              </p>
+    <section className="safety">
+      <div className="verdict">
+        <Grade grade={safety.grade} className="grade--huge" />
+        <span>
+          <b>{verdictOf(route, total_m)}</b>
+          <em>
+            {total_m < 5
+              ? t('aucune route passante sur la carte')
+              : sport === 'bike'
+                ? t('{a} sur {b} avec les voitures', near)
+                : t('{a} sur {b} sans trottoir confirmé', near)}
+          </em>
+        </span>
+      </div>
+      {totals && (
+        <>
+          <div className="streets" aria-hidden="true">
+            {KINDS.filter((k) => totals[k] > 0).map((k) => (
+              <i key={k} className={`k-${k}`} style={{ flexGrow: totals[k] }} />
             ))}
           </div>
-        )}
-      </section>
+          <ul className="streets__legend">
+            {KINDS.filter((k) => totals[k] >= 5).map((k) => (
+              <li key={k}>
+                <i className={`k-${k}`} />
+                <b>{t(STREETS[sport][k][0])}</b>
+                <span>{t(STREETS[sport][k][1])}</span>
+                <em>{metres(totals[k])}</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {passages.length > 0 && (
+        <>
+          <h3 className="sheet__h">{t('À surveiller')}</h3>
+          <ol className="watch">
+            {passages.map((p, i) => (
+              <li key={p.from_m}>
+                <button onClick={() => p.mid && onShow?.(p.mid)}>
+                  <i className={`k-${p.kind}`}>{i + 1}</i>
+                  <span>
+                    <b>{p.name || t('Route sans nom')}</b>
+                    <em>{t('au {unit} {at} · {length}', { unit: unitLabel(), at: km(p.from_m, 1), length: metres(p.length_m) })}</em>
+                  </span>
+                  <Icon name="locate" size={18} />
+                </button>
+              </li>
+            ))}
+          </ol>
+          {rest_m >= 15 && <p className="watch__rest">{t('et {m} en petits bouts, en couleur sur la carte', { m: metres(rest_m) })}</p>}
+        </>
+      )}
+      <Why safety={safety} />
+    </section>
+  )
+}
 
-      <section className="block">
-        <div className="block__head">
-          <span className="label">{t('Surfaces')}</span>
-        </div>
-        <div className="bar" role="img" aria-label={t('Répartition des revêtements')}>
-          {surfaceRows.map(([key, , metres]) => (
-            <span key={key} className={`s--${key}`} style={{ width: `${(metres / distance) * 100}%` }} />
-          ))}
-        </div>
-        <div className="bar__legend">
-          {surfaceRows.map(([key, label, metres]) => (
-            <span key={key} className="bar__key">
-              <i className={`s--${key}`} />
-              {label} {percent(metres / distance)}
-            </span>
-          ))}
-        </div>
-      </section>
-    </>
+/** Le reste de ce qui compte dans la note, pour qui veut comprendre. */
+function Why({ safety }) {
+  const lines = [
+    safety.unprotected_crossings > 0 &&
+      t('Traversées non protégées : {n}. Des ronds cerclés de rouge sur la carte, de près.', { n: safety.unprotected_crossings }),
+    safety.protected_crossings > 0 &&
+      t('Traversées protégées : {n}. Des ronds cerclés de jaune.', { n: safety.protected_crossings }),
+    safety.exposed_m > 0 &&
+      t('Route à 80 km/h ou plus, sans trottoir ni accotement : {m}, dont {longest} d’affilée.', { m: metres(safety.exposed_m), longest: metres(safety.longest_exposed_m) }),
+    safety.unlit_m > 0 && t('Non éclairé : {m}.', { m: metres(safety.unlit_m) }),
+    ...safety.notes.map(engineText),
+    t('Note tirée d\'OpenStreetMap, parfois incomplet ou dépassé : reste attentif sur le terrain.'),
+  ].filter(Boolean)
+  return (
+    <details className="more">
+      <summary>
+        <Icon name="shield" size={20} />
+        <b>{t('Pourquoi cette note ?')}</b>
+        <Icon name="chevronDown" size={18} />
+      </summary>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </details>
   )
 }

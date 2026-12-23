@@ -89,6 +89,8 @@ const RELIEF = {
 // bande, une boucle est pénalisée au classement — mais proposée quand même, s'il
 // n'y a rien d'autre.
 const RELIEF_BAND_PER_KM = { flat: [0, 10], hilly: [12, Infinity] }
+/** Ce qu'un relief accepte de montée, en m/km — « Vallonné » compris. */
+export const reliefBand = (key) => RELIEF_BAND_PER_KM[key] ?? [3, 20]
 
 /**
  * Le badge d'un relief avant de chercher, d'après le D+ possible près du départ
@@ -202,6 +204,8 @@ export function climbMismatch(climb, routes) {
 // tracé hors bitume. « Mixte » n'y est pas : réglé par défaut, il se dirait en
 // permanence en ville, où il n'y a simplement pas de chemins.
 const SURFACE_BAND = { road: [0, 0.1], trail: [0.5, 1] }
+/** La part de chemins qu'un terrain accepte, « Mixte » compris. */
+export const surfaceBand = (key) => SURFACE_BAND[key] ?? [0.15, 0.85]
 
 /**
  * Le terrain demandé que le coin n'a pas : « Sentier » en ville, « Route »
@@ -262,63 +266,6 @@ export function nightfall(lat, lon, durationS, now = Date.now()) {
     else lo = mid
   }
   return hi
-}
-
-/**
- * Deux propositions face à face : les lignes qui les départagent, et une phrase
- * qui dit ce que chacune gagne. Une ligne n'a de gagnant que si l'écart compte —
- * deux minutes sur une heure, oui ; dix secondes, non.
- *
- * Rend `{ rows: [{ label, a, b, best: 'a'|'b'|null }], verdict }`.
- */
-export function compareRoutes(a, b, { nameA = t('la 1'), nameB = t('la 2') } = {}) {
-  const sa = a?.safety
-  const sb = b?.safety
-  const gains = { a: [], b: [] }
-  const rows = []
-  // `better` : la valeur la plus petite gagne (`low`) ou la plus grande (`high`).
-  const row = (label, va, vb, show, { better = null, min = 0, say = null } = {}) => {
-    if (va == null && vb == null) return
-    let best = null
-    if (better && va != null && vb != null && Math.abs(va - vb) > min) {
-      best = (better === 'low') === va < vb ? 'a' : 'b'
-      if (say) gains[best].push(say(Math.abs(va - vb), best === 'a' ? va : vb, best === 'a' ? vb : va))
-    }
-    rows.push({ label, a: va == null ? '—' : show(va), b: vb == null ? '—' : show(vb), best })
-  }
-  const rank = (g) => (g ? 'ABC'.indexOf(g) : null)
-  row(t('Note'), rank(sa?.grade), rank(sb?.grade), (r) => 'ABC'[r], {
-    better: 'low',
-    say: (_, w, l) => t('est plus sûre ({v1} contre {v2})', { v1: 'ABC'[w], v2: 'ABC'[l] }),
-  })
-  row(t('Distance'), a?.distance_m, b?.distance_m, (m) => `${km(m, 1)} ${unitLabel()}`)
-  row(t('Durée'), a?.duration_s, b?.duration_s, (s) => `${Math.round(s / 60)} min`, {
-    better: 'low',
-    min: 90,
-    say: (d) => t('gagne {v1} min', { v1: Math.round(d / 60) }),
-  })
-  row(t('Dénivelé +'), a?.ascent_m, b?.ascent_m, (m) => `${Math.round(m)} m`, {
-    better: 'low',
-    min: 15,
-    say: (d) => t('monte {v1} m de moins', { v1: Math.round(d) }),
-  })
-  row(t('Hors trafic'), sa?.protected_share, sb?.protected_share, (s) => `${Math.round(s * 100)} %`, {
-    better: 'high',
-    min: 0.05,
-    say: (d) => t('a {v1} points de plus à l\'abri du trafic', { v1: Math.round(d * 100) }),
-  })
-  row(t('Traversées non protégées'), sa?.unprotected_crossings, sb?.unprotected_crossings, String, {
-    better: 'low',
-    min: 0,
-    say: (d) => t('traverse {d} fois de moins sans protection', { d }),
-  })
-  const phrase = (name, list) => `${name} ${list.length > 1 ? t('{v1} et {v2}', { v1: list.slice(0, -1).join(', '), v2: list.at(-1) }) : list[0]}`
-  const parts = []
-  if (gains.a.length) parts.push(phrase(nameA, gains.a))
-  if (gains.b.length) parts.push(phrase(nameB, gains.b))
-  const said = parts.join(' ; ')
-  const verdict = parts.length ? `${said[0].toUpperCase()}${said.slice(1)}.` : t('Elles se valent : choisis au paysage.')
-  return { rows, verdict }
 }
 
 /** Ce qu'un lecteur d'écran entend quand les boucles arrivent : combien, puis la première. */

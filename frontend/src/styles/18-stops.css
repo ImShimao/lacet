@@ -27,6 +27,19 @@
   color: var(--text);
 }
 
+/* Dans la fiche : une ligne comme les autres, pas une carte. */
+.sheetrows > .stops {
+  margin: 0;
+  padding: 14px 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  font-size: var(--t15);
+}
+.sheetrows > .stops .stops__row {
+  gap: 12px;
+}
+
 /* Sur la carte : un rond sombre, l'icône en couleur — lisible sur les huit
    fonds, sans rivaliser avec le tracé. */
 .poi {

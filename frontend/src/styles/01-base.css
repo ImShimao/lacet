@@ -48,6 +48,20 @@
   --safe-fill: #0f7a45;
   --trail: #c58b4a;
   --water: #5ab8ff;
+  /* Les sortes de rues (`stretches.js`) : bleu, on y va tranquille ; jaune et
+     rouge, un passage à surveiller. Ni l'accent ni le vert n'y touchent. */
+  --k-sure: #4c87ff;
+  --k-calme: #a9c6ff;
+  --k-axe: #ffd426;
+  --k-route: #ff5c57;
+  --bar-habit: #3b4f70;
+  --bar-habit-top: #6d86b3;
+  --bar-best: #8fb0f2;
+  --bar-best-top: #dbe7ff;
+  /* Ce qu'on écrit sur ces aplats, 4,5:1 au moins. */
+  --ink-safe: #04261a;
+  --ink-axe: #2a2100;
+  --ink-route: #330705;
 
   /* Pleine, pas translucide : à 94 %, les rues de la carte se devinaient en
      traits derrière chaque panneau. */
@@ -68,15 +82,15 @@
      tracé est cerné de sombre : le jaune s'y lit, et les trois niveaux se
      distinguent aussi par leur clarté. */
   --map-dark-halo: #0a0d11;
-  --map-dark-safe: #2ed38a;
+  --map-dark-safe: #4c87ff;
   --map-dark-caution: #ffd426;
   --map-dark-risk: #ff5c57;
-  --map-dark-ghost: #a8b2bc;
+  --map-dark-ghost: #8fb0f2;
   --map-light-halo: #1b1f24;
-  --map-light-safe: #0e9f6e;
+  --map-light-safe: #1f63ea;
   --map-light-caution: #f5c000;
   --map-light-risk: #d92d20;
-  --map-light-ghost: #3a4550;
+  --map-light-ghost: #3f6fd0;
   --map-ink: #ffffff;
   --map-flown: #f3f5f7;
   --map-accuracy: #5aa9ff;
@@ -149,6 +163,15 @@
   --risk-vivid: #e0352b;
   --trail: #a8692b;
   --water: #1b6fc2;
+  --k-sure: #1f63ea;
+  --k-calme: #8fb4ff;
+  --k-axe: #ffcf1a;
+  --k-route: #d92d20;
+  --bar-habit: #a9b8cf;
+  --bar-habit-top: #cfd9e8;
+  --bar-best: #6f97e8;
+  --bar-best-top: #bcd0f8;
+  --ink-route: #ffffff;
   --glass: var(--surface);
   --lift: 0 2px 16px rgba(16, 34, 58, 0.17);
   --lift-up: 0 -3px 26px rgba(16, 34, 58, 0.13);

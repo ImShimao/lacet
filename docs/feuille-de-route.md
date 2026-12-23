@@ -33,7 +33,7 @@ Légende : **Fait** · **En cours** · *À faire*.
 | Profil d'altitude, sommet marqué | oui | non | **Fait** |
 | Mix de surfaces | oui | non | **Fait** |
 | Survol 3D piloté | oui | non | **Fait** (3 vues, vitesse, barre de temps) |
-| Comparer deux propositions côte à côte | non | non | **Fait** : tableau « la 1 contre la 2 », meilleure valeur en avant, verdict en une phrase |
+| Comparer les propositions côte à côte | non | non | **Fait** : toutes dans un tableau, la meilleure valeur en bleu |
 | Points d'eau sur le parcours | non | non | **Fait** |
 
 ## 3. Courir

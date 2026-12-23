@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closeClimb, energy, learnedPace, runFactor } from './effort'
+import { closeClimb, effortFor, energy, learnedPace, runFactor } from './effort'
 
 /**
  * Ce que coûte une sortie : sa montée, ses calories, et l'allure qu'on y tient
@@ -71,5 +71,35 @@ describe('l’allure apprise', () => {
 
   it('laisse de côté le tour du pâté de maisons', () => {
     expect(learnedPace([sortie(1), sortie(2), sortie(3, { actual_distance_m: 800 })], MAINTENANT)).toBeNull()
+  })
+})
+
+describe('facile ou dur, pour toi', () => {
+  const plate = (km) => ({ distance_m: km * 1000, elevation_profile: null })
+  const mois = [sortie(2, { actual_distance_m: 5000 }), sortie(5, { actual_distance_m: 8000 }), sortie(9, { actual_distance_m: 12_000 })]
+  const level = (km, runs = mois) => effortFor(plate(km), runs, 'run', MAINTENANT)?.level
+
+  it('se compare à ses propres sorties du mois', () => {
+    // L'habitude : 8 km ; la plus grosse : 12 km. Les seuils : 6, 10 et 13,2 km.
+    expect([5, 9, 12, 14].map((km) => level(km))).toEqual([0, 1, 2, 3])
+  })
+
+  it('compte la montée comme des kilomètres en plus', () => {
+    const cote = { distance_m: 9500, elevation_profile: Array.from({ length: 191 }, (_, i) => ({ dist_m: i * 50, ele_m: 200 + (i < 95 ? i * 4 : (190 - i) * 4) })) }
+    const out = effortFor(cote, mois, 'run', MAINTENANT)
+    expect(out.now.flat_m).toBeGreaterThan(10_000)
+    expect(out.level).toBe(2)
+  })
+
+  it('montre l’habitude et la plus grosse sortie', () => {
+    const out = effortFor(plate(9), mois, 'run', MAINTENANT)
+    expect(out.habit.m).toBe(8000)
+    expect(out.best).toMatchObject({ m: 12_000, ranAt: mois[2].ranAt })
+  })
+
+  it('se tait avant trois sorties du même sport dans le mois', () => {
+    expect(level(9, mois.slice(1))).toBeUndefined()
+    expect(level(9, [...mois.slice(1), sortie(40)])).toBeUndefined()
+    expect(level(9, [...mois.slice(1), sortie(3, { sport: 'bike' })])).toBeUndefined()
   })
 })

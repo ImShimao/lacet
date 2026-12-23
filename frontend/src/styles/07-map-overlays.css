@@ -518,7 +518,7 @@
   color: var(--accent-text);
 }
 .viapill--low {
-  top: calc(env(safe-area-inset-top) + 108px);
+  top: calc(env(safe-area-inset-top) + 76px);
 }
 .viapill button {
   display: grid;

@@ -55,6 +55,8 @@
   color: var(--on-accent);
 }
 .btn--big {
+  min-height: 56px;
+  border-radius: var(--r-18);
   font-size: var(--t17);
 }
 /* Le geste secondaire d'une rangée prend la place de son mot, pas la moitié :
@@ -208,13 +210,12 @@ html.native textarea {
 
 /* 44 px au doigt, comme le veut Apple, sans changer ce qu'on voit : une zone
    invisible déborde du bouton là où il est plus petit. Mesuré à 390 px : les
-   (i) et les croix faisaient 32 et 34 px, les puces de distance 35, le lien
-   « Comparer » 31, « Réinitialiser » 32. Le débord ne touche aucun voisin :
+   (i) et les croix faisaient 32 et 34 px, les puces de distance 35,
+   « Réinitialiser » 32. Le débord ne touche aucun voisin :
    seulement le vide autour. */
 .info-btn,
 .mapsheet__close,
 .modal__reset,
-.comparelink,
 .dist .chip,
 .chips .chip {
   position: relative;
@@ -226,7 +227,6 @@ html.native textarea {
   inset: -6px;
 }
 .modal__reset::after,
-.comparelink::after,
 .dist .chip::after,
 .chips .chip::after {
   content: '';

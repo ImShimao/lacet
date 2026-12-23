@@ -13,7 +13,6 @@
 /* ══ étiquettes de section ═══════════════════════════════════════════════ */
 
 .label,
-.strip__title,
 .search__title,
 .startmenu b,
 .acct__label {
@@ -112,9 +111,6 @@
    sécurité, surfaces, gestes, feuille de route, avis. Sur le fond du panneau,
    leur surface les sépare déjà ; le filet ne faisait qu'ajouter des traits. */
 .block,
-.strip,
-.steps,
-.loopact,
 .notice,
 .disclose {
   border-color: transparent;

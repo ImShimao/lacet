@@ -1,179 +1,688 @@
-/* Les cartes de parcours, qu'on fait défiler du pouce, et la barre d'action. */
+/* Les boucles trouvées : la barre du haut, les vignettes, la fiche, la comparaison. */
 
-/* ══ cartes de parcours ════════════════════════════════════════════════
-   Une carte par proposition, qui défile du pouce. Le chiffre qui décide —
-   la distance — en grand ; ce qui départage — durée, dénivelé, part protégée —
-   en ligne dessous. Les voisines dépassent sur les bords, atténuées : elles
-   disent qu'il y a d'autres choix sans rivaliser avec celui qu'on regarde.
-   ────────────────────────────────────────────────────────────────────── */
+.k-sure {
+  background: var(--k-sure);
+}
+.k-calme {
+  background: var(--k-calme);
+}
+.k-axe {
+  background: var(--k-axe);
+  color: var(--ink-axe);
+}
+.k-route {
+  background: var(--k-route);
+  color: var(--ink-route);
+}
 
-.cards {
-  --card-w: min(300px, calc(100cqw - 88px));
+/* ══ la barre du haut ══════════════════════════════════════════════════ */
+
+.stage__top--results,
+.stage__top--sheet {
+  right: 12px;
+  width: auto;
+}
+.stage__top--sheet {
   display: flex;
-  flex-direction: column;
-  gap: 9px;
-  /* Les cartes vont jusqu'aux bords du panneau : une voisine coupée par la
-     marge intérieure se lirait comme un défaut, pas comme une invitation. */
-  margin-inline: -18px;
+  justify-content: space-between;
+  pointer-events: none;
 }
-.cards__track {
-  position: relative;
+.askbar {
   display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  padding-block: 2px 6px;
+  align-items: stretch;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--lift);
 }
-.cards__track::-webkit-scrollbar {
-  display: none;
+.askbar > button:first-child {
+  flex: none;
+  width: 48px;
+  display: grid;
+  place-items: center;
 }
-.cards__pad {
-  flex: 0 0 max(0px, calc((100% - var(--card-w)) / 2 - 10px));
-}
-.rcard {
-  flex: 0 0 var(--card-w);
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  padding: 12px 14px 12px;
-  border-radius: var(--r-18);
-  background: var(--surface-2);
-  /* Une surface suffit à détacher la carte de la carte : seul le choix en
-     cours garde un contour, pour qu'il se lise sans chercher. */
-  border: 1.5px solid transparent;
-  /* 0,8 et pas 0,6 : à 0,6, le nom et les unités des autres propositions
-     tombaient à 3,1:1 en clair (4,1:1 en sombre), sous le 4,5:1 du WCAG AA.
-     Le contour d'accent suffit à distinguer le choix en cours. */
-  opacity: 0.8;
-  transition:
-    opacity 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-.rcard--on {
-  opacity: 1;
-  border-color: var(--accent);
-  background: var(--surface-2);
-}
-.rcard__top {
+.askbar__ask {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  padding: 0 17px 0 2px;
+  text-align: left;
 }
-.rcard__n {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--surface-3);
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
-  font-size: var(--t13);
-  font-weight: 600;
+.askbar b {
   flex: none;
+  align-self: center;
+  font-size: var(--t17);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
-.rcard--on .rcard__n {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.rcard__dir {
+.askbar span {
   flex: 1;
   min-width: 0;
-  font-size: var(--t13);
-  font-weight: 600;
-  color: var(--text-3);
+  font-size: var(--t15);
+  color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rcard--on .rcard__dir {
-  color: var(--accent-text);
-}
-.rcard__dir::first-letter {
-  text-transform: uppercase;
-}
-.rcard__km {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: var(--t15);
-  font-weight: 700;
-  color: var(--text-2);
-  line-height: 1;
-}
-/* Le relief en miniature, calé à droite du chiffre : un aplat doux sous un
-   trait, aux couleurs de l'accent. */
-.rcard__spark {
-  margin-left: auto;
-  align-self: flex-end;
+.askbar .icon {
   flex: none;
 }
-.rcard__spark-fill {
-  fill: var(--accent-soft);
+.askbar--title {
+  width: max-content;
+  padding-right: 22px;
 }
-.rcard__spark-line {
+.askbar__round {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+
+/* ══ les vignettes ═════════════════════════════════════════════════════ */
+
+.cards {
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 8px;
+  /* Jusqu'aux bords du panneau : une voisine coupée invite à faire défiler. */
+  margin-inline: -20px;
+  /* Le haut laisse dépasser le ✓ des vignettes. */
+  padding: 6px 20px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cards::-webkit-scrollbar {
+  display: none;
+}
+.rcard {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 8px 15px 8px 10px;
+  border: 2px solid transparent;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  text-align: left;
+  transition: border-color 0.18s ease;
+}
+.rcard--on {
+  border-color: var(--k-sure);
+}
+.rcard b {
+  display: block;
+  font-size: var(--t17);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.rcard--on b {
+  color: var(--text);
+}
+.rcard em {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: var(--t13);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.rcard__held {
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--k-sure);
+  color: #fff;
+  box-shadow: 0 0 0 2.5px var(--surface);
+}
+.rcard--compare {
+  color: var(--accent-text);
+  font-size: var(--t15);
+  font-weight: 600;
+}
+.loopshape {
+  flex: none;
+}
+.loopshape path {
   fill: none;
-  stroke: var(--accent-text);
-  stroke-width: 1.5;
+  stroke: var(--text-3);
+  stroke-width: 2.6;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.rcard__km b {
-  font-size: var(--t38);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  margin-right: 1px;
+.loopshape circle {
+  fill: var(--text-2);
 }
-.rcard__name {
-  margin-top: 5px;
-  font-size: var(--t13);
-  font-weight: 600;
-  color: var(--text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.rcard--on .loopshape path,
+.compare__on .loopshape path {
+  stroke: var(--k-sure);
 }
-.rcard__stats {
-  display: flex;
-  gap: 14px;
-  margin-top: 8px;
-  font-size: var(--t13);
-  color: var(--text-3);
-  white-space: nowrap;
-}
-.rcard__stats b {
-  color: var(--text);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.cards__dots {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-}
-.cards__dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--surface-3);
-  transition:
-    width 0.2s ease,
-    background 0.2s ease;
-}
-.cards__dots i.on {
-  width: 18px;
-  background: var(--accent);
+.rcard--on .loopshape circle,
+.compare__on .loopshape circle {
+  fill: var(--text);
 }
 
-/* Ce qu'on fait d'une boucle, dans son détail : trois boutons nommés. */
-/* « Envoyer ce parcours » : une ligne par destination, son logo, son chemin.
+/* ══ la boucle choisie ═════════════════════════════════════════════════ */
+
+.loop__title,
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+}
+.loop__title h2,
+.sheet__head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t17);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.heart {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -10px -6px 0;
+}
+.heart--on {
+  color: var(--accent-text);
+}
+.loop__why {
+  margin: -6px 0 0;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+/* Ce que la boucle tient de la demande, et de combien elle rate le reste. */
+.wishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wishes > li,
+.wishes button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 13px 0 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: var(--t15);
+  white-space: nowrap;
+}
+.wishes b {
+  font-weight: 600;
+}
+.wishes span {
+  color: var(--text-2);
+}
+.wishes i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--k-sure);
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+}
+.wishes > .wishes--miss {
+  background: var(--caution-soft);
+}
+.wishes--miss i {
+  background: var(--k-axe);
+  color: var(--ink-axe);
+}
+.figures {
+  display: grid;
+  /* Le grand chiffre prend sa place entière : serré, il passait sous la durée. */
+  grid-template-columns: minmax(max-content, 1.5fr) 1fr auto;
+  align-items: end;
+  gap: 0 12px;
+}
+.figure {
+  display: grid;
+  margin: 0;
+  min-width: 0;
+}
+.figure b {
+  font-size: var(--t20);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.figure small {
+  margin-left: 4px;
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.figure span {
+  font-size: var(--t13);
+  color: var(--text-3);
+}
+.figure--main b {
+  font-size: var(--t52);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.figure--main small {
+  font-size: 0.38em;
+}
+.panel--results > .strip__svg--mini {
+  flex: none;
+  width: calc(100% + 40px);
+  margin-inline: -20px;
+}
+.saferow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  text-align: left;
+}
+.saferow > span:not(.grade),
+.verdict > span:not(.grade) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.saferow b,
+.verdict b {
+  font-size: var(--t17);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.saferow em {
+  font-size: var(--t13);
+}
+.verdict em {
+  font-size: var(--t15);
+}
+.saferow em,
+.verdict em {
+  font-style: normal;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.saferow > .icon {
+  color: var(--text-3);
+}
+
+/* ══ la fiche ══════════════════════════════════════════════════════════ */
+
+.figures--sheet {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+}
+.figures--sheet .figure b {
+  font-size: var(--t24);
+}
+.panel--sheet > .figures--sheet {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sheet__h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0 0 6px;
+  font-size: var(--t17);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.sheet__h span {
+  font-size: var(--t13);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.streets {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.streets i {
+  min-width: 4px;
+  flex-basis: 0;
+}
+.streets__legend {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.streets__legend li {
+  display: grid;
+  grid-template-columns: 11px auto 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 30px;
+  font-size: var(--t15);
+}
+.streets__legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+}
+.streets__legend b {
+  font-weight: 600;
+}
+.streets__legend span {
+  font-size: var(--t13);
+  color: var(--text-3);
+}
+.streets__legend em {
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.safety > .sheet__h {
+  margin-top: 18px;
+}
+.watch {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.watch button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  text-align: left;
+}
+.watch i,
+.watchpin {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: var(--t13);
+  font-weight: 800;
+}
+.watchpin {
+  box-shadow: 0 0 0 2.5px var(--map-dark-halo);
+  pointer-events: none;
+}
+.watch span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.watch b {
+  font-size: var(--t15);
+  font-weight: 600;
+}
+.watch em {
+  font-style: normal;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.watch .icon {
+  flex: none;
+  color: var(--accent-text);
+}
+.watch__rest {
+  margin: 4px 0 0;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+
+/* Les barres de l'effort : ce que la montée ajoute est une montagne au sommet. */
+.effort h3 {
+  margin: 0;
+  font-size: var(--t24);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.effort p {
+  margin: 2px 0 14px;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.effort__bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+}
+.effort__bar {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: var(--t13);
+  text-align: center;
+}
+.effort__bar b {
+  font-size: var(--t17);
+  font-variant-numeric: tabular-nums;
+}
+.effort__bar span {
+  width: 100%;
+  padding: 6px 2px 0;
+  border-top: 2px solid var(--line);
+  color: var(--text-2);
+}
+.effort__bar svg {
+  display: block;
+  max-width: 90%;
+  margin-bottom: -5px;
+  fill: var(--tone);
+}
+.effort__climb {
+  fill: var(--snow);
+}
+.effort__bar--habit {
+  --tone: var(--bar-habit);
+  --snow: var(--bar-habit-top);
+}
+.effort__bar--best {
+  --tone: var(--bar-best);
+  --snow: var(--bar-best-top);
+}
+.effort__bar--now {
+  --tone: var(--k-sure);
+  --snow: var(--k-calme);
+}
+.effort__bar--now span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Les lignes de la fiche : une icône, un nom, sa valeur. */
+.sheetrows {
+  border-top: 1px solid var(--line-soft);
+}
+.actionbar > .btn:not(.btn--fit, .btn--icon) {
+  flex: 1;
+}
+.sheetrow,
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 0;
+  font-size: var(--t15);
+  text-align: left;
+  list-style: none;
+}
+.more > summary {
+  cursor: pointer;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.sheetrows > * {
+  border-bottom: 1px solid var(--line-soft);
+}
+.sheetrow > .icon,
+.more > summary > .icon {
+  flex: none;
+  color: var(--text-2);
+}
+.sheetrow b,
+.more > summary b {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.sheetrow > span,
+.more > summary > span {
+  color: var(--text-2);
+  text-align: right;
+}
+.panel > .sheetrow b {
+  flex: none;
+}
+.panel > .sheetrow > span {
+  flex: 1;
+  font-size: var(--t13);
+}
+.more[open] > summary > .icon:last-child {
+  transform: rotate(180deg);
+}
+.more > p {
+  margin: 0 0 8px;
+  font-size: var(--t13);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.steps ol {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.steps ol button {
+  display: grid;
+  grid-template-columns: 20px 3em 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font-size: var(--t15);
+  text-align: left;
+}
+.steps em {
+  font-style: normal;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.steps ol .icon {
+  color: var(--accent-text);
+}
+
+/* ══ rien trouvé ═══════════════════════════════════════════════════════ */
+
+.panel--nothing h2 {
+  margin: 0;
+  font-size: var(--t24);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.panel--nothing > p {
+  margin: -6px 0 2px;
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.wishes > li:has(button) {
+  padding: 0;
+  background: none;
+}
+.wishes button {
+  min-height: 44px;
+  padding: 0 9px 0 13px;
+}
+.wishes button i {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.wishes button > .icon {
+  color: var(--accent-text);
+}
+.loopacts--row .loopact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 6px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--t13);
+  font-weight: 600;
+  text-align: center;
+  transition:
+    background 0.15s ease,
+    transform 0.12s ease;
+}
+.loopact span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.loopact b {
+  font-size: var(--t17);
+  line-height: 21px;
+}
+
+/* « Envoyer la boucle » : une tuile par destination.
    Puis, pour Strava et Komoot, les étapes numérotées à leur couleur. */
 .sendsheet {
   display: grid;
@@ -227,52 +736,57 @@
   background: var(--surface-2);
   color: var(--text-2);
 }
-.sendsheet__list {
+.sendsheet__grid {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
 }
-.sendsheet__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-14);
-  border: 1px solid var(--line);
+.sendsheet__grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 124px;
+  padding: 8px 4px;
+  border-radius: var(--r-18);
   background: var(--surface-2);
-  color: var(--text-3);
-  font: inherit;
-  text-align: left;
+  text-align: center;
 }
-.sendsheet__row:active {
-  transform: scale(0.98);
+.sendsheet__grid button:active {
+  transform: scale(0.97);
 }
-.sendsheet__text {
-  flex: 1;
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.sendsheet__text b {
-  color: var(--text);
+.sendsheet__grid b {
   font-size: var(--t15);
+  font-weight: 700;
 }
-.sendsheet__text em,
+.sendsheet__grid em {
+  font-style: normal;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.sendsheet__grid .brand {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 9px;
+}
+.sendsheet__grid .brand b {
+  font-size: var(--t24);
+}
 .sendsheet__steps em {
   font-style: normal;
   font-size: var(--t13);
   color: var(--text-2);
 }
-/* La pastille d'une app : son initiale en blanc, sur sa couleur, dans un rond
-   comme chez Roovr — la présentation, pas les symboles des marques. */
+/* La pastille d'une app : son initiale en blanc, sur sa couleur, dans un carré
+   aux coins ronds — la présentation, pas les symboles des marques. */
 .brand {
   flex: none;
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
+  border-radius: var(--r-14);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 6px rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.12);
 }
 .brand b {
   font-size: var(--t17);
@@ -370,7 +884,6 @@
 }
 .loopact--on {
   color: var(--accent-text);
-  border-color: var(--accent-line);
   background: var(--accent-soft);
 }
 
@@ -381,24 +894,12 @@
   bottom: 0;
   z-index: 3;
   display: flex;
-  align-items: center;
   gap: 8px;
   /* Déborde du rembourrage du panneau pour se poser à ras de son bord. */
-  margin: 0 -18px -22px;
-  padding: 18px 18px 14px;
-  /* Le contenu qui défile dessous s'efface au lieu d'être coupé net. */
-  /* Un aplat et un filet, comme une barre d'outils iOS : le fondu de 16 px
-     qui effaçait le contenu dessous était un dégradé, et il baguait. */
+  margin: 0 -20px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--line-soft);
-}
-.actionbar .btn--primary {
-  /* Déjà grand : agrandi avec le texte, il ne tenait plus à côté des quatre
-     boutons sur un petit écran. */
-  font-size: var(--t15);
-  /* La hauteur exacte des ronds à côté : son texte la poussait à 50,5 px. */
-  min-height: 48px;
-  padding-block: 0;
 }
 /* La barre fait déjà office de fin de zone : le fondu du bas la voilerait. */
 .side__body:has(.actionbar, .summary__actions) {
@@ -443,110 +944,94 @@
   color: var(--text);
 }
 
-/* « Détails », sur la carte de parcours choisie — seulement quand le détail
-   est replié. */
-.rcard__more {
-  display: none;
-  align-items: center;
-  gap: 2px;
-  margin-left: 2px;
-  font-size: var(--t13);
-  font-weight: 700;
-  color: var(--accent-text);
-  white-space: nowrap;
-}
-
-/* Petit écran (SE) : quatre boutons et « Démarrer » sur 296 px. Les boutons
-   cèdent quatre pixels chacun, et « Démarrer » son triangle — le mot suffit. */
-@container lacet (max-width: 380px) {
-  .actionbar {
-    gap: 6px;
-  }
-  .actionbar .btn--icon {
-    width: 44px;
-  }
-  .actionbar .btn--primary {
-    padding-inline: 8px;
-  }
-  .actionbar .btn--primary .icon {
-    display: none;
-  }
-}
-
-/* « Comparer » : deux colonnes, la meilleure valeur de chaque ligne en avant. */
-/* Jusqu'à vingt propositions : les pastilles débordaient et élargissaient la
-   fiche entière, tableau rogné à droite. Elles défilent maintenant sur une
-   ligne, à l'intérieur de la fiche, qui garde la largeur de l'écran. */
+/* « Comparer » : une colonne par boucle ; au-delà de trois, elles défilent. */
 .compare {
-  grid-template-columns: minmax(0, 1fr);
-}
-.compare__pick {
-  display: flex;
-  gap: 6px;
+  margin-inline: -20px;
+  padding-inline: 14px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin-inline: -14px;
-  padding-inline: 14px;
-  scroll-padding-inline: 14px;
 }
-.compare__pick::-webkit-scrollbar {
+.compare::-webkit-scrollbar {
   display: none;
 }
-.compare__pick button {
-  flex: none;
-  min-width: 36px;
-  height: 32px;
-  border-radius: var(--r-18);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-weight: 600;
-}
-.compare__pick button[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-.compare__table {
+.compare table {
   width: 100%;
-  border-collapse: collapse;
+  min-width: calc(var(--n) * 74px * var(--text-scale));
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
-.compare__table th,
-.compare__table td {
-  padding: 7px 4px;
-  border-bottom: 1px solid var(--line);
-  text-align: right;
+.compare tr {
+  position: relative;
 }
-.compare__table thead th {
+.compare thead button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 0;
+}
+/* Le nom de la ligne au-dessus de ses valeurs : une colonne de moins, et rien
+   ne se coupe. Il reste à gauche quand les boucles défilent. */
+.compare tbody th {
+  position: sticky;
+  left: 0;
+  padding: 0;
+  vertical-align: top;
+  white-space: nowrap;
   font-size: var(--t13);
-  color: var(--text-2);
-}
-.compare__table tbody th {
-  text-align: left;
   font-weight: 500;
+  color: var(--text-3);
+}
+.compare thead td {
+  width: 1px;
+  height: 0;
+  padding: 0;
+}
+.compare thead th,
+.compare td {
+  text-align: center;
+}
+.compare td {
+  height: 62px;
+  padding: 24px 2px 6px;
+  vertical-align: bottom;
+}
+.compare td b {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--t15);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.compare td small {
+  display: block;
+  font-size: var(--t13);
   color: var(--text-2);
 }
-.compare__best {
-  font-weight: 700;
-  color: var(--accent-text);
+.compare td .compare__best {
+  background: var(--k-sure);
+  color: #fff;
 }
-.compare__verdict {
-  margin: 0;
-  line-height: 1.45;
+.compare__bar {
+  display: block;
+  width: 26px;
+  margin: 0 auto 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--bar-habit);
 }
-/* « Comparer les N propositions » : un lien discret sous les cartes. */
-.comparelink {
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 2px auto 0;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--accent-text);
-  font-weight: 600;
-  font-size: var(--t13);
+.compare__bar--watch {
+  background: color-mix(in srgb, var(--k-axe) 55%, var(--surface));
+}
+.compare__on {
+  background: var(--accent-soft);
+}
+.compare thead .compare__on {
+  border-radius: var(--r-14) var(--r-14) 0 0;
+}
+.compare tr:last-child .compare__on {
+  border-radius: 0 0 var(--r-14) var(--r-14);
 }

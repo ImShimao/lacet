@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULTS } from './FiltersSheet.jsx'
-import { filtersLine, freeRunName, runEntry, summarise, toRequest } from './request'
+import { askLine, filtersLine, freeRunName, runEntry, toRequest } from './request'
 
 const start = { lat: 47.9, lon: 7.2 }
 
@@ -75,22 +75,30 @@ describe('la demande au moteur', () => {
   })
 })
 
-describe('la pastille d’activité', () => {
-  it('dit la forme choisie, et rien en « Auto »', () => {
-    expect(summarise({ ...DEFAULTS, mode: 'distance', distance_km: 10 })).toBe('10 km · 6:30/km')
-    expect(summarise({ ...DEFAULTS, mode: 'distance', distance_km: 10, form: 'laps', laps: 3 })).toBe('10 km · 3 tours · 6:30/km')
-    expect(summarise({ ...DEFAULTS, mode: 'duration', duration_min: 60, form: 'eight' })).toBe('≈9 km · deux boucles · 6:30/km')
-    expect(summarise({ ...DEFAULTS, form: 'loop' })).toContain('une boucle')
+describe('la demande, en haut des résultats', () => {
+  const dix = { ...DEFAULTS, mode: 'distance', distance_km: 10 }
+
+  it('dit la longueur, puis les filtres', () => {
+    expect(askLine(dix)).toBe('10 km · Mixte · Vallonné')
+    expect(askLine({ ...dix, form: 'laps', laps: 3 })).toBe('10 km · Mixte · Vallonné · 3 tours')
+    expect(askLine({ ...DEFAULTS, mode: 'duration', duration_min: 60 })).toBe('1 h · Mixte · Vallonné')
   })
 
   it('dit « inédites » quand on écarte les boucles déjà courues', () => {
-    expect(summarise({ ...DEFAULTS, mode: 'distance', distance_km: 10, avoid: ['known'] })).toBe('10 km · inédites · 6:30/km')
+    expect(askLine({ ...dix, avoid: ['known'] })).toContain('inédites')
     // Ce ne sont pas des rues : elles ne partent pas en évitement au moteur.
     expect(toRequest({ ...DEFAULTS, safety: 'standard', avoid: ['known', 'steps'] }, start).avoid).toEqual(['steps'])
   })
 
   it('ne parle pas de « Semi » à vélo', () => {
-    expect(summarise({ ...DEFAULTS, sport: 'bike', mode: 'distance', distance_km: 21.0975 })).toBe('21,098 km · 20 km/h')
+    expect(askLine({ ...dix, distance_km: 21.0975 })).toContain('Semi')
+    expect(askLine({ ...dix, sport: 'bike', distance_km: 21.0975 })).toContain('21,098 km')
+  })
+
+  it('n’annonce une distance pour un trajet que si on l’a réglée', () => {
+    expect(askLine(dix, { journey: true })).toBe('Trajet · Mixte · Vallonné')
+    expect(askLine(dix, { journey: true, roundtrip: true })).toBe('Aller-retour · Mixte · Vallonné')
+    expect(askLine(dix, { journey: true, stretched: true })).toBe('Trajet · 10 km · Mixte · Vallonné')
   })
 })
 

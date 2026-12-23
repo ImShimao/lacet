@@ -89,6 +89,8 @@ const LEARN_MIN_M = 1500
 const LEARN_RUNS = 3
 const DAY_MS = 86_400_000
 
+const ofSport = (history, sport) => (history ?? []).filter((r) => (r.sport || 'run') === sport && r.actual_distance_m >= LEARN_MIN_M)
+
 /**
  * L'allure tenue à plat ces trente derniers jours, en secondes par kilomètre —
  * à défaut, ces trois derniers mois. `null` avant trois sorties à pied : on
@@ -96,9 +98,7 @@ const DAY_MS = 86_400_000
  * marchée avec un ami ne doit pas ralentir toutes les autres.
  */
 export function learnedPace(history, now = new Date()) {
-  const runs = (history ?? []).filter(
-    (r) => (r.sport || 'run') === 'run' && r.actual_distance_m >= LEARN_MIN_M && r.actual_duration_s > 0,
-  )
+  const runs = ofSport(history, 'run').filter((r) => r.actual_duration_s > 0)
   for (const days of [30, 90]) {
     const recent = runs.filter((r) => now - new Date(r.ranAt) <= days * DAY_MS)
     if (recent.length < LEARN_RUNS) continue
@@ -108,4 +108,28 @@ export function learnedPace(history, now = new Date()) {
     return Math.min(1200, Math.max(150, Math.round(paces[Math.floor(paces.length / 2)] / 5) * 5))
   }
   return null
+}
+
+/** Les mots de `effortFor`, du plus doux au plus rude — ceux du ressenti d'après course. */
+export const EFFORTS = ['facile', 'normal', 'dur', 'très dur']
+
+/**
+ * Ce que cette boucle demande à **cette** personne : sa longueur, montée comprise,
+ * à côté de ses sorties des trente derniers jours. Rend le niveau (rang dans
+ * `EFFORTS`), et trois mesures à dessiner — l'habitude, la plus grosse, celle-ci —
+ * en mètres courus (`m`) et en mètres de plat qui demandent autant (`flat_m`).
+ * `null` avant trois sorties : deux ne font pas une habitude.
+ */
+export function effortFor(route, history, sport = 'run', now = new Date()) {
+  const runs = ofSport(history, sport)
+    .filter((r) => now - new Date(r.ranAt) <= 30 * DAY_MS)
+    .map((r) => ({ m: r.actual_distance_m, flat_m: r.actual_distance_m * runFactor(r), ranAt: r.ranAt }))
+    .sort((a, b) => a.flat_m - b.flat_m)
+  if (runs.length < LEARN_RUNS || !(route?.distance_m > 0)) return null
+  const habit = runs[(runs.length - 1) >> 1]
+  const best = runs.at(-1)
+  const middle = (habit.flat_m + runs[runs.length >> 1].flat_m) / 2
+  const flat = route.distance_m * (sport === 'bike' ? 1 : routeFactor(route.elevation_profile))
+  const level = [0.75 * middle, (middle + best.flat_m) / 2, 1.1 * best.flat_m].filter((limit) => flat > limit).length
+  return { level, habit, best, now: { m: route.distance_m, flat_m: flat } }
 }

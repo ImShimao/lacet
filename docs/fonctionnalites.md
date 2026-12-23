@@ -24,10 +24,9 @@ on veut en courir 10, ou 45 minutes — Lacet propose des chemins vers B qui fon
 ce compte, chacun par un côté différent (« Par le nord-ouest »), sans aller-retour au bout
 d'une rue pour faire le compte.
 
-**Il aide à choisir.** « Comparer les propositions », sous les cartes, met la proposition
-affichée face à une autre : note, distance, durée, dénivelé, part à l'abri du
-trafic, traversées non protégées — la meilleure valeur en avant —, et une
-phrase qui dit ce que chacune gagne (« la 1 est plus sûre, la 2 gagne 3 min »).
+**Il aide à choisir.** « Comparer », au bout des vignettes, met toutes les boucles
+côte à côte : note, distance, durée, montée, part sans voitures, longueur à
+surveiller, la meilleure valeur en bleu.
 
 **Il refuse les routes dangereuses.** Chaque tronçon est évalué : vitesse de la
 voie, trottoir ou piste séparée, éclairage la nuit, traversées protégées ou non.

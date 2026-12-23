@@ -352,7 +352,7 @@ export const mapToken = (name) => getComputedStyle(document.documentElement).get
 /**
  * Les couleurs du tracé sur un fond `dark` ou `light`. Le fond décide, pas le
  * thème de l'app : un fond clair reste clair sous un thème sombre. `unknown`,
- * un tracé que Lacet n'a pas pu juger, prend l'accent — ni vert ni rouge, les
+ * un tracé que Lacet n'a pas pu juger, prend l'accent — ni jaune ni rouge, les
  * autres couleurs sont un avis et il n'y en a pas ici.
  */
 export function traceColors(contrast) {
@@ -363,9 +363,8 @@ export function traceColors(contrast) {
     risk: on('risk'),
     ghost: on('ghost'),
     halo: on('halo'),
-    // Le liseré clair ne sert que sur un fond sombre : sur un fond clair, il
-    // faisait du tracé trois traits parallèles. Il y prend la couleur du halo.
-    edge: contrast === 'dark' ? '#ffffff' : on('halo'),
+    // Le même liseré sombre partout : clair, il faisait du tracé trois traits.
+    edge: on('halo'),
     unknown: mapToken(contrast === 'dark' ? '--accent-light' : '--accent-deep'),
   }
 }

@@ -55,10 +55,9 @@ function afficher(props = {}) {
       error={null}
       result={{ routes, rejected: [], meta: props.meta ?? {}, request: {} }}
       selected={routes[0]}
-      detail
+      sheet="full"
       params={{ sport: 'run', surface: 'mixed', elevation: 'rolling', safety: 'safe', distance_km: 10, mode: 'distance' }}
       isFavorite={() => false}
-      onToggleDetail={() => {}}
       onSearch={() => {}}
       onSelect={() => {}}
       onStart={() => {}}
@@ -106,7 +105,7 @@ describe('les avertissements de l’écran', () => {
     vi.setSystemTime(new Date('2026-06-15T12:00:00'))
     try {
       afficher()
-      expect(screen.getByText(/Retour vers \d/)).toBeInTheDocument()
+      expect(screen.getByText('retour prévu')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
@@ -137,16 +136,6 @@ describe('les avertissements de l’écran', () => {
     expect(onSearch).toHaveBeenCalled()
   })
 
-  it('« Partager » dit où envoyer la boucle, et comment', () => {
-    afficher()
-    fireEvent.click(screen.getByRole('button', { name: 'Envoyer ce parcours' }))
-    expect(screen.getByText('Garmin Connect')).toBeInTheDocument()
-    // Komoot ne lit pas le partage d'iOS : la ligne ouvre un guide pas à pas.
-    fireEvent.click(screen.getByRole('button', { name: /Komoot/ }))
-    expect(screen.getByText('Pousser cette boucle sur Komoot')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ouvrir Komoot' })).toBeInTheDocument()
-  })
-
   it('n’inventent pas de note quand le moteur n’a pas pu juger', () => {
     // Le calculateur de secours ne regarde ni trottoirs ni traversées : sans
     // cette règle, la pastille affichait « A » et le tracé passait pour sûr.
@@ -154,7 +143,7 @@ describe('les avertissements de l’écran', () => {
     const pastille = container.querySelector('.grade')
     expect(pastille).toHaveTextContent('—')
     expect(pastille.className).toContain('grade--unknown')
-    expect(screen.queryByText('D+ 0 m')).not.toBeInTheDocument()
+    expect(screen.queryByText('+0 m')).not.toBeInTheDocument()
   })
 
 })
@@ -195,16 +184,16 @@ describe('un « 8 »', () => {
     // Deux boucles différentes enchaînées au départ : « 4,6 km × 2 » laisserait
     // croire qu'on refait deux fois les mêmes rues.
     const huit = boucle({ laps: 2, lap_distance_m: 4950, lap_distances_m: [5120.4, 4779.6], figure_eight: true })
-    const { container } = afficher({ routes: [huit] })
-    expect(container.querySelector('.rcard__dir')).toHaveTextContent('5,1 + 4,8 km')
+    afficher({ routes: [huit] })
+    expect(screen.getByText('5,1 + 4,8 km')).toBeInTheDocument()
     expect(screen.getByText(/Deux boucles différentes/)).toBeInTheDocument()
     expect(screen.queryByText(/à parcourir/)).not.toBeInTheDocument()
   })
 
   it('laisse une boucle répétée dire combien de fois', () => {
     const tours = boucle({ laps: 2, lap_distance_m: 4950, lap_distances_m: [4950, 4950], figure_eight: false })
-    const { container } = afficher({ routes: [tours] })
-    expect(container.querySelector('.rcard__dir')).toHaveTextContent('5,0 km × 2')
+    afficher({ routes: [tours] })
+    expect(screen.getByText('5,0 km × 2')).toBeInTheDocument()
     expect(screen.getByText(/à parcourir/)).toBeInTheDocument()
   })
 })
@@ -252,16 +241,63 @@ describe('l’accueil : la distance en grand', () => {
 })
 
 describe('une boucle importée', () => {
-  afterEach(cleanup)
-
-  it('se signale à son arrivée, et se referme pour revenir au générateur', () => {
-    // Après un import, l'écran ne montrait que le fichier : sans bouton,
-    // revenir à « Trouver ma boucle » demandait de deviner un autre chemin.
-    const onBack = vi.fn()
-    afficher({ routes: [boucle({ imported: true, matched: true })], freshImport: true, onBack })
+  it('se signale à son arrivée', () => {
+    afficher({ routes: [boucle({ imported: true, matched: true })], freshImport: true })
     expect(screen.getByRole('status')).toHaveTextContent('importé et analysé')
-    fireEvent.click(screen.getByRole('button', { name: 'Revenir au générateur' }))
-    expect(onBack).toHaveBeenCalledOnce()
+  })
+})
+
+/** Repliée : ce qu'il faut pour choisir, sans ouvrir la fiche. */
+describe('les résultats', () => {
+  const petite = (extra) => boucle({ surfaces: { paved_m: 9900, gravel_m: 0, trail_m: 0, unknown_m: 0 }, ...extra })
+  const params = { sport: 'run', surface: 'mixed', elevation: 'flat', safety: 'safe', distance_km: 10, mode: 'distance' }
+
+  it('disent ce que la boucle tient, et de combien elle rate le reste', () => {
+    afficher({ sheet: 'peek', params, routes: [petite({ ascent_m: 110 })] })
+    expect(screen.getByText('Plat').closest('li')).toHaveTextContent(/m de trop/)
+  })
+
+  it('le disent quand aucune n’a la bonne longueur', () => {
+    afficher({ sheet: 'peek', params: { ...params, distance_km: 15 }, routes: [petite()] })
+    expect(screen.getByText('La plus proche de tes 15 km')).toBeInTheDocument()
+  })
+
+  it('se taisent sur la demande pour un favori rouvert : il ne répond à aucune', () => {
+    afficher({ sheet: 'peek', params, routes: [petite({ ascent_m: 110 })], result: { routes: [petite({ ascent_m: 110 })], meta: {} } })
+    expect(screen.queryByText('Plat')).not.toBeInTheDocument()
+  })
+
+  it('disent si c’est dur pour soi, une fois trois sorties courues', () => {
+    const history = [5000, 5200, 5400].map((m, i) => ({ sport: 'run', ranAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(), actual_distance_m: m, actual_duration_s: m * 0.36 }))
+    afficher({ sheet: 'peek', history, routes: [petite()] })
+    expect(screen.getByText('Très dur')).toBeInTheDocument()
+    cleanup()
+    afficher({ sheet: 'peek', routes: [petite()] })
+    expect(screen.queryByText('pour toi')).not.toBeInTheDocument()
+    expect(screen.getByText('de montée')).toBeInTheDocument()
+  })
+
+  it('changent de boucle au toucher, et ouvrent la fiche de celle qu’on regarde', () => {
+    const onSelect = vi.fn()
+    const onOpenDetail = vi.fn()
+    const routes = [petite(), petite({ id: 'r2', distance_m: 10_400 })]
+    afficher({ sheet: 'peek', routes, onSelect, onOpenDetail })
+    fireEvent.click(screen.getByRole('button', { name: /^10,4 km/ }))
+    expect(onSelect).toHaveBeenCalledWith(routes[1])
+    fireEvent.click(screen.getByRole('button', { name: /^9,9 km/ }))
+    expect(onOpenDetail).toHaveBeenCalled()
+  })
+})
+
+describe('rien trouvé', () => {
+  it('propose d’enlever un filtre, ou tous', () => {
+    const onSearchWith = vi.fn()
+    const params = { sport: 'run', surface: 'trail', elevation: 'flat', safety: 'safe', distance_km: 10, mode: 'distance', avoid: ['steps'] }
+    afficher({ routes: [], selected: null, onSearchWith, params, meta: { message: 'Aucune boucle.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enlever « Sentier »' }))
+    expect(onSearchWith).toHaveBeenLastCalledWith({ surface: 'mixed' })
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher sans filtre' }))
+    expect(onSearchWith).toHaveBeenLastCalledWith({ surface: 'mixed', elevation: 'rolling', climb_m: null, avoid: [] })
   })
 })
 
@@ -342,19 +378,6 @@ describe("l'écran Aller à", () => {
   })
 })
 
-describe('le relief en miniature', () => {
-  // Une boucle plate ne doit pas se dessiner en montagnes russes : l'échelle
-  // vaut au moins 40 m.
-  it('dessine un profil, à plat pour 3 m de bosses, et rien sans altitudes', async () => {
-    const { Spark } = await import('./Explore.jsx')
-    const plat = [0, 1, 2, 3, 2, 1].map((e, i) => ({ dist_m: i * 50, ele_m: 300 + e }))
-    const { container, rerender } = render(<Spark points={plat} />)
-    const ys = container.querySelector('.rcard__spark-line').getAttribute('d').match(/,[\d.]+/g).map((s) => Number(s.slice(1)))
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(2)
-    rerender(<Spark points={null} />)
-    expect(container.querySelector('svg')).toBeNull()
-  })
-})
 
 describe('hors de la zone de lancement', () => {
   it('propose de partir d’Annecy au lieu de « Réessayer »', () => {

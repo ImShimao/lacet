@@ -1,276 +1,152 @@
 import { useMemo, useRef, useState } from 'react'
 import { haversine, km, profileRange, surfaceLabel, unitWords } from './format'
-import { unitLabel } from './units'
-import { reliefOf } from './explain'
-import { energy, routeFactor } from './effort'
+import { unitLabel, unitM } from './units'
+import { isWatched, streetKind } from './stretches'
 
-import { t, locale } from './i18n'
+import { t } from './i18n'
 /**
- * La bande de parcours : le profil altimétrique et le niveau de sécurité sur un
- * même axe, celui de la distance.
- *
- * Les deux informations se lisent ensemble ou pas du tout — savoir qu'il y a
- * 200 m d'exposition ne sert à rien tant qu'on ignore *où*. En parcourant la
- * bande, le point correspondant s'allume sur la carte.
+ * Le relief de la boucle, sur l'axe de la distance : bleu, comme le tracé sur la
+ * carte, et jaune ou rouge là où l'on longe une route. Les deux se lisent
+ * ensemble — savoir qu'il y a 200 m de route ne sert à rien tant qu'on ignore
+ * *où*. En parcourant le profil du doigt, le point s'allume sur la carte.
  */
 
-// Les jetons de `styles/01-base.css` : posés en `style`, pas en attribut — un
-// attribut SVG `fill` ne lit pas `var()`.
-const SURFACE_COLORS = {
-  paved: 'var(--info)',
-  gravel: 'var(--caution-vivid)',
-  trail: 'var(--trail)',
-  unknown: 'var(--text-3)',
-}
-const LEVEL_COLORS = {
-  safe: 'var(--safe-vivid)',
-  caution: 'var(--caution-vivid)',
-  risk: 'var(--risk-vivid)',
-  unknown: 'var(--accent-text)',
-}
-// Le vert couvre aussi les rues calmes, à 30 ou à 50 avec un trottoir probable :
-// « voie protégée » contredisait le pourcentage de la carte de parcours, qui ne
-// compte que les trottoirs et chemins connus d'OpenStreetMap.
-const LEVEL_LABELS = {
-  safe: 'voie calme ou protégée',
-  caution: 'route passante',
-  risk: 'exposé au trafic',
-  unknown: 'non évalué',
+const W = 1000
+const H = 100
+
+/** Le dessin seul : sous les vignettes en petit, dans la fiche en grand. */
+function Drawing({ model, children }) {
+  return (
+    <>
+      {model.hasElevation && <path d={`${model.line} L${W},${H} L0,${H}Z`} className="strip__area" />}
+      <path d={model.line} className="strip__line" vectorEffect="non-scaling-stroke" />
+      {model.watched.map((w) => (
+        <path key={w.from} d={w.d} className={`strip__watch k-${w.kind}`} vectorEffect="non-scaling-stroke" />
+      ))}
+      {children}
+    </>
+  )
 }
 
-const W = 660
-const H_ELEV = 92
-const H_BAND = 11
-const H = H_ELEV + H_BAND + 16
-// La marge de gauche porte les altitudes : quatre chiffres à la taille de
-// `.strip__tick`, un col des Alpes compris.
-const PAD = { top: 8, right: 6, left: 52 }
+export function MiniProfile({ route, sport = 'run' }) {
+  const model = useMemo(() => build(route, sport), [route, sport])
+  if (!model) return null
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="strip__svg strip__svg--mini" aria-hidden="true">
+      <Drawing model={model} />
+    </svg>
+  )
+}
 
-export default function RouteStrip({ route, onScrub, weightKg = 70, sport = 'run' }) {
+const KIND_LABELS = { sure: 'sans voitures', calme: 'rue calme', axe: 'route passante', route: 'autre route' }
+
+export default function RouteStrip({ route, onScrub, sport = 'run' }) {
   const [cursor, setCursor] = useState(null)
   const svgRef = useRef(null)
-
-  const model = useMemo(() => build(route), [route])
-
+  const model = useMemo(() => build(route, sport), [route, sport])
   if (!model) return null
 
   const locate = (clientX) => {
     const rect = svgRef.current.getBoundingClientRect()
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    const dist = ratio * model.total
+    const dist = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * model.total
     setCursor(dist)
     onScrub?.(coordAt(model, dist))
   }
-
   const clear = () => {
     setCursor(null)
     onScrub?.(null)
   }
 
-  const readout = cursor === null ? null : describe(model, cursor)
-
   return (
-    // `strip--live` pendant le geste : la feuille dépliée couvre la carte, et
-    // s'efface alors autour de la bande pour laisser voir le point (voir
-    // `09-sheet.css`).
-    <div className={`strip ${cursor === null ? '' : 'strip--live'}`}>
-      <div className="strip__head">
-        <span className="strip__title">{t('Parcours')}</span>
-        <span className="mono strip__read">
-          {readout
-            ? `${km(readout.dist, 2)} ${unitLabel()} · ${Math.round(readout.ele)} m · ${
-                t(LEVEL_LABELS[readout.level])
-              }`
-            : // Une boucle revient à son départ : son D− égale son D+, et la place
-              // sert mieux au caractère du relief et au coût de la sortie.
-              [
-                model.hasElevation ? reliefOf(route) : null,
-                model.hasElevation ? `D+ ${Math.round(route.ascent_m || 0)} m` : t('altitude indisponible'),
-                t('≈ {v1} kcal', { v1: Math.round(energy(route.distance_m || model.total, weightKg, sport, routeFactor(route.elevation_profile))).toLocaleString(locale()) }),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+    <section className="strip">
+      <h3 className="sheet__h">
+        {t('Relief')}
+        <span>
+          {cursor !== null
+            ? describe(model, cursor)
+            : model.hasElevation
+              ? t('de {low} à {high} m', { low: Math.round(model.low), high: Math.round(model.high) })
+              : t('altitude indisponible')}
         </span>
-      </div>
-
+      </h3>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
         className="strip__svg"
         onTouchStart={(e) => locate(e.touches[0].clientX)}
         onTouchMove={(e) => locate(e.touches[0].clientX)}
         onTouchEnd={clear}
         // Un geste repris par iOS — un appel, le centre de contrôle — ne finit
-        // pas par `touchend` : sans ça, la feuille resterait effacée.
+        // pas par `touchend` : sans ça, le point resterait allumé sur la carte.
         onTouchCancel={clear}
         role="img"
         aria-label={t('Profil du parcours sur {v1} {unit}', { v1: km(model.total, 1), unit: unitWords() })}
       >
-        {model.hasElevation && (
-          <>
-            {model.ticks.map((t) => (
-              <g key={t}>
-                <line
-                  x1={PAD.left}
-                  x2={W - PAD.right}
-                  y1={model.y(t)}
-                  y2={model.y(t)}
-                  className="strip__grid"
-                />
-                <text x={PAD.left - 6} y={model.y(t) + 6} className="strip__tick">
-                  {Math.round(t)}
-                </text>
-              </g>
-            ))}
-
-            {model.areas.map((area, i) => (
-              <path
-                key={i}
-                d={area.d}
-                style={{ fill: SURFACE_COLORS[area.surface] || SURFACE_COLORS.unknown }}
-                opacity="0.2"
-              />
-            ))}
-            <path d={`M${model.line}`} className="strip__line" />
-            {/* Le sommet, marqué et chiffré : c'est la question qu'on se pose
-                devant un profil — où ça monte le plus haut, et jusqu'où. */}
-            {model.peak && (
-              <g className="strip__peak">
-                <circle cx={model.x(model.peak.dist_m)} cy={model.y(model.peak.ele_m)} r="4" />
-                <text
-                  x={model.x(model.peak.dist_m) + (model.x(model.peak.dist_m) > W / 2 ? -8 : 8)}
-                  y={model.y(model.peak.ele_m) + 5}
-                  textAnchor={model.x(model.peak.dist_m) > W / 2 ? 'end' : 'start'}
-                >
-                  {Math.round(model.peak.ele_m)} m
-                </text>
-              </g>
-            )}
-          </>
-        )}
-
-        {/* Bande de sécurité : la lecture qui justifie la note. */}
-        {model.bands.map((band, i) => (
-          <rect
-            key={i}
-            x={band.x0}
-            y={H_ELEV + 8}
-            width={Math.max(1, band.x1 - band.x0)}
-            height={H_BAND}
-            style={{ fill: LEVEL_COLORS[band.level] }}
-            rx="1.5"
-          />
-        ))}
-
-        {model.crossings.map((c, i) => (
-          <g key={`c${i}`}>
-            <line
-              x1={c.x}
-              x2={c.x}
-              y1={H_ELEV + 4}
-              y2={H_ELEV + 8 + H_BAND + 4}
-              style={{ stroke: c.protected ? LEVEL_COLORS.caution : LEVEL_COLORS.risk }}
-              strokeWidth="2"
-            />
-          </g>
-        ))}
-
-        {cursor !== null && (
-          <line
-            x1={model.x(cursor)}
-            x2={model.x(cursor)}
-            y1={PAD.top}
-            y2={H_ELEV + 8 + H_BAND}
-            className="strip__cursor"
-          />
-        )}
+        <Drawing model={model}>
+          {cursor !== null && (
+            <line x1={model.x(cursor)} x2={model.x(cursor)} y1="0" y2={H} className="strip__cursor" vectorEffect="non-scaling-stroke" />
+          )}
+        </Drawing>
       </svg>
-
-      <div className="strip__legend">
-        {model.levels.map((level) => (
-          <span key={level} className="strip__key">
-            <i style={{ background: LEVEL_COLORS[level] }} />
-            {t(LEVEL_LABELS[level])}
-          </span>
-        ))}
-        {model.surfaces.map((s) => (
-          <span key={s} className="strip__key">
-            <i style={{ background: SURFACE_COLORS[s], opacity: 0.55 }} />
-            {surfaceLabel(s)}
+      <div className="strip__ticks" aria-hidden="true">
+        {model.ticks.map((n) => (
+          <span key={n} style={{ left: `${((n * unitM()) / model.total) * 100}%` }}>
+            {n === 0 ? t('départ') : `${n} ${unitLabel()}`}
           </span>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 
 // --- modèle ----------------------------------------------------------------
 
-function build(route) {
+function build(route, sport) {
   if (!route?.geometry?.length) return null
 
   // Distance cumulée le long de la géométrie : c'est elle qui relie une
-  // position sur la bande à un point sur la carte.
+  // position sur le profil à un point sur la carte.
   const cum = [0]
   for (let i = 1; i < route.geometry.length; i += 1) {
     cum.push(cum[i - 1] + haversine(route.geometry[i - 1], route.geometry[i]))
   }
   const total = cum[cum.length - 1] || route.distance_m || 1
-  const x = (d) => PAD.left + (d / total) * (W - PAD.left - PAD.right)
+  const hasElevation = route.elevation_profile?.length > 1
+  // Sans altitude, une ligne droite : les passages à surveiller y gardent leur place.
+  const points = hasElevation ? route.elevation_profile : [{ dist_m: 0, ele_m: 0 }, { dist_m: total, ele_m: 0 }]
+  const heights = points.map((p) => p.ele_m)
+  const [lo, hi] = profileRange(heights)
 
-  // Bande de sécurité, à partir des tronçons homogènes.
+  const x = (d) => (d / total) * W
+  // Huit unités en haut, six en bas : l'épaisseur du trait ne se coupe pas au bord.
+  const y = (e) => 8 + (1 - (e - lo) / (hi - lo)) * (H - 14)
+  const at = (d) => `${x(d).toFixed(1)},${y(heightAt(points, d)).toFixed(1)}`
+
   const bands = []
-  let cursor = 0
+  const watched = []
+  let along = 0
   for (const seg of route.segments || []) {
-    bands.push({ x0: x(cursor), x1: x(cursor + seg.length_m), level: seg.level })
-    cursor += seg.length_m
+    const to = along + seg.length_m
+    const kind = streetKind(seg, sport)
+    bands.push({ to, kind })
+    if (isWatched(kind)) {
+      const last = watched.at(-1)
+      if (last?.kind === kind && last.to === along) last.to = to
+      else watched.push({ kind, from: along, to })
+    }
+    along = to
+  }
+  for (const w of watched) {
+    const inside = points.filter((p) => p.dist_m > w.from && p.dist_m < w.to).map((p) => p.dist_m)
+    w.d = `M${[w.from, ...inside, Math.min(w.to, total)].map(at).join(' L')}`
   }
 
-  const crossings = (route.crossings || []).map((c) => ({
-    x: x(nearestDistance(route.geometry, cum, [c.lon, c.lat])),
-    protected: c.protected,
-  }))
-
-  const points = route.elevation_profile
-  const hasElevation = Boolean(points?.length)
-
-  let y = () => 0
-  let areas = []
-  let line = ''
-  let ticks = []
-  let peak = null
-
-  if (hasElevation) {
-    peak = points.reduce((a, b) => (b.ele_m > a.ele_m ? b : a))
-    const [lo, hi] = profileRange(points.map((p) => p.ele_m))
-    y =(e) => PAD.top + (1 - (e - lo) / (hi - lo)) * (H_ELEV - PAD.top)
-    ticks = [lo, (lo + hi) / 2, hi]
-    line = points.map((p) => `${x(p.dist_m)},${y(p.ele_m)}`).join(' L')
-
-    const groups = []
-    let group = null
-    points.forEach((p, i) => {
-      if (!group || group.surface !== p.surface) {
-        group = { surface: p.surface, start: Math.max(0, i - 1), end: i }
-        groups.push(group)
-      } else {
-        group.end = i
-      }
-    })
-    areas = groups
-      .map((g) => {
-        const slice = points.slice(g.start, g.end + 1)
-        if (slice.length < 2) return null
-        const top = slice.map((p) => `${x(p.dist_m)},${y(p.ele_m)}`).join(' L')
-        return {
-          surface: g.surface,
-          d: `M${x(slice[0].dist_m)},${H_ELEV} L${top} L${x(
-            slice[slice.length - 1].dist_m,
-          )},${H_ELEV} Z`,
-        }
-      })
-      .filter(Boolean)
-  }
+  const units = total / unitM()
+  const step = [1, 2, 5, 10, 20, 50, 100].find((n) => units / n <= 4.5) ?? 100
+  const ticks = []
+  // Le dernier repère tient tout entier avant le bord droit.
+  for (let n = 0; n <= units * 0.96; n += step) ticks.push(n)
 
   return {
     total,
@@ -278,17 +154,21 @@ function build(route) {
     geometry: route.geometry,
     points,
     hasElevation,
+    low: Math.min(...heights),
+    high: Math.max(...heights),
     x,
-    y,
-    ticks,
-    peak,
-    areas,
-    line,
+    line: `M${points.map((p) => `${x(p.dist_m).toFixed(1)},${y(p.ele_m).toFixed(1)}`).join(' L')}`,
     bands,
-    crossings,
-    levels: [...new Set((route.segments || []).map((s) => s.level))],
-    surfaces: [...new Set((points || []).map((p) => p.surface))],
+    watched,
+    ticks,
   }
+}
+
+function heightAt(points, d) {
+  const i = points.findIndex((p) => p.dist_m >= d)
+  if (i <= 0) return points[i === 0 ? 0 : points.length - 1].ele_m
+  const [a, b] = [points[i - 1], points[i]]
+  return a.ele_m + ((b.ele_m - a.ele_m) * (d - a.dist_m)) / (b.dist_m - a.dist_m || 1)
 }
 
 function coordAt(model, dist) {
@@ -300,32 +180,19 @@ function coordAt(model, dist) {
     if (cum[mid] < dist) lo = mid + 1
     else hi = mid
   }
-  return geometry[Math.max(0, Math.min(geometry.length - 1, lo))]
+  return geometry[lo]
 }
 
+/** « 4,42 km · 268 m · route passante · bitume » : ce qu'il y a sous le doigt. */
 function describe(model, dist) {
-  let ele = 0
-  if (model.hasElevation) {
-    const closest = model.points.reduce((best, p) =>
-      Math.abs(p.dist_m - dist) < Math.abs(best.dist_m - dist) ? p : best,
-    )
-    ele = closest.ele_m
-  }
-  const px = model.x(dist)
-  const band = model.bands.find((b) => px >= b.x0 && px <= b.x1)
-  return { dist, ele, level: band?.level || 'safe' }
-}
-
-/** Distance le long du tracé du point de la géométrie le plus proche. */
-function nearestDistance(geometry, cum, target) {
-  let best = 0
-  let bestD = Infinity
-  for (let i = 0; i < geometry.length; i += 1) {
-    const d = haversine(geometry[i], target)
-    if (d < bestD) {
-      bestD = d
-      best = i
-    }
-  }
-  return cum[best]
+  const near = model.points.reduce((a, b) => (Math.abs(b.dist_m - dist) < Math.abs(a.dist_m - dist) ? b : a))
+  const kind = (model.bands.find((b) => dist <= b.to) ?? model.bands.at(-1))?.kind
+  return [
+    `${km(dist, 1)} ${unitLabel()}`,
+    model.hasElevation ? `${Math.round(heightAt(model.points, dist))} m` : null,
+    kind ? t(KIND_LABELS[kind]) : null,
+    near.surface && near.surface !== 'unknown' ? surfaceLabel(near.surface) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
