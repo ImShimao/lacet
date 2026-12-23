@@ -32,11 +32,13 @@ PERMISSIONS = [
     "FOREGROUND_SERVICE",
     "FOREGROUND_SERVICE_LOCATION",
     "POST_NOTIFICATIONS",
+    # Android 16 : la sortie dans la barre d'état (`setRequestPromotedOngoing`).
+    "POST_PROMOTED_NOTIFICATIONS",
     "WAKE_LOCK",
     "VIBRATE",
 ]
 
-# Un GPX reçu s'ouvre avec Lacet (`onOpenedFile`, `native.js`). Android le donne
+# Un GPX reçu s'ouvre avec Lacet (`onOpenedUrl`, `native.js`). Android le donne
 # sous son vrai type, ou comme un fichier quelconque dont seul le nom parle.
 GPX_FILTERS = """
             <intent-filter>
@@ -91,21 +93,22 @@ VALUES = f"""<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ink">{INK}</color>
     <string name="run_channel">%s</string>
+    <string name="watch_channel">%s</string>
     <string name="capacitor_background_geolocation_notification_channel_name">%s</string>
     <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_lacet</string>
 </resources>
 """
 
-# Les noms des deux notifications, tels que les paramètres d'Android les montrent :
+# Les noms des trois notifications, tels que les paramètres d'Android les montrent :
 # dans la langue du téléphone, l'anglais à défaut, comme l'app (`systemLang`).
 CHANNELS = {
-    "": ("Run guidance", "GPS tracking"),
-    "-fr": ("Guidage de la sortie", "Suivi GPS"),
-    "-de": ("Laufnavigation", "GPS-Aufzeichnung"),
-    "-es": ("Guía de la salida", "Seguimiento GPS"),
-    "-it": ("Guida dell’uscita", "Tracciamento GPS"),
-    "-pt": ("Orientação da saída", "Seguimento GPS"),
-    "-nl": ("Routebegeleiding", "Gps-tracking"),
+    "": ("Run guidance", "Turns on your watch", "GPS tracking"),
+    "-fr": ("Guidage de la sortie", "Virages sur ta montre", "Suivi GPS"),
+    "-de": ("Laufnavigation", "Abzweigungen auf der Uhr", "GPS-Aufzeichnung"),
+    "-es": ("Guía de la salida", "Giros en tu reloj", "Seguimiento GPS"),
+    "-it": ("Guida dell’uscita", "Svolte sull’orologio", "Tracciamento GPS"),
+    "-pt": ("Orientação da saída", "Curvas no teu relógio", "Seguimento GPS"),
+    "-nl": ("Routebegeleiding", "Bochten op je horloge", "Gps-tracking"),
 }
 
 # Le fil du logo (`IN` et `OUT`, `src/Logo.jsx`) : une icône de notification se

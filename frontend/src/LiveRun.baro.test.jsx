@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 const altimeter = vi.hoisted(() => ({ reading: null, started: 0, stopped: 0 }))
+// L'écran verrouillé : ce qu'on lui a envoyé, et son bouton.
+const lock = vi.hoisted(() => ({ first: null, last: null, end: null, press: null }))
 let fixes = null
 vi.mock('./position', () => ({
   watchPosition: (ok) => {
@@ -44,9 +46,16 @@ vi.mock('./native', () => ({
   phoneStatus: async () => ({ battery: 80, charging: false }),
   keepScreenOn: async () => {},
   allowScreenOff: async () => {},
-  startLiveActivity: async () => null,
-  updateLiveActivity: async () => null,
-  endLiveActivity: async () => null,
+  startLiveActivity: async (state) => {
+    lock.first = state
+    return { started: true }
+  },
+  updateLiveActivity: (state) => (lock.last = state),
+  endLiveActivity: (state) => (lock.end = state),
+  onPauseButton: (handler) => {
+    lock.press = handler
+    return () => {}
+  },
   openExternal: async () => ({ completed: true }),
 }))
 vi.mock('./engine/client', () => ({ detourOnDevice: vi.fn() }))
@@ -75,7 +84,7 @@ describe('le dénivelé mesuré', () => {
   })
 
   /** Huit cents mètres en montée régulière, puis « Terminer ». */
-  async function courir({ resuming = null, altitude = (m) => 200 + m * 0.05 } = {}) {
+  async function courir({ resuming = null, altitude = (m) => 200 + m * 0.05, pause = () => screen.getByLabelText('Mettre en pause').click() } = {}) {
     const onStop = vi.fn()
     const t0 = 1_700_000_000_000
     now.mockReturnValue(t0)
@@ -106,13 +115,32 @@ describe('le dénivelé mesuré', () => {
       await vi.advanceTimersByTimeAsync(6000)
     })
     await act(async () => {
-      screen.getByLabelText('Mettre en pause').click()
+      pause()
     })
     await act(async () => {
       screen.getByText('Terminer').click()
     })
     return onStop.mock.calls[0][0]
   }
+
+  it('montre la course libre sur l’écran verrouillé, dont le bouton met en pause', async () => {
+    const seen = []
+    const bilan = await courir({
+      pause: () => {
+        seen.push(lock.last)
+        lock.press(false) // Déjà en course : « Reprendre » n'y change rien.
+        lock.press(true)
+      },
+    })
+    expect(lock.first).toMatchObject({ tone: 'none', km: '0,00' })
+    expect(seen[0]).toMatchObject({ tone: 'none', left: 'À *0,8 km* du départ', paused: false })
+    expect(bilan.diag.events.map((e) => e.type)).toEqual(['start', 'pause_manual', 'stopped'])
+    cleanup()
+    await vi.dynamicImportSettled()
+    expect(lock.last).toMatchObject({ title: 'En pause', paused: true })
+    expect(lock.end).toMatchObject({ done: true, km: lock.last.km })
+    expect(lock.end.shape.length).toBeGreaterThan(3)
+  })
 
   it('prend le baromètre quand il répond', async () => {
     altimeter.reading = { ascent: 41.6, descent: 3.2, samples: 240 }

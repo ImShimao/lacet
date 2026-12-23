@@ -23,7 +23,8 @@ import { spliceRoute } from './detour'
 import { keptIndices, simplify, trailRecorder } from './trail'
 import { clearRun, saveRun } from './runState'
 import { MILE_M, units } from './units'
-import { arrivalSpeech, capitalize, lapAt, milestoneParts, milestoneSpeech, plannedPerKm, spokenDuration, spokenSpeed } from './runFormat'
+import { arrivalSpeech, capitalize, lapAt, milestoneParts, milestoneSpeech, plannedPerKm, roundedDistance, spokenDuration, spokenSpeed } from './runFormat'
+import { stepWords } from './stepText'
 
 import { t, tn, dec } from './i18n'
 /** Une vibration de l'iPhone — rien dans l'aperçu de développement. */
@@ -295,6 +296,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const announced = useRef(new Set())
   const previewed = useRef(new Set())
   const acted = useRef(new Set())
+  // Les virages déjà envoyés à la montre — voir `tellWatch`.
+  const onWatch = useRef(new Set())
   // Les manœuvres déjà dites « tout de suite » dans la phrase d'une autre.
   const toldSoon = useRef(new Set())
   // Les traversées signalées, avec la distance courue à ce moment — voir `warnCrossing`.
@@ -314,6 +317,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   if (!stray.current) stray.current = strayWatcher()
   const astray = useRef(false)
   const missedStep = useRef(null)
+  const missedNear = useRef(false)
   const guess = useRef(null)
   // « Pas de chemin de retour » déjà dit pour cet écart — voir `detour`.
   const saidNoPath = useRef(false)
@@ -325,7 +329,10 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   const lastCourse = useRef(null)
   const moved = useRef(null)
   // L'écran de verrouillage — voir `useLiveActivity.js` — et la consigne qu'il montre.
-  const lockScreen = useLiveActivity(route)
+  const lockScreen = useLiveActivity(route, {
+    build: () => lockState(route ? nextInstruction(route.instructions || [], 0, new Set()) : null, resuming ? undefined : 0),
+    onPause: (wanted) => wanted !== Boolean(pausedKind.current) && togglePause(),
+  })
   const refreshLock = lockScreen.refresh
   const upcomingStep = useRef(null)
   // Les arrêts le long du tracé — lus dans le rappel des positions, créé une
@@ -532,6 +539,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
         setLostSignal(true)
         talk(guess.current ? t('Signal GPS perdu. Je te guide à ton allure.') : t('Signal GPS perdu. Je reprends dès qu’il revient.'), { priority: false, keep: true })
       }
+      // Une course libre n'a pas de consigne pour rafraîchir l'écran verrouillé, et
+      // un GPS perdu n'envoie plus rien : la seconde s'en charge.
+      refreshLockScreen(upcomingStep.current, strayCount.current >= OFF_ROUTE_FIXES ? lastOnAlong.current : (fix.current?.along ?? 0))
     }, 1000)
 
     // `background` : le suivi continue écran verrouillé, téléphone dans la poche.
@@ -913,29 +923,45 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     }
   }
 
-  /** L'avancée de toute la sortie, de 0 à 1 — détours compris. */
-  function outingShare(along) {
-    const left = Math.max(0, (guideRef.current.route?.distance_m || 0) - along)
-    const done = covered.current
-    return done + left > 0 ? done / (done + left) : 0
+  /** Ce que l'écran verrouillé montre en ce moment : le bandeau et les chiffres du panneau. */
+  function lockState(upcoming, along) {
+    const { route: followed } = guideRef.current
+    return lockScreenState({
+      route: followed,
+      sport,
+      step: upcoming,
+      along,
+      travelled: covered.current,
+      elapsedS: movingSeconds(),
+      tiles,
+      oneWay: Boolean(route) && !followed?.home && endsElsewhere(route.geometry),
+      offRoute: !overRef.current && strayCount.current >= OFF_ROUTE_FIXES,
+      missed: Boolean(missedStep.current) && missedNear.current,
+      coming: Boolean(dueAt.current),
+      rerouting: detouring.current,
+      over: overRef.current,
+      paused: pausedKind.current,
+      gps: guess.current ? 'about' : gpsLost.current ? 'lost' : null,
+      fromStart: here.current && origin.current ? haversine(here.current, origin.current) : null,
+      startedAt: wallStart.current,
+    })
   }
 
   /** Met l'écran de verrouillage à jour, sans le réveiller pour rien. */
   function refreshLockScreen(upcoming, along) {
-    refreshLock(
-      () =>
-        lockScreenState({
-          route: guideRef.current.route,
-          step: upcoming,
-          along,
-          offRoute: !overRef.current && strayCount.current >= OFF_ROUTE_FIXES,
-          paused: Boolean(pausedKind.current),
-          travelled: covered.current,
-          elapsedS: movingSeconds(),
-          share: outingShare(along),
-        }),
-      refreshEvery(upcoming?.remaining),
-    )
+    refreshLock(() => lockState(upcoming, along), refreshEvery(upcoming?.remaining))
+  }
+
+  /**
+   * Le virage dans une notification, pour une montre qui les recopie — Garmin,
+   * COROS, Apple Watch. Une seule par virage : à l'annonce, ou au dernier moment
+   * quand rien ne l'a annoncé.
+   */
+  function tellWatch(index, step, remaining) {
+    if (onWatch.current.has(index)) return
+    onWatch.current.add(index)
+    if (!isNative() || !load().watchTurns) return
+    import('./native').then((n) => n.notifyTurn(roundedDistance(remaining), stepWords(step)))
   }
 
   /**
@@ -1179,7 +1205,8 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           )
         }
       }
-      setMissed(missedStep.current && haversine(point, pointAt(track, missedStep.current.dist_m)) <= MISSED_SHOWN_M ? missedStep.current : null)
+      missedNear.current = Boolean(missedStep.current) && haversine(point, pointAt(track, missedStep.current.dist_m)) <= MISSED_SHOWN_M
+      setMissed(missedNear.current ? missedStep.current : null)
       // Qui revient déjà vers la ligne n'a pas besoin d'un autre chemin.
       if (!overRef.current && strayCount.current >= OFF_ROUTE_FIXES && canDetour && autoReroute.current && dueAt.current && Date.now() >= dueAt.current && !stray.current.closing) {
         detour(point)
@@ -1248,6 +1275,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
 
     const { index, step, remaining } = upcoming
     if (upcoming.imminent && !acted.current.has(index)) {
+      tellWatch(index, step, remaining)
       acted.current.add(index)
       announced.current.add(index)
       // La suivante est dite dans la même phrase : son annonce, un relevé plus
@@ -1261,6 +1289,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       talk(announcement(step, remaining, { stage: 'act', following, speed, about }), { priority: !toldSoon.current.has(index) })
       if (rightAfter(following, speed)) toldSoon.current.add(following.index)
     } else if (remaining <= previewAt(speed) * (voice.LEAD[voicePrefs.current.lead] ?? 1) && !previewed.current.has(index)) {
+      tellWatch(index, step, remaining)
       previewed.current.add(index)
       // **Une annonce attend son tour.** Elle vise un carrefour à une demi-minute :
       // deux secondes de plus ne changent rien, alors qu'en coupant le
@@ -1677,6 +1706,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     announced.current = new Set()
     previewed.current = new Set()
     acted.current = new Set()
+    onWatch.current = new Set()
     toldSoon.current = new Set()
     // Les distances des arrêts se comptent désormais sur le nouveau tracé.
     saidStops.current = new Set()
@@ -1737,7 +1767,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
     const distance = at?.covered ?? covered.current
     const elapsed = at?.elapsed ?? movingSeconds()
     if (distance >= 100) {
-      lockScreen.conclude(finishedState({ name: route?.name, distanceM: distance, elapsedS: elapsed, bike: sport === 'bike' }))
+      lockScreen.conclude(
+        finishedState({ distanceM: distance, elapsedS: elapsed, climbM: measuredAscent().ascent, trail: trace.current.points, bike: sport === 'bike' }),
+      )
     }
     // Allégée au dernier moment : pendant la sortie, la trace sert aussi à
     // reprendre, et un point tous les huit mètres y suffit. L'heure et

@@ -12,7 +12,7 @@ import { COLUMNS, batteryUse, screenOnSeconds } from './runLog'
 // réglages en sortent.
 const STORE_KEY = 'lacet.v1'
 const STORE_SETTINGS = [
-  'params', 'voice', 'speaking', 'keepScreenOn', 'lockScreen', 'autoPause', 'autoReroute', 'autoFinish',
+  'params', 'voice', 'speaking', 'keepScreenOn', 'lockScreen', 'watchTurns', 'autoPause', 'autoReroute', 'autoFinish',
   'liveTiles', 'runView', 'pois', 'mapStyle', 'cycleways', 'appearance', 'language',
 ]
 // La sortie en cours, gardée contre les coupures : elle aussi est déjà dans `run`.

@@ -62,6 +62,18 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
    l'ouverture suivante prend ses couleurs.
 3. « Mon compte › Apparence » : les huit fonds apparaissent en vignettes sur l'endroit affiché.
 
+## Hors de l'app
+
+1. Pose le widget **Lacet** : le petit, puis le moyen. Touche « 10 km », app fermée : la recherche part seule.
+   « Libre » : une sortie sans parcours commence. Appui long › Modifier le widget : distances, couleur et thème changent.
+2. Commence une sortie guidée et verrouille l'écran : bandeau bleu, kilomètres, chrono qui défile, ligne du parcours.
+3. Touche Pause sur l'écran verrouillé, puis Reprendre : la sortie suit, sans ouvrir l'app.
+4. Quitte l'app sans verrouiller : la Dynamic Island montre le virage ; appui long, le bloc entier.
+5. Commence une course libre : l'écran verrouillé l'affiche aussi.
+6. Ferme l'app de force pendant une sortie : au bout de trois minutes, « Guidage arrêté ».
+7. Termine : la boucle dessinée et ses chiffres restent un quart d'heure.
+8. « Mon compte › Écran de course › Virages sur ta montre », montre au poignet : chaque virage y arrive.
+
 ## Première ouverture
 
 À faire sur une app **effacée puis réinstallée** — après avoir fait une sauvegarde (« Mon compte › Mes données »).

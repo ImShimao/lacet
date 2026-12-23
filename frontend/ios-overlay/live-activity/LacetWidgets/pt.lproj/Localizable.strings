@@ -1,0 +1,20 @@
+// La vignette d’écran d’accueil. La phrase française sert de clé.
+"Trouver ma boucle" = "Procurar o meu circuito";
+"Libre" = "Livre";
+"Touche une distance, la recherche part." = "Toca numa distância e a procura começa.";
+"Touche une distance, la recherche part. Appui long pour changer les distances et la couleur." = "Toca numa distância e a procura começa. Mantém premido para mudar as distâncias e a cor.";
+"Réglages" = "Definições";
+"Les distances, la couleur et le thème de la vignette." = "As distâncias, a cor e o tema do widget.";
+"Première distance" = "Primeira distância";
+"Distance" = "Distância";
+"Dernière distance" = "Última distância";
+"Couleur" = "Cor";
+"Thème" = "Tema";
+"Bleu" = "Azul";
+"Violet" = "Violeta";
+"Framboise" = "Framboesa";
+"Vert" = "Verde";
+"Auto" = "Auto";
+"Sombre" = "Escuro";
+"Clair" = "Claro";
+"Couleur pleine" = "Cor cheia";

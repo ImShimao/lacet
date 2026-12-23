@@ -93,6 +93,9 @@ const ranRoute = (entry) => {
   }
 }
 
+// Un widget touché il y a une minute n'est plus ce qu'on attend de l'app.
+const SHORTCUT_WAIT_MS = 60_000
+
 export default function App() {
   const stored = useMemo(() => load(), [])
 
@@ -722,13 +725,33 @@ export default function App() {
   useEffect(() => {
     if (!isNative()) return
     import('./native').then((n) =>
-      n.onOpenedFile(
-        (file) => importRef.current(file),
-        (err) => found.fail(err?.message || t('Ce fichier n\'a pas pu être lu.')),
-      ),
+      n.onOpenedUrl({
+        onFile: (file) => importRef.current(file),
+        onError: (err) => found.fail(err?.message || t('Ce fichier n\'a pas pu être lu.')),
+        onShortcut: (asked) => setShortcut({ ...asked, at: Date.now() }),
+      }),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // La vignette d'écran d'accueil : « 10 km » cherche, « Libre » part. L'app
+  // qu'elle vient d'ouvrir n'a pas encore de départ : la recherche l'attend un peu.
+  // Une sortie en cours, ou interrompue et pas encore rangée, passe avant.
+  const [shortcut, setShortcut] = useState(null)
+  useEffect(() => {
+    if (!shortcut) return
+    const late = Date.now() - shortcut.at > SHORTCUT_WAIT_MS
+    if (late || running || starting || pending || !welcomed) return setShortcut(null)
+    if (shortcut.kind === 'search' && !start) return
+    setShortcut(null)
+    setViewing(null)
+    run.closeSummary()
+    setTab('explore')
+    if (shortcut.kind === 'free') return void beginRun('free')
+    chooseGoal('loop')
+    search({ ...params, mode: 'distance', distance_km: shortcut.km, range_km: null, precise: false }, { trip: false, to: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shortcut, start, running, starting, pending, welcomed])
 
   // Le bouton retour d'Android : il défait une chose à la fois, de la plus
   // récente à la plus ancienne. Rend faux quand il ne reste que l'accueil.

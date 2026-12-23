@@ -36,8 +36,8 @@ la vigilance, et l'app montre exactement où.
 **Il guide comme un GPS.** La carte suit ta course, inclinée dans ton sens. Le
 prochain virage s'affiche en grand, et la voix l'annonce deux fois — à l'avance,
 puis au moment d'agir — en baissant ta musique le temps de parler. Écran
-verrouillé, la consigne, la distance et l'heure d'arrivée restent lisibles dans
-une activité en direct.
+verrouillé, le même bloc reste lisible — virage, kilomètres, chrono, heure du
+retour —, et la pause s'y touche sans ouvrir l'app.
 
 **Il ne te lâche pas si tu t'écartes.** Un virage raté, une rue barrée : au bout
 de dix secondes hors du tracé, il calcule un nouveau chemin depuis là où tu

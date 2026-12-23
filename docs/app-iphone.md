@@ -127,7 +127,7 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
   horodaté pour une sortie, pour qu'une montre ou un site y voie une activité.
 - **Un GPX s'ouvre avec Lacet** depuis Messages, AirDrop, Mail ou Fichiers :
   l'app déclare le type `com.topografix.gpx` (`customize.py`) et lit le
-  fichier qu'iOS lui confie (`onOpenedFile`, `native.js`). C'est ainsi qu'une
+  fichier qu'iOS lui confie (`onOpenedUrl`, `native.js`). C'est ainsi qu'une
   boucle passe d'un coureur à l'autre. Le fichier est accroché aux rues puis
   décrit comme une boucle de Lacet — note, types de voie, revêtement,
   traversées, dénivelé, consignes — et gardé en favori.
@@ -137,15 +137,28 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
 - **Les cartes hors ligne** sont rangées dans IndexedDB et lues directement par
   la carte : WebKit ne fait pas tourner de service worker dans une app, et sans
   ce chemin une carte « gardée » restait noire une fois dehors.
-- **L'écran de verrouillage guide.** Pendant une sortie guidée, une activité en
-  direct affiche la consigne à venir, sa distance, l'avancée de la boucle, ce
-  qui reste et l'heure d'arrivée — aussi dans la Dynamic Island, et sans
-  toucher à l'audio : la musique continue. Elle prend l'accent choisi dans
-  « Apparence », passé au départ de la sortie (`LacetRunAttributes.accent`) ;
-  la vignette d'écran d'accueil ne peut pas le lire (il faudrait un « app
-  group »), et se règle sur elle : appui long › **Modifier le widget**, pour la
-  couleur et le thème (auto, sombre, clair, couleur pleine), à partir d'iOS 17.
-  C'est une extension iOS à part
+- **L'écran de verrouillage montre le bloc de course.** Une activité en direct,
+  avec ou sans parcours : le bandeau (virage, « Hors parcours », pause), les
+  kilomètres, deux chiffres — ceux choisis dans « Écran de course » —, la ligne du
+  parcours avec ses passages à surveiller, ce qui reste et l'heure du retour. La
+  Dynamic Island en dit autant, en trois tailles. **Pause** et **Reprendre** s'y
+  touchent sans ouvrir l'app, à partir d'iOS 17 (`PauseRunIntent`, qu'iOS exécute
+  dans l'app). À l'arrivée, la boucle dessinée et ses chiffres restent un quart
+  d'heure. Si l'app est arrêtée par iOS, trois minutes de silence suffisent :
+  « Guidage arrêté, ouvre Lacet pour reprendre ». Tout est écrit par l'app
+  (`src/lockScreen.js`), dans sa langue et ses unités : l'extension ne fait que
+  dessiner (`RunViews.swift`).
+- **Les virages sur la montre**, si on le demande (« Mon compte › Écran de
+  course ») : une notification par virage, que la montre recopie. Sans son, la
+  voix parle déjà.
+- **La vignette d'écran d'accueil lance la recherche.** La petite, une distance ;
+  la moyenne, trois et « Libre ». Elle ouvre `lacet://search?d=10&u=km` ou
+  `lacet://free`, que l'app lit (`shortcut.js`). Elle ne peut lire ni l'accent, ni
+  les unités, ni la langue de l'app (il faudrait un « app group ») : elle suit
+  l'iPhone, et le reste se règle sur elle, par un appui long › **Modifier le
+  widget** : distances, couleur, thème, à partir d'iOS 17.
+
+  Écran verrouillé et vignette sont dessinés par une extension iOS à part
   (`frontend/ios-overlay/live-activity/`), greffée au projet Xcode par
   `add_live_activity.rb` pendant la compilation, et son identifiant se **déduit**
   de celui de l'app pour que le lien ne puisse pas se rompre en silence.
@@ -154,6 +167,8 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
   vue porte son propre fond (`containerBackground`, exigé depuis iOS 17), et
   rien n'y peut échouer à l'affichage — un `Text(timerInterval:)` sur une
   arrivée déjà dépassée suffisait à laisser une carte noire, sans trace.
+  Une version d'essai la photographie sur le Mac de GitHub, avec de vrais états
+  de l'app (`live-activity/apercu/`, artefact « Lacet-apercu »).
 - **Le point de position montre où pointe le téléphone**, par un faisceau
   bleu comme dans Google Maps, en course comme au repos : au premier
   carrefour, on voit tout de suite si l'on part du bon côté. C'est la boussole

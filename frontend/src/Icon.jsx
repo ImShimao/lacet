@@ -329,6 +329,12 @@ const PATHS = {
       <path d="M12 14.5v2.5" />
     </>
   ),
+  watch: (
+    <>
+      <rect x="6.5" y="7" width="11" height="10" rx="3" />
+      <path d="M9 7l.6-3.5h4.8L15 7M9 17l.6 3.5h4.8L15 17M12 10v2.2l1.4 1" />
+    </>
+  ),
   // Un sens interdit : un passage impraticable.
   ban: (
     <>

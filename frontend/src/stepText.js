@@ -111,6 +111,21 @@ export function stepWords(step) {
   return step.mark.light ? t('Au feu, {step}', { step: full.charAt(0).toLowerCase() + full.slice(1) }) : full
 }
 
+// Une consigne simple se dit par sa flèche et le nom de la rue. Un rond-point,
+// deux virages de suite, un retour sur le parcours : la phrase entière, la rue
+// seule y perdrait la sortie à prendre.
+const SIMPLE = /^(Tourne|Serre|Continue)\b(?!.*( puis | pour | : ))/
+
+/** Ce qu'on écrit à côté de la flèche et de sa distance : la rue, le plus souvent. */
+export function turnPlace(step) {
+  const { turn, text, road, mark } = step
+  if (turn === 'finish') return t('Arrivée')
+  const street = road || mark?.street
+  // La phrase entière, sinon ; sans « Au feu » : son dessin le dit déjà.
+  if (!SIMPLE.test(text)) return stepWords({ ...step, mark: { ...mark, light: false } })
+  return street || whereTo(step).trim() || stepWords({ ...step, mark: null })
+}
+
 /** « sur rue Pasteur » : la rue, après un virage, dans la langue du moment. */
 export const onRoad = (road) => (lang() === 'fr' ? on(road) : road ? t(' sur {road}', { road }) : '')
 

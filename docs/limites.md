@@ -61,7 +61,7 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
 
 ### À vérifier sur l'iPhone (version 1.1.13)
 
-- **Un GPX reçu** par Messages ou AirDrop doit s'ouvrir avec Lacet (`onOpenedFile`
+- **Un GPX reçu** par Messages ou AirDrop doit s'ouvrir avec Lacet (`onOpenedUrl`
   dans `native.js`, types déclarés dans `customize.py`), avec la vibration et le
   bandeau d'import.
 - **Les flèches de sens** (`arrowIcon`, `MapView.jsx`) : espacées, dans le bon sens,

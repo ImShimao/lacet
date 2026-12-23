@@ -180,7 +180,7 @@ secondes. Trois réglages la rendent plus sûre :
 
 La voix donne alors le bilan — « Arrivée. Sortie terminée : 10,2 kilomètres en
 58 minutes, allure moyenne 5 minutes 41. » —, l'écran de verrouillage le garde
-un quart d'heure (drapeau à damier, temps et allure), et l'écran de fin s'ouvre
+un quart d'heure (la boucle dessinée, la distance, le temps et l'allure), et l'écran de fin s'ouvre
 sur « Boucle bouclée ». S'il s'est déclenché trop tôt — un tour de plus, un
 retour au calme —, « Pas fini ? Reprendre la sortie » repart sans rien perdre :
 la sortie quitte l'historique et reprend ses chiffres, le temps passé devant le

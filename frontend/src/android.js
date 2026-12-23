@@ -22,6 +22,7 @@ const WORDING = {
     'Position refusée. Pour changer d’avis : Paramètres, Applications, puis Lacet. Sinon, choisis une adresse.',
   'position refusée : Réglages, puis Lacet': 'position refusée : Paramètres, Applications, puis Lacet',
   'Ouvre Strava dans Safari': 'Ouvre le site de Strava',
+  'Notifications refusées : Réglages, Lacet, Notifications.': 'Notifications refusées : Paramètres, Applications, Lacet, Notifications.',
   'La page d’import du site, dans Safari.': 'La page d’import du site.',
 }
 

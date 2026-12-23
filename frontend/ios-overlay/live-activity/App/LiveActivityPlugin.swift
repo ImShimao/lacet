@@ -1,9 +1,10 @@
 import ActivityKit
 import Capacitor
 import Foundation
+import UserNotifications
 
-/// L'activité en direct d'une sortie : la consigne à venir et le temps restant,
-/// sur l'écran de verrouillage et dans la Dynamic Island.
+/// L'activité en direct d'une sortie : le bloc de course, sur l'écran de verrouillage
+/// et dans la Dynamic Island, avec ou sans parcours.
 ///
 /// Elle est mise à jour par l'app elle-même, qui tourne en arrière-plan pendant
 /// toute la sortie (mode de fond « location ») : pas de notifications push, donc
@@ -20,7 +21,17 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "allowNotices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notifyTurn", returnType: CAPPluginReturnPromise),
     ]
+
+    /// « Pause » et « Reprendre », touchés sans ouvrir l'app : `PauseRunIntent` s'exécute
+    /// ici, et l'écran de course écoute l'événement `pause` (`onPauseButton`).
+    override public func load() {
+        NotificationCenter.default.addObserver(forName: .lacetPause, object: nil, queue: .main) { [weak self] note in
+            self?.notifyListeners("pause", data: ["paused": note.object as? Bool ?? true])
+        }
+    }
 
     /// Le paquet de l'extension qui dessine l'activité, s'il est là.
     ///
@@ -97,8 +108,10 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             ])
             return
         }
-        let name = call.getString("name") ?? "Sortie"
-        let state = Self.state(from: call)
+        guard let state = Self.state(from: call) else {
+            call.resolve(["started": false, "reason": "état illisible"])
+            return
+        }
         // **Sur le fil principal.** Capacitor exécute les modules natifs sur un
         // fil de fond ; ActivityKit, lui, veut le fil principal et l'app au
         // premier plan. Appelée d'ailleurs, `request` échoue selon les versions
@@ -112,8 +125,8 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             do {
                 _ = try Activity.request(
-                    attributes: LacetRunAttributes(name: name, accent: call.getString("accent"), words: call.getObject("words") as? [String: String]),
-                    content: ActivityContent(state: state, staleDate: nil),
+                    attributes: LacetRunAttributes(accent: call.getString("accent"), words: call.getObject("words") as? [String: String]),
+                    content: Self.content(state),
                     pushType: nil
                 )
                 // Le compte d'activités vivantes : iOS a-t-il vraiment accepté ?
@@ -127,14 +140,13 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func update(_ call: CAPPluginCall) {
-        guard #available(iOS 16.2, *) else {
+        guard #available(iOS 16.2, *), let state = Self.state(from: call) else {
             call.resolve()
             return
         }
-        let state = Self.state(from: call)
         Task { @MainActor in
             for activity in Activity<LacetRunAttributes>.activities {
-                await activity.update(ActivityContent(state: state, staleDate: nil))
+                await activity.update(Self.content(state))
             }
             call.resolve()
         }
@@ -145,11 +157,13 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     /// téléphone en arrivant, et c'est en le rallumant qu'on lit son temps.
     /// Sans, l'activité s'efface tout de suite.
     @objc func end(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.turnNotice])
         guard #available(iOS 16.2, *) else {
             call.resolve()
             return
         }
-        let final: LacetRunAttributes.ContentState? = call.getString("instruction") != nil ? Self.state(from: call) : nil
+        // Sans bilan, l'app n'envoie rien, et rien ne se lit.
+        let final = Self.state(from: call)
         Task { @MainActor in
             for activity in Activity<LacetRunAttributes>.activities {
                 if let final = final {
@@ -188,18 +202,46 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(result)
     }
 
+    /// L'état envoyé par `src/lockScreen.js`, lu tel quel : la structure partagée porte
+    /// les mêmes noms, il n'y a rien à recopier champ par champ. `nil` si une valeur
+    /// attendue manque — l'écran garde alors son dernier état, plutôt que d'en montrer
+    /// un faux.
     @available(iOS 16.1, *)
-    private static func state(from call: CAPPluginCall) -> LacetRunAttributes.ContentState {
-        let arrivalMs = call.getDouble("arrival") ?? Date().timeIntervalSince1970 * 1000
-        return LacetRunAttributes.ContentState(
-            instruction: call.getString("instruction") ?? "",
-            distance: call.getString("distance") ?? "",
-            turn: call.getString("turn") ?? "straight",
-            remaining: call.getString("remaining") ?? "",
-            arrival: Date(timeIntervalSince1970: arrivalMs / 1000),
-            progress: min(1, max(0, call.getDouble("progress") ?? 0)),
-            offRoute: call.getBool("offRoute") ?? false,
-            paused: call.getBool("paused") ?? false
-        )
+    private static func state(from call: CAPPluginCall) -> LacetRunAttributes.ContentState? {
+        guard let options = call.dictionaryRepresentation as? [String: Any],
+              JSONSerialization.isValidJSONObject(options),
+              let data = try? JSONSerialization.data(withJSONObject: options) else { return nil }
+        return try? JSONDecoder().decode(LacetRunAttributes.ContentState.self, from: data)
+    }
+
+    /// Au-delà, l'écran verrouillé dit que l'app s'est tue. Elle donne signe de vie
+    /// chaque minute (`ALIVE_MS`, `lockScreen.js`) : il en faut trois de manquées. En
+    /// pause, rien ne presse, et iOS endort plus volontiers l'app : on ne l'accuse pas.
+    @available(iOS 16.2, *)
+    private static func content(_ state: LacetRunAttributes.ContentState) -> ActivityContent<LacetRunAttributes.ContentState> {
+        ActivityContent(state: state, staleDate: state.paused ? nil : Date().addingTimeInterval(180))
+    }
+
+    // --- le virage sur la montre ---------------------------------------------------
+
+    /// Une seule notification, que chaque virage remplace.
+    private static let turnNotice = "lacet.turn"
+
+    /// Le droit d'envoyer des notifications, demandé quand on allume le réglage.
+    @objc func allowNotices(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { granted, _ in
+            call.resolve(["granted": granted])
+        }
+    }
+
+    /// Le prochain virage, pour une montre qui recopie les notifications du téléphone.
+    /// Sans son : la voix parle déjà.
+    @objc func notifyTurn(_ call: CAPPluginCall) {
+        let content = UNMutableNotificationContent()
+        content.title = call.getString("title") ?? ""
+        content.body = call.getString("body") ?? ""
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.turnNotice, content: content, trigger: nil)) { _ in
+            call.resolve()
+        }
     }
 }

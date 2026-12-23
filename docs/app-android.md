@@ -57,7 +57,7 @@ restriction**, et « Démarrage automatique » activé.
 | GPS en arrière-plan | Le même module, dans un service visible avec sa notification. `useLegacyBridge` (`capacitor.config.json`) est indispensable : sans lui, les positions s'arrêtent après cinq minutes |
 | Processeur | Gardé éveillé le temps de la sortie (`AltimeterPlugin.java`) |
 | Voix | `VoicePlugin.java` ; la voix se choisit dans les paramètres d'Android |
-| Écran verrouillé | Une notification muette (`LiveActivityPlugin.java`), en plus de celle du GPS |
+| Écran verrouillé | Une seule notification muette (`LiveActivityPlugin.java`), écrite par-dessus celle du GPS : virage, kilomètres, chrono, ligne du parcours, Pause et Reprendre. Dans la barre d'état à partir d'Android 16 |
 | Dénivelé | `Climb.java`, copie du calcul Swift ; sans baromètre, l'altitude du GPS |
 | Bouton retour | Referme une chose à la fois (`goBack`, `App.jsx`) ; pendant une sortie, il ne l'arrête jamais |
 | GPX reçu | « Ouvrir avec Lacet », adresses `content://` |

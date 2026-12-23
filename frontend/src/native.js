@@ -24,6 +24,7 @@ import { KeepAwake } from '@capacitor-community/keep-awake'
 import { Share } from '@capacitor/share'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { StatusBar, Style } from '@capacitor/status-bar'
+import { shortcutOf } from './shortcut'
 import { t } from './i18n'
 
 // Ce module-là ne s'importe pas : il se déclare, sous le nom qu'il porte côté natif.
@@ -230,8 +231,8 @@ export const tickHaptic = () => Haptics.impact({ style: ImpactStyle.Light }).cat
 // --- écran de verrouillage ------------------------------------------------------
 
 /**
- * L'activité en direct d'une sortie guidée : la consigne à venir et le temps
- * restant, sur l'écran de verrouillage et dans la Dynamic Island.
+ * L'activité en direct d'une sortie : le bloc de course, sur l'écran de
+ * verrouillage et dans la Dynamic Island (`lockScreen.js`).
  *
  * Rend `{ started, reason }`. L'échec n'arrête rien — le guidage vocal et
  * l'écran de l'app n'en dépendent pas — mais il se raconte : sans la raison,
@@ -250,6 +251,22 @@ export async function startLiveActivity(state) {
     return { started: false, reason: error?.message || 'module natif injoignable' }
   }
 }
+
+/**
+ * « Pause » ou « Reprendre », touché sur l'écran verrouillé, dans la Dynamic Island
+ * ou la notification d'Android : `handler` reçoit vrai pour une pause. Rend de
+ * quoi cesser d'écouter.
+ */
+export function onPauseButton(handler) {
+  const listening = LiveActivity.addListener('pause', ({ paused }) => handler(Boolean(paused)))
+  return () => listening.then((l) => l.remove())
+}
+
+/** Le droit d'envoyer des notifications, demandé quand on allume le réglage. */
+export const allowNotices = () => LiveActivity.allowNotices().then(({ granted }) => granted === true, () => false)
+
+/** Le prochain virage dans une notification, qu'une montre recopie. */
+export const notifyTurn = (title, body) => LiveActivity.notifyTurn({ title, body }).catch(() => {})
 
 export const updateLiveActivity = (state) => LiveActivity.update(state).catch(() => {})
 /** Termine l'activité — sur `final`, laissé un quart d'heure, ou tout de suite. */
@@ -347,8 +364,13 @@ export const vaultDisk = {
  * `getLaunchUrl` : d'où la mémoire des adresses déjà lues, pour ne pas
  * l'importer deux fois. Android prête le fichier sous une adresse `content://`,
  * dont la fin n'est souvent qu'un numéro : il prend alors un nom neutre.
+ *
+ * `onShortcut` : la vignette d'écran d'accueil vient d'être touchée
+ * (`shortcut.js`). Par la même écoute que les fichiers : l'adresse qui a lancé
+ * l'app n'est rendue qu'au premier qui écoute. Et par elle seule : relue dans
+ * `getLaunchUrl`, elle lancerait deux recherches.
  */
-export function onOpenedFile(handler, onError) {
+export function onOpenedUrl({ onFile: handler, onShortcut, onError }) {
   const seen = new Set()
   const open = async (url) => {
     if (!/^(file|content):/.test(url ?? '') || seen.has(url)) return
@@ -357,7 +379,11 @@ export function onOpenedFile(handler, onError) {
     const name = decodeURIComponent(url).split('/').pop()
     await handler({ name: /\.gpx$/i.test(name) ? name : t('Parcours importé'), text: async () => data })
   }
-  App.addListener('appUrlOpen', ({ url }) => open(url).catch(onError))
+  App.addListener('appUrlOpen', ({ url }) => {
+    const shortcut = shortcutOf(url)
+    if (shortcut) onShortcut(shortcut)
+    else open(url).catch(onError)
+  })
   App.getLaunchUrl()
     .then((launch) => open(launch?.url))
     .catch(onError)

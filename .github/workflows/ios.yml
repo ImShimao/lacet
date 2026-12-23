@@ -185,6 +185,19 @@ jobs:
       - name: Dépendances
         run: npm ci
 
+      # Sur un essai seulement : l'écran verrouillé, la Dynamic Island et la
+      # vignette en photos, pour les voir avant de les livrer. Aucun navigateur ni
+      # simulateur ne les montre autrement que téléphone en main.
+      - name: Photos de l'écran verrouillé
+        if: github.ref != 'refs/heads/main'
+        run: bash ios-overlay/live-activity/apercu/apercu.sh "$RUNNER_TEMP/apercu"
+      - if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Lacet-apercu
+          path: ${{ runner.temp }}/apercu
+          retention-days: 7
+
       # Les fonds Mapbox n'apparaissent que si le secret VITE_MAPBOX_TOKEN est
       # défini dans le dépôt (Settings → Secrets and variables → Actions). Sans
       # lui, la variable est vide et l'app propose ses fonds gratuits.

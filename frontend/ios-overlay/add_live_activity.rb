@@ -11,7 +11,7 @@
 #
 # Les fichiers source ont déjà été copiés par `customize.py` :
 #   ios/App/App/{LacetRunAttributes,LiveActivityPlugin,AltimeterPlugin,VoicePlugin,CompassPlugin,PlacesPlugin,StorePlugin,PhonePlugin,AppIconPlugin,LacetBridgeViewController}.swift
-#   ios/App/LacetWidgets/{LacetWidgets.swift,Info.plist}
+#   ios/App/LacetWidgets/{LacetWidgets,RunViews,ShortcutViews}.swift, Info.plist et xx.lproj/
 #   ios/App/App/PrivacyInfo.xcprivacy
 
 require 'xcodeproj'
@@ -47,13 +47,13 @@ logos = Dir[File.join(File.dirname(project_path), 'App/Assets.xcassets/Logo-*.ap
 abort('Logos au choix introuvables dans Assets.xcassets.') if logos.empty?
 app.build_configurations.each { |config| config.build_settings['ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES'] = logos.join(' ') }
 
-# ActivityKit n'existe qu'à partir d'iOS 16.1, et l'app démarre dès iOS 15 : liée
-# normalement, elle refuserait de s'ouvrir sur un iPhone plus ancien. Liée
+# ActivityKit et AppIntents n'existent qu'à partir d'iOS 16, et l'app démarre dès
+# iOS 15 : liée normalement, elle refuserait de s'ouvrir sur un iPhone plus ancien. Liée
 # « faiblement », elle s'y ouvre et les appels sont simplement sautés
 # (`#available` dans le module).
 app.build_configurations.each do |config|
   flags = Array(config.build_settings['OTHER_LDFLAGS'] || '$(inherited)')
-  flags += ['-weak_framework', 'ActivityKit'] unless flags.include?('ActivityKit')
+  %w[ActivityKit AppIntents].each { |name| flags += ['-weak_framework', name] unless flags.include?(name) }
   config.build_settings['OTHER_LDFLAGS'] = flags
 end
 
@@ -70,9 +70,19 @@ widget_id = "#{host_id.first}.widgets"
 
 ext = project.new_target(:app_extension, 'LacetWidgets', :ios, '16.2', nil, :swift)
 group = project.main_group.new_group('LacetWidgets', 'LacetWidgets')
-widget_ref = group.new_reference('LacetWidgets.swift')
+widget_refs = %w[LacetWidgets.swift RunViews.swift ShortcutViews.swift].map { |name| group.new_reference(name) }
 group.new_reference('Info.plist')
-ext.add_file_references([widget_ref, shared])
+ext.add_file_references([*widget_refs, shared])
+
+# Les mots de la vignette : elle ne peut pas demander sa langue à l'app, elle suit
+# celle de l'iPhone. Le français a son dossier lui aussi, sinon iOS ne le compterait
+# pas parmi les langues proposées et prendrait la suivante sur la liste.
+langs = Dir[File.join(File.dirname(project_path), 'LacetWidgets/*.lproj')].map { |d| File.basename(d, '.lproj') }.sort
+abort('Langues de la vignette introuvables.') if langs.empty?
+words = group.new_variant_group('Localizable.strings')
+langs.each { |lang| words.new_reference("#{lang}.lproj/Localizable.strings").name = lang }
+ext.add_resources([words])
+project.root_object.known_regions = (project.root_object.known_regions + langs).uniq
 
 ext.build_configurations.each do |config|
   s = config.build_settings

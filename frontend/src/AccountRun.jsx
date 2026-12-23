@@ -153,6 +153,15 @@ const TILE_WORDS = { elapsed: 'temps', pace: 'allure actuelle', avgPace: 'allure
 export function ScreenPage({ params }) {
   const [screen, setScreen] = useStored('keepScreenOn')
   const [locked, setLocked] = useStored('lockScreen')
+  // Éteint tant qu'on ne l'a pas demandé, contrairement aux autres : il faut une montre.
+  const [watch, setWatch] = useState(() => load().watchTurns === true)
+  const [refused, setRefused] = useState(false)
+  const switchWatch = async (on) => {
+    const granted = !on || !isNative() || (await (await import('./native')).allowNotices())
+    setRefused(!granted)
+    setWatch(on && granted)
+    save({ watchTurns: on && granted })
+  }
   const [tiles, setTiles] = useState(() => ({ mid: 'auto', right: 'auto', ...load().liveTiles }))
   const [slot, setSlot] = useState('mid')
   const keys = tileKeys(tiles, { bike: params.sport === 'bike', remaining: RUNNING.remaining })
@@ -197,15 +206,17 @@ export function ScreenPage({ params }) {
       </Block>
       <div>
         <Switch icon="sun" label="Écran toujours allumé" sub="use plus de batterie" on={screen} onChange={setScreen} />
-        <Switch icon="lock" label="Infos sur l'écran verrouillé" sub="virage, distance, arrivée" on={locked} onChange={setLocked} />
+        <Switch icon="lock" label="Infos sur l'écran verrouillé" sub="virage, chiffres, bouton Pause" on={locked} onChange={setLocked} />
+        <Switch icon="watch" label="Virages sur ta montre" sub="par notification" on={watch} onChange={switchWatch} />
       </div>
+      {refused && <div className="notice notice--warn">{t('Notifications refusées : Réglages, Lacet, Notifications.')}</div>}
       <LockScreenProblem />
     </>
   )
 }
 
 /**
- * L'écran de verrouillage pendant une sortie guidée.
+ * L'écran de verrouillage pendant une sortie.
  *
  * Trois conditions, et il suffit qu'une manque pour que l'écran reste noir
  * sans un mot : iOS assez récent, activités autorisées dans Réglages, extension

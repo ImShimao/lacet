@@ -1,18 +1,20 @@
-// Ce que l'écran de verrouillage affiche pendant une sortie guidée.
+// Ce que le téléphone montre d'une sortie sans ouvrir l'app : l'écran verrouillé
+// et la Dynamic Island d'iOS, la notification d'Android.
 //
-// Téléphone dans la poche ou au brassard, on ne rouvre pas l'app pour savoir
-// où tourner : on allume l'écran. L'app iPhone y pose une « activité en
-// direct » — la consigne à venir, sa distance, le temps restant — dessinée par
-// une petite extension native (`ios-overlay/live-activity/`). Ce module ne fait
-// que préparer ces quelques valeurs, déjà formatées : l'extension les affiche
-// telles quelles, sans rien recalculer.
+// Le même bloc qu'en course — un bandeau, les kilomètres, deux chiffres, la ligne
+// du parcours —, pour ne rien réapprendre. Tout est écrit ici, dans la langue et
+// les unités de l'app ; la partie native (`ios-overlay/live-activity/`,
+// `LiveActivityPlugin.java`) ne fait que dessiner.
 
-import { pace } from './format'
-import { clock, roundedDistance, speed } from './runFormat'
-import { paceLabel, speedLabel } from './units'
+import { km, pace } from './format'
+import { clockTime, minutes, roundedDistance, speed } from './runFormat'
+import { liveTile, tileKeys } from './RunPanel.jsx'
+import { watchList } from './stretches'
+import { simplify } from './trail'
+import { paceLabel, speedLabel, unitLabel, unitM } from './units'
 
 import { t } from './i18n'
-import { stepWords, routeName } from './stepText'
+import { turnPlace } from './stepText'
 // En dessous de cette distance parcourue, l'allure réelle ne dit encore rien :
 // le premier kilomètre part d'un feu rouge ou d'un lacet à renouer. On se fie à
 // l'allure prévue par le parcours jusque-là.
@@ -23,16 +25,24 @@ const MEASURED_AFTER_S = 120
 // 6 min 30 au kilomètre.
 const DEFAULT_PACE = 0.39
 
-/** « 120 m », « 1,2 km », ou « maintenant » : la distance au virage, en miles si l'app y est. */
-export const shortDistance = (meters) => (meters < 10 ? t('maintenant') : roundedDistance(meters))
+// Sans nouvelles de l'app pendant trois minutes, l'écran verrouillé dit « Guidage
+// arrêté » (`LiveActivityPlugin.swift`) : un signe de vie part donc chaque minute,
+// même arrêté à un feu où aucun chiffre ne bouge.
+const ALIVE_MS = 60_000
 
-/** Les mots que l'extension écrit elle-même, dans la langue de l'app. */
-export const lockScreenWords = () => ({
-  offRoute: t('Hors parcours'),
-  paused: t('En pause'),
-  left: t('Reste'),
-  arrival: t('Arrivée à'),
-  back: t('Reviens sur le tracé pour reprendre le guidage.'),
+// iOS refuse un état de plus de quatre kilo-octets : la boucle de l'arrivée tient
+// en soixante points.
+const SHAPE_POINTS = 60
+
+/**
+ * Les mots que la partie native écrit elle-même : les boutons, et ce qu'elle dit
+ * quand l'app s'est tue et ne peut plus rien lui envoyer.
+ */
+export const lockScreenWords = (guided = true) => ({
+  pause: t('Pause'),
+  resume: t('Reprendre'),
+  stopped: guided ? t('Guidage arrêté') : t('Suivi arrêté'),
+  reopen: t('ouvre Lacet pour reprendre'),
 })
 
 /**
@@ -48,64 +58,164 @@ export function paceEstimate({ route, travelled, elapsedS }) {
   return DEFAULT_PACE
 }
 
+/** Le bandeau : un seul message, le plus urgent, dans l'ordre de `RunBanner.jsx`. */
+function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps }) {
+  if (rerouting) return { tone: 'dark', glyph: 'reroute', title: t('Nouveau chemin'), line: t('continue, il arrive') }
+  if (paused) return { tone: 'dark', glyph: 'pause', title: paused === 'auto' ? t('Pause automatique') : t('En pause'), line: '' }
+  if (over) return { tone: 'blue', glyph: 'finish', title: over === 'passed' ? t('C’était là') : t('Arrivée'), line: t('Le chrono tourne encore') }
+  if (gps === 'lost') {
+    return { tone: 'dark', glyph: 'gps', title: t('GPS perdu'), line: route ? t('le guidage reprendra seul') : t('la distance reprendra seule') }
+  }
+  if (!route) return { tone: 'none', glyph: 'free', title: '', line: '' }
+  if (offRoute && missed) return { tone: 'warn', glyph: 'uturn', title: t('Demi-tour'), line: t('ton virage est juste derrière') }
+  if (offRoute) {
+    return { tone: 'warn', glyph: 'stray', title: t('Hors parcours'), line: coming ? t('un nouveau chemin arrive') : t('reviens sur la ligne bleue') }
+  }
+  if (!step) {
+    return left < 30
+      ? { tone: 'blue', glyph: 'finish', title: t('Arrivée'), line: '' }
+      : { tone: 'blue', glyph: 'straight', title: t('Suis la ligne bleue'), line: '' }
+  }
+  // « Maintenant » en même temps que la voix, quand l'écran de course le sait.
+  const now = step.imminent ?? step.remaining < 20
+  const distance = `${gps === 'about' ? '≈ ' : ''}${roundedDistance(step.remaining)}`
+  return {
+    tone: 'blue',
+    glyph: step.step.turn || 'straight',
+    title: now ? t('Maintenant') : distance,
+    // Deux virages rapprochés se lisent ensemble : le second serait sinon affiché
+    // une fois le premier pris, quand il n'est déjà plus temps de se placer.
+    line: [turnPlace(step.step), step.then].filter(Boolean).join(', '),
+  }
+}
+
+const UNITS = { elapsed: () => '', time: () => '', pace: paceLabel, avgPace: paceLabel, speed: speedLabel }
+
+/** Les deux chiffres à droite des kilomètres : ceux choisis dans « Écran de course ». */
+function figures({ tiles, sport, travelled, elapsedS, remaining }) {
+  const state = { distance: travelled, elapsed: elapsedS }
+  const moving = travelled > 50 ? elapsedS / (travelled / 1000) : 0
+  return tileKeys(tiles, { bike: sport === 'bike', remaining }).map((key) => {
+    const { value, label } = liveTile(key, { state, moving, remaining })
+    return { value, unit: UNITS[key]?.() ?? label, ...(key === 'elapsed' && { clock: true }) }
+  })
+}
+
+// Les passages d'un parcours ne changent pas : relus à chaque relevé du GPS, ils
+// coûteraient un parcours de toutes ses rues par seconde.
+const passages = new WeakMap()
+function passagesOf(route, sport) {
+  if (!passages.has(route)) passages.set(route, watchList(route, sport).passages)
+  return passages.get(route)
+}
+
+const share = (value) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 1000
+
 /**
- * L'état complet à envoyer à l'écran de verrouillage.
+ * L'état complet à montrer.
  *
  * `step` est la consigne à venir telle que la rend `nextInstruction` —
  * `{ step, remaining }` —, complétée par l'écran de course de `imminent` (le
  * moment où la voix dit « maintenant ») et de `then` (la manœuvre d'après,
  * quand elle suit de près) ; ou `null` quand il n'y a plus de consigne.
+ *
+ * `route` : `null` en course libre. `missed`, `coming` : hors du parcours, le
+ * virage raté est juste derrière ; un nouveau chemin se prépare. `gps` : `'lost'`,
+ * ou `'about'` quand la place est supposée.
+ *
+ * Dans `left` et `right`, ce qui est entre étoiles s'écrit en gras.
  */
-export function lockScreenState({ route, step, along, offRoute, paused = false, travelled, elapsedS, share = null, now = Date.now() }) {
-  const total = route?.distance_m || 0
-  const left = Math.max(0, total - (along ?? travelled))
-  const pace = paceEstimate({ route, travelled, elapsedS })
-  const text = stepWords(step?.step)
-  // Deux virages rapprochés se lisent ensemble : le second serait sinon affiché
-  // une fois le premier pris, quand il n'est déjà plus temps de se placer.
-  const instruction = text ? (step.then ? `${text} — ${step.then}` : text) : left < 30 ? t('Arrivée') : t('Continue sur le parcours')
-  // « Maintenant » en même temps que la voix, quand l'écran de course le sait.
-  const imminent = step ? step.imminent ?? step.remaining < 20 : false
+export function lockScreenState({
+  route, sport = 'run', step = null, along, travelled, elapsedS, tiles = null, oneWay = false,
+  offRoute = false, missed = false, coming = false, rerouting = false, over = null, paused = null, gps = null,
+  fromStart = null, startedAt = null, now = Date.now(),
+}) {
+  const done = along ?? travelled
+  const left = Math.max(0, (route?.distance_m || 0) - done)
+  const leftS = left * paceEstimate({ route, travelled, elapsedS })
+  // Sur toute la sortie, détours compris : après un recalcul, `along` repart de zéro.
+  const total = travelled + left
+  const at = (m) => (total > 0 ? share((travelled + m - done) / total) : 0)
+  const far = `${km(travelled, 1)} ${unitLabel()}`
+  const top = banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps })
 
   return {
-    name: routeName(route?.name) || t('Sortie'),
-    instruction,
-    distance: imminent ? t('maintenant') : shortDistance(step ? step.remaining : left),
-    turn: step?.step?.turn || (left < 30 ? 'finish' : 'straight'),
-    remaining: roundedDistance(left),
-    arrival: Math.round(now + left * pace * 1000),
-    // `share` : l'avancée sur le parcours prévu, quand un détour a remplacé le
-    // tracé — la barre ne doit pas repartir de zéro à chaque recalcul.
-    progress: Math.min(1, Math.max(0, share ?? (total ? (along ?? 0) / total : 0))),
-    offRoute: Boolean(offRoute),
-    // En pause, l'écran le dit au lieu d'un compte à rebours qui filerait vers
-    // une arrivée qu'on n'atteindra pas à l'heure dite.
+    ...top,
+    // Dans la Dynamic Island repliée : le virage, l'alerte, sinon les kilomètres.
+    short: top.tone === 'warn' ? '!' : top.tone === 'blue' && step && !over ? top.title : far,
+    km: km(travelled, travelled >= 100 * unitM() ? 1 : 2),
+    unit: unitLabel(),
+    figures: figures({ tiles, sport, travelled, elapsedS, remaining: route ? left : null }),
+    // Le chrono défile seul sur l'écran verrouillé, depuis ce point de départ.
+    since: Math.round(now - elapsedS * 1000),
+    left: route
+      ? `${t('Encore')} *${km(left, 1)} ${unitLabel()}*, *${minutes(Math.round(leftS / 60))}*`
+      : fromStart === null ? '' : t('À {v1} du départ', { v1: `*${km(fromStart, 1)} ${unitLabel()}*` }),
+    right: route
+      ? `${oneWay ? t('Arrivée') : t('Retour à')} *${clockTime(now + leftS * 1000)}*`
+      : startedAt === null ? '' : `${t('Départ')} *${clockTime(startedAt)}*`,
+    progress: route ? at(done) : 1,
+    watch: route
+      ? passagesOf(route, sport)
+          .filter((p) => p.from_m + p.length_m > done)
+          .map((p) => ({ from: at(Math.max(p.from_m, done)), to: at(p.from_m + p.length_m), red: p.kind === 'route' }))
+      : [],
+    ticks: route ? [] : kmTicks(travelled),
     paused: Boolean(paused),
+    done: false,
   }
 }
 
+/** En course libre, un cran par kilomètre ; au-delà de vingt, un sur cinq, sinon ils se touchent. */
+function kmTicks(travelled) {
+  const count = Math.floor(travelled / unitM())
+  const every = count > 20 ? 5 : 1
+  return Array.from({ length: Math.floor(count / every) }, (_, i) => share(((i + 1) * every * unitM()) / travelled))
+}
+
 /**
- * Le dernier état de l'écran de verrouillage : le bilan, drapeau à damier,
- * laissé un quart d'heure (`LiveActivityPlugin.end`). On range le téléphone
- * en arrivant ; c'est en le rallumant qu'on veut lire son temps.
+ * La boucle courue, en points `x, y, x, y…` dans un carré de cent, le nord en haut.
+ * Le tracé garde ses proportions, et se pose au milieu.
  */
-export function finishedState({ name, distanceM, elapsedS, bike = false, now = Date.now() }) {
+function shapeOf(trail) {
+  if (!(trail?.length > 1)) return []
+  let points = trail
+  for (let tolerance = 10; points.length > SHAPE_POINTS; tolerance *= 1.6) points = simplify(trail, tolerance)
+  const shrink = Math.cos((points[0][1] * Math.PI) / 180)
+  const flat = points.map(([lon, lat]) => [lon * shrink, -lat])
+  const [xs, ys] = [flat.map((p) => p[0]), flat.map((p) => p[1])]
+  const [x0, y0] = [Math.min(...xs), Math.min(...ys)]
+  const [w, h] = [Math.max(...xs) - x0, Math.max(...ys) - y0]
+  const size = Math.max(w, h)
+  if (!size) return []
+  return flat.flatMap(([x, y]) => [((x - x0 + (size - w) / 2) / size) * 100, ((y - y0 + (size - h) / 2) / size) * 100].map(Math.round))
+}
+
+/**
+ * Le dernier état : le bilan et la boucle dessinée, laissés un quart d'heure
+ * (`LiveActivityPlugin.end`). On range le téléphone en arrivant ; c'est en le
+ * rallumant qu'on veut lire son temps.
+ */
+export function finishedState({ distanceM, elapsedS, climbM = null, trail = null, bike = false }) {
   const perKm = distanceM > 100 ? elapsedS / (distanceM / 1000) : 0
-  const average = bike
-    ? `${speed(distanceM, elapsedS)} ${speedLabel()}`
-    : perKm
-      ? `${pace(perKm)}${paceLabel()}`
-      : null
+  const { value } = liveTile('elapsed', { state: { elapsed: elapsedS } })
   return {
-    name: routeName(name) || t('Sortie'),
-    instruction: [t('Sortie terminée'), [clock(elapsedS), average].filter(Boolean).join(' · ')].join(' — '),
-    distance: roundedDistance(distanceM),
-    turn: 'finish',
-    remaining: '0 m',
-    arrival: now,
+    tone: 'none',
+    glyph: 'finish',
+    title: `${km(distanceM, 2)} ${unitLabel()}`,
+    line: '',
+    short: `${km(distanceM, 1)} ${unitLabel()}`,
+    km: km(distanceM, 2),
+    unit: unitLabel(),
+    figures: [
+      { value, unit: t('temps') },
+      bike ? { value: speed(distanceM, elapsedS), unit: speedLabel() } : { value: pace(perKm), unit: t('par {unit}', { unit: unitLabel() }) },
+      ...(climbM === null ? [] : [{ value: `+${Math.round(climbM)} m`, unit: t('montée') }]),
+    ],
+    shape: shapeOf(trail),
     progress: 1,
-    offRoute: false,
     paused: false,
+    done: true,
   }
 }
 
@@ -123,6 +233,12 @@ export function refreshEvery(remaining) {
   return remaining < 250 ? 4000 : 15_000
 }
 
+/** Ce qui ne peut pas attendre : une autre consigne, une pause, un écart, « Maintenant ». */
+const urgent = ({ tone, glyph, title, line, paused }) => JSON.stringify([tone, glyph, line, paused, /^\D*\d/.test(title) ? '' : title])
+
+/** Ce qui se lit, sans le chrono : il défile seul. */
+const read = ({ since, figures: shown, ...rest }) => JSON.stringify([rest, shown?.filter((f) => !f.clock)])
+
 /**
  * Faut-il mettre l'écran à jour ?
  *
@@ -134,15 +250,6 @@ export function refreshEvery(remaining) {
  * virage, là où le chiffre compte.
  */
 export function shouldRefresh(previous, next, elapsedMs, minMs = 5000) {
-  if (!previous) return true
-  if (
-    previous.instruction !== next.instruction ||
-    previous.offRoute !== next.offRoute ||
-    previous.paused !== next.paused ||
-    (next.distance === t('maintenant')) !== (previous.distance === t('maintenant'))
-  ) {
-    return true
-  }
-  if (previous.distance === next.distance && previous.remaining === next.remaining) return false
-  return elapsedMs >= minMs
+  if (!previous || urgent(previous) !== urgent(next) || elapsedMs >= ALIVE_MS) return true
+  return elapsedMs >= minMs && read(previous) !== read(next)
 }

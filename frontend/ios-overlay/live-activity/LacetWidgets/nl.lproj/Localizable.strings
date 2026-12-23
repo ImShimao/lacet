@@ -1,0 +1,20 @@
+// La vignette d’écran d’accueil. La phrase française sert de clé.
+"Trouver ma boucle" = "Mijn rondje zoeken";
+"Libre" = "Vrij";
+"Touche une distance, la recherche part." = "Tik op een afstand en het zoeken begint.";
+"Touche une distance, la recherche part. Appui long pour changer les distances et la couleur." = "Tik op een afstand en het zoeken begint. Houd ingedrukt om de afstanden en de kleur te wijzigen.";
+"Réglages" = "Instellingen";
+"Les distances, la couleur et le thème de la vignette." = "De afstanden, de kleur en het thema van de widget.";
+"Première distance" = "Eerste afstand";
+"Distance" = "Afstand";
+"Dernière distance" = "Laatste afstand";
+"Couleur" = "Kleur";
+"Thème" = "Thema";
+"Bleu" = "Blauw";
+"Violet" = "Paars";
+"Framboise" = "Framboos";
+"Vert" = "Groen";
+"Auto" = "Auto";
+"Sombre" = "Donker";
+"Clair" = "Licht";
+"Couleur pleine" = "Volle kleur";

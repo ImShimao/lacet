@@ -357,7 +357,8 @@ Un réglage se choisit sur une image de ce qu'il change plutôt que dans un menu
   deux cases à droite de la distance (`liveTile`, `RunPanel.jsx`). « Auto » garde
   l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il reste. La page
   laisse aussi l'écran se mettre en veille, et coupe les infos de l'écran
-  verrouillé et de la Dynamic Island.
+  verrouillé et de la Dynamic Island. « Virages sur ta montre » envoie chaque
+  virage en notification ; éteint au départ, il demande l'autorisation.
 - **Accueil** : l'accueil en petit, où l'on montre ou cache les raccourcis et
   les boutons. La longueur et l'allure restent toujours. Un filtre caché
   revient à sa valeur habituelle, sauf l'activité, qui garde la sienne. « À

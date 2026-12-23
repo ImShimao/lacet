@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { setLang } from './i18n'
-import { finishedState, lockScreenState, lockScreenWords, paceEstimate, refreshEvery, shortDistance, shouldRefresh } from './lockScreen'
+import { finishedState, lockScreenState, lockScreenWords, paceEstimate, refreshEvery, shouldRefresh } from './lockScreen'
+import { clockTime } from './runFormat'
 import { bearing, buildTrack, headingAt } from './routeTracker'
 
 /**
@@ -20,57 +21,132 @@ const ROUTE = {
 
 const NOW = Date.UTC(2026, 8, 18, 18, 0, 0)
 
-describe('les distances affichées', () => {
-  it('arrondissent à ce qu’on lit en courant', () => {
-    expect(shortDistance(124)).toBe('120 m')
-    expect(shortDistance(1260)).toBe('1,3 km')
-    expect(shortDistance(4)).toBe('maintenant')
+/** L'état d'une sortie guidée, à 4 km sur 6, un virage dans 84 m. */
+const at = (over = {}) =>
+  lockScreenState({
+    route: ROUTE,
+    step: { step: { text: 'Tourne à gauche sur Rue Pasteur', turn: 'left', road: 'Rue Pasteur' }, remaining: 84 },
+    along: 4000,
+    travelled: 4000,
+    elapsedS: 1200,
+    now: NOW,
+    ...over,
+  })
+const free = (over = {}) => lockScreenState({ route: null, travelled: 6310, elapsedS: 2662, fromStart: 2300, startedAt: NOW - 2_700_000, now: NOW, ...over })
+
+describe('le bandeau', () => {
+  it('montre la flèche, la distance et la rue, comme en course', () => {
+    expect(at()).toMatchObject({ tone: 'blue', glyph: 'left', title: '80 m', line: 'Rue Pasteur', short: '80 m' })
   })
 
-  it('suivent les unités et la langue de l’app', () => {
-    vi.stubGlobal('localStorage', { getItem: (k) => (k === 'lacet.units' ? 'mi' : null), setItem() {} })
-    expect(shortDistance(3219)).toBe('2,0 mi')
-    expect(finishedState({ name: 'Boucle', distanceM: 8047, elapsedS: 2700 }).distance).toBe('5,0 mi')
-    vi.unstubAllGlobals()
-    setLang('en')
-    expect(shortDistance(4)).toBe('now')
-    expect(lockScreenWords().offRoute).toBe('Off route')
-    setLang('fr')
-  })
-
-  it('disent « maintenant » en même temps que la voix', () => {
+  it('dit « Maintenant » en même temps que la voix', () => {
     // À vélo, la voix dit « maintenant » à trente-cinq mètres : l'écran ne doit
     // pas afficher « 30 m » pendant ce temps.
-    const velo = lockScreenState({
-      route: ROUTE,
-      step: { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 32, imminent: true },
-      along: 1000,
-      travelled: 1000,
-      elapsedS: 300,
-      now: NOW,
-    })
-    expect(velo.distance).toBe('maintenant')
-    const loin = lockScreenState({
-      route: ROUTE,
-      step: { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 32, imminent: false },
-      along: 1000,
-      travelled: 1000,
-      elapsedS: 300,
-      now: NOW,
-    })
-    expect(loin.distance).toBe('30 m')
+    const step = { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 32 }
+    expect(at({ step: { ...step, imminent: true } }).title).toBe('Maintenant')
+    expect(at({ step: { ...step, imminent: false } }).title).toBe('30 m')
   })
 
-  it('montrent le virage suivant quand il suit de près', () => {
-    const state = lockScreenState({
-      route: ROUTE,
-      step: { step: { text: 'Tourne à droite sur Rue de Lorraine', turn: 'right' }, remaining: 80, then: 'puis à gauche à 60 m · Rue Pasteur' },
-      along: 1000,
-      travelled: 1000,
-      elapsedS: 300,
-      now: NOW,
-    })
-    expect(state.instruction).toBe('Tourne à droite sur Rue de Lorraine — puis à gauche à 60 m · Rue Pasteur')
+  it('montre le virage suivant quand il suit de près', () => {
+    const step = { step: { text: 'Tourne à droite sur Rue de Lorraine', turn: 'right', road: 'Rue de Lorraine' }, remaining: 80, then: 'puis à gauche à 60 m' }
+    expect(at({ step }).line).toBe('Rue de Lorraine, puis à gauche à 60 m')
+  })
+
+  it('passe au jaune hors du parcours, avec les mots de l’écran de course', () => {
+    expect(at({ offRoute: true })).toMatchObject({ tone: 'warn', glyph: 'stray', title: 'Hors parcours', line: 'reviens sur la ligne bleue', short: '!' })
+    expect(at({ offRoute: true, coming: true }).line).toBe('un nouveau chemin arrive')
+    expect(at({ offRoute: true, missed: true })).toMatchObject({ tone: 'warn', glyph: 'uturn', title: 'Demi-tour', line: 'ton virage est juste derrière' })
+    expect(at({ rerouting: true })).toMatchObject({ tone: 'dark', title: 'Nouveau chemin' })
+  })
+
+  it('dit la pause avant tout le reste', () => {
+    expect(at({ paused: 'manual', offRoute: true })).toMatchObject({ paused: true, tone: 'dark', glyph: 'pause', title: 'En pause', short: '4,0 km' })
+    expect(at({ paused: 'auto' }).title).toBe('Pause automatique')
+  })
+
+  it('ne fait pas semblant quand le GPS se tait', () => {
+    expect(at({ gps: 'lost' })).toMatchObject({ tone: 'dark', glyph: 'gps', title: 'GPS perdu' })
+    expect(at({ gps: 'about' }).title).toBe('≈ 80 m')
+  })
+
+  it('dit l’arrivée', () => {
+    expect(at({ step: null, along: 5990 })).toMatchObject({ glyph: 'finish', title: 'Arrivée' })
+    expect(at({ over: 'arrived', offRoute: true })).toMatchObject({ tone: 'blue', glyph: 'finish', title: 'Arrivée', line: 'Le chrono tourne encore' })
+  })
+})
+
+describe('le bloc de course', () => {
+  it('donne les mêmes chiffres que le panneau', () => {
+    const s = at()
+    expect(s.km).toBe('4,00')
+    expect(s.unit).toBe('km')
+    expect(s.figures).toEqual([
+      { value: '20:00', unit: '', clock: true },
+      { value: '5:00', unit: '/km' },
+    ])
+    // Le chrono défile seul : l'extension n'a besoin que de son point de départ.
+    expect(s.since).toBe(NOW - 1_200_000)
+  })
+
+  it('suit les chiffres choisis dans « Écran de course »', () => {
+    expect(at({ tiles: { mid: 'speed', right: 'time' } }).figures.map((f) => f.unit)).toEqual(['km/h', ''])
+    expect(at({ sport: 'bike' }).figures[1]).toEqual({ value: '12,0', unit: 'km/h' })
+  })
+
+  it('dit ce qui reste et l’heure du retour', () => {
+    // 2 km restants à 0,3 s/m : dix minutes.
+    expect(at().left).toBe('Encore *2,0 km*, *10 min*')
+    expect(at().right).toBe(`Retour à *${clockTime(NOW + 600_000)}*`)
+  })
+
+  it('suit les unités et la langue de l’app', () => {
+    vi.stubGlobal('localStorage', { getItem: (k) => (k === 'lacet.units' ? 'mi' : null), setItem() {} })
+    expect(at()).toMatchObject({ km: '2,49', unit: 'mi' })
+    vi.unstubAllGlobals()
+    setLang('en')
+    expect(at({ offRoute: true }).title).toBe('Off route')
+    expect(lockScreenWords().resume).toBe('Resume')
+    setLang('fr')
+  })
+})
+
+describe('la ligne du parcours', () => {
+  const route = {
+    ...ROUTE,
+    // 4 500 m tranquilles, puis 600 m sans trottoir à 70, puis la fin.
+    segments: [
+      { length_m: 4500, level: 'safe', maxspeed: 30 },
+      { length_m: 600, level: 'risk', maxspeed: 70 },
+      { length_m: 900, level: 'safe', maxspeed: 30 },
+    ],
+  }
+
+  it('porte l’avancée et les passages encore devant', () => {
+    const s = at({ route })
+    expect(s.progress).toBeCloseTo(4000 / 6000)
+    expect(s.watch).toEqual([{ from: 0.75, to: 0.85, red: true }])
+    expect(at({ route, along: 5200, travelled: 5200 }).watch).toEqual([])
+  })
+
+  it('ne repart pas de zéro après un détour : elle compte toute la sortie', () => {
+    expect(at({ along: 0, travelled: 5000, route: { distance_m: 3000 } }).progress).toBeCloseTo(5 / 8)
+  })
+})
+
+describe('une course libre', () => {
+  it('n’a pas de bandeau : les kilomètres, le temps, l’allure, la distance du départ', () => {
+    expect(free()).toMatchObject({ tone: 'none', km: '6,31', short: '6,3 km', left: 'À *2,3 km* du départ', right: `Départ *${clockTime(NOW - 2_700_000)}*`, progress: 1 })
+    expect(free().ticks).toHaveLength(6)
+    expect(free().ticks[0]).toBeCloseTo(1 / 6.31, 3)
+  })
+
+  it('dit la pause et le GPS perdu, comme une sortie guidée', () => {
+    expect(free({ paused: 'manual' })).toMatchObject({ tone: 'dark', title: 'En pause' })
+    expect(free({ gps: 'lost' }).title).toBe('GPS perdu')
+  })
+
+  it('ne dit rien du départ tant que la position manque', () => {
+    expect(free({ fromStart: null }).left).toBe('')
   })
 })
 
@@ -85,31 +161,6 @@ describe('l’heure d’arrivée', () => {
     const pace = paceEstimate({ route: ROUTE, travelled: 2000, elapsedS: 600 })
     expect(pace).toBeCloseTo(0.3)
   })
-
-  it('annonce l’arrivée d’après ce qui reste', () => {
-    const state = lockScreenState({
-      route: ROUTE,
-      step: { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 84 },
-      along: 4000,
-      offRoute: false,
-      travelled: 4000,
-      elapsedS: 1200,
-      now: NOW,
-    })
-    // 2 km restants à 0,3 s/m : dix minutes.
-    expect(state.arrival).toBe(NOW + 600_000)
-    expect(state.remaining).toBe('2,0 km')
-    expect(state.distance).toBe('80 m')
-    expect(state.instruction).toBe('Tourne à gauche')
-    expect(state.turn).toBe('left')
-    expect(state.progress).toBeCloseTo(4000 / 6000)
-  })
-
-  it('annonce l’arrivée quand il n’y a plus de consigne', () => {
-    const state = lockScreenState({ route: ROUTE, step: null, along: 5990, travelled: 5990, elapsedS: 2300, now: NOW })
-    expect(state.turn).toBe('finish')
-    expect(state.instruction).toBe('Arrivée')
-  })
 })
 
 describe('la fréquence des mises à jour', () => {
@@ -121,39 +172,33 @@ describe('la fréquence des mises à jour', () => {
     expect(refreshEvery(undefined)).toBe(15_000)
   })
 
-  const base = { instruction: 'Tourne à gauche', distance: '120 m', remaining: '2,0 km', offRoute: false }
+  const base = at()
 
-  it('suit tout de suite une nouvelle consigne', () => {
-    expect(shouldRefresh(base, { ...base, instruction: 'Tourne à droite' }, 200)).toBe(true)
-  })
-
-  it('suit tout de suite une pause, et la reprise', () => {
-    expect(shouldRefresh(base, { ...base, paused: true }, 200)).toBe(true)
-    expect(shouldRefresh({ ...base, paused: true }, { ...base, paused: false }, 200)).toBe(true)
-  })
-
-  it('suit tout de suite une sortie du tracé', () => {
-    expect(shouldRefresh(base, { ...base, offRoute: true }, 200)).toBe(true)
-  })
-
-  it('ne réveille pas l’écran à chaque mètre', () => {
-    expect(shouldRefresh(base, { ...base, distance: '110 m' }, 1200)).toBe(false)
-    expect(shouldRefresh(base, { ...base, distance: '110 m' }, 6000)).toBe(true)
-  })
-
-  it('suit le pas à l’approche d’un virage', () => {
-    // L'écran de course raccourcit le délai près d'un virage : cinq secondes de
-    // retard, c'est quinze mètres à pied.
-    expect(shouldRefresh(base, { ...base, distance: '110 m' }, 1200, 1000)).toBe(true)
+  it('suit tout de suite une nouvelle consigne, une pause, un écart', () => {
+    expect(shouldRefresh(base, at({ step: { step: { text: 'Tourne à droite', turn: 'right' }, remaining: 84 } }), 200)).toBe(true)
+    expect(shouldRefresh(base, at({ paused: 'manual' }), 200)).toBe(true)
+    expect(shouldRefresh(at({ paused: 'manual' }), base, 200)).toBe(true)
+    expect(shouldRefresh(base, at({ offRoute: true }), 200)).toBe(true)
   })
 
   it('dit tout de suite qu’il faut tourner', () => {
-    const pres = { ...base, distance: '20 m' }
-    expect(shouldRefresh(pres, { ...pres, distance: 'maintenant' }, 200)).toBe(true)
+    const step = { step: { text: 'Tourne à gauche', turn: 'left' }, remaining: 20 }
+    expect(shouldRefresh(at({ step }), at({ step: { ...step, imminent: true } }), 200)).toBe(true)
   })
 
-  it('ne renvoie rien qui n’ait changé', () => {
-    expect(shouldRefresh(base, { ...base }, 60_000)).toBe(false)
+  it('ne réveille pas l’écran à chaque mètre', () => {
+    const plus = at({ travelled: 4020, along: 4020 })
+    expect(shouldRefresh(base, plus, 1200)).toBe(false)
+    expect(shouldRefresh(base, plus, 6000)).toBe(true)
+    // L'écran de course raccourcit le délai près d'un virage : cinq secondes de
+    // retard, c'est quinze mètres à pied.
+    expect(shouldRefresh(base, plus, 1200, 1000)).toBe(true)
+  })
+
+  it('ne renvoie rien qui n’ait changé, sauf un signe de vie par minute', () => {
+    // Sans ce signe, l'écran verrouillé dit « Guidage arrêté » au bout de trois minutes.
+    expect(shouldRefresh(base, at({ now: NOW + 30_000, elapsedS: 1200 }), 30_000)).toBe(false)
+    expect(shouldRefresh(base, at(), 60_000)).toBe(true)
   })
 })
 
@@ -180,25 +225,42 @@ describe('le sens de la carte', () => {
   })
 })
 
-describe('l’avancée après un détour', () => {
-  it('ne repart pas de zéro : elle suit la part de sortie faite', () => {
-    const route = { distance_m: 3000, duration_s: 1200 }
-    const next = lockScreenState({ route, step: null, along: 0, offRoute: false, travelled: 5000, elapsedS: 1800, share: 0.62 })
-    expect(next.progress).toBeCloseTo(0.62)
+describe('le bilan laissé sur l’écran de verrouillage', () => {
+  const trail = [[7, 48], [7.01, 48], [7.01, 48.01], [7, 48.01], [7, 48]]
+
+  it('dit la distance et trois chiffres', () => {
+    const s = finishedState({ distanceM: 10_240, elapsedS: 3500, climbM: 64, trail })
+    expect(s).toMatchObject({ done: true, km: '10,24', unit: 'km', short: '10,2 km', title: '10,24 km' })
+    expect(s.figures).toEqual([
+      { value: '58:20', unit: 'temps' },
+      { value: '5:42', unit: 'par km' },
+      { value: '+64 m', unit: 'montée' },
+    ])
+  })
+
+  it('dessine la boucle courue, dans un carré, sans la déformer', () => {
+    const { shape } = finishedState({ distanceM: 3700, elapsedS: 1200, trail })
+    // À 48° de latitude, un centième de degré est plus large en hauteur qu'en largeur.
+    expect(Math.max(...shape)).toBe(100)
+    expect(Math.min(...shape)).toBe(0)
+    const xs = shape.filter((_, i) => i % 2 === 0)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(67, -0.5)
+    // iOS refuse un état de plus de quatre kilo-octets.
+    const long = Array.from({ length: 4000 }, (_, i) => [7 + Math.cos(i / 300) / 50, 48 + Math.sin(i / 170) / 50])
+    expect(finishedState({ distanceM: 9000, elapsedS: 3000, trail: long }).shape.length).toBeLessThanOrEqual(120)
+  })
+
+  it('se passe de la montée et du dessin quand il ne les a pas', () => {
+    const s = finishedState({ distanceM: 5000, elapsedS: 1500, bike: true })
+    expect(s.figures).toEqual([{ value: '25:00', unit: 'temps' }, { value: '12,0', unit: 'km/h' }])
+    expect(s.shape).toEqual([])
   })
 })
 
-
-describe('le bilan laissé sur l’écran de verrouillage', () => {
-  it('dit la distance, le temps et l’allure, drapeau à damier', () => {
-    const s = finishedState({ name: 'Boucle nord', distanceM: 10_240, elapsedS: 3500, now: 1000 })
-    expect(s).toMatchObject({
-      name: 'Boucle nord',
-      instruction: 'Sortie terminée — 00:58:20 · 5:42/km',
-      distance: '10,2 km',
-      turn: 'finish',
-      progress: 1,
-      arrival: 1000,
-    })
+describe('ce que l’extension reçoit', () => {
+  it('tient sous la limite d’iOS, au pire moment', () => {
+    const segments = Array.from({ length: 40 }, (_, i) => ({ length_m: 150, level: i % 2 ? 'risk' : 'safe', maxspeed: i % 2 ? 70 : 30 }))
+    const worst = at({ route: { ...ROUTE, segments }, along: 0, travelled: 0 })
+    expect(new TextEncoder().encode(JSON.stringify({ ...worst, words: lockScreenWords() })).length).toBeLessThan(2500)
   })
 })

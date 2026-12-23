@@ -68,8 +68,8 @@ def info_plist() -> None:
     plist["UIUserInterfaceStyle"] = "Dark"
     plist["ITSAppUsesNonExemptEncryption"] = False
 
-    # L'écran de verrouillage pendant la sortie : la consigne à venir et le
-    # temps restant, lisibles sans déverrouiller. Voir `live_activity()`.
+    # L'écran de verrouillage pendant la sortie, lisible sans déverrouiller.
+    # Voir `live_activity()`.
     plist["NSSupportsLiveActivities"] = True
 
     # `lacet://` : l'adresse que la vignette d'écran d'accueil ouvre. Sans ce
@@ -80,7 +80,7 @@ def info_plist() -> None:
 
     # Les GPX s'ouvrent avec Lacet : une boucle partagée par un autre coureur
     # arrive en fichier dans Messages ou AirDrop, et « Ouvrir avec Lacet » la
-    # range dans ses favoris (`onOpenedFile`, `native.js`). iOS ne connaît pas
+    # range dans ses favoris (`onOpenedUrl`, `native.js`). iOS ne connaît pas
     # le GPX : le type se déclare, sinon Lacet n'apparaît pas dans la liste.
     # Copié plutôt qu'ouvert sur place : le fichier reste lisible sans droits
     # d'accès à négocier avec l'app qui l'a fourni.

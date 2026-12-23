@@ -3,22 +3,7 @@ import { RunSign, WaySign } from './Pictos.jsx'
 import { roundedDistance, turnIcon } from './runFormat'
 
 import { t } from './i18n'
-import { stepWords, whereTo } from './stepText'
-
-// Une consigne simple se dit par sa flèche et le nom de la rue. Un rond-point,
-// deux virages de suite, un retour sur le parcours : la phrase entière, la rue
-// seule y perdrait la sortie à prendre.
-const SIMPLE = /^(Tourne|Serre|Continue)\b(?!.*( puis | pour | : ))/
-
-/** Ce qu'on écrit sous la distance. */
-const place = (step) => {
-  const { turn, text, road, mark } = step
-  if (turn === 'finish') return t('Arrivée')
-  const street = road || mark?.street
-  // La phrase entière, sinon ; sans « Au feu » : son dessin le dit déjà.
-  if (!SIMPLE.test(text)) return stepWords({ ...step, mark: { ...mark, light: false } })
-  return street || whereTo(step).trim() || stepWords({ ...step, mark: null })
-}
+import { turnPlace } from './stepText'
 
 /** Le petit dessin à droite : le feu d'abord, puis ce sur quoi on va courir. */
 const signOf = ({ mark }) => (mark?.light ? 'light' : mark?.along ? 'beside' : mark?.street ? null : WAY_SIGNS[mark?.way] ?? null)
@@ -144,7 +129,7 @@ export default function RunBanner({
         <Icon name={turnIcon(step.step.turn)} size={74} strokeWidth={2.7} />
         <div>
           <b className={`runbar__big ${now ? 'runbar__big--word' : ''}`}>{now ? (about ? t('Par ici') : t('Maintenant')) : <>{about && <small className="runbar__about">{t('environ')} </small>}<Distance metres={step.remaining} /></>}</b>
-          <span className="runbar__road">{place(step.step)}</span>
+          <span className="runbar__road">{turnPlace(step.step)}</span>
           {/* La manœuvre d'après, quand elle suit de si près qu'on ne la verrait
               qu'une fois celle-ci passée — trop tard pour se placer. */}
           {step.then && <span className="runbar__then">{step.then}</span>}

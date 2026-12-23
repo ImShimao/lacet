@@ -128,7 +128,7 @@ Le détail : [L'app iPhone](docs/app-iphone.md).
 | | |
 | --- | --- |
 | 🗣️ **Guidé à la voix** | Chaque virage est annoncé à l'avance, puis au moment de tourner, en baissant la musique, même écran verrouillé |
-| 🔒 **Écran verrouillé et Dynamic Island** | La consigne, sa distance et l'heure d'arrivée d'un coup d'œil ; un réglage les coupe |
+| 🔒 **Écran verrouillé et Dynamic Island** | Le virage, les kilomètres, le chrono et l'heure du retour d'un coup d'œil, et la pause sans ouvrir l'app |
 | ↩️ **Recalcul** | Tu t'écartes : un nouveau chemin part d'où tu es et tient la distance prévue |
 | 🚸 **Le bon côté** | Au rond-point, la voix dit par quel côté passer, face aux voitures par défaut |
 | 📴 **Sans réseau** | Les rues déjà chargées restent sur le téléphone, et le fond de carte se garde par parcours ou par zone |
