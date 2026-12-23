@@ -31,7 +31,7 @@
 // redemande à partir de la même demande, et il retrouve ainsi le même graphe.
 
 import { INF, dijkstra, nodeSequence, reconstruct } from './dijkstra'
-import { blockedEdges, insideRing, withZones } from './blocked'
+import { insideRing, refused, withAnswers, withZones } from './blocked'
 import { ELEVATION_STEP_M, fetchMany, isNight, shapeRelief } from './environment'
 import { bearingDeg, haversineM, resample } from './geo'
 import { trimSpurs } from './loops'
@@ -278,11 +278,12 @@ function geometryOf(graph, start, edges) {
 export async function planJourney(input, { loadGraph, fetchElevations = fetchMany, now = () => new Date(), onProgress = () => {} }) {
   const started = performance.now()
   const { req, to, label, crow, roundtrip, target: wanted } = journeyRequest(input)
-  const graph = await loadGraph(graphRequest({ ...input, distance_km: req.distance_km, duration_min: null }))
+  const area = await loadGraph(graphRequest({ ...input, distance_km: req.distance_km, duration_min: null }))
+  const graph = withAnswers(area, req.streets, req.sport)
   onProgress('routing', 0)
 
   const night = req.time_of_day === 'auto' ? isNight(req.lat, req.lon, now()) : req.time_of_day === 'night'
-  const blocked = withZones(graph, blockedEdges(graph, req.blocked), req.zones) ?? new Set()
+  const blocked = refused(graph, req) ?? new Set()
   const closed = closedZones(graph, req, to)
   const direct = variantWeights(graph, 'direct', req, night, blocked, closed)
   const { source, target, reach } = endpoints(graph, req, to, direct)

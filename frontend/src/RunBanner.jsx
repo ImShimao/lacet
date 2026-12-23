@@ -147,7 +147,7 @@ export default function RunBanner({
     if (noted) {
       return (
         <div className="runbar__row">
-          <Disc icon="check" />
+          <RunSign name={noted} size={44} />
           <p><b>{t('Noté')}</b><span>{t('évité la prochaine fois')}</span></p>
           <button onClick={onUndo}>{t('Annuler')}</button>
         </div>

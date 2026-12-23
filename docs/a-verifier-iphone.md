@@ -90,3 +90,9 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - « Contourner » : le chemin change en une ou deux secondes, la voix dit par où
   partir, « Route évitée » s'affiche avec la différence de distance.
 - Écran verrouillé, sans virage proche : « Route passante, sur 800 m », en jaune.
+
+## Signaler, et les questions du retour
+
+- « Pas de trottoir » en courant : noté, sans demi-tour ni nouveau chemin
+- à l'arrivée, « Y avait-il un trottoir ? » sur une route vraiment longée
+- la même recherche ensuite évite la rue ; le signalement retiré, elle revient

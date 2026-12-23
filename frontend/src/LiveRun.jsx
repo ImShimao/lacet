@@ -12,9 +12,9 @@ import { logEvent, logPhone, logSample } from './runLog'
 import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rerouteSpeech, rightAfter, speedOr, thenLabel } from './guidance'
 import { forgottenPause, motionTracker } from './autoPause'
 import { arrivalWatcher } from './arrival'
-import { REPORT_KINDS, activeReports, addReport, blockedPoints, removeReport } from './reports'
+import { lineBetween, streetLine } from './stretches'
+import { REPORT_KINDS, activeReports, addReport, fieldNotes, removeReport } from './reports'
 import { roadAhead, roadsOf } from './roadAhead'
-import { avoidedZones } from './zones'
 import { load } from './storage'
 import * as voice from './voice'
 import { isNative } from './platform'
@@ -250,6 +250,12 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   // Le signalement qu'on vient de faire, tant qu'on peut l'annuler d'un doigt.
   const [noted, setNoted] = useState(null)
   const notedTimer = useRef(null)
+  // Où l'on était en touchant « Signaler », et la rue qu'on suivait.
+  const spot = useRef({ point: null, line: null, name: null })
+  // Les rues corrigées avant de partir : celle qu'on vient de signaler, on y court,
+  // elle est pour la prochaine fois.
+  const known = useRef(null)
+  if (known.current === null) known.current = fieldNotes().streets
   // Course libre revenue à son départ — voir `watchHome`.
   const [backHome, setBackHome] = useState(false)
   // Le dernier kilomètre bouclé, montré quelques secondes : la voix le dit, mais
@@ -1552,24 +1558,25 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
    * mètres, et c'est l'obstacle qu'on signale, pas l'endroit où l'on se trouve.
    * Sur un parcours, le recalcul part dans la foulée, depuis là où l'on est.
    */
-  function report(kind, at = null) {
+  function report(kind, at = null, { line = null, name = null } = {}) {
     const point = at ?? here.current
     if (!point) return
-    setNoted(addReport({ lon: point[0], lat: point[1], kind })[0].id)
+    const { later, spoken } = REPORT_KINDS.find((k) => k.key === kind)
+    setNoted({ id: addReport({ lon: point[0], lat: point[1], kind, name, line: later ? line : null })[0].id, kind, later })
     clearTimeout(notedTimer.current)
     notedTimer.current = setTimeout(() => setNoted(null), NOTED_MS)
-    if (at && turnedBack.current) setTurnBack({ ...turnedBack.current, reported: true })
+    if (turnedBack.current && at === turnedBack.current.point) setTurnBack({ ...turnedBack.current, reported: true })
     haptic('pulseHaptic')
-    const said = t(REPORT_KINDS.find((k) => k.key === kind)?.spoken ?? 'Signalement enregistré.')
+    const said = t(spoken)
     // L'arrivée derrière soi, il n'y a plus de chemin à chercher.
-    const around = canDetour && !overRef.current
+    const around = canDetour && !overRef.current && !later
     talk(around ? t('{said} Je cherche un autre chemin.', { said }) : t('{said} J\'en tiendrai compte.', { said }))
     if (around) detour(here.current ?? point, { forced: true })
   }
 
   /** Un appui de trop : le signalement disparaît. Le chemin déjà recalculé, lui, reste bon. */
   function undoReport() {
-    removeReport(noted)
+    removeReport(noted.id)
     setNoted(null)
     if (turnedBack.current) setTurnBack({ ...turnedBack.current })
   }
@@ -1577,6 +1584,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
   /** Demande au moteur un chemin depuis `point` : voir `engine/reroute.js`. */
   function askDetour(point, { homeward = false, around = null } = {}) {
     const { route: guided } = guideRef.current
+    const notes = fieldNotes()
     return detourOnDevice({
       // Les signalements sont relus ici, et non gardés avec la demande : le
       // plus utile des trois est celui qu'on vient de faire, il y a une
@@ -1586,8 +1594,9 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       // aussi : une boucle d'un favori n'a pas de demande qui les porte.
       request: {
         ...request,
-        blocked: [...blockedPoints(), ...(turnedBack.current ? [turnedBack.current.point] : [])],
-        zones: avoidedZones(),
+        ...notes,
+        streets: known.current,
+        blocked: [...notes.blocked, ...(turnedBack.current ? [turnedBack.current.point] : [])],
       },
       position: point,
       // Le cap du GPS, et non celui de la carte : sur le tracé, la carte suit le
@@ -1641,6 +1650,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
       const next = spliceRoute(guided, found, track.cumulative[found.joinIndex] ?? 0, { home: homeward })
       if (around) {
         const [from, to] = spanOf(around)
+        next.dodged = [...(guided.dodged ?? []), { name: around.name, line: lineBetween(guided.geometry, from, to) }]
         next.avoided = [...(guided.avoided ?? []), guided.geometry.filter((_, i) => track.cumulative[i] >= from - 5 && track.cumulative[i] <= to + 5)]
         setAvoided(next.distance_m - (track.total - lastOnAlong.current))
         clearTimeout(avoidedTimer.current)
@@ -1921,11 +1931,17 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
             road={roadShown}
             onAvoid={roadShown?.ready ? () => detour(here.current, { forced: true, around: roadShown }) : null}
             avoided={avoided}
-            noted={Boolean(noted)}
+            noted={noted?.kind}
             onUndo={undoReport}
           />
           {/* Sans position, rien à signaler : le bandeau dit que le GPS cherche. */}
-          {here.current && sheet !== 'report' && <ReportButton onOpen={() => setSheet('report')} />}
+          {here.current && sheet !== 'report' && <ReportButton
+              onOpen={() => {
+                // L'endroit exact : le temps de choisir, on a couru cinquante mètres.
+                spot.current = { point: here.current, line: onTrack ? streetLine(guide.route, along) : null, name: onTrack ? roadAt(guide.route, along) : null }
+                setSheet('report')
+              }}
+            />}
         </>,
       )}
 
@@ -1935,7 +1951,7 @@ export default function LiveRun({ route, request, sport, resuming, stage, speaki
           road={onTrack ? roadAt(guide.route, along) : null}
           onReport={(kind) => {
             setSheet(null)
-            report(kind)
+            report(kind, spot.current.point, spot.current)
           }}
           onClose={() => setSheet(null)}
         />

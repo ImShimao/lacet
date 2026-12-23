@@ -256,7 +256,7 @@ function MyReports({ mapStyle }) {
     <PrefsCard
       foot={
         items.length
-          ? tn("{length} point écarté du routage, dans un rayon de vingt-cinq mètres. Il s'efface de lui-même au bout de six mois.", "{length} points écartés du routage, dans un rayon de vingt-cinq mètres chacun. Ils s'effacent d'eux-mêmes au bout de six mois.", items.length, { length: items.length })
+          ? t('Tes prochaines boucles en tiennent compte. Tout s’efface seul au bout de six mois, « Impraticable » au bout d’un mois.')
           : null
       }
     >
@@ -266,21 +266,22 @@ function MyReports({ mapStyle }) {
             key={r.id}
             icon="warning"
             label={kindLabel(r.kind)}
-            sub={t('{day} · voir sur la carte', { day: dayOf(r.at) })}
+            sub={[r.name, t('{day} · voir sur la carte', { day: dayOf(r.at) })].filter(Boolean).join(' · ')}
             onClick={() => setShown(r)}
           />
         ))
       ) : (
-        <InfoRow icon="warning" sub={t('Rien de signalé. En course, « Signaler un problème ici » écarte un passage fermé ou dangereux pour six mois.')} />
+        <InfoRow icon="warning" sub={t('Rien de signalé. En course, touche « Signaler » : tes prochaines boucles en tiendront compte.')} />
       )}
       {shown && (
         <Suspense fallback={null}>
           <AreaSheet
             title={kindLabel(shown.kind)}
             sub={t('Signalé le {day}', { day: new Date(shown.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) })}
-            geometry={circlePolygon([shown.lon, shown.lat], BLOCK_RADIUS_M)}
+            geometry={shown.line ? { type: 'LineString', coordinates: shown.line } : circlePolygon([shown.lon, shown.lat], BLOCK_RADIUS_M)}
             point={[shown.lon, shown.lat]}
-            note={t('Le cercle rouge est évité par les boucles et les recalculs.')}
+            good={shown.kind === 'walk'}
+            note={shown.kind === 'walk' ? t('Un trottoir longe cette rue : tu l’as vu.') : shown.line ? t('La rue en rouge est évitée par tes prochaines boucles.') : t('Le cercle rouge est évité par les boucles et les recalculs.')}
             removeLabel={t('Retirer ce signalement')}
             mapStyle={mapStyle}
             onClose={() => setShown(null)}

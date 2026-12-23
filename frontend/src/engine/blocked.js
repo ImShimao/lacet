@@ -15,6 +15,8 @@
 // trottoir d'en face ne toucherait pas la chaussée barrée ; bien au-dessus, on
 // écarterait la rue perpendiculaire, qui elle est ouverte.
 
+import { withSidewalk } from './safety'
+
 const RAD = Math.PI / 180
 
 /** Rayon d'effet d'un signalement, en mètres. */
@@ -151,4 +153,86 @@ export function toSegment(pLon, pLat, aLon, aLat, bLon, bLat, kx) {
   const length = bx * bx + by * by
   const t = length > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / length)) : 0
   return Math.hypot(px - bx * t, py - by * t)
+}
+
+// Une rue est celle de la ligne quand son milieu tombe dessus. Les rues qui la
+// croisent, elles, n'en sont pas : il faut parfois traverser pour l'éviter.
+const SAME_STREET_M = 8
+
+/** Les arêtes que suit une ligne tirée d'un parcours : cette rue-là, pas ses voisines. */
+export function edgesAlong(graph, line) {
+  const out = new Set()
+  if (!graph.edgeCount || line.length < 2) return out
+  const kx = Math.cos(line[0][1] * RAD) * 111_320
+  let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity]
+  for (const [x, y] of line) {
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+  }
+  for (let e = 0; e < graph.edgeCount; e += 1) {
+    const [lon, lat] = graph.node(graph.edgeA[e])
+    const reach = graph.edgeLen[e] + SAME_STREET_M
+    if (lon < minX - reach / kx || lon > maxX + reach / kx || lat < minY - reach / 110_540 || lat > maxY + reach / 110_540) continue
+    const [x, y] = middleOf(graph.coordsFrom(e, graph.edgeA[e]), kx)
+    if (line.some((p, i) => i > 0 && toSegment(x, y, ...line[i - 1], ...p, kx) <= SAME_STREET_M)) out.add(e)
+  }
+  // Une longue rue sans carrefour, dont la ligne ne suit qu'un bout : son milieu
+  // est plus loin. C'est alors celle où tombe le milieu de la ligne.
+  if (!out.size) {
+    const [x, y] = middleOf(line, kx)
+    let best = SAME_STREET_M
+    let nearest = -1
+    for (let e = 0; e < graph.edgeCount; e += 1) {
+      const start = graph.edgeCoordStart[e]
+      for (let i = start; i + 1 < start + graph.edgeCoordCount[e]; i += 1) {
+        if (Math.abs(graph.coords[2 * i + 1] - y) * 110_540 > graph.edgeLen[e] + SAME_STREET_M) break
+        const d = toSegment(x, y, graph.coords[2 * i], graph.coords[2 * i + 1], graph.coords[2 * i + 2], graph.coords[2 * i + 3], kx)
+        if (d < best) [best, nearest] = [d, e]
+      }
+    }
+    if (nearest >= 0) out.add(nearest)
+  }
+  return out
+}
+
+/** Le point à mi-longueur d'une ligne. */
+function middleOf(line, kx) {
+  const lengths = line.slice(1).map((p, i) => Math.hypot((p[0] - line[i][0]) * kx, (p[1] - line[i][1]) * 110_540))
+  let left = lengths.reduce((a, b) => a + b, 0) / 2
+  for (let i = 0; i < lengths.length; i += 1) {
+    if (left <= lengths[i] && lengths[i] > 0) {
+      const f = left / lengths[i]
+      return [line[i][0] + (line[i + 1][0] - line[i][0]) * f, line[i][1] + (line[i + 1][1] - line[i][1]) * f]
+    }
+    left -= lengths[i]
+  }
+  return line[0]
+}
+
+/** Tout ce que la demande écarte : signalements, zones, et rues entières qu'on ne veut plus prendre. */
+export function refused(graph, req) {
+  let out = withZones(graph, blockedEdges(graph, req.blocked), req.zones)
+  for (const { line, avoid } of req.streets ?? []) {
+    const hit = avoid ? edgesAlong(graph, line) : null
+    if (hit?.size) out = new Set([...(out ?? []), ...hit])
+  }
+  return out
+}
+
+/**
+ * Le graphe, corrigé par ce qu'on a vu : « pas de trottoir », ou « si, il y en a
+ * un ». Un dérivé : celui de la zone, partagé, reste tel que la carte le dit.
+ * Il n'en change que les réponses, relues par les poids et par la note.
+ */
+export function withAnswers(graph, streets, sport = 'run') {
+  const told = sport === 'bike' ? [] : (streets ?? []).filter((s) => s.walk != null)
+  if (!told.length) return graph
+  const edgeSafety = [...graph.edgeSafety]
+  // Les plus anciennes d'abord : la dernière réponse l'emporte.
+  for (const { line, walk } of [...told].reverse()) {
+    for (const e of edgesAlong(graph, line)) edgeSafety[e] = withSidewalk(graph.edgeSafety[e], walk)
+  }
+  return Object.assign(Object.create(graph), { edgeSafety })
 }

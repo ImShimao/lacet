@@ -80,6 +80,26 @@ export function cutLine(line, lengths) {
   return parts
 }
 
+/** Le bout du tracé entre deux distances, en mètres depuis le départ. */
+export const lineBetween = (geometry, from, to) => cutLine(geometry, [from, to - from, Infinity])[1]
+
+// Une rue peut traverser toute la ville : on ne parle que de ce qu'on a sous les yeux.
+const AROUND_M = 300
+
+/** La rue où l'on est, à `along` mètres : le bout du tracé qui la suit, ou `null`. */
+export function streetLine(route, along) {
+  const segments = route?.segments ?? []
+  let start = 0
+  const spans = segments.map((s) => ({ road: s.road || null, from: start, to: (start += s.length_m) }))
+  const i = spans.findIndex((s) => along <= s.to)
+  if (i < 0 || !route.geometry?.length) return null
+  let [a, b] = [i, i]
+  while (spans[i].road && spans[a - 1]?.road === spans[i].road) a -= 1
+  while (spans[i].road && spans[b + 1]?.road === spans[i].road) b += 1
+  const [from, to] = [Math.max(spans[a].from, along - AROUND_M), Math.min(spans[b].to, along + AROUND_M)]
+  return to - from > 1 ? lineBetween(route.geometry, from, to) : null
+}
+
 /** Le point du tracé à `along` mètres du départ. */
 function pointAt(geometry, along) {
   let done = 0

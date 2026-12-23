@@ -21,13 +21,13 @@ const MAX_ZOOM = 16.5
 
 /** Le rectangle qui contient la forme, pour que toute la zone tienne à l'écran. */
 function boundsOf(geometry) {
-  const ring = geometry.coordinates[0]
+  const ring = geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates[0]
   const lons = ring.map((p) => p[0])
   const lats = ring.map((p) => p[1])
   return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]]
 }
 
-export default function AreaSheet({ title, sub, geometry, point, note, removeLabel, mapStyle, onRemove, onClose }) {
+export default function AreaSheet({ title, sub, geometry, point, note, removeLabel, mapStyle, good = false, onRemove, onClose }) {
   const panel = useModal(onClose)
   const host = useRef(null)
 
@@ -43,10 +43,11 @@ export default function AreaSheet({ title, sub, geometry, point, note, removeLab
     map.setStyle(entry.style, loadOptions(entry))
     // Remis à chaque style chargé : un changement de style efface les calques ajoutés.
     map.on('style.load', () => {
-      const risk = mapToken('--risk') || '#e5484d'
+      const color = mapToken(good ? '--accent' : '--risk') || '#e5484d'
       map.addSource('area', { type: 'geojson', data: { type: 'Feature', geometry, properties: {} } })
-      map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': risk, 'fill-opacity': 0.18 } })
-      map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': risk, 'line-width': 2 } })
+      const street = geometry.type === 'LineString'
+      if (!street) map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': color, 'fill-opacity': 0.18 } })
+      map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': color, 'line-width': street ? 7 : 2 }, layout: { 'line-cap': 'round', 'line-join': 'round' } })
     })
     if (point) {
       const pin = document.createElement('div')
@@ -54,7 +55,7 @@ export default function AreaSheet({ title, sub, geometry, point, note, removeLab
       new maplibregl.Marker({ element: pin }).setLngLat(point).addTo(map)
     }
     return () => map.remove()
-  }, [geometry, point, mapStyle])
+  }, [geometry, point, mapStyle, good])
 
   return createPortal(
     <div className="modal" onClick={onClose}>

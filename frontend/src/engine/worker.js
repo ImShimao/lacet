@@ -18,6 +18,7 @@
 // fond, pendant qu'on règle ses filtres ; la recherche qui suit le trouve prêt,
 // ou le rejoint en cours de route au lieu de le recommencer.
 
+import { withAnswers } from './blocked'
 import { buildGraph } from './graph'
 import { cycleFeatures } from './cycles'
 import { haversineM, resample } from './geo'
@@ -243,7 +244,8 @@ const SURE_SHARE = 0.95
 /** Un parcours que le moteur n'a pas en mémoire, remis sur ses rues ; ou `null`. */
 async function recognised(shown, request) {
   const trace = shown.geometry
-  const { graph: area } = await graphUnder(trace, request.sport, () => {})
+  const { graph: known } = await graphUnder(trace, request.sport, () => {})
+  const area = withAnswers(known, request.streets, request.sport)
   // La boucle part du seuil d'une porte, au milieu d'une rue : sans lui, elle
   // partirait et finirait au carrefour d'à côté.
   const graph = openDoor(area, ...trace[0], { connect: false, sport: request.sport })?.graph ?? area

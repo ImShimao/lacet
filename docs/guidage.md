@@ -231,8 +231,19 @@ entière. Une ligne s'ajoute dessous sans cacher la consigne : une traversée, u
 point d'eau à moins de 500 m, un signalement noté.
 
 **« Signaler »** est posé sur la carte, sous le pouce gauche, en pause aussi :
-travaux, passage fermé ou danger, là où l'on est. Pendant six secondes,
-« Annuler » le retire. Le panneau reste planté sur la carte.
+pas de trottoir, passage fermé, travaux, danger, chemin privé, impraticable. Le
+point retenu est celui du premier appui, pas du second. Pendant six secondes,
+« Annuler » le retire. Le panneau reste planté sur la carte. « Pas de trottoir »
+vaut pour toute la rue et pour la prochaine fois : on y court déjà, rien n'est
+recalculé.
+
+**Au retour**, trois questions au plus (`questions.js`, `AfterRun.jsx`) : « Y
+avait-il un trottoir ? » le long des routes incertaines vraiment courues, « Éviter
+cette rue la prochaine fois ? » après un « Contourner ». Les réponses corrigent la
+rue dans le graphe de la recherche (`withAnswers`, `refused` dans
+`engine/blocked.js`) sans toucher à la carte gardée. Tout s'efface au bout de six
+mois — un mois pour « impraticable » — et se retire dans Mon compte › Mes
+données › Passages signalés.
 
 **Sur la carte**, le tracé est plus épais, le chemin fait s'éteint
 (`donePart`, qui laisse allumée une rue où l'on repassera) et le prochain virage

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { avoidOnDevice } from './engine/client'
-import { blockedPoints } from './reports'
-import { cutLine } from './stretches'
-import { avoidedZones } from './zones'
+import { fieldNotes } from './reports'
+import { lineBetween } from './stretches'
 
 /**
  * « Contourner » un passage depuis la fiche, avant de partir.
@@ -28,19 +27,20 @@ export default function useDodge({ selected, request, swap, fail }) {
         passage: { mid: passage.mid, from_m: passage.from_m, length_m: passage.length_m },
         route: { id: old.id, name: old.name, geometry: old.geometry },
         // Relus maintenant : un favori n'a pas de demande qui porte les zones.
-        request: { ...request, blocked: blockedPoints(), zones: avoidedZones() },
+        request: { ...request, ...fieldNotes() },
       })
       if (!route) {
         setStuck((s) => ({ ...s, [old.id]: [...(s[old.id] ?? []), passage.from_m] }))
         return
       }
-      const line = cutLine(old.geometry, [passage.from_m, passage.length_m, Infinity])[1]
+      const line = lineBetween(old.geometry, passage.from_m, passage.from_m + passage.length_m)
       setBefores((b) => ({ ...b, [route.id]: old }))
       swap(old.id, {
         ...route,
         ...(old.destination && { destination: old.destination, roundtrip: old.roundtrip }),
         ...(old.imported && { imported: true, matched: true }),
         avoided: [...(old.avoided ?? []), line],
+        dodged: [...(old.dodged ?? []), { name: passage.name, line }],
       })
     } catch (err) {
       fail(err)

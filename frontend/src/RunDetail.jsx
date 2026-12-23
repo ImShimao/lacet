@@ -17,6 +17,7 @@ import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, tn, locale, dec, lang } from './i18n'
 import { stepText, routeName } from './stepText'
+import AfterRun from './AfterRun.jsx'
 /**
  * La page d'une sortie : la même à l'arrivée (`ending`) et des mois après.
  *
@@ -38,6 +39,7 @@ export default function RunDetail({
   weightKg = 70,
   mapStyle,
   ending = false,
+  questions = [],
   onClose,
   onReplay,
   onRename,
@@ -117,6 +119,7 @@ export default function RunDetail({
       </div>
 
       {ending && <Cheers rang={rang} best={best} bests={bests} verdict={verdict} bike={bike} distance={distance} />}
+      {ending && questions.length > 0 && <AfterRun questions={questions} />}
       {ending && feeling}
 
       {entry.splits?.length > 0 && <RunRhythm splits={entry.splits} entry={entry} />}

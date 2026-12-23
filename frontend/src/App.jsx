@@ -39,9 +39,10 @@ import useStart, { PARIS } from './useStart'
 import useOnline from './useOnline'
 import usePois from './usePois'
 import { askLine, askedOf, placeOf, requestFor, runEntry, toRequest } from './request'
-import { activeReports, blockedPoints } from './reports'
+import { activeReports, fieldNotes } from './reports'
+import { questionsAfter } from './questions'
 import useDodge from './useDodge'
-import { ZONE_RADIUS, addZone, avoidedZones, listZones, ringOf } from './zones'
+import { ZONE_RADIUS, addZone, listZones, ringOf } from './zones'
 import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapStyles'
 import { startAppearance, useAppearance } from './appearance'
 import { syncIcon } from './Logo.jsx'
@@ -194,6 +195,8 @@ export default function App() {
   // mêmes gestes : l'une se referme, l'autre se rejoue ou se supprime.
   const [viewing, setViewing] = useState(null)
   const shownRun = viewing ?? summary
+  // Ce qu'on demande au retour : trottoirs vus, rues à ne plus prendre.
+  const [questions, setQuestions] = useState([])
   const [runSharing, setRunSharing] = useState(false)
   useEffect(() => setRunSharing(false), [shownRun?.ranAt])
   // Les listes sont légères : la trace, les consignes se relisent à l'ouverture.
@@ -346,8 +349,7 @@ export default function App() {
           avoid_bearings: avoid,
           seed: 1 + Math.floor(Math.random() * (2 ** 32 - 1)),
           familiar,
-          blocked: blockedPoints(),
-          zones: avoidedZones(),
+          ...fieldNotes(),
         },
         {
           from: asked,
@@ -518,7 +520,7 @@ export default function App() {
   const streetsReady = prefetchKey !== null && prepared === prefetchKey
   // Les rues d'ici, déjà là : les réglages qu'on essaie dans les filtres se
   // jugent sur elles, sans rien télécharger.
-  const tryHere = streetsReady && !journey ? (draft) => tryWishesOnDevice({ ...toRequest(draft, start), ...stagesAsked(stages), blocked: blockedPoints(), zones: avoidedZones() }) : null
+  const tryHere = streetsReady && !journey ? (draft) => tryWishesOnDevice({ ...toRequest(draft, start), ...stagesAsked(stages), ...fieldNotes() }) : null
 
   // --- favoris et historique --------------------------------------------------
   // La même clé que celle des cartes hors ligne, et pour cause : c'est elle
@@ -1217,6 +1219,7 @@ export default function App() {
               weightKg={params.weight_kg}
               mapStyle={mapStyle}
               ending={!viewing}
+              questions={questions}
               sharing={runSharing}
               onSharing={setRunSharing}
               onClose={() => run.closeSummary()}
@@ -1272,6 +1275,8 @@ export default function App() {
                 // servait de marge au cadrage, et la boucle se retrouvait
                 // minuscule en haut de la carte une fois la feuille baissée.
                 setSheet('peek')
+                // Avant de ranger la sortie : le parcours recalculé s'oublie avec elle.
+                setQuestions(questionsAfter(freeRun ? null : liveRoute ?? selected, stats?.trail, params.sport, activeReports()))
                 run.finish(stats, { route: selected, sport: params.sport })
               }}
             />

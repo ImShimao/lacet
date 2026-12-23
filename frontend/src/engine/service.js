@@ -11,7 +11,7 @@
 
 import { bearingDeg, resample, haversineM } from './geo'
 import { Candidate, GOLDEN, HEADING_WINDOW_DEG, bearingGap, figureEight, generateLoops, measure, passesBy, reachShare, repeatLoop, reverseCandidate, similarity } from './loops'
-import { blockedEdges, insideRing, withZones } from './blocked'
+import { insideRing, refused, withAnswers, withZones } from './blocked'
 import { carryBlocked, openDoor } from './door'
 import { buildInstructions } from './navigation'
 import { withLandmarks } from './landmarks'
@@ -229,6 +229,9 @@ export function normalizeRequest(input) {
     //   zones                      Les zones à éviter dessinées sur la carte,
     //                              `{lon, lat, radius_m}` : leurs rues pèsent
     //                              comme un signalement — voir `blocked.js`.
+    //   streets                    Les rues dont on a dit quelque chose, chacune par
+    //                              le bout de tracé qui la suit : `{line, walk, avoid}` —
+    //                              trottoir vu ou non, à éviter. Voir `withAnswers`.
     //   doorstep                   Partir de la rue devant le point choisi, et
     //                              non du carrefour le plus proche : la rue est
     //                              coupée au droit de la porte, et la boucle
@@ -276,6 +279,7 @@ export function normalizeRequest(input) {
     avoid: input.avoid ?? [],
     blocked: input.blocked ?? [],
     zones: input.zones ?? [],
+    streets: input.streets ?? [],
     doorstep: input.doorstep ?? true,
     street: typeof input.street === 'string' && input.street.trim() ? input.street.trim().slice(0, 120) : null,
     carfree: input.carfree !== false,
@@ -349,6 +353,9 @@ export function normalizeRequest(input) {
     bounded(p?.[0], 'blocked', { min: -180, max: 180 }),
     bounded(p?.[1], 'blocked', { min: -90, max: 90 }),
   ])
+  if (!Array.isArray(req.streets) || req.streets.length > 200) throw new PlanningError('Paramètre streets invalide.')
+  // Une réponse abîmée est ignorée : elle ne doit pas empêcher de courir.
+  req.streets = req.streets.filter((s) => Array.isArray(s?.line) && s.line.length > 1 && s.line.every((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1])))
   if (!Array.isArray(req.zones) || req.zones.length > 50) throw new PlanningError('Paramètre zones invalide.')
   // Le curseur (`zones.js`) va de 100 m à 2 km ; le moteur tolère un peu plus
   // large, mais pas une zone plus vaste que la ville : ce ne serait plus un
@@ -490,7 +497,7 @@ export async function planLoops(input, deps) {
   const terrainTask = req.with_elevation ? fetchTerrain(req.lat, req.lon, args.radiusM, fetchElevations) : null
   // Le vent part avec les rues : demandé après elles, un relais muet se payait deux fois.
   const windTask = windOf(req.lat, req.lon)
-  const area = await loadGraph(args)
+  const area = withAnswers(await loadGraph(args), req.streets, req.sport)
   let graph = area
   trace.graph?.(graph)
   lap('fetch')
@@ -526,7 +533,7 @@ export async function planLoops(input, deps) {
 
   // Les signalements se rapprochent des rues du graphe partagé : le graphe
   // dérivé ci-dessous partage ses géométries, pas ses tranches de coordonnées.
-  let blocked = withZones(graph, blockedEdges(graph, req.blocked), req.zones)
+  let blocked = refused(graph, req)
   // Les arêtes des zones à éviter, à part : le poids les rend chères, mais un
   // point de passage du générateur tombé dans la zone y fait entrer la boucle
   // quand même — mesuré à Beaune, de jour, 32 points d'une boucle dans un carré
@@ -832,14 +839,14 @@ export async function planLoops(input, deps) {
  */
 export async function planDetour(input, { loadGraph, now = () => new Date() }) {
   const req = normalizeRequest(input.request)
-  const graph = await loadGraph(graphArgs(req))
+  const graph = withAnswers(await loadGraph(graphArgs(req)), req.streets, req.sport)
   const night = req.time_of_day === 'auto' ? isNight(req.lat, req.lon, now()) : req.time_of_day === 'night'
   // Le retour sur la boucle suit les mêmes refus que la boucle elle-même — et
   // surtout le signalement qu'on vient de faire : c'est souvent lui qui a
   // déclenché ce recalcul.
   const profile = buildProfile(req.surface, req.safety, night, req.sport, {
     avoid: req.avoid,
-    blocked: withZones(graph, blockedEdges(graph, req.blocked), req.zones),
+    blocked: refused(graph, req),
     carfree: req.carfree,
     nature: req.nature,
     side: req.side,
@@ -1719,7 +1726,7 @@ export function avoidRoad(graph, start, cand, passage, { req, night = false }) {
   const [at] = spots.reduce((a, b) => (gapTo(b, passage.mid, mid) < gapTo(a, passage.mid, mid) ? b : a))
   const profile = buildProfile(req.surface, req.safety, night, req.sport, {
     avoid: req.avoid,
-    blocked: withZones(graph, blockedEdges(graph, req.blocked), req.zones),
+    blocked: refused(graph, req),
     carfree: req.carfree,
     nature: req.nature,
     side: req.side,

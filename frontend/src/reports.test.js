@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, it } from 'vitest'
-import { activeReports, addReport, blockedPoints, kindLabel, removeReport } from './reports'
+import { activeReports, addReport, blockedPoints, fieldNotes, kindLabel, removeReport } from './reports'
 import { load } from './storage'
 
 /**
@@ -39,6 +39,28 @@ describe('les signalements', () => {
     const [garde] = activeReports()
     expect(removeReport(garde.id)).toHaveLength(0)
     expect(activeReports()).toHaveLength(0)
+  })
+
+  it('« Impraticable » s’efface au bout d’un mois : la boue sèche', () => {
+    addReport({ lon: 7.2, lat: 47.9, kind: 'impassable' }, Date.now() - 29 * JOUR)
+    addReport({ lon: 7.3, lat: 47.9, kind: 'impassable' }, Date.now() - 31 * JOUR)
+    expect(activeReports().map((r) => r.lon)).toEqual([7.2])
+  })
+
+  it('une rue entière va au moteur comme une rue, pas comme un point', () => {
+    const line = [[7.2, 47.9], [7.21, 47.9]]
+    addReport({ lon: 7.205, lat: 47.9, kind: 'nowalk', line })
+    addReport({ lon: 7.5, lat: 47.9, kind: 'closed' })
+    expect(fieldNotes()).toEqual({ blocked: [[7.5, 47.9]], streets: [{ line, avoid: true, walk: false }], zones: [] })
+  })
+
+  it('un trottoir confirmé n’écarte rien, et remplace le « pas de trottoir » du même endroit', () => {
+    const line = [[7.2, 47.9], [7.21, 47.9]]
+    addReport({ lon: 7.205, lat: 47.9, kind: 'nowalk', line })
+    addReport({ lon: 7.206, lat: 47.9, kind: 'walk', line })
+    expect(activeReports().map((r) => r.kind)).toEqual(['walk'])
+    expect(fieldNotes().streets).toEqual([{ line, avoid: false, walk: true }])
+    expect(blockedPoints()).toEqual([])
   })
 
   it('refuse ce qui n’est pas un signalement', () => {

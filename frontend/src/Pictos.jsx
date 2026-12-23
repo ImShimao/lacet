@@ -208,6 +208,24 @@ const RUN_SIGNS = {
       <circle cx="32" cy="45.5" r="3.5" fill="var(--sign-ink)" />
     </>
   ),
+  private: (
+    <>
+      <rect x="3" y="3" width="58" height="58" rx="15" fill="var(--sign-plate)" />
+      <path d="M22.5 30v-6.5a9.5 9.5 0 0 1 19 0V30" fill="none" stroke="var(--sign-ink)" strokeWidth="5.5" />
+      <rect x="15.5" y="28.5" width="33" height="23.5" rx="5.5" fill="var(--sign-ink)" />
+      <circle cx="32" cy="38" r="3.7" fill="var(--sign-plate)" />
+      <rect x="30.2" y="39" width="3.6" height="7.5" rx="1.8" fill="var(--sign-plate)" />
+    </>
+  ),
+  // Une chaussure au-dessus de l'eau et de la boue.
+  impassable: (
+    <>
+      <rect x="3" y="3" width="58" height="58" rx="15" fill="var(--sign-mud)" />
+      <path d="M12.5 13.5c3 2.3 7.3 2.5 11 .6l1.3-.7c1 2.4 2.5 4.4 4.7 5.9l5.5 3.9c2.7 1.9 5.7 2.9 9 3.2 5 .5 8.3 2.7 8.3 7.1v2.5a2.5 2.5 0 0 1-2.5 2.5H13.5a2.5 2.5 0 0 1-2.5-2.5V15.5z" fill="var(--sign-white)" />
+      <path d="m27 25.5 3.2-3.5M32 29l3.2-3.5" stroke="var(--sign-mud)" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M10 49.5c3.7-4.3 7.3-4.3 11 0s7.3 4.3 11 0 7.3-4.3 11 0 7.3 4.3 11 0" fill="none" stroke="var(--sign-white)" strokeWidth="4.8" {...round} />
+    </>
+  ),
   // Un coureur au bord, une voiture en face : on va longer une route.
   road: (
     <>
@@ -264,6 +282,10 @@ const RUN_SIGNS = {
 export const RunSign = ({ name, size = 54 }) => (
   <svg className="sign" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">{RUN_SIGNS[name]}</svg>
 )
+
+// Pas de trottoir : le même danger, vu sur place.
+RUN_SIGNS.nowalk = RUN_SIGNS.road
+RUN_SIGNS.avoid = RUN_SIGNS.closed
 
 const tree = (
   <>

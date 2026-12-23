@@ -12,6 +12,7 @@ import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
 import { cutLine, streetKind } from './stretches'
+import { REPORT_KINDS } from './reports'
 import { unitLabel } from './units'
 import { useAppearance } from './appearance'
 
@@ -1254,7 +1255,7 @@ export default function MapView({
   return (
     <>
       <div ref={container} className="map" />
-      {navigate && revision > 0 && guide?.reports.map((r) => <SignMarker key={r.id} map={map.current} lon={r.lon} lat={r.lat} kind={r.kind} />)}
+      {navigate && revision > 0 && guide?.reports.filter((r) => ON_MAP.has(r.kind)).map((r) => <SignMarker key={r.id} map={map.current} lon={r.lon} lat={r.lat} kind={r.kind} />)}
       {flyover && <FlyHud hud={hud} ctl={flyCtl} route={route} onClose={() => handlers.current.onFlyoverEnd?.()} />}
       {navigate && !locked && (
         <button
@@ -1970,6 +1971,9 @@ function turnToGeoJson(walk, metres) {
 }
 
 /** Un panneau planté sur la carte, là où l'on a signalé quelque chose. */
+// Un trottoir confirmé ou une rue à éviter ne se plante pas sur la carte : rien n'y est à voir.
+const ON_MAP = new Set(REPORT_KINDS.map((k) => k.key))
+
 function SignMarker({ map, lon, lat, kind }) {
   const [el] = useState(() => document.createElement('div'))
   useEffect(() => {

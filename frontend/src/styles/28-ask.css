@@ -20,6 +20,8 @@
   --sign-blue: #2f6df2;
   --sign-white: #fff;
   --sign-cone: #ff8a26;
+  --sign-plate: #e6ebf0;
+  --sign-mud: #95602f;
   --sign-yellow: #ffd426;
   --sign-green: #2ed38a;
   --sign-yellow-ink: #1d1700;
@@ -2708,6 +2710,59 @@ button.num__unit::after {
   font-size: var(--t20);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+.afterrun {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  border-radius: var(--r-18);
+  background: var(--surface-2);
+}
+.afterrun__ask,
+.afterrun__noted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.afterrun svg {
+  flex: none;
+}
+.afterrun p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.afterrun b {
+  font-size: var(--t17);
+  line-height: 1.2;
+}
+.afterrun span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.afterrun i {
+  font-style: normal;
+  white-space: nowrap;
+}
+.afterrun .btn {
+  min-height: 52px;
+  background: var(--surface-3);
+}
+.afterrun__two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.afterrun__noted .btn {
+  min-height: 44px;
+}
+.afterrun__skip {
+  min-height: 44px;
+  margin: -6px 0 -8px;
+  font-size: var(--t15);
+  color: var(--text-2);
 }
 .cheers {
   padding: 12px 16px;

@@ -14,27 +14,42 @@
 // celle qui vaut, parce que tu y étais.
 
 import { load, save } from './storage'
-
+import { avoidedZones } from './zones'
+import { BLOCK_RADIUS_M, toSegment } from './engine/blocked'
 import { t } from './i18n'
+
 /**
- * Ce qu'on peut signaler.
+ * Ce qu'on peut signaler en courant.
  *
- * Les trois écartent le point de la même façon : la différence est ce qu'on
- * relit un mois plus tard dans « Mon compte », quand il faut décider si le
- * signalement tient toujours. « Travaux » se périme, « passage fermé » rarement.
+ * Un obstacle écarte l'endroit et fait chercher un autre chemin aussitôt.
+ * `later` : rien ne barre la route — on y est déjà —, c'est pour la prochaine
+ * fois. La carte se trompait, et toute la rue en est corrigée.
  */
 export const REPORT_KINDS = [
-  { key: 'works', label: 'Travaux', icon: 'cone', spoken: 'Travaux signalés.' },
-  { key: 'closed', label: 'Passage fermé', icon: 'close', spoken: 'Passage fermé, noté.' },
-  { key: 'danger', label: 'Danger', icon: 'warning', spoken: 'Danger signalé.' },
+  { key: 'nowalk', label: 'Pas de trottoir', spoken: 'Pas de trottoir, noté.', later: true },
+  { key: 'closed', label: 'Passage fermé', spoken: 'Passage fermé, noté.' },
+  { key: 'works', label: 'Travaux', spoken: 'Travaux signalés.' },
+  { key: 'danger', label: 'Danger', spoken: 'Danger signalé.' },
+  { key: 'private', label: 'Chemin privé', spoken: 'Chemin privé, noté.' },
+  { key: 'impassable', label: 'Impraticable', spoken: 'Chemin impraticable, noté.' },
 ]
 
-const KEYS = new Set(REPORT_KINDS.map((k) => k.key))
+/** Ce qu'on répond au retour — voir `AfterRun.jsx`. Relu et retiré au même endroit. */
+const ANSWERS = [
+  { key: 'walk', label: 'Trottoir confirmé' },
+  { key: 'avoid', label: 'Rue à éviter' },
+]
 
+const LABELS = new Map([...REPORT_KINDS, ...ANSWERS].map((k) => [k.key, k.label]))
+
+const DAY_MS = 864e5
 // Six mois. Un chantier finit, une grille se rouvre, et un point gardé pour
 // toujours interdirait une rue des années après la fin des travaux — sans que
 // personne comprenne pourquoi la boucle du dimanche fait un crochet.
-const LIFE_MS = 180 * 864e5
+const LIFE_MS = 180 * DAY_MS
+// La boue sèche, la neige fond, l'arbre tombé se débite.
+const SHORT_LIFE_MS = 30 * DAY_MS
+const lifeOf = (kind) => (kind === 'impassable' ? SHORT_LIFE_MS : LIFE_MS)
 
 // Au-delà, ce n'est plus une connaissance du terrain mais une carte parallèle,
 // et le tri des arêtes commencerait à se sentir au lancement d'une recherche.
@@ -42,11 +57,24 @@ const MAX = 200
 
 /** Les signalements encore valables, du plus récent au plus ancien. */
 export function activeReports(now = Date.now()) {
-  return (load().reports || []).filter((r) => KEYS.has(r.kind) && now - r.at < LIFE_MS)
+  return (load().reports || []).filter((r) => LABELS.has(r.kind) && now - r.at < lifeOf(r.kind))
 }
 
-/** Ce que le moteur attend : des points, rien d'autre. */
-export const blockedPoints = (now = Date.now()) => activeReports(now).map((r) => [r.lon, r.lat])
+/** Les endroits à ne pas franchir : ceux qu'on n'a pas rattachés à une rue entière. */
+export const blockedPoints = (now = Date.now()) =>
+  activeReports(now).filter((r) => !r.line && r.kind !== 'walk').map((r) => [r.lon, r.lat])
+
+/** Tout ce qu'on sait du terrain, sous la forme qu'attend le moteur — voir `engine/blocked.js`. */
+export const fieldNotes = (now = Date.now()) => ({
+  blocked: blockedPoints(now),
+  streets: activeReports(now).filter((r) => r.line).map(({ line, kind }) => ({
+    line,
+    avoid: kind !== 'walk',
+    ...(kind === 'walk' && { walk: true }),
+    ...(kind === 'nowalk' && { walk: false }),
+  })),
+  zones: avoidedZones(),
+})
 
 /**
  * Garde un signalement. Rend la liste à jour.
@@ -55,13 +83,32 @@ export const blockedPoints = (now = Date.now()) => activeReports(now).map((r) =>
  * en arrivant devant, à quelques mètres. C'est assez près pour que la rue
  * barrée soit écartée (voir `BLOCK_RADIUS_M`), et personne ne va viser une
  * barrière sur une carte en courant.
+ *
+ * `line` : le bout de tracé qui suit la rue, quand c'est toute la rue qu'on dit.
  */
-export function addReport({ lon, lat, kind, note = '' }, now = Date.now()) {
-  if (!Number.isFinite(lon) || !Number.isFinite(lat) || !KEYS.has(kind)) return activeReports(now)
-  const entry = { id: `r${now}`, lon, lat, kind, note, at: now }
-  const next = [entry, ...activeReports(now)].slice(0, MAX)
+export function addReport({ lon, lat, kind, note = '', line = null, name = null }, now = Date.now()) {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || !LABELS.has(kind)) return activeReports(now)
+  const entry = { id: freshId(now), lon, lat, kind, note, at: now, ...(line?.length > 1 && { line }), ...(name && { name }) }
+  // « Si, il y en a un » efface le « pas de trottoir » d'avant, et l'inverse.
+  const opposite = line && { walk: 'nowalk', nowalk: 'walk' }[kind]
+  const kept = activeReports(now).filter((r) => r.kind !== opposite || !isOnLine([r.lon, r.lat], line))
+  const next = [entry, ...kept].slice(0, MAX)
   save({ reports: next })
   return next
+}
+
+/** Ce point tombe-t-il sur cette rue ? */
+export function isOnLine([lon, lat], line, within = BLOCK_RADIUS_M) {
+  const kx = Math.cos((lat * Math.PI) / 180) * 111_320
+  return line.some((p, i) => i > 0 && toSegment(lon, lat, ...line[i - 1], ...p, kx) <= within)
+}
+
+/** Deux réponses de suite tombent parfois dans la même milliseconde. */
+function freshId(now) {
+  const taken = new Set((load().reports || []).map((r) => r.id))
+  let id = `r${now}`
+  while (taken.has(id)) id += '+'
+  return id
 }
 
 /** Retire un signalement — la rue a rouvert, ou l'appui était de trop. */
@@ -72,4 +119,4 @@ export function removeReport(id) {
 }
 
 /** Le libellé d'un genre de signalement. */
-export const kindLabel = (kind) => t(REPORT_KINDS.find((k) => k.key === kind)?.label ?? 'Signalement')
+export const kindLabel = (kind) => t(LABELS.get(kind) ?? 'Signalement')

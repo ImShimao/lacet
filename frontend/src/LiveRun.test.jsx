@@ -768,6 +768,26 @@ describe('la sortie guidée', () => {
     })
     expect(activeReports()).toHaveLength(0)
   })
+
+  it('« Pas de trottoir » vaut pour la prochaine fois : on y est, on ne fait pas demi-tour', async () => {
+    const { detourOnDevice } = await import('./engine/client')
+    detourOnDevice.mockClear()
+    const rue = { ...boucle, segments: [{ length_m: boucle.distance_m, road: 'Rue du Lac', level: 'safe', separation: 1.5, speed_kmh: 50 }] }
+    render(<LiveRun route={rue} request={{ distance_km: 2 }} sport="run" stage={null} onPosition={() => {}} onStop={vi.fn()} />)
+    await relever(geometry[2], Date.now())
+    await act(async () => {
+      screen.getByText('Signaler').click()
+    })
+    // Le temps de choisir, on avance : c'est l'endroit du premier appui qui compte.
+    await relever(geometry[4], Date.now() + 12_000)
+    await act(async () => {
+      screen.getByText('Pas de trottoir').click()
+    })
+    expect(activeReports()[0]).toMatchObject({ kind: 'nowalk', name: 'Rue du Lac' })
+    expect(activeReports()[0].lon).toBeCloseTo(geometry[2][0], 5)
+    expect(activeReports()[0].line.length).toBeGreaterThan(1)
+    expect(detourOnDevice).not.toHaveBeenCalled()
+  })
 })
 
 /**

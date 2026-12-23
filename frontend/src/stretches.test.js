@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { streetKind, streetTotals, watchList } from './stretches'
+import { streetKind, streetLine, streetTotals, watchList } from './stretches'
 
 /**
  * Les rues d'une boucle rangées en quatre sortes, et les bouts de route
@@ -80,5 +80,23 @@ describe('les passages à surveiller', () => {
     expect(passages).toHaveLength(8)
     expect(passages[0].length_m).toBe(170)
     expect(rest_m).toBe(310)
+  })
+})
+
+describe('la rue où l’on est', () => {
+  const m = (line) => Math.round((line[1][0] - line[0][0]) * 111_195)
+  const route = droite([calme(500), passante(100, 'D 430'), passante(150, 'D 430'), calme(500)])
+
+  it('va d’un bout à l’autre de la rue du même nom', () => {
+    expect(m(streetLine(route, 620))).toBe(250)
+  })
+
+  it('d’une longue rue, ne garde que les alentours', () => {
+    expect(m(streetLine(droite([passante(5000)]), 2500))).toBe(600)
+  })
+
+  it('sans rues reconnues, ne dit rien', () => {
+    expect(streetLine({ geometry: [[0, 0], [1, 0]], segments: [] }, 10)).toBeNull()
+    expect(streetLine(null, 10)).toBeNull()
   })
 })

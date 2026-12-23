@@ -426,6 +426,23 @@ export function evaluateEdge(tags, { inBuiltup: guessed, sport = 'run' }) {
   })
 }
 
+/**
+ * Le même tronçon, son trottoir vu sur place (`yes`) ou son absence. C'est la
+ * réponse de qui vient d'y courir : elle vaut mieux que la carte, et que le
+ * « probable » qu'on en déduisait.
+ */
+export function withSidewalk(s, yes) {
+  if (s.carFree) return s
+  const separation = yes ? 2 : 0
+  const risk = riskScore(s.speedKmh, separation)
+  const unsure = isUnsure(s.highway, s.speedKmh, separation, 'run')
+  return Object.freeze({
+    ...s, separation, risk, unsure, inferred: false,
+    reason: yes ? 'trottoir vu sur place' : 'pas de trottoir, vu sur place',
+    level: levelOf(risk, unsure),
+  })
+}
+
 // === sans voitures ============================================================
 //
 // Propre au moteur de l'app : la préférence « voies sans voitures » des filtres

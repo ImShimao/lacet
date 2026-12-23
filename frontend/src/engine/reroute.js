@@ -28,7 +28,7 @@
 // depuis la position, mais vers le seuil de la porte seul, au moins coûteux
 // pour le profil : le plus court chemin *sûr*, pas le plus court tout court.
 
-import { BLOCK_RADIUS_M, toSegment } from './blocked'
+import { BLOCK_RADIUS_M, edgesAlong } from './blocked'
 import { INF, dijkstra, nodeSequence, reconstruct } from './dijkstra'
 import { carryWeights, nearestSpot, openDoor } from './door'
 import { bearingDeg, haversineM } from './geo'
@@ -184,9 +184,6 @@ export function planRejoin(
 
 // La fin d'un passage tombe sur un carrefour, à l'arrondi près.
 const PASSED_M = 5
-// Une rue est celle du passage quand son milieu tombe dessus. Les rues qui le
-// croisent, elles, restent ouvertes : il faut parfois traverser pour l'éviter.
-const SAME_STREET_M = 8
 // Ce qu'un détour a le droit d'ajouter, ou d'enlever : deux fois la route évitée,
 // et un peu. Près de la fin, couper court la moitié de la boucle l'évitait aussi.
 const EXTRA_SHARE = 2
@@ -198,16 +195,8 @@ const RELIEF_SHARE = 0.5
 function wall(graph, geometry, cumulative, [from, to]) {
   const line = geometry.filter((_, i) => cumulative[i] >= from - PASSED_M && cumulative[i] <= to + PASSED_M)
   if (line.length < 2) line.splice(0, line.length, advanceAlong(geometry, 0, from), advanceAlong(geometry, 0, to))
-  const kx = Math.cos((line[0][1] * Math.PI) / 180) * 111_320
-  const [lons, lats] = [line.map((p) => p[0]), line.map((p) => p[1])]
-  const box = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)]
-  return (w, e) => {
-    const [lon, lat] = graph.node(graph.edgeA[e])
-    const reach = graph.edgeLen[e] + SAME_STREET_M
-    if (lon < box[0] - reach / kx || lon > box[1] + reach / kx || lat < box[2] - reach / 110_540 || lat > box[3] + reach / 110_540) return w
-    const [x, y] = upTo(graph.coordsFrom(e, graph.edgeA[e]), graph.edgeLen[e] / 2).at(-1)
-    return line.some((p, i) => i > 0 && toSegment(x, y, ...line[i - 1], ...p, kx) <= SAME_STREET_M) ? w * BLOCKED_FACTOR : w
-  }
+  const walled = edgesAlong(graph, line)
+  return (w, e) => (walled.has(e) ? w * BLOCKED_FACTOR : w)
 }
 
 /** Longe-t-on des voitures sur ce tronçon ? — les sortes `axe` et `route` de `stretches.js`. */

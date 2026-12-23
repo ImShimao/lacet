@@ -166,7 +166,7 @@ describe('le bandeau de course', () => {
 
   it('après un signalement, laisse l’annuler', () => {
     const onUndo = vi.fn()
-    banner({ guided: false, step: null, noted: true, onUndo })
+    banner({ guided: false, step: null, noted: 'closed', onUndo })
     expect(screen.getByText('Noté')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(onUndo).toHaveBeenCalled()

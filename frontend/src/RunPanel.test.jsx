@@ -128,11 +128,11 @@ describe('les commandes', () => {
 })
 
 describe('le signalement en course', () => {
-  it('tient en trois panneaux, et dit où l’on est', () => {
+  it('tient en six panneaux, et dit où l’on est', () => {
     const onReport = vi.fn()
     render(<ReportSheet road="Rue du Lac" onReport={onReport} onClose={() => {}} />)
     expect(screen.getByText('Rue du Lac')).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(screen.getAllByRole('button')).toHaveLength(7)
     fireEvent.click(screen.getByRole('button', { name: 'Travaux' }))
     expect(onReport).toHaveBeenCalledWith('works')
   })
