@@ -318,6 +318,25 @@ export const writeStoreCopy = (text) => Filesystem.writeFile({ ...STORE_COPY, da
 /** Le texte de la copie, ou `null` s'il n'y en a pas. */
 export const readStoreCopy = () => Filesystem.readFile(STORE_COPY).then(({ data }) => data, () => null)
 
+// Les sorties et les favoris, un fichier chacun, au même abri — voir `vault.js`.
+const VAULT = { directory: Directory.LibraryNoCloud, encoding: Encoding.UTF8 }
+const vaultPath = (name) => `sorties/${name}`
+// « N'existe pas » n'est pas une panne ; tout le reste en est une, et se dit.
+const orIfMissing = (value) => (error) => {
+  if (error?.code === 'OS-PLUG-FILE-0008') return value
+  throw error
+}
+export const vaultDisk = {
+  list: () =>
+    Filesystem.readdir({ path: 'sorties', directory: VAULT.directory }).then(
+      ({ files }) => files.filter((f) => f.type === 'file').map((f) => f.name),
+      orIfMissing([]),
+    ),
+  read: (name) => Filesystem.readFile({ ...VAULT, path: vaultPath(name) }).then(({ data }) => data, orIfMissing(null)),
+  write: (name, data) => Filesystem.writeFile({ ...VAULT, path: vaultPath(name), data, recursive: true }),
+  remove: (name) => Filesystem.deleteFile({ path: vaultPath(name), directory: VAULT.directory }).catch(orIfMissing()),
+}
+
 /** Écrit un fichier et ouvre la feuille de partage d'iOS pour l'emporter. */
 /**
  * Un GPX ouvert avec Lacet — reçu dans Messages, AirDrop, Mail ou rangé dans

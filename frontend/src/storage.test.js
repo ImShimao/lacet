@@ -238,17 +238,17 @@ describe('load et save', () => {
 describe('la sauvegarde', () => {
   const sortie = (ranAt, m) => ({ id: `h-${ranAt}`, ranAt, actual_distance_m: m, actual_duration_s: 1800 })
 
-  it('emporte favoris, sorties et réglages', () => {
+  it('emporte favoris, sorties et réglages', async () => {
     save({ favorites: [slim(routeComplete)], history: [sortie('2026-09-01T10:00:00.000Z', 10_000)], params: { sport: 'bike' } })
-    const copie = JSON.parse(exportAll())
+    const copie = JSON.parse(await exportAll())
     expect(copie.app).toBe('lacet')
     expect(copie.data.favorites).toHaveLength(1)
     expect(copie.data.params.sport).toBe('bike')
   })
 
-  it('remet tout en place, sans effacer ce qui a été fait depuis', () => {
+  it('remet tout en place, sans effacer ce qui a été fait depuis', async () => {
     save({ favorites: [], history: [sortie('2026-09-01T10:00:00.000Z', 10_000)], params: null })
-    const copie = exportAll()
+    const copie = await exportAll()
     save({ history: [sortie('2026-09-20T10:00:00.000Z', 5000)] })
     const { history } = importAll(copie)
     expect(history).toBe(2)
@@ -256,31 +256,31 @@ describe('la sauvegarde', () => {
     expect(load().history[0].ranAt).toBe('2026-09-20T10:00:00.000Z')
   })
 
-  it('garde les départs nommés enregistrés depuis la sauvegarde', () => {
+  it('garde les départs nommés enregistrés depuis la sauvegarde', async () => {
     save({ places: [{ id: 'p1', name: 'Le club', lat: 47.9, lon: 7.2 }] })
-    const copie = exportAll()
+    const copie = await exportAll()
     save({ places: [{ id: 'p2', name: 'Chez moi', lat: 47.91, lon: 7.21, street: 'Rue des Tonneliers' }] })
     importAll(copie)
     expect(load().places.map((p) => p.name).sort()).toEqual(['Chez moi', 'Le club'])
   })
 
-  it('ne reprend pas les cartes hors ligne d’un autre téléphone', () => {
+  it('ne reprend pas les cartes hors ligne d’un autre téléphone', async () => {
     // Leurs fichiers sont restés sur l'appareil d'où vient la sauvegarde.
     save({ offlineMaps: { ailleurs: { bytes: 1, urls: ['https://tuiles/1.png'] } } })
-    const copie = exportAll()
+    const copie = await exportAll()
     save({ offlineMaps: { ici: { bytes: 2, urls: [] } } })
     importAll(copie)
     expect(Object.keys(load().offlineMaps)).toEqual(['ici'])
   })
 
-  it('dit ce que les plafonds laissent dehors, au lieu de l’annoncer restauré', () => {
+  it('dit ce que les plafonds laissent dehors, au lieu de l’annoncer restauré', async () => {
     const fav = (i) => ({ id: 'f' + i, name: 'Boucle ' + i, distance_m: 10_000 + i, geometry: [] })
     save({ favorites: Array.from({ length: 30 }, (_, i) => fav(i)) })
-    const copie = exportAll()
+    const copie = await exportAll()
     save({ favorites: Array.from({ length: 15 }, (_, i) => fav(100 + i)) })
     const { favorites, left } = importAll(copie)
     expect(favorites).toBe(40)
-    expect(left).toEqual({ favorites: 5, history: 0, places: 0 })
+    expect(left).toEqual({ favorites: 5, history: 0 })
     expect(load().favorites).toHaveLength(40)
   })
 
@@ -356,14 +356,14 @@ describe('la copie sur fichier', () => {
 })
 
 describe('les recherches gardées', () => {
-  it('gardent la demande, sans le lieu, et reviennent d’une sauvegarde', () => {
+  it('gardent la demande, sans le lieu, et reviennent d’une sauvegarde', async () => {
     vi.stubGlobal('localStorage', fauxStockage())
     keepSearch('Le midi', { sport: 'run', mode: 'distance', distance_km: 8, surface: 'mixed', weight_kg: 70 })
     const [gardee] = savedSearches()
     expect(gardee).toMatchObject({ name: 'Le midi', params: { sport: 'run', mode: 'distance', distance_km: 8, surface: 'mixed' } })
     // Le poids se règle dans « Mon compte » : une recherche ne le ramène pas en arrière.
     expect(gardee.params).not.toHaveProperty('weight_kg')
-    const fichier = exportAll()
+    const fichier = await exportAll()
     forgetSearch(gardee.id)
     expect(savedSearches()).toEqual([])
     importAll(fichier)

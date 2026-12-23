@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { keyOf } from './offlineMaps'
-import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, MAX_TRACKS, brief, load, save, slim, wipe } from './storage'
+import { MAX_FAVORITES, MAX_HISTORY, MAX_TRACKS, brief, cramped, load, save, slim, wipe } from './storage'
 
+import { settled, vaultFailure } from './vault'
 import { t, locale } from './i18n'
 /**
  * Ce que l'app garde de toi : les favoris, les sorties, les départs nommés.
@@ -11,16 +12,9 @@ import { t, locale } from './i18n'
  * lignes — poser l'état, puis appeler `save`. Oublier la seconde ne cassait
  * rien de visible : tout marchait jusqu'au prochain lancement.
  *
- * Elles sont ici parce qu'elles partagent une contrainte que le reste de
- * l'app n'a pas : **la place**. Le navigateur n'accorde que cinq mégaoctets à
- * toute l'app, et c'est ce qui dicte leurs plafonds — définis dans
- * `storage.js`, à côté du quota et de leur mesure.
- *
- * Un plafond atteint ne retire plus rien en silence. Le favori le plus ancien
- * et le départ nommé de trop partaient sans un mot — souvent le premier gardé,
- * « Chez moi », celui qu'on refait le plus : on refuse donc le nouveau, et on
- * dit où faire de la place. Une sortie, elle, se garde toujours ; c'est la plus
- * ancienne qui part, et l'app le dit. Ce qu'elle dit attend dans `notice`.
+ * Rien n'y a de limite : chaque sortie et chaque favori a son fichier
+ * (`vault.js`). Les plafonds de `storage.js` ne servent que de secours, quand ce
+ * rangement-là ne s'ouvre pas ; ce qu'ils refusent se dit dans `notice`.
  */
 
 export default function useLibrary(stored = load()) {
@@ -44,10 +38,16 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
  * qu'un plafond avait dit auparavant ne vaut plus : la liste a bougé.
  */
   const put = (cle, valeur, poser) => {
-    poser(valeur)
-    save({ [cle]: valeur })
+    // Telle qu'elle est gardée : allégée, chaque ligne reliée à son fichier.
+    const gardee = save({ [cle]: valeur })[cle]
+    poser(gardee)
     setNotice(null)
-    return valeur
+    // L'écriture suit, fichier par fichier : un téléphone plein se dit ici, pas
+    // des mois plus tard dans une liste trouée.
+    settled().then(() => {
+      if (vaultFailure()) setNotice({ list: 'storage', text: t('Ton téléphone est plein : Lacet n’a pas pu tout enregistrer. Fais de la place, puis rouvre l’app.') })
+    })
+    return gardee
   }
 
   /** Le favori de trop : refusé, et l'on dit où faire de la place. */
@@ -76,27 +76,29 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
       if (!route) return saved
       const cle = keyOf(route)
       if (saved.some((r) => keyOf(r) === cle)) return put('favorites', saved.filter((r) => keyOf(r) !== cle), setSaved)
-      if (saved.length >= MAX_FAVORITES) return favoritesFull(route)
+      if (cramped() && saved.length >= MAX_FAVORITES) return favoritesFull(route)
       return put('favorites', [slim(route), ...saved], setSaved)
     },
 
     /** Garde un parcours en favori, en remplaçant sa version précédente. */
     keepRoute(route) {
       const autres = saved.filter((r) => r.id !== route.id)
-      if (autres.length >= MAX_FAVORITES) return favoritesFull(route)
+      if (cramped() && autres.length >= MAX_FAVORITES) return favoritesFull(route)
       return put('favorites', [slim(route), ...autres], setSaved)
     },
 
     /**
      * Range une sortie terminée, et rend l'entrée telle qu'elle a été gardée.
      *
-     * Au-delà des vingt-cinq dernières, une sortie n'est plus que son résumé
-     * (`brief`) : la trace, la voix et le parcours prévu en faisaient l'essentiel
-     * du poids. Au plafond, la plus ancienne laisse sa place — jamais la
-     * nouvelle, qu'on vient de courir —, et l'app le dit.
+     * À l'étroit (`cramped`), seules les vingt-cinq dernières gardent leur
+     * trace, et la plus ancienne laisse sa place au-delà de mille : l'app le dit.
      */
     remember(entry) {
       const toutes = [entry, ...history]
+      if (!cramped()) {
+        put('history', toutes, setHistory)
+        return entry
+      }
       const suite = toutes.slice(0, MAX_HISTORY).map((sortie, i) => (i < MAX_TRACKS ? sortie : brief(sortie)))
       put('history', suite, setHistory)
       const partie = toutes[MAX_HISTORY]
@@ -132,10 +134,10 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
       return put('favorites', saved.map((r) => (keyOf(r) === cle ? renomme(r) : r)), setSaved)
     },
 
-    /** Pose sa nouvelle note sur un favori, à sa place dans la liste — voir `regrade.js`. */
+    /** Pose sa nouvelle note sur un favori **entier** (`whole`), à sa place dans la liste — voir `regrade.js`. */
     regrade(route, patch) {
       const cle = keyOf(route)
-      return put('favorites', saved.map((r) => (keyOf(r) === cle ? { ...slim({ ...r, ...patch }), savedAt: r.savedAt } : r)), setSaved)
+      return put('favorites', saved.map((r) => (keyOf(r) === cle ? { ...slim({ ...route, ...patch }), savedAt: r.savedAt } : r)), setSaved)
     },
 
     /** Note une sortie après coup : son ressenti, une ligne libre. */
@@ -150,15 +152,17 @@ const meme = (a, b) => a === b || (Boolean(a?.ranAt) && a.ranAt === b?.ranAt)
       return put('favorites', saved.filter((r) => keyOf(r) !== cle), setSaved)
     },
 
+    /** Fait entrer des sorties d'ailleurs, à leur date — voir `oldRuns.js`. */
+    addRuns(entries) {
+      return put('history', [...entries, ...history].sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt))), setHistory)
+    },
+
+    /** Faire de la place : ces sorties partent, ou ne gardent que leurs chiffres. */
+    forgetRuns: (runs) => put('history', history.filter((s) => !runs.some((r) => meme(s, r))), setHistory),
+    keepFigures: (runs) => put('history', history.map((s) => (runs.some((r) => meme(s, r)) ? brief(s) : s)), setHistory),
+
     /** Garde un départ sous un nom : « chez moi », « le club ». */
     keepPlace(place) {
-      if (places.length >= MAX_PLACES) {
-        setNotice({
-          list: 'places',
-          text: t('{MAX_PLACES} départs nommés, c\'est le plafond : « {name} » n\'est pas gardé. Oublie d\'abord un départ, avec la croix à côté de son nom dans le menu du départ.', { MAX_PLACES, name: place.name }),
-        })
-        return places
-      }
       return put('places', [place, ...places], setPlaces)
     },
 

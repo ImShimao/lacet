@@ -37,7 +37,16 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 
 1. Après quelques sorties complètes, ouvre « Mon compte › Stockage ».
 2. **Attendu** : le volume occupé reste raisonnable, et les sorties s'ouvrent vite.
-3. Relève le chiffre : c'est la mesure à comparer au plafond de vingt-cinq sorties complètes.
+3. Relève le chiffre : rien n'est limité, il dit combien de temps le téléphone tiendra.
+
+## 5 bis. Le nouveau rangement
+
+1. **Avant la mise à jour** : « Mon compte › Sauvegarde › Sauvegarder », et garde le fichier.
+2. Mets à jour, ouvre « Mes parcours » : **attendu**, autant de sorties et de favoris qu'avant.
+3. Ouvre une vieille sortie et une récente : la trace, les kilomètres et la note y sont.
+4. Ferme complètement l'app, rouvre-la : rien n'a bougé.
+5. « Ajouter mes anciennes sorties » avec un vrai fichier de montre ou une archive Strava ou Garmin.
+6. Tout va bien ? « Stockage › Supprimer l'ancienne copie » rend la place du double.
 
 ## 6. Longue liste de « Mes parcours »
 

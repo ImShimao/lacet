@@ -8,6 +8,7 @@
  */
 
 import { oldGrade } from './regrade'
+import { locked } from './storage'
 import { useMemo, useRef, useState } from 'react'
 import { runEnergy } from './effort'
 import Icon from './Icon.jsx'
@@ -24,7 +25,7 @@ import { paceLabel, speedIn, speedLabel, unitLabel } from './units'
 
 import { t, tn, locale, dec } from './i18n'
 import { routeName } from './stepText'
-export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle }) {
+export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle, onOldRuns = null }) {
   // S'ouvrir sur ce qui existe : un premier favori gardé avant toute sortie
   // tombait sinon sur « Aucune sortie enregistrée », et semblait perdu. Un avis
   // qui y mène (« 40 favoris, c'est le plafond ») ouvre là où il le dit.
@@ -43,7 +44,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
     (r) => (sport === 'all' || (r.sport || 'run') === sport) && (month === 'all' || monthKey(r.ranAt) === month),
   )
   const all = view === 'history' ? shown : saved
-  // Soixante lignes d'abord : l'historique en garde jusqu'à mille, et chacune
+  // Soixante lignes d'abord : l'historique n'a pas de limite, et chacune
   // dessine sa vignette et interroge sa carte hors ligne. La suite vient au
   // bouton, en bas de liste.
   const [limit, setLimit] = useState(PAGE)
@@ -156,8 +157,8 @@ export default function Library({ saved, history, runs = true, initialView, onOp
             <p>{t('Aucune sortie pour ce filtre.')}</p>
           ) : view === 'history' ? (
             <>
-              <b>{t('Pas encore de sortie')}</b>
-              <p>{t('Chaque sortie s\'enregistre ici, avec son temps et sa trace.')}</p>
+              <b>{locked() ? t('Tes sorties sont à l’abri') : t('Pas encore de sortie')}</b>
+              <p>{locked() ? t('Mais leur rangement ne s’ouvre pas. Ferme Lacet, puis rouvre-la.') : t('Chaque sortie s\'enregistre ici, avec son temps et sa trace.')}</p>
             </>
           ) : (
             <>
@@ -227,6 +228,13 @@ export default function Library({ saved, history, runs = true, initialView, onOp
       )}
 
       {(saved.length === 0 || few) && importRow}
+      {view === 'history' && onOldRuns && (
+        <div className="import">
+          <button className="btn" onClick={onOldRuns}>
+            <Icon name="history" size={17} />{t('Ajouter mes anciennes sorties')}</button>
+          <p className="muted small">{t('Celles de ta montre ou de ton ancienne app.')}</p>
+        </div>
+      )}
     </div>
   )
 }
@@ -279,7 +287,7 @@ function Item({ route, run, shared: partagee, mapStyle, onOpen, onRename, onForg
 
   const contenu = (
     <>
-      <Thumb line={run ? route.track : route.geometry} sport={run ? route.sport : null} />
+      <Thumb line={run ? (route.track ?? (route.traced ? route.geometry : null)) : route.geometry} sport={run ? route.sport : null} />
       {/* Le nom d'abord, sur toute la largeur ; les chiffres dessous. Côte à côte,
           ils le coupaient à « Boucle ouest · Boul… ». */}
       <span className="list__text">

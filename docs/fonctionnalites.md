@@ -75,6 +75,11 @@ avant.
 tes sorties et tes réglages ne quittent pas l'appareil — une sauvegarde
 s'exporte en un fichier si tu veux les emporter.
 
+**Il garde tout, et reprend tes anciennes sorties.** Aucune limite aux favoris
+ni aux sorties : si le téléphone se remplit, « Faire de la place » te laisse
+choisir ce qui part. Et les fichiers de ta montre ou de ton ancienne app — GPX,
+TCX, FIT, ou l'archive ZIP entière — entrent d'un coup, lus sur le téléphone.
+
 **Il passe par où tu veux.** Un appui long sur la carte — un parc, une
 fontaine, la rue d'un ami — et toutes les boucles proposées y passent, notées
 comme les autres. Jusqu'à trois étapes, que Lacet met dans le bon ordre ; si la

@@ -24,10 +24,6 @@ import { t } from './i18n'
 /** Les bornes du curseur de rayon, en mètres. */
 export const ZONE_RADIUS = { min: 100, max: 2000, step: 50, initial: 300 }
 
-// Au-delà, la carte serait plus hachurée que lisible, et le tri des arêtes se
-// sentirait au lancement de chaque recherche.
-const MAX = 30
-
 /** Pourquoi on évite une zone : le nom par défaut, et ce que dit la liste. */
 export const ZONE_REASONS = [
   { key: 'danger', label: 'Dangereuse', icon: 'warning' },
@@ -98,11 +94,11 @@ export function addZone({ lon, lat, radius_m, polygon = null, reason = null, nam
     if (!isRing(polygon)) return listZones()
     // Le centre garde un repère pour la liste et le tri : la moyenne des sommets.
     const center = polygon.reduce((s, [x, y]) => [s[0] + x / polygon.length, s[1] + y / polygon.length], [0, 0])
-    return keep([{ ...base, lon: center[0], lat: center[1], polygon: polygon.slice(0, 64) }, ...listZones()].slice(0, MAX))
+    return keep([{ ...base, lon: center[0], lat: center[1], polygon: polygon.slice(0, 64) }, ...listZones()])
   }
   if (!Number.isFinite(lon) || !Number.isFinite(lat)) return listZones()
   const radius = Math.min(ZONE_RADIUS.max, Math.max(ZONE_RADIUS.min, Math.round(radius_m) || ZONE_RADIUS.initial))
-  return keep([{ ...base, lon, lat, radius_m: radius }, ...listZones()].slice(0, MAX))
+  return keep([{ ...base, lon, lat, radius_m: radius }, ...listZones()])
 }
 
 /** Renomme, active ou désactive une zone. */

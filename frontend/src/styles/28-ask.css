@@ -1705,3 +1705,241 @@ button.num__unit::after {
     letter-spacing: -0.03em;
   }
 }
+
+/* ══ les anciennes sorties, et faire de la place ═══════════════════════ */
+.oldruns .modal__head {
+  grid-template-columns: 44px 1fr 36px;
+}
+.oldruns .modal__head h2,
+.space .modal__head h2 {
+  text-align: center;
+}
+.oldruns .btn--big,
+.space .btn--big {
+  width: 100%;
+}
+.oldruns__wait {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  font-size: var(--t24);
+  font-variant-numeric: tabular-nums;
+}
+.oldruns__wait svg {
+  color: var(--accent-text);
+  animation: ready-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oldruns__wait svg {
+    animation: none;
+  }
+}
+.oldruns__how {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+  display: grid;
+  gap: 22px;
+}
+.oldruns__how li {
+  counter-increment: how;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+}
+.oldruns__how li::before {
+  content: counter(how);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--t17);
+  font-weight: 700;
+}
+.oldruns__how b {
+  font-size: var(--t17);
+}
+.oldruns__how span,
+.oldruns__left {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.oldruns__left {
+  margin: 0;
+}
+.oldruns__sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.oldruns__sum p {
+  margin: 0;
+  display: grid;
+}
+.oldruns__sum p + p {
+  text-align: right;
+}
+.oldruns__sum b {
+  font-size: var(--t30);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.oldruns__sum p:first-child b {
+  font-size: var(--t52);
+}
+.oldruns__sum span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.oldruns__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.oldruns__grid i,
+.space__shape {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-14);
+  background: var(--surface-2);
+  font-style: normal;
+}
+.oldruns__grid i {
+  aspect-ratio: 1;
+  font-size: var(--t20);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.oldruns__grid .loopshape {
+  max-width: 78%;
+  height: auto;
+}
+.oldruns__grid .loopshape path,
+.space [aria-checked='true'] .loopshape path {
+  stroke: var(--k-sure);
+}
+.oldruns__grid .loopshape circle,
+.space [aria-checked='true'] .loopshape circle {
+  fill: var(--text);
+}
+.oldruns__gives h3 {
+  margin: 0 0 4px;
+  font-size: var(--t17);
+}
+.oldruns__gives p {
+  min-height: 48px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+.oldruns__gives p + p {
+  border-top: 1px solid var(--line-soft);
+}
+.oldruns__gives svg {
+  color: var(--accent-text);
+}
+.oldruns__gives b {
+  flex: 1;
+  font-size: var(--t15);
+}
+.oldruns__gives span {
+  font-size: var(--t15);
+  color: var(--text-2);
+}
+.oldruns__lock {
+  margin: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.oldruns__lock svg {
+  flex: none;
+}
+
+.space .modal__head {
+  grid-template-columns: auto 1fr auto;
+  padding-inline: 16px;
+}
+.space .modal__head > button:first-child {
+  width: auto;
+}
+.space__word {
+  min-height: 44px;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.space__word:disabled {
+  color: var(--text-3);
+}
+.space__list {
+  display: grid;
+}
+.space__list > button {
+  min-width: 0;
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: 30px 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  text-align: left;
+}
+.space__check {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--text-3);
+  border-radius: 50%;
+}
+.space [aria-checked='true'] .space__check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.space__shape {
+  height: 56px;
+  color: var(--text-3);
+}
+.space__list span {
+  min-width: 0;
+  display: grid;
+}
+.space__list b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t15);
+}
+.space__list em,
+.space__list small {
+  font-size: var(--t13);
+  font-style: normal;
+  color: var(--text-2);
+}
+.space__foot {
+  flex-direction: column;
+  gap: 4px;
+}
+.space__drop {
+  border: none;
+  /* Un cran plus sombre que le panneau : le blanc y tient 4,5 de contraste. */
+  background: color-mix(in srgb, var(--sign-red) 86%, #000);
+  color: #fff;
+}
+.space__drop:disabled {
+  background: var(--surface-2);
+  color: var(--text-3);
+}

@@ -104,17 +104,13 @@ describe('ce que l’app garde', () => {
     expect(api.isFavorite(parcours(500))).toBe(true)
   })
 
-  it('refuse le neuvième départ nommé au lieu d’oublier « Chez moi »', () => {
-    const lieux = Array.from({ length: 8 }, (_, i) => ({ id: 'p' + i, name: i === 7 ? 'Chez moi' : 'Lieu ' + i }))
+  it('garde autant de départs nommés qu’on veut, « Chez moi » compris', () => {
+    const lieux = Array.from({ length: 30 }, (_, i) => ({ id: 'p' + i, name: i === 29 ? 'Chez moi' : 'Lieu ' + i }))
     monter({ favorites: [], history: [], places: lieux })
     act(() => api.keepPlace({ id: 'p500', name: 'Le club' }))
     expect(api.places.map((p) => p.name)).toContain('Chez moi')
-    expect(api.places).toHaveLength(8)
-    expect(api.notice.list).toBe('places')
-    expect(api.notice.text).toMatch(/« Le club » n'est pas gardé/)
-    act(() => api.dropPlace('p0'))
-    act(() => api.keepPlace({ id: 'p500', name: 'Le club' }))
-    expect(api.places[0].name).toBe('Le club')
+    expect(api.places).toHaveLength(31)
+    expect(api.notice).toBeNull()
   })
 
   it('remplace un parcours rouvert au lieu de le doubler', () => {
@@ -202,12 +198,12 @@ describe('ce que l’app garde', () => {
     expect(disque.params).toBeNull()
   })
 
-  it('ne réécrit pas ses vieilles listes par-dessus une sauvegarde restaurée', () => {
+  it('ne réécrit pas ses vieilles listes par-dessus une sauvegarde restaurée', async () => {
     // Une sauvegarde qui contient un favori, restaurée pendant que l'écran
     // tient une liste vide : sans relecture, le favori suivant effaçait le
     // restauré en réécrivant la liste d'avant.
     save({ favorites: [parcours(1)], history: [], places: [] })
-    const copie = exportAll()
+    const copie = await exportAll()
     save({ favorites: [] })
     monter()
     importAll(copie)

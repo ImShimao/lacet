@@ -14,7 +14,8 @@ import './styles/index.css'
 import App from './App.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import { isNative } from './platform'
-import { mirrorTo, restoreFrom } from './storage'
+import { mirrorTo, openStore, restoreFrom } from './storage'
+import { webDisk } from './vault'
 import { getAppearance, onAppearance, startAppearance } from './appearance'
 import { startLang } from './i18n'
 import { startPlus } from './plus'
@@ -41,6 +42,11 @@ async function start() {
     native.setStatusBarTheme(getAppearance().resolved)
     onAppearance((look) => native.setStatusBarTheme(look.resolved))
   }
+
+  // Les sorties et les favoris : `App` les lit en se créant. Un second essai, car
+  // un disque occupé au réveil du téléphone ne doit pas montrer une liste vide.
+  const disk = native ? native.vaultDisk : webDisk()
+  if (!(await openStore(disk))) await openStore(disk)
 
   // D'où vient l'app, et l'abonnement : sans attendre, la page s'ouvre avec
   // l'état gardé — voir `plus.js`.

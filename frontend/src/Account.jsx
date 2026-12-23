@@ -26,7 +26,8 @@ import About, { Coffee, Legal, Privacy, Sources, Terms } from './About.jsx'
 import { AVOIDABLE, COUNTS, DIRECTIONS, MAX_LAPS, MOMENTS, OPTIONAL_FILTERS, SPORTS, directionOf } from './FiltersSheet.jsx'
 import { Segmented } from './Controls.jsx'
 import { ActionRow, InfoRow, LinkRow, PickRow, PrefsCard, ToggleRow } from './Prefs.jsx'
-import { MAX_FAVORITES, MAX_HISTORY, MAX_PLACES, dropTracks, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
+import { dropOldCopy, oldCopyBytes } from './vault'
+import { MAX_FAVORITES, MAX_HISTORY, exportAll, forgetTrim, importAll, load, save, usage } from './storage'
 import { activeReports, kindLabel, removeReport } from './reports'
 import { listZones, removeZone, updateZone } from './zones'
 import { circlePolygon, zoneShape } from './circle'
@@ -272,10 +273,8 @@ function summaryOf(key, { params, poiPrefs }) {
     case 'backup':
       return t('Exporter, restaurer ou tout effacer')
     case 'storage': {
-      const info = usage()
-      if (!info) return t('Sorties, cartes et rues gardées')
-      const { history, favorites } = info.counts
-      return t('{v1} · {runs}, {favs}', { v1: offline.formatBytes(info.bytes), runs: tn('{history} sortie', '{history} sorties', history, { history }), favs: tn('{favorites} favori', '{favorites} favoris', favorites, { favorites }) })
+      const { history, favorites } = usage()
+      return t('{v1} · {runs}, {favs}', { v1: offline.formatBytes(history.bytes + favorites.bytes), runs: tn('{n} sortie', '{n} sorties', history.count, { n: history.count }), favs: tn('{n} favori', '{n} favoris', favorites.count, { n: favorites.count }) })
     }
     case 'about':
       return t('Version, conditions, sources')
@@ -287,7 +286,7 @@ function summaryOf(key, { params, poiPrefs }) {
 }
 
 /** Une page de « Mon compte ». */
-function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {} }) {
+function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs, onPoiPrefs, onClearData, onProfile, onRestored, zones = [], onZones = () => {}, history = [], onOldRuns, onFreeSpace }) {
   switch (page) {
     case 'profile':
       return <ProfileSettings params={params} onProfile={onProfile} />
@@ -332,14 +331,14 @@ function SectionPage({ page, onPage, mapStyle, onStyles = null, params, poiPrefs
     case 'storage':
       return (
         <>
-          <StoredData />
+          <StoredData history={history} onFreeSpace={onFreeSpace} />
           <KeptStreets />
         </>
       )
     case 'backup':
       return (
         <>
-          <BackupRows onRestored={onRestored} />
+          <BackupRows onRestored={onRestored} onOldRuns={onOldRuns} />
           <ClearData onClearData={onClearData} />
         </>
       )
@@ -893,73 +892,50 @@ function KeptStreets() {
  * Le poids de ce qui est gardé dans le petit stockage de l'app, et ce qu'il en reste.
  *
  * Tout le reste de cet écran mesure des choses qu'on peut retélécharger : des
- * tuiles, des rues. Celle-ci mesure la seule qu'on ne peut pas refaire — les
- * sorties courues — et elle est gardée là où la place est la plus comptée :
- * cinq mégaoctets pour toute l'app.
- *
- * Elle existe parce que le débordement était **silencieux**. Quand l'écriture
- * échouait, l'app sacrifiait la moitié des sorties les plus anciennes pour
- * faire de la place, et ne le disait que dans une console. On découvrait le
- * trou des mois plus tard, sans pouvoir le relier à rien.
+ * tuiles, des rues. Celle-ci mesure la seule qu'on ne peut pas refaire. Rien n'y
+ * est limité : si le téléphone se remplit, on choisit ce qui part.
  */
-function StoredData() {
-  const [info, setInfo] = useState(() => usage())
-  const [freed, setFreed] = useState(null)
-  if (!info) return <p className="muted small">{t('Le stockage de l\'app ne répond pas.')}</p>
-
-  const part = Math.min(1, info.bytes / info.quota)
-  const serre = part > 0.75
+function StoredData({ history, onFreeSpace }) {
+  // Relu quand la liste change : la page « Faire de la place » s'ouvre par-dessus.
+  const [, reread] = useState(0)
+  const info = usage()
+  // L'ancien rangement, gardé en double le temps d'être sûr du nouveau.
+  const [copy, setCopy] = useState(0)
+  useEffect(() => {
+    oldCopyBytes().then(setCopy)
+  }, [history])
   return (
     <>
       {info.refusedAt && (
         <div className="notice notice--warn">
-          <b>{t('Le stockage est plein.')}</b>{' '}{t('La dernière modification n\'a pas pu être enregistrée — ni favori, ni réglage, ni sortie terminée. Retire des traces ci-dessous, ou fais une sauvegarde puis efface, avant de repartir courir.')}</div>
+          <b>{t('Ton téléphone est plein.')}</b>{' '}{t('Lacet n’a pas pu tout enregistrer. Fais de la place, puis rouvre l’app.')}</div>
       )}
       {info.trimmed && (
         <div className="notice notice--warn">
-          <b>{t('De la place a dû être faite le {v1}.', { v1: dayOf(info.trimmed.at) })}</b>{' '}{t('Le stockage était plein :')}{' '}{/* Alléger d'abord, supprimer ensuite (`save`) : l'un, l'autre ou
-              les deux, et chacun se dit autrement. */}{t('{v1} pour que la suite puisse s\'enregistrer. Les plus récentes, elles, sont intactes.', { v1: [
-            info.trimmed.briefed > 0 &&
-              `${info.trimmed.briefed} sorties ont perdu leur trace et leur parcours prévu, pas leurs chiffres`,
-            info.trimmed.from > info.trimmed.to &&
-              `${info.trimmed.from - info.trimmed.to} sorties parmi les plus anciennes ont été supprimées`,
-          ]
-            .filter(Boolean)
-            .join(', et ') })}<button
+          <b>{t('De la place a dû être faite le {v1}.', { v1: dayOf(info.trimmed.at) })}</b>{' '}
+          {info.trimmed.briefed > 0 && tn('{n} sortie n’a gardé que ses chiffres.', '{n} sorties n’ont gardé que leurs chiffres.', info.trimmed.briefed, { n: info.trimmed.briefed })}{' '}
+          {info.trimmed.from > info.trimmed.to && tn('{n} ancienne sortie a été supprimée.', '{n} anciennes sorties ont été supprimées.', info.trimmed.from - info.trimmed.to, { n: info.trimmed.from - info.trimmed.to })}{' '}
+          <button
             className="linkish"
             onClick={() => {
               forgetTrim()
-              setInfo(usage())
+              reread((n) => n + 1)
             }}
           >{t('J\'ai lu')}</button>
         </div>
       )}
-
-      <PrefsCard
-        title={t('Sorties et favoris')}
-        foot={
-          freed !== null
-            ? t('{v1} libérés. Les chiffres des sorties n\'ont pas bougé.', { v1: offline.formatBytes(freed) })
-            : t('Une trace est le dessin de ce qu\'on a réellement couru. La retirer garde la distance, le temps, l\'allure et les tours de kilomètre : seuls le tracé sur la carte et son export s\'en vont.')
-        }
-      >
-        <InfoRow
-          icon="archive"
-          label={offline.formatBytes(info.bytes)}
-          sub={t('sur environ {v1} — {runs} ({v4}), {favs} ({v7}).', { v1: offline.formatBytes(info.quota), runs: tn('{history} sortie', '{history} sorties', info.counts.history, { history: info.counts.history }), v4: offline.formatBytes(info.parts.history), favs: tn('{favorites} favori', '{favorites} favoris', info.counts.favorites, { favorites: info.counts.favorites }), v7: offline.formatBytes(info.parts.favorites) })}
-        >
-          <div className={`gauge ${serre ? 'gauge--tight' : ''}`}>
-            <i style={{ transform: `scaleX(${part})` }} />
-          </div>
-        </InfoRow>
-        {info.counts.traces > 0 && (
+      <PrefsCard title={t('Sorties et favoris')} foot={t('Tout est gardé, sans limite. Si ton téléphone se remplit, tu choisis quoi enlever.')}>
+        <InfoRow icon="run" label={tn('{n} sortie', '{n} sorties', info.history.count, { n: info.history.count })} value={offline.formatBytes(info.history.bytes)} />
+        <InfoRow icon="heart" label={tn('{n} favori', '{n} favoris', info.favorites.count, { n: info.favorites.count })} value={offline.formatBytes(info.favorites.bytes)} />
+        {info.history.count > 0 && <LinkRow icon="trash" label={t('Faire de la place')} onClick={onFreeSpace} />}
+        {copy > 0 && (
           <ActionRow
-            icon="routes"
-            label={t('Retirer les {traces} traces gardées ({v2})', { traces: info.counts.traces, v2: offline.formatBytes(info.parts.traces) })}
-            onClick={() => {
-              const libere = dropTracks()
-              setFreed(libere)
-              setInfo(usage())
+            icon="archive"
+            label={t('Supprimer l’ancienne copie ({size})', { size: offline.formatBytes(copy) })}
+            sub={t('Le double gardé quand l’app a changé de rangement')}
+            onClick={async () => {
+              await dropOldCopy()
+              setCopy(0)
             }}
           />
         )}
@@ -1521,12 +1497,12 @@ function LastSearch() {
  * réinstallation les emporte. Un fichier suffit à les retrouver — et il se
  * range où l'on veut, sans compte.
  */
-function BackupRows({ onRestored }) {
+function BackupRows({ onRestored, onOldRuns }) {
   const [message, setMessage] = useState(null)
 
   const backup = async () => {
     const stamp = new Date().toISOString().slice(0, 10)
-    await saveTextFile(`lacet-sauvegarde-${stamp}.json`, exportAll(), 'application/json')
+    await saveTextFile(`lacet-sauvegarde-${stamp}.json`, await exportAll(), 'application/json')
     setMessage(t('Sauvegarde écrite. Garde-la hors du téléphone si tu comptes réinstaller l’app.'))
   }
 
@@ -1541,7 +1517,6 @@ function BackupRows({ onRestored }) {
       const dehors = [
         left.favorites > 0 && tn('{favorites} favori (plafond de {MAX_FAVORITES})', '{favorites} favoris (plafond de {MAX_FAVORITES})', left.favorites, { favorites: left.favorites, MAX_FAVORITES }),
         left.history > 0 && tn('{history} sortie (plafond de {MAX_HISTORY})', '{history} sorties (plafond de {MAX_HISTORY})', left.history, { history: left.history, MAX_HISTORY }),
-        left.places > 0 && tn('{places} départ nommé (plafond de {MAX_PLACES})', '{places} départs nommés (plafond de {MAX_PLACES})', left.places, { places: left.places, MAX_PLACES }),
       ].filter(Boolean)
       setMessage(
         t('Restauré : {favorites} parcours en favori, {history} sorties.', { favorites, history }) +
@@ -1556,6 +1531,7 @@ function BackupRows({ onRestored }) {
     <PrefsCard foot={message ?? t('Un fichier qui emporte favoris, sorties et réglages — à garder ailleurs avant de supprimer l\'app, qui les effacerait.')}>
       <ActionRow icon="fileExport" label={t('Sauvegarder')} onClick={backup} />
       <ActionRow icon="fileImport" label={t('Restaurer')} accept="application/json,.json" onFile={restore} />
+      {isNative() && <LinkRow icon="history" label={t('Ajouter mes anciennes sorties')} onClick={onOldRuns} />}
     </PrefsCard>
   )
 }

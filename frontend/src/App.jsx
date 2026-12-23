@@ -3,6 +3,8 @@ import Icon from './Icon.jsx'
 import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
+import FreeSpace from './FreeSpace.jsx'
+import OldRuns from './OldRuns.jsx'
 import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
 import StartBar from './StartBar.jsx'
@@ -38,6 +40,7 @@ import { DEFAULT_STYLE, LIGHT_STYLE, offlineStyleFor, styleByKey } from './mapSt
 import { startAppearance, useAppearance } from './appearance'
 import { syncIcon } from './Logo.jsx'
 import { startLang, t, tn, useLang } from './i18n'
+import { whole } from './vault'
 import { forgetSearch, keepSearch, load, rememberShown, save, savedSearches, shownFrom } from './storage'
 import { ranFrom } from './knownRoutes'
 import { haptic, isNative } from './platform'
@@ -160,6 +163,10 @@ export default function App() {
   // `summary` — celle qu'on vient de terminer — parce qu'on n'y fait pas les
   // mêmes gestes : l'une se referme, l'autre se rejoue ou se supprime.
   const [viewing, setViewing] = useState(null)
+  // Les listes sont légères : la trace, les consignes se relisent à l'ouverture.
+  const openRun = async (entry) => setViewing(await whole(entry))
+  // Une page par-dessus tout : `old`, les anciennes sorties ; `space`, faire de la place.
+  const [over, setOver] = useState(null)
   // La vue où s'ouvre « Mes parcours » quand un avis y mène (`LibraryNotice`).
   const [routesView, setRoutesView] = useState(null)
   const [geoNoticeOpen, setGeoNoticeOpen] = useState(true)
@@ -646,9 +653,10 @@ export default function App() {
     const route = saved.find((r) => oldGrade(r) && !ungraded.includes(keyOf(r)))
     if (!route) return undefined
     let off = false
-    regrade(route, matchOnDevice).then((patch) => {
+    whole(route).then(async (full) => {
+      const patch = await regrade(full, matchOnDevice)
       if (off) return
-      if (patch) library.regrade(route, patch)
+      if (patch) library.regrade(full, patch)
       else setUngraded((keys) => [...keys, keyOf(route)])
     })
     return () => {
@@ -1179,8 +1187,9 @@ export default function App() {
               history={history}
               profile={params}
               mapStyle={mapStyle}
-              onOpen={openRoute}
-              onOpenRun={setViewing}
+              onOpen={async (r) => openRoute(await whole(r))}
+              onOpenRun={openRun}
+              onOldRuns={isNative() ? () => setOver('old') : null}
               onRename={library.rename}
               onForget={library.forget}
               onExplore={() => setTab('explore')}
@@ -1194,6 +1203,8 @@ export default function App() {
                 onZones={onZones}
                 page={accountPage}
                 onPage={setAccountPage}
+                onOldRuns={() => setOver('old')}
+                onFreeSpace={() => setOver('space')}
                 onReplayTour={() => {
                   forgetTour()
                   // Les pages de la première ouverture d'abord ; les bulles suivent.
@@ -1395,6 +1406,24 @@ export default function App() {
           />
         )}
       </aside>
+
+      {over === 'old' && (
+        <OldRuns
+          history={history}
+          onClose={() => setOver(null)}
+          onAdd={(runs) => {
+            library.addRuns(runs)
+            setOver(null)
+            setAccountPage(null)
+            setRoutesView('history')
+            setTab('routes')
+            shellRef.current?.querySelector('.side__body')?.scrollTo({ top: 0 })
+          }}
+        />
+      )}
+      {over === 'space' && (
+        <FreeSpace history={history} saved={saved} onForget={library.forgetRuns} onStrip={library.keepFigures} onClose={() => setOver(null)} />
+      )}
 
       {filtersOpen && (
         <FiltersSheet

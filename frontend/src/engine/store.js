@@ -12,8 +12,9 @@
 // quota plein) doit dégrader le cache, jamais empêcher de calculer un itinéraire.
 
 const DB_NAME = 'lacet-engine'
-const DB_VERSION = 2
-const STORES = ['osm', 'elevation', 'maps']
+const DB_VERSION = 3
+// `vault` : les sorties et les favoris de l'aperçu — voir `vault.js`.
+const STORES = ['osm', 'elevation', 'maps', 'vault']
 
 let dbPromise = null
 

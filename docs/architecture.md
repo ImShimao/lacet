@@ -46,3 +46,24 @@ archives de `lacet-data`), altitude IGN puis tuiles AWS — OpenTopoData côté
 serveur, qui n'envoie pas d'en-têtes CORS —, vent Open-Meteo, fond de carte OpenFreeMap, recherche de lieux Photon (Komoot) et
 Nominatim — plus Mapbox pour les commerces, si un token est présent :
 OpenStreetMap ignore les enseignes ouvertes trop récemment.
+
+## Où vivent les sorties et les favoris
+
+Un fichier chacun, dans `Library` sans iCloud sur l'iPhone, dans IndexedDB dans
+l'aperçu (`vault.js`). Le stockage de la page, cinq mégaoctets pour toute l'app,
+n'en gardait que quarante favoris et vingt-cinq sorties complètes ; il ne porte
+plus que les réglages, les départs et les zones (`storage.js`).
+
+- **Les fichiers sont la vérité.** `liste.json` n'en est que le résumé — les
+  chiffres et un dessin allégé, moins de 2 Ko par sortie —, de quoi ouvrir l'app
+  d'une seule lecture. Elle a un double, `liste-2.json` ; abîmés tous les deux,
+  elle se refait depuis les fichiers. `whole(entrée)` relit la sortie entière.
+- **On écrit les fichiers, puis la liste, et l'on supprime en dernier** : coupée
+  entre deux, l'app garde une sortie de trop, jamais une de moins. La sortie qui
+  vient de finir est en plus écrite d'un coup dans le petit stockage.
+- **Le passage de l'ancien rangement** relit chaque fichier écrit avant de vider
+  l'ancien, et en garde le texte dans `avant.json`. Coupé n'importe où, il
+  reprend au lancement suivant. Si rien ne s'ouvre, l'ancien rangement et ses
+  plafonds servent de secours.
+- **Les anciennes sorties** (`oldRuns.js`) : GPX, TCX, FIT et ZIP, sans
+  bibliothèque. Une sortie finie à moins de dix minutes d'une autre est la même.

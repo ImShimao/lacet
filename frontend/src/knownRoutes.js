@@ -190,18 +190,9 @@ function plausible(route, past, start, trace) {
 /** Un point tous les cinquante mètres, premier et dernier compris. */
 function sample(geometry, step = STEP_M) {
   if (!geometry || geometry.length < 2) return []
-  const out = [geometry[0]]
-  let carried = 0
-  for (let i = 1; i < geometry.length; i += 1) {
-    carried += haversineM(geometry[i - 1], geometry[i])
-    if (carried >= step) {
-      out.push(geometry[i])
-      carried = 0
-    }
-  }
-  const last = geometry[geometry.length - 1]
-  if (out[out.length - 1] !== last) out.push(last)
-  return out
+  // Posés sur le trait, pas choisis parmi ses points : le dessin léger d'une
+  // sortie gardée n'en a aucun sur ses lignes droites (`vault.js`).
+  return resample(geometry, step).map(([, point]) => point)
 }
 
 /**
@@ -335,6 +326,12 @@ export function distanceRecords(entry, history = []) {
 // Sous trois kilomètres, une allure ne dit pas grand-chose : un aller-retour à
 // la boulangerie au pas de course battrait tous les records.
 const RECORD_MIN_M = 3000
+
+/** Les distances où ces sorties à pied ont un temps : 1, 5, 10 km… */
+export const bestKms = (history) => {
+  const known = history.filter((r) => (r.sport || 'run') === 'run').map((r) => r.bests ?? bestTimes(r))
+  return BEST_KM.filter((km) => known.some((b) => b?.[km]))
+}
 
 /**
  * Ce que cette sortie a de remarquable parmi toutes les autres, quel que soit

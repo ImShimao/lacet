@@ -1,10 +1,12 @@
-// Persistance locale. Tout tient sur le téléphone, sans compte ni serveur :
-// le stockage de la WebView, doublé d'une copie sur fichier (plus bas). Chaque
+// Persistance locale. Tout tient sur le téléphone, sans compte ni serveur : les
+// sorties et les favoris dans des fichiers (`vault.js`), le reste — réglages,
+// départs, zones — dans le stockage de la WebView, doublé d'une copie. Chaque
 // accès est protégé : le stockage peut être refusé ou plein, et l'app doit
 // continuer de fonctionner sans.
 
 import { haversineM } from './engine/geo'
 import { traceOf } from './knownRoutes'
+import { clearVault, keepList, openVault, vaultFailure, vaultLists, wholeLists } from './vault'
 
 import { t } from './i18n'
 const KEY = 'lacet.v1'
@@ -53,15 +55,14 @@ export function forgetPlace(place = null) {
   save({ recentPlaces: kept })
 }
 
-// Les recherches gardées : « 8 km, Le midi ». Des réglages, sans lieu ; une vingtaine se parcourt encore.
-const MAX_SEARCHES = 20
+// Les recherches gardées : « 8 km, Le midi ». Des réglages, sans lieu.
 const ASKED = ['sport', 'mode', 'distance_km', 'duration_min', 'range_km', 'precise', 'surface', 'elevation', 'climb_m', 'climb_most', 'safety', 'carfree', 'direction', 'form', 'laps', 'avoid']
 
 export const savedSearches = () => load().searches || []
 
 export function keepSearch(name, params) {
   const kept = { id: `s${Date.now()}`, name, params: Object.fromEntries(ASKED.filter((k) => params[k] !== undefined).map((k) => [k, params[k]])) }
-  save({ searches: [kept, ...savedSearches()].slice(0, MAX_SEARCHES) })
+  save({ searches: [kept, ...savedSearches()] })
 }
 
 export const forgetSearch = (id) => save({ searches: savedSearches().filter((s) => s.id !== id) })
@@ -92,8 +93,28 @@ export function shownFrom(start) {
   return here?.traces ?? []
 }
 
+/** Tout ce qui est gardé. Les listes viennent du grand rangement, une fois ouvert. */
+export const load = () => ({ ...loadSmall(), ...vaultLists() })
 
-export function load() {
+/**
+ * Ouvre le grand rangement sur `disk`, et y fait passer les sorties et les
+ * favoris de l'ancien. Elles ne quittent le petit stockage qu'une fois relues
+ * une à une sur le disque ; si quelque chose échoue, tout reste comme avant.
+ */
+export async function openStore(disk) {
+  let raw = null
+  try {
+    raw = localStorage.getItem(KEY)
+  } catch {
+    /* stockage refusé : rien à reprendre */
+  }
+  const old = loadSmall()
+  if (!(await openVault(disk, old, raw ?? ''))) return false
+  if (!old.moved || old.favorites.length || old.history.length) saveSmall({ favorites: [], history: [], moved: true })
+  return true
+}
+
+function loadSmall() {
   try {
     const raw = localStorage.getItem(KEY)
     return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : { ...DEFAULTS }
@@ -104,8 +125,10 @@ export function load() {
 
 // --- ce qui tient dans cinq mégaoctets ----------------------------------------
 //
-// Les plafonds des listes gardées sont ici, à côté du quota qui les dicte
-// (`QUOTA_BYTES`) : `useLibrary` les applique au fil des gestes, `importAll` à
+// Ces plafonds ne servent plus que de secours : quand le grand rangement ne
+// s'ouvre pas, les listes restent dans le petit stockage, et lui est compté.
+//
+// Les plafonds des listes gardées sont ici : `useLibrary` les applique au fil des gestes, `importAll` à
 // la restauration d'une sauvegarde — qui les recopiait en dur.
 
 // Quarante favoris : au-delà, la liste ne se parcourt plus. Un favori pèse
@@ -125,9 +148,12 @@ export const MAX_TRACKS = 25
 // un cinquième du quota. Cinq ans à quatre sorties par semaine, et la place des
 // favoris et des sorties complètes reste entière.
 export const MAX_HISTORY = 1000
-// Chez soi, le bureau, le club, deux coins de vacances : huit suffit, et une
-// liste plus longue ne se lirait plus d'un coup d'œil.
-export const MAX_PLACES = 8
+
+/** Les listes sont-elles à l'étroit ? Non, dès que le grand rangement est ouvert. */
+export const cramped = () => !vaultLists()
+
+/** Le grand rangement a déjà servi, mais ne s'ouvre pas : les sorties y sont, invisibles. */
+export const locked = () => cramped() && Boolean(loadSmall().moved)
 
 // Ce que garde une sortie ancienne : ce que lisent la liste, les totaux, les
 // records et son bilan. Partent la trace, la voix et le parcours prévu — donc
@@ -158,7 +184,16 @@ const KEEP_WHOLE = 5
  * moins de valeur, et prévenir seulement si même ça ne suffit pas.
  */
 export function save(patch) {
-  let next = { ...load(), ...patch }
+  if (!vaultLists()) return saveSmall(patch)
+  const { favorites, history, ...rest } = patch
+  if (favorites) keepList('favorites', favorites)
+  if (history) keepList('history', history)
+  if (Object.keys(rest).length) saveSmall(rest)
+  return load()
+}
+
+function saveSmall(patch) {
+  let next = { ...loadSmall(), ...patch }
   const avant = (next.history || []).length
   let briefed = 0
 
@@ -200,7 +235,7 @@ export function save(patch) {
   // dire au lieu de laisser croire que tout va bien.
   refusedAt = Date.now()
   console.warn(t('Lacet — stockage local saturé, la dernière modification n’a pas été gardée.'))
-  return load()
+  return loadSmall()
 }
 
 let refusedAt = null
@@ -225,6 +260,7 @@ export function wipe() {
   } catch {
     /* stockage refusé : il n'y avait rien d'écrit */
   }
+  clearVault()
 }
 
 // --- la copie sur fichier -------------------------------------------------------
@@ -287,74 +323,26 @@ export async function restoreFrom(read) {
   }
 }
 
-// Ce que le navigateur accorde à une origine, en pratique : cinq mégaoctets,
-// chez Chrome comme chez Safari. Approximatif par nature — c'est un ordre de
-// grandeur affiché comme tel, pas une promesse.
-export const QUOTA_BYTES = 5 * 1024 * 1024
-
 /**
- * Le poids de ce qui est gardé, et de quoi il est fait.
+ * Le poids des sorties et des favoris, et ce qui n'a pas pu être gardé.
  *
- * **Chaque caractère compte double.** Les navigateurs gardent ces chaînes en
- * UTF-16 et décomptent deux octets par caractère du quota : un magasin de trois
- * millions de caractères en occupe six mégaoctets, et dépasse donc une limite
- * qu'on croyait loin. C'est cette mesure-là qui est rendue, pas la longueur du
- * texte, sans quoi la jauge annoncerait la moitié de la vérité.
+ * Les fichiers sont écrits en UTF-8, et l'essentiel est fait de chiffres : un
+ * caractère y vaut un octet.
  */
 export function usage() {
-  let brut = ''
-  try {
-    brut = localStorage.getItem(KEY) || ''
-  } catch {
-    return null
-  }
-  const data = load()
-  const poids = (valeur) => (valeur === undefined ? 0 : JSON.stringify(valeur ?? null).length * 2)
-  const history = data.history || []
+  const { favorites, history, trimmed } = load()
+  const weigh = (list) => list.reduce((sum, e) => sum + (e.bytes ?? JSON.stringify(e).length), 0)
   return {
-    bytes: brut.length * 2,
-    quota: QUOTA_BYTES,
-    parts: {
-      favorites: poids(data.favorites),
-      history: poids(history),
-      traces: history.reduce(
-        (somme, sortie) => somme + poids(sortie.track) + poids(sortie.track_t) + poids(sortie.track_alt),
-        0,
-      ),
-    },
-    counts: {
-      favorites: (data.favorites || []).length,
-      history: history.length,
-      traces: history.filter((sortie) => sortie.track?.length).length,
-    },
-    trimmed: data.trimmed ?? null,
-    // Une écriture refusée pendant cette session, élagage compris : ce qui
-    // vient d'être fait n'a pas été gardé.
-    refusedAt,
+    favorites: { count: favorites.length, bytes: weigh(favorites) },
+    history: { count: history.length, bytes: weigh(history) },
+    trimmed: trimmed ?? null,
+    // Une écriture refusée : ce qui vient d'être fait n'a pas été gardé.
+    refusedAt: refusedAt ?? vaultFailure(),
   }
 }
 
 /** Efface la trace d'un élagage, une fois qu'on l'a lue. */
 export const forgetTrim = () => save({ trimmed: null })
-
-/**
- * Retire les traces GPS gardées avec les sorties, et rend les octets libérés.
- *
- * C'est le seul allègement qui ne perd aucun chiffre : distance, temps, allure,
- * tours de kilomètre et parcours prévu restent. Ce qui part, c'est le dessin de
- * ce qu'on a réellement couru — qu'on ne reverra plus sur la carte, et qu'on ne
- * pourra plus exporter —, et le journal de ce que la voix y a dit.
- */
-export function dropTracks() {
-  const data = load()
-  const avant = usage()?.bytes ?? 0
-  const allegee = (sortie) =>
-    sortie.track || sortie.spoken || sortie.diag
-      ? { ...sortie, track: null, track_t: null, track_alt: null, spoken: null, diag: null }
-      : sortie
-  save({ history: (data.history || []).map(allegee) })
-  return Math.max(0, avant - (usage()?.bytes ?? 0))
-}
 
 /**
  * Version allégée d'un itinéraire, pour le stockage local.
@@ -428,8 +416,8 @@ export function slim(route) {
  * où l'on veut, évite d'avoir à choisir entre réinstaller et garder ses
  * parcours.
  */
-export function exportAll() {
-  const data = load()
+export async function exportAll() {
+  const data = { ...load(), ...(vaultLists() && (await wholeLists())) }
   return JSON.stringify({ app: 'lacet', v: 1, savedAt: new Date().toISOString(), data }, null, 2)
 }
 
@@ -453,9 +441,21 @@ export function importAll(text) {
   // liste des cartes hors ligne — dont les fichiers sont restés là-bas, et que
   // l'app aurait annoncées « disponibles » sur un téléphone réinstallé —, une
   // sortie en cours, la trace d'un élagage.
-  const { offlineMaps, run, trimmed, ...data } = lu
+  const { offlineMaps, run, trimmed, moved, ...data } = lu
+  // Et ce que notre liste ajoute à ses lignes, qui ne vaut que chez elle.
+  const own = ({ light, file, bytes, traced, ...entry }) => entry
+  for (const list of ['favorites', 'history']) if (data[list]) data[list] = data[list].map(own)
 
   const current = load()
+  // Une sortie déjà là garde ce qu'on y a changé depuis — sauf si la sauvegarde
+  // en a la trace et pas nous : au-delà de vingt-cinq, l'app ne la gardait pas.
+  const richer = (list, kept, key) => {
+    const mine = new Map((kept || []).map((e) => [key(e), e]))
+    return (list || []).map((e) => {
+      const ours = mine.get(key(e))
+      return ours && (ours.track?.length > 1 || ours.traced || !(e.track?.length > 1)) ? ours : e
+    })
+  }
   const merge = (mine, theirs, key) => {
     const out = [...(theirs || [])]
     const seen = new Set(out.map(key))
@@ -465,7 +465,8 @@ export function importAll(text) {
     return out
   }
   const favorites = merge(current.favorites, data.favorites, (r) => `${r.id}|${r.distance_m}`)
-  const history = merge(current.history, data.history, (r) => r.ranAt || `${r.id}`)
+  const runKey = (r) => r.ranAt || `${r.id}`
+  const history = merge(current.history, richer(data.history, current.history, runKey), runKey)
   const reports = merge(current.reports, data.reports, (r) => r.id)
   // Les zones à éviter de même : une zone dessinée depuis ne doit pas disparaître.
   const zones = merge(current.zones, data.zones, (z) => z.id)
@@ -475,22 +476,16 @@ export function importAll(text) {
   const searches = merge(current.searches, data.searches, (s) => s.id)
   history.sort((a, b) => String(b.ranAt || '').localeCompare(String(a.ranAt || '')))
 
+  const tight = cramped()
   const kept = {
-    favorites: favorites.slice(0, MAX_FAVORITES),
-    history: history.slice(0, MAX_HISTORY).map((s, i) => (i < MAX_TRACKS ? s : brief(s))),
-    places: places.slice(0, MAX_PLACES),
+    favorites: tight ? favorites.slice(0, MAX_FAVORITES) : favorites,
+    history: tight ? history.slice(0, MAX_HISTORY).map((s, i) => (i < MAX_TRACKS ? s : brief(s))) : history,
   }
-  save({ ...data, ...kept, reports: reports.slice(0, 200), zones: zones.slice(0, 30), searches: searches.slice(0, MAX_SEARCHES) })
+  save({ ...data, ...kept, places, reports: reports.slice(0, 200), zones, searches })
   return {
     favorites: kept.favorites.length,
     history: kept.history.length,
-    // Ce que les plafonds ont laissé dehors : la restauration annonçait les
-    // parcours du fichier, même ceux qui n'avaient pas trouvé de place.
-    left: {
-      favorites: favorites.length - kept.favorites.length,
-      history: history.length - kept.history.length,
-      places: places.length - kept.places.length,
-    },
+    // Ce que les plafonds de secours ont laissé dehors.
+    left: { favorites: favorites.length - kept.favorites.length, history: history.length - kept.history.length },
   }
 }
-

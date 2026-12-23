@@ -47,8 +47,12 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
 - **Une reprise après coupure** : la date, le temps d'arrêt et le recalcul
   doivent survivre à l'app fermée en pleine sortie, et à « Pas fini ? Reprendre ».
 - **Le poids d'une sortie** : la trace porte désormais l'heure et l'altitude de
-  chaque point, environ un tiers de plus. À relire dans « Mon compte », après
-  quelques sorties, contre le plafond de vingt-cinq sorties complètes.
+  chaque point, environ un tiers de plus. À relire dans « Mon compte › Stockage ».
+- **Le nouveau rangement** (`vault.js`) : essayé avec un disque simulé — coupures,
+  téléphone plein, liste abîmée —, pas encore avec le vrai historique d'un iPhone.
+- **Les anciennes sorties** : lues dans des GPX, TCX, FIT et ZIP fabriqués pour les
+  essais, pas encore dans l'export réel d'une montre. Une séance sur tapis, sans
+  tracé, est laissée de côté ; une archive de plus de 4 Go ne se lit pas.
 - **La longue liste** de « Mes parcours » : soixante lignes puis « Afficher les
   suivantes ». Le gain n'a pas été mesuré sur un historique de plusieurs
   centaines de sorties.

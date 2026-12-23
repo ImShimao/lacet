@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, it } from 'vitest'
-import { QUOTA_BYTES, dropTracks, forgetTrim, load, save, usage } from './storage'
+import { forgetTrim, load, save, usage } from './storage'
 
 /**
  * Savoir ce qu'on garde, et l'apprendre quand ça déborde.
@@ -23,32 +23,13 @@ const sortie = (i, avecTrace = true) => ({
 describe('le poids de ce qui est gardé', () => {
   beforeEach(() => localStorage.clear())
 
-  it('compte deux octets par caractère, comme le navigateur', () => {
-    save({ history: [sortie(1)] })
-    const brut = localStorage.getItem('lacet.v1').length
-    expect(usage().bytes).toBe(brut * 2)
-    expect(usage().quota).toBe(QUOTA_BYTES)
-  })
-
-  it('dit de quoi le poids est fait', () => {
+  it('dit combien il y en a, et ce qu’ils pèsent', () => {
     save({ history: [sortie(1), sortie(2, false)], favorites: [{ id: 'f', geometry: [] }] })
     const u = usage()
-    expect(u.counts).toEqual({ favorites: 1, history: 2, traces: 1 })
-    // Les traces pèsent l'essentiel d'une sortie enregistrée.
-    expect(u.parts.traces).toBeGreaterThan(u.parts.history / 2)
-  })
-
-  it('allège sans perdre un chiffre', () => {
-    save({ history: [sortie(1), sortie(2)] })
-    const avant = usage()
-    const libere = dropTracks()
-    const apres = usage()
-    expect(libere).toBeGreaterThan(0)
-    expect(apres.bytes).toBeLessThan(avant.bytes)
-    expect(apres.counts.traces).toBe(0)
-    // Ce qui compte pour la personne est toujours là.
-    expect(load().history).toHaveLength(2)
-    expect(load().history[0].actual_distance_m).toBe(10_000)
+    expect(u.history.count).toBe(2)
+    expect(u.favorites.count).toBe(1)
+    // La trace pèse l'essentiel d'une sortie enregistrée.
+    expect(u.history.bytes).toBeGreaterThan(20 * JSON.stringify(sortie(2, false)).length)
   })
 
   it('laisse une trace lisible quand il a fallu élaguer', () => {
