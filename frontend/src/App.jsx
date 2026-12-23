@@ -836,7 +836,8 @@ export default function App() {
           ghost={!running ? result?.routes : null}
           stops={stops.stops}
           position={running ? livePosition : geo.position}
-          accuracy={geo.accuracy}
+          accuracy={running && run.margin != null ? run.margin : geo.accuracy}
+          supposed={running && run.margin != null}
           cursor={scrub}
           focus={focus}
           follow={running || geo.following}
@@ -1157,7 +1158,7 @@ export default function App() {
               stops={stops.stops}
               // Partie d'« Essayer à Annecy », la sortie est simulée : on n'y est pas.
               demo={!freeRun && start?.lat === DEMO_START.lat && start?.lon === DEMO_START.lon}
-              onPosition={(point, heading) => run.track(point, heading)}
+              onPosition={run.track}
               onGuide={run.follow}
               onReroute={(next) => run.reroute(next)}
               onStop={(stats) => {

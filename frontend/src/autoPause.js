@@ -123,3 +123,46 @@ export function motionTracker() {
     },
   }
 }
+
+// La pause mise à la main et oubliée : courir vingt secondes de suite, sur
+// quarante mètres au moins, ce n'est plus être en pause. Sous deux mètres par
+// seconde on marche peut-être, jusqu'à une fontaine, et la pause reste.
+const FORGOTTEN_MS = 20_000
+const FORGOTTEN_M = 40
+const FORGOTTEN_SPEED = { run: 2, bike: 3.5 }
+
+/**
+ * Dit quand quelqu'un en pause recourt sans avoir touché « Reprendre ».
+ *
+ * `push({ t, point, speed })` rend `null`, ou `{ since, metres, fixes }` : depuis
+ * quand on recourt, combien de mètres, et les relevés, à rendre à la sortie.
+ */
+export function forgottenPause(sport = 'run') {
+  const enough = FORGOTTEN_SPEED[sport] ?? FORGOTTEN_SPEED.run
+  let fixes = []
+  return {
+    push(fix) {
+      const before = fixes.at(-1)
+      const speed = hasSpeed(fix) || !before ? fix.speed : metres(before.point, fix.point) / Math.max(0.5, (fix.t - before.t) / 1000)
+      if (!(speed >= enough)) {
+        // Le premier relevé en mouvement partira d'ici.
+        fixes = [fix]
+        return null
+      }
+      fixes.push(fix)
+      if (fixes.length < 2 || fix.t - fixes[0].t < FORGOTTEN_MS) return null
+      if (metres(fixes[0].point, fix.point) < FORGOTTEN_M) return null
+      let run = 0
+      let from = fixes[0].point
+      // Au pas de dix mètres, comme la distance de la sortie : le tremblement du
+      // GPS n'est pas de la course.
+      for (const f of fixes) {
+        const step = metres(from, f.point)
+        if (step < 10 && f !== fix) continue
+        run += step
+        from = f.point
+      }
+      return { since: fixes[0].t, metres: run, fixes }
+    },
+  }
+}

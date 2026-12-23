@@ -78,6 +78,8 @@ export default function MapView({
   stops = [],
   position,
   accuracy,
+  // La place est supposée, faute de GPS : son cercle est en pointillés.
+  supposed = false,
   cursor,
   focus,
   follow,
@@ -631,6 +633,7 @@ export default function MapView({
 
   // --- position en direct + cercle de précision -------------------------------
   const liveMarker = useRef(null)
+  const gliding = useRef(null)
   // Où pointe le téléphone d'après sa boussole, ou `null`. Tenu hors de React :
   // il change vingt fois par seconde quand on tourne sur soi, et seul le repère
   // doit suivre — un rendu relancerait la caméra à chaque degré.
@@ -683,6 +686,7 @@ export default function MapView({
     if (!position) {
       liveMarker.current?.remove()
       liveMarker.current = null
+      cancelAnimationFrame(gliding.current?.id)
       m.getSource('accuracy')?.setData(empty())
       return
     }
@@ -694,14 +698,14 @@ export default function MapView({
       liveMarker.current = new maplibregl.Marker({ element: el })
       liveMarker.current.setLngLat(position).addTo(m)
     } else {
-      liveMarker.current.setLngLat(position)
+      gliding.current = glide(liveMarker.current, position, navigate, gliding.current)
     }
     orient.current()
 
     // Le cercle de précision dit la vérité sur la fiabilité du point : à 300 m
     // près, afficher un point net serait un mensonge.
     m.getSource('accuracy')?.setData(
-      accuracy > 12 ? circlePolygon(position, accuracy) : empty(),
+      supposed || accuracy > 12 ? { type: 'Feature', properties: { supposed }, geometry: circlePolygon(position, accuracy) } : empty(),
     )
 
     if (navigate) {
@@ -712,7 +716,7 @@ export default function MapView({
     } else if (follow) {
       m.easeTo({ center: position, offset: visibleCentre(m), duration: 700 })
     }
-  }, [position, accuracy, follow, navigate, heading, orientation, locked, revision])
+  }, [position, accuracy, supposed, follow, navigate, heading, orientation, locked, revision])
 
   // En course, la carte glisse sans arrêt : dessinée à 2× au lieu de 3×, elle
   // demande deux fois moins de calcul à l'écran, sans que ça se voie en courant.
@@ -1258,6 +1262,36 @@ function land(m, marker) {
 // Le vol de la carte vers un lieu choisi.
 const FLY_MS = 1100
 
+// Au-delà, ce n'est plus un pas mais un saut : le retour du GPS, une reprise.
+const GLIDE_MAX_M = 60
+// Un peu moins que l'intervalle entre deux relevés.
+const GLIDE_MS = 950
+
+/**
+ * Mène le repère à sa nouvelle place, en course, au même rythme que la caméra :
+ * posé d'un coup chaque seconde, il sautait pendant que la carte, elle, glissait.
+ * Rend de quoi l'interrompre.
+ */
+function glide(marker, to, navigate, pending) {
+  cancelAnimationFrame(pending?.id)
+  const { lng, lat } = marker.getLngLat()
+  const from = [lng, lat]
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!navigate || still || haversine(from, to) > GLIDE_MAX_M) {
+    marker.setLngLat(to)
+    return null
+  }
+  const token = { id: 0 }
+  const t0 = performance.now()
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / GLIDE_MS))
+    marker.setLngLat([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k])
+    if (k < 1) token.id = requestAnimationFrame(step)
+  }
+  token.id = requestAnimationFrame(step)
+  return token
+}
+
 /**
  * Le cadrage de la carte en course.
  *
@@ -1279,7 +1313,7 @@ function navCamera(m, position, heading, zoom, relock, north = false) {
     pitch: north ? 0 : NAV_PITCH,
     zoom,
     offset: [ox, oy + shift],
-    duration: relock ? 800 : 950,
+    duration: relock ? 800 : GLIDE_MS,
     // Linéaire en suivi : les positions arrivent chaque seconde, et une
     // animation qui ralentit à la fin de chacune fait avancer la carte par
     // à-coups. En reprenant le suivi, la courbe par défaut de MapLibre — à
@@ -1494,6 +1528,7 @@ function paintLayers(m, contrast) {
   const accent = c.unknown
   const set = (layer, key, value) => m.getLayer(layer) && m.setPaintProperty(layer, key, value)
   set('accuracy-fill', 'fill-color', mapToken('--map-accuracy'))
+  set('accuracy-line', 'line-color', mapToken('--map-accuracy'))
   set('reach-side', 'fill-color', accent)
   set('reach-line', 'line-color', accent)
   set('crow-line', 'line-color', accent)
@@ -1525,6 +1560,13 @@ function addLayers(m) {
     type: 'fill',
     source: 'accuracy',
     paint: { 'fill-opacity': 0.12 },
+  })
+  m.addLayer({
+    id: 'accuracy-line',
+    type: 'line',
+    source: 'accuracy',
+    filter: ['==', ['get', 'supposed'], true],
+    paint: { 'line-width': 2.5, 'line-dasharray': [2, 2] },
   })
 
   // L'anneau de l'accueil et le côté choisi (voir « jusqu'où ira la boucle »).

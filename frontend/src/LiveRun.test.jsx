@@ -530,6 +530,111 @@ describe('la sortie guidée', () => {
     })
   })
 
+  describe('un guidage qui réagit', () => {
+    // 300 m vers le nord, à droite, puis 500 m vers l'est.
+    const [lon, lat] = [7.2, 47.9]
+    const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+    const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
+    const coude = {
+      ...boucle,
+      distance_m: 800,
+      geometry: [xy(0, 0), xy(0, 300), xy(500, 300)],
+      instructions: [
+        { dist_m: 0, turn: 'start', text: 'Départ.', road: null, caution: false, lon, lat },
+        { dist_m: 300, turn: 'right', text: 'Tourne à droite sur Rue Haute', road: 'Rue Haute', caution: false, lon, lat: xy(0, 300)[1] },
+        { dist_m: 800, turn: 'finish', text: 'Arrivée.', road: null, caution: false, lon: xy(500, 300)[0], lat: xy(500, 300)[1] },
+      ],
+    }
+
+    /** Joue le scénario : `fix(x, y, cap)` puis une seconde, ou `silence(s)` sans GPS. */
+    async function jouer(scenario) {
+      const voice = await import('./voice')
+      voice.speak.mockClear()
+      const stage = document.createElement('div')
+      document.body.appendChild(stage)
+      const onPosition = vi.fn()
+      const onStop = vi.fn()
+      vi.useFakeTimers()
+      try {
+        render(<LiveRun route={coude} request={null} sport="run" stage={stage} onPosition={onPosition} onStop={onStop} />)
+        const attendre = async (s) => {
+          for (let i = 0; i < s; i += 1) await act(async () => vi.advanceTimersByTimeAsync(1000))
+        }
+        const fix = async (x, y, heading = 0, speed = 3) => {
+          await attendre(1)
+          await act(async () => {
+            const [longitude, latitude] = xy(x, y)
+            fixes({ coords: { longitude, latitude, accuracy: 5, altitude: null, speed, heading }, timestamp: Date.now() })
+          })
+        }
+        const dit = () => voice.speak.mock.calls.map(([d]) => d)
+        await scenario({ fix, attendre, dit, stage, onPosition, onStop })
+      } finally {
+        vi.useRealTimers()
+        stage.remove()
+      }
+    }
+
+    it('le virage raté se dit en moins de quinze secondes, et le retour aussi', async () => {
+      await jouer(async ({ fix, dit, stage }) => {
+        for (let y = 0; y <= 345; y += 3) await fix(0, y)
+        expect(dit()).toContain('Demi-tour : ton virage est juste derrière.')
+        expect(stage.textContent).toContain('Demi-tour')
+        // Tant qu'on n'est pas revenu, un écart sous 45 m ne dit pas « te revoilà ».
+        expect(dit()).not.toContain('Te revoilà sur le parcours.')
+        for (let y = 342; y >= 303; y -= 3) await fix(0, y, 180)
+        for (let x = 3; x <= 30; x += 3) await fix(x, 300, 90)
+        expect(dit().filter((d) => d === 'Te revoilà sur le parcours.')).toHaveLength(1)
+        expect(stage.textContent).not.toContain('juste derrière')
+      })
+    })
+
+    it('GPS coupé, le virage s’annonce quand même, à l’allure tenue', async () => {
+      await jouer(async ({ fix, attendre, dit, stage, onPosition }) => {
+        for (let y = 0; y <= 180; y += 3) await fix(0, y)
+        const avant = dit().length
+        await attendre(30)
+        expect(stage.textContent).toContain('GPS perdu, je te guide quand même')
+        expect(dit()).toContain('Signal GPS perdu. Je te guide à ton allure.')
+        // 90 m plus loin : le point a suivi la rue, avec sa marge d'erreur.
+        const [[, y], , marge] = onPosition.mock.lastCall
+        expect((y - lat) * 110_540).toBeCloseTo(270, -1)
+        expect(marge).toBeGreaterThan(12)
+        await attendre(12)
+        expect(dit().slice(avant).some((d) => d.startsWith('C’est par ici : tourne à droite'))).toBe(true)
+        // Au-delà de quatre-vingt-dix secondes, on ne devine plus.
+        await attendre(60)
+        expect(stage.textContent).not.toContain('je te guide quand même')
+        expect(stage.textContent).toContain('GPS perdu')
+      })
+    })
+
+    it('arrêté au moment où le GPS se coupe, il n’invente pas d’avancée', async () => {
+      await jouer(async ({ fix, attendre, stage }) => {
+        for (let y = 0; y <= 60; y += 3) await fix(0, y)
+        for (let s = 0; s < 40; s += 1) await fix(0, 60, 0, 0)
+        await attendre(30)
+        expect(stage.textContent).not.toContain('je te guide quand même')
+      })
+    })
+
+    it('la pause oubliée se lève, et rend ses mètres', async () => {
+      await jouer(async ({ fix, dit, stage }) => {
+        for (let y = 0; y <= 90; y += 3) await fix(0, y)
+        await act(async () => screen.getByRole('button', { name: /pause/i }).click())
+        for (let s = 0; s < 20; s += 1) await fix(0, 90, 0, 0)
+        expect(stage.textContent).toContain('En pause')
+        let y = 90
+        while (stage.textContent.includes('En pause') && y < 200) await fix(0, (y += 3))
+        expect(stage.textContent).toContain('C’est reparti')
+        expect(dit().some((d) => /^C’est reparti\. Tes \d+ derniers mètres comptent\.$/.test(d))).toBe(true)
+        expect(y).toBeLessThan(165)
+        const compte = Number(/tes (\d+) m/.exec(stage.textContent)[1])
+        expect(Math.abs(compte - (y - 90))).toBeLessThanOrEqual(10)
+      })
+    })
+  })
+
   it('dit « demi-tour » à qui part du mauvais côté', async () => {
     // On sort de chez soi vers le nord, alors que la boucle part vers l'est et
     // revient par le nord : on court sa fin à rebours. L'app ne disait que

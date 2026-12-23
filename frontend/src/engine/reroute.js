@@ -33,6 +33,7 @@ import { INF, dijkstra, nodeSequence, reconstruct } from './dijkstra'
 import { carryWeights, nearestSpot, openDoor } from './door'
 import { bearingDeg, haversineM } from './geo'
 import { headings, pathSteps, turnOf } from './navigation'
+import { withLandmarks } from './landmarks'
 import { pymod } from './py'
 import { UNSURE_FACTOR } from './weights'
 
@@ -309,7 +310,7 @@ function connection(graph, source, edges, best, { position, heading, geometry, l
     // Le virage sur la rue, au bout de l'allée, est celui que la première
     // consigne vient de dire : pas de seconde annonce trois mètres plus loin.
     const quiet = onStreet !== coords ? graph.door.node : null
-    for (const s of pathSteps(graph, source, edges, quiet, sport)) steps.push({ ...s, dist_m: Math.round((s.dist_m + lead) * 10) / 10 })
+    for (const s of withLandmarks(graph, source, edges, pathSteps(graph, source, edges, quiet, sport))) steps.push({ ...s, dist_m: Math.round((s.dist_m + lead) * 10) / 10 })
   }
 
   // La jonction elle-même : dans quel sens repartir sur la boucle.

@@ -82,6 +82,35 @@ export function stepText(text) {
   return out
 }
 
+// Les voies sans nom, en mots de tous les jours — voir `engine/landmarks.js`.
+const WAYS = {
+  track: ' sur le chemin',
+  path: ' sur le sentier',
+  cycleway: ' sur la piste cyclable',
+  footway: ' dans l’allée piétonne',
+  pedestrian: ' dans la rue piétonne',
+  service: ' sur la petite route',
+  steps: ' par les escaliers',
+}
+
+/** « le long de la rue Pfleck », « le long du quai Neuf ». */
+const alongRoad = (road) => (lang() === 'fr' ? ` le long de ${on(road).replace(/^ (?:dans|sur) /, '')}`.replace(' de le ', ' du ').replace(/^( le long) de (?=[AEIOUÉÈÊ])/, "$1 d'") : t(' le long de {road}', { road }))
+
+/** Où mène une consigne : sa rue, sinon son repère ; vide quand on n'en sait rien. */
+export function whereTo({ road, mark }) {
+  if (road || !mark) return onRoad(road)
+  if (mark.street) return mark.along ? alongRoad(mark.street) : onRoad(mark.street)
+  return mark.way ? t(WAYS[mark.way]) : ''
+}
+
+/** La phrase d'une consigne, repère compris : « Au feu, tourne à gauche sur le sentier ». */
+export function stepWords(step) {
+  const text = stepText(step?.text)
+  if (!step?.mark) return text
+  const full = step.road ? text : `${text}${whereTo(step)}`
+  return step.mark.light ? t('Au feu, {step}', { step: full.charAt(0).toLowerCase() + full.slice(1) }) : full
+}
+
 /** « sur rue Pasteur » : la rue, après un virage, dans la langue du moment. */
 export const onRoad = (road) => (lang() === 'fr' ? on(road) : road ? t(' sur {road}', { road }) : '')
 

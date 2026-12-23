@@ -81,6 +81,53 @@ describe('le bandeau de course', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('virage raté : « Demi-tour » en grand, et l’on peut continuer', () => {
+    const onReroute = vi.fn()
+    const el = banner({ offRoute: true, missed: true, rerouteIn: 7, onReroute })
+    expect(screen.getByText('Demi-tour')).toBeInTheDocument()
+    expect(screen.getByText('ton virage est juste derrière')).toBeInTheDocument()
+    expect(screen.getByText('ou continue, je m’adapte')).toBeInTheDocument()
+    expect(el.textContent).not.toMatch(/Hors parcours/)
+    cleanup()
+    // Le recalcul automatique coupé, rien ne s'adapte seul : le bouton le fait.
+    banner({ offRoute: true, missed: true, rerouteIn: null, onReroute })
+    expect(screen.queryByText('ou continue, je m’adapte')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Recalculer' }))
+    expect(onReroute).toHaveBeenCalled()
+  })
+
+  it('sans GPS mais guidé, garde la consigne et dit « environ »', () => {
+    const el = banner({ lost: true, about: true })
+    expect(el.querySelector('.runbar__big').textContent).toBe('environ 120 m')
+    expect(screen.getByText('Rue du Lac')).toBeInTheDocument()
+    expect(screen.getByText('GPS perdu, je te guide quand même')).toBeInTheDocument()
+    cleanup()
+    // Au carrefour, « Maintenant » serait trop sûr de lui.
+    const near = banner({ about: true, step: step({ remaining: 3 }) })
+    expect(near.querySelector('.runbar__big').textContent).toBe('Par ici')
+  })
+
+  it('après une pause oubliée, dit que les mètres comptent', () => {
+    banner({ running: 60 })
+    expect(screen.getByText('C’est reparti')).toBeInTheDocument()
+    expect(screen.getByText('tes 60 m comptent')).toBeInTheDocument()
+  })
+
+  it('sans nom de rue, dit et dessine où l’on va', () => {
+    const el = banner({ step: step({}, { text: 'Tourne à gauche', road: null, mark: { way: 'path' } }) })
+    expect(screen.getByText('sur le sentier')).toBeInTheDocument()
+    expect(el.querySelector('.way')).not.toBeNull()
+    cleanup()
+    // Le long d'une rue : son nom seul, le dessin dit le reste. Au feu : pareil.
+    banner({ step: step({}, { text: 'Tourne à gauche', road: null, mark: { way: 'footway', street: 'Rue Pfleck', along: true } }) })
+    expect(screen.getByText('Rue Pfleck')).toBeInTheDocument()
+    cleanup()
+    banner({ step: step({}, { mark: { light: true } }) })
+    expect(screen.getByText('Rue du Lac')).toBeInTheDocument()
+    cleanup()
+    expect(banner().querySelector('.way')).toBeNull()
+  })
+
   it('après un signalement, laisse l’annuler', () => {
     const onUndo = vi.fn()
     banner({ guided: false, step: null, noted: true, onUndo })

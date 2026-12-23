@@ -14,6 +14,7 @@ import { Candidate, GOLDEN, HEADING_WINDOW_DEG, bearingGap, figureEight, generat
 import { blockedEdges, insideRing, withZones } from './blocked'
 import { carryBlocked, openDoor } from './door'
 import { buildInstructions } from './navigation'
+import { withLandmarks } from './landmarks'
 import { pyFixed, pyfloordiv, pymod, pyRound, pyRoundInt, pySum, sortByKey } from './py'
 import { gradeRoute, runGate } from './safety'
 import { MAX_STOPS, generateStops, stopOrders } from './stops'
@@ -236,6 +237,8 @@ export function normalizeRequest(input) {
     //                              recherche de lieux la donne : c'est elle
     //                              qu'on rejoint en sortant, même si une autre
     //                              voie passe plus près des murs.
+    //   landmarks                  « Sur le sentier », « au feu » : un repère
+    //                              pour les virages sans nom (`landmarks.js`).
     //   carfree                    « Voies sans voitures d'abord » : pistes,
     //                              chemins et allées coûtent moins qu'une rue —
     //                              voir `weights.js`. Actif par défaut, comme
@@ -275,6 +278,7 @@ export function normalizeRequest(input) {
     doorstep: input.doorstep ?? true,
     street: typeof input.street === 'string' && input.street.trim() ? input.street.trim().slice(0, 120) : null,
     carfree: input.carfree !== false,
+    landmarks: input.landmarks !== false,
     // Préférer parcs, bois, eau et sentiers balisés — partagé avec Python
     // (`LoopRequest.nature`), donc vu par la parité.
     nature: input.nature !== false,
@@ -742,7 +746,7 @@ export async function planLoops(input, deps) {
 
   const names = nameRoutes(chosen.map(([, cand]) => cand))
   const routes = chosen.map(([score, cand, idx], rank) =>
-    toModel(cand, score, req, profiles.get(idx) ?? null, rank, buildInstructions(graph, start, cand, req.sport), names[rank], graph),
+    toModel(cand, score, req, profiles.get(idx) ?? null, rank, guided(graph, start, cand, req), names[rank], graph),
   )
   // De quoi retourner une boucle sans tout recalculer : le graphe, le nœud de
   // départ, et ce qui a servi à décrire chaque proposition. Passé par un rappel
@@ -1557,6 +1561,12 @@ function profilePoints(cand, elevations, step) {
 
 const round6 = ([lon, lat]) => [pyRound(lon, 6), pyRound(lat, 6)]
 
+/** Les consignes, avec leurs repères — que la parité coupe : Python n'en a pas. */
+function guided(graph, start, cand, req) {
+  const steps = buildInstructions(graph, start, cand, req.sport)
+  return req.landmarks ? withLandmarks(graph, start, cand.edges, steps) : steps
+}
+
 function toModel(cand, score, req, elev, rank, steps, name, graph) {
   const s = cand.stats
   const [grade, notes] = gradeRoute(s)
@@ -1659,7 +1669,7 @@ export function matchedRoute(graph, start, matched, { req, name, elev = null, ni
   // seulement ici qu'on a la géométrie définitive. Sans ce calcul, le dénivelé
   // s'affichait bien et la courbe restait vide.
   const relief = elev && !elev[1] ? [elev[0], profilePoints(cand, elev[0], elev[3]), elev[2], elev[3]] : elev
-  const steps = buildInstructions(graph, start, cand, req.sport)
+  const steps = guided(graph, start, cand, req)
   // Les consignes sont celles d'une boucle : un trajet, lui, ne finit pas à son
   // départ, et l'arrivée ne doit être ni dite ni placée là.
   const end = graph.node(cand.nodes[cand.nodes.length - 1])
@@ -1684,7 +1694,7 @@ export function reverseRoute(graph, start, cand, { req, elev, score, rank, night
     ? [[...elev[0]].reverse(), profilePoints(flipped, [...elev[0]].reverse(), elev[3]), elev[2], elev[3]]
     : null
   const [name] = nameRoutes([flipped])
-  const route = toModel(flipped, score, req, mirrored, rank, buildInstructions(graph, start, flipped, req.sport), name, graph)
+  const route = toModel(flipped, score, req, mirrored, rank, guided(graph, start, flipped, req), name, graph)
   // Le nom ne dit pas le sens — le cap moyen d'une boucle est le même dans les
   // deux — et la carte le montre par ses chevrons. L'écran, lui, a besoin de le
   // savoir : c'est ce drapeau qui fait du bouton une bascule.

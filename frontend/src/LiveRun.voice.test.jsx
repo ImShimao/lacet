@@ -12,6 +12,7 @@ import { SETTINGS, planLoops } from './engine/service'
 import { haversine } from './format'
 import { bearing, buildTrack, headingAt, locate, pointAt } from './routeTracker'
 import { save } from './storage'
+import { stepWords } from './stepText'
 
 /**
  * Une sortie entière, écoutée du départ à l'arrivée.
@@ -486,14 +487,14 @@ function defauts(route, run, { km = 1, avance = 1 } = {}) {
     .filter((s) => s.turn === 'lap')
     .map((step) => ({
       step,
-      dite: dites.find((d) => d.texte.startsWith(sansPoint(step.text)) && Math.abs(at(d) - step.dist_m) <= ACT_AVANT_M),
+      dite: dites.find((d) => d.texte.startsWith(sansPoint(stepWords(step))) && Math.abs(at(d) - step.dist_m) <= ACT_AVANT_M),
     }))
   pas.forEach((step, k) => {
     const rang = `${k + 1}ᵉ manœuvre (${Math.round(step.dist_m)} m, « ${step.text} »)`
     // Juste après une fin de tour, c'est elle, la phrase d'avant.
     const tour = tours.find((t) => t.step.dist_m < step.dist_m && t.step.dist_m > (pas[k - 1]?.dist_m ?? 0))
     if (tour) precedente = tour.dite ?? null
-    const consigne = `Maintenant, ${lower(step.text)}`
+    const consigne = `Maintenant, ${lower(stepWords(step))}`
     // La décision, sans la rue ni la suite : « Maintenant, tourne à gauche ».
     // C'est elle qu'il faut avoir entendue en arrivant au carrefour.
     const direction = consigne.split(/ (?:dans|sur|puis) /)[0]
@@ -525,7 +526,7 @@ function defauts(route, run, { km = 1, avance = 1 } = {}) {
 
     // **Annoncée à l'avance** : par sa phrase à elle, ou dans la foulée de la
     // précédente.
-    const texte = lower(step.text)
+    const texte = lower(stepWords(step))
     const annonce = dites.find(
       (d) =>
         d.texte.startsWith('Dans ') &&
@@ -552,7 +553,7 @@ function defauts(route, run, { km = 1, avance = 1 } = {}) {
     const vise = pas
       .filter(
         (step) =>
-          d.texte.includes(`, ${lower(step.text)}`) && step.dist_m >= at(d) && step.dist_m - at(d) <= annonceAvant,
+          d.texte.includes(`, ${lower(stepWords(step))}`) && step.dist_m >= at(d) && step.dist_m - at(d) <= annonceAvant,
       )
       .sort((a, b) => ecart(a) - ecart(b))[0]
     if (!vise) out.push(`annonce sans carrefour devant soi, à ${Math.round(at(d))} m : ${d.texte}`)
@@ -563,8 +564,8 @@ function defauts(route, run, { km = 1, avance = 1 } = {}) {
 
   // **Les fins de tour**, au départ, avec la direction où repartir.
   for (const { step, dite } of tours) {
-    if (!dite) out.push(`fin de tour jamais dite (${Math.round(step.dist_m)} m) : ${step.text}`)
-    else if (dite.entendu < sansPoint(step.text).length) out.push(`fin de tour coupée : ${dite.texte}`)
+    if (!dite) out.push(`fin de tour jamais dite (${Math.round(step.dist_m)} m) : ${stepWords(step)}`)
+    else if (dite.entendu < sansPoint(stepWords(step)).length) out.push(`fin de tour coupée : ${dite.texte}`)
   }
 
   // **L'arrivée** : annoncée, puis dite une fois, au bout de la boucle. Elle

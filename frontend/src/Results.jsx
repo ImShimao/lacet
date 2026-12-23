@@ -21,7 +21,7 @@ import { alreadyRun } from './knownRoutes'
 import { requirePlus } from './plus'
 import PlusTag from './PlusTag.jsx'
 import { capitalize, clockTime, minutes, turnIcon } from './runFormat'
-import { routeName, stepText } from './stepText'
+import { routeName, stepWords } from './stepText'
 import { speedIn, speedLabel, unitLabel } from './units'
 import { droppable, heldWishes, holdsRequest } from './wishes'
 
@@ -441,11 +441,11 @@ function RouteSteps({ steps, onShow }) {
           <li key={i}>
             <button
               onClick={() => s.lon != null && onShow?.([s.lon, s.lat])}
-              aria-label={t('{text}, à {v2} {v3} — montrer sur la carte', { text: stepText(s.text), v2: km(s.dist_m, 1), v3: unitLabel() })}
+              aria-label={t('{text}, à {v2} {v3} — montrer sur la carte', { text: stepWords(s), v2: km(s.dist_m, 1), v3: unitLabel() })}
             >
               <Icon name={turnIcon(s.turn)} size={17} />
               <em>{km(s.dist_m, 1)}</em>
-              <span>{stepText(s.text)}</span>
+              <span>{stepWords(s)}</span>
             </button>
           </li>
         ))}

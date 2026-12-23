@@ -1,9 +1,9 @@
 import Icon from './Icon.jsx'
-import { RunSign } from './Pictos.jsx'
+import { RunSign, WaySign } from './Pictos.jsx'
 import { roundedDistance, turnIcon } from './runFormat'
 
 import { t } from './i18n'
-import { stepText } from './stepText'
+import { stepWords, whereTo } from './stepText'
 
 // Une consigne simple se dit par sa flèche et le nom de la rue. Un rond-point,
 // deux virages de suite, un retour sur le parcours : la phrase entière, la rue
@@ -11,10 +11,18 @@ import { stepText } from './stepText'
 const SIMPLE = /^(Tourne|Serre|Continue)\b(?!.*( puis | pour | : ))/
 
 /** Ce qu'on écrit sous la distance. */
-const place = ({ turn, text, road }) => {
+const place = (step) => {
+  const { turn, text, road, mark } = step
   if (turn === 'finish') return t('Arrivée')
-  return road && SIMPLE.test(text) ? road : stepText(text)
+  const street = road || mark?.street
+  // La phrase entière, sinon ; sans « Au feu » : son dessin le dit déjà.
+  if (!SIMPLE.test(text)) return stepWords({ ...step, mark: { ...mark, light: false } })
+  return street || whereTo(step).trim() || stepWords({ ...step, mark: null })
 }
+
+/** Le petit dessin à droite : le feu d'abord, puis ce sur quoi on va courir. */
+const signOf = ({ mark }) => (mark?.light ? 'light' : mark?.along ? 'beside' : mark?.street ? null : WAY_SIGNS[mark?.way] ?? null)
+const WAY_SIGNS = { cycleway: 'cycleway', track: 'track', path: 'path', steps: 'steps' }
 
 // En dessous, le GPS ne sait plus compter : « 0 m » ne dit rien.
 const NOW_M = 8
@@ -59,12 +67,16 @@ const Dial = ({ n, of = 10 }) => (
  * Ce qui s'ajoute sans remplacer la consigne — une traversée, un point d'eau,
  * un signalement noté — tient en une ligne dessous.
  *
+ * `about` : la place est supposée, faute de GPS : « environ », et une ligne le dit.
+ * `missed` : le virage raté est juste derrière. `running` : les mètres rendus par
+ * une pause oubliée.
+ *
  * `guided` : faux en course libre, où seuls le GPS, la pause et un signalement
  * ont quelque chose à dire. `note` : pourquoi « Rentrer » n'a rien changé.
  */
 export default function RunBanner({
   guided = true, step, offRoute, over = null, turnBack, onBlocked, rerouting, rerouteIn, onReroute, hasGuidance,
-  waiting = false, lost = false, paused = null, note = null, alert = null, stop = null, noted = false, onUndo,
+  waiting = false, lost = false, missed = false, about = false, running = null, paused = null, note = null, alert = null, stop = null, noted = false, onUndo,
 }) {
   const now = step && (step.imminent || step.remaining < NOW_M)
   const main = () => {
@@ -85,8 +97,24 @@ export default function RunBanner({
         <Strip tone="blue" art={<Disc icon="flag" />} title={over === 'home' ? t('Retour au départ') : t('Arrivée')} line={t('Le chrono tourne encore')} />
       )
     }
+    if (running != null) {
+      return <Strip art={<Disc icon="play" blue />} title={t('C’est reparti')} line={t('tes {distance} comptent', { distance: roundedDistance(running) })} />
+    }
     if (waiting) return <Strip art={<Disc icon="locate" />} title="GPS…" line={t('je cherche ta position')} />
-    if (lost) return <Strip art={<Disc icon="locate" />} title={t('GPS perdu')} line={guided ? t('le guidage reprendra seul') : t('la distance reprendra seule')} />
+    if (lost && !about) return <Strip art={<Disc icon="locate" />} title={t('GPS perdu')} line={guided ? t('le guidage reprendra seul') : t('la distance reprendra seule')} />
+    if (offRoute && missed) {
+      return (
+        <>
+          <Strip tone="warn" art={<Icon name="uturn" size={62} strokeWidth={2.7} />} title={t('Demi-tour')} line={t('ton virage est juste derrière')} />
+          {(rerouteIn != null || onReroute) && (
+            <div className="runbar__row">
+              <Disc icon="routes" />
+              {rerouteIn != null ? <span>{t('ou continue, je m’adapte')}</span> : <button onClick={onReroute}>{t('Recalculer')}</button>}
+            </div>
+          )}
+        </>
+      )
+    }
     if (offRoute) {
       return (
         <>
@@ -115,12 +143,13 @@ export default function RunBanner({
       <div className="runbar__turn">
         <Icon name={turnIcon(step.step.turn)} size={74} strokeWidth={2.7} />
         <div>
-          <b className={`runbar__big ${now ? 'runbar__big--word' : ''}`}>{now ? t('Maintenant') : <Distance metres={step.remaining} />}</b>
+          <b className={`runbar__big ${now ? 'runbar__big--word' : ''}`}>{now ? (about ? t('Par ici') : t('Maintenant')) : <>{about && <small className="runbar__about">{t('environ')} </small>}<Distance metres={step.remaining} /></>}</b>
           <span className="runbar__road">{place(step.step)}</span>
           {/* La manœuvre d'après, quand elle suit de si près qu'on ne la verrait
               qu'une fois celle-ci passée — trop tard pour se placer. */}
           {step.then && <span className="runbar__then">{step.then}</span>}
         </div>
+        {signOf(step.step) && <WaySign name={signOf(step.step)} />}
       </div>
     )
   }
@@ -136,13 +165,21 @@ export default function RunBanner({
       )
     }
     if (paused || over || offRoute || rerouting) return null
-    if (alert || (step?.step.caution && !lost && !turnBack)) {
+    if (alert || (step?.step.caution && (!lost || about) && !turnBack)) {
       const safe = alert?.protected
       return (
         <div className={`runbar__row ${safe ? '' : 'runbar__row--warn'}`} role="alert">
           <RunSign name={safe ? 'zebra' : 'crossing'} size={44} />
           {alert && <b><Distance metres={Math.max(10, alert.d)} /></b>}
           <span>{safe ? t('passage piéton') : t('sans passage piéton')}</span>
+        </div>
+      )
+    }
+    if (about) {
+      return (
+        <div className="runbar__row">
+          <Disc icon="satOff" />
+          <span>{t('GPS perdu, je te guide quand même')}</span>
         </div>
       )
     }

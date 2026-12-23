@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { motionTracker } from './autoPause'
+import { forgottenPause, motionTracker } from './autoPause'
 
 /**
  * La pause automatique.
@@ -98,5 +98,47 @@ describe('avec la vitesse du téléphone (iPhone)', () => {
     const positions = speeds.reduce((acc, s, i) => [...acc, (acc[i - 1] ?? 0) + s], [])
     const events = feed(t, positions, { speeds })
     expect(events.filter(Boolean)).toEqual([])
+  })
+})
+
+describe('la pause oubliée', () => {
+  /** Un relevé par seconde, à la vitesse donnée ; rend le premier « reparti ». */
+  function courir(speeds, watcher = forgottenPause()) {
+    let north = 0
+    for (let i = 0; i < speeds.length; i += 1) {
+      north += speeds[i]
+      const back = watcher.push({ t: i * 1000, point: at(north), speed: speeds[i] })
+      if (back) return { i, ...back }
+    }
+    return null
+  }
+
+  it('se lève quand on recourt vraiment, et rend les mètres courus', () => {
+    // Dix secondes arrêté, puis on repart sans toucher le téléphone.
+    const back = courir([...Array(10).fill(0), ...Array(40).fill(3)])
+    expect(back.since).toBe(9000)
+    expect(back.metres).toBeCloseTo((back.i - 9) * 3, 0)
+    expect(back.i).toBeLessThan(35)
+    expect(back.fixes[0].t).toBe(9000)
+  })
+
+  it('reste en pause pour qui marche jusqu’à la fontaine', () => {
+    expect(courir(Array(300).fill(1.6))).toBe(null)
+  })
+
+  it('reste en pause pour trois foulées derrière un chien', () => {
+    expect(courir([...Array(8).fill(3), ...Array(20).fill(0.5), ...Array(8).fill(3), ...Array(20).fill(0)])).toBe(null)
+  })
+
+  it('reste en pause quand le point tourne en rond, arrêté', () => {
+    const watcher = forgottenPause()
+    for (let i = 0; i < 60; i += 1) {
+      expect(watcher.push({ t: i * 1000, point: at(8 * Math.cos(i), 8 * Math.sin(i)), speed: null })).toBe(null)
+    }
+  })
+
+  it('à vélo, pousser son vélo ne suffit pas', () => {
+    expect(courir(Array(60).fill(2.5), forgottenPause('bike'))).toBe(null)
+    expect(courir(Array(60).fill(5), forgottenPause('bike'))).not.toBe(null)
   })
 })

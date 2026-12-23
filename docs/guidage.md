@@ -45,6 +45,14 @@ cinq minutes.
 - **La voie se nomme comme on la dit** : « dans la rue Pasteur », « sur
   l'avenue Foch », « sur le chemin de Halage ». OpenStreetMap écrit « Rue
   Pasteur », sans article ; l'app disait « sur Rue Pasteur ».
+- **Une voie sans nom se dit par ce qu'elle est** (`engine/landmarks.js`) :
+  « sur le sentier », « sur la piste cyclable », « par les escaliers », ou « le
+  long de la rue Pfleck » quand un trottoir ou un chemin suit une rue nommée.
+  Sur 1 281 virages (Guebwiller, Buhl, Colmar, Strasbourg, Annecy, Lyon), 622
+  n'avaient pas de nom ; il en reste 3 sans rien. « Au feu, tourne à gauche » ne
+  se dit que s'il n'y a qu'un feu au carrefour et aucun dans les 130 m d'avant.
+  Le bandeau montre le même repère en dessin. C'est propre à l'app : le moteur
+  Python n'en a pas, et la parité les coupe.
 - **Après un virage, la ligne droite se dit** quand elle dépasse 300 m :
   « Maintenant, tourne à droite dans la rue Pasteur, puis continue pendant
   600 mètres. » (`guidance.js`)
@@ -260,6 +268,22 @@ d'où la sortie est vraiment partie, à 60 m au plus du départ du tracé.
 **Deux repères**, dits avec les bornes kilométriques : « Mi-parcours » et « Il
 reste mille mètres ». **Le signal perdu** se dit aussi, après 25 secondes sans
 relevé utilisable, puis « Signal GPS retrouvé ».
+
+**Le virage raté** se voit sans attendre les 45 m (`strayWatcher` dans
+`routeTracker.js`) : on s'éloigne du tracé, dans une direction qui n'est pas la
+sienne, sur trois relevés. Rejoué en ratant 1 100 virages : vu 26 m après le
+carrefour au lieu de 55 (neuf fois sur dix en moins de 49 m), soit une dizaine
+de secondes plus tôt. Sur 764 km courus sans erreur, aucune fausse alerte avec
+un GPS normal, 4 avec un mauvais GPS de ville. Le bandeau devient jaune :
+« Demi-tour, ton virage est juste derrière », et « ou continue, je m'adapte ».
+
+**Sans GPS**, l'app avance à ta place au bout de cinq secondes, à ton allure de
+la dernière minute, pendant 90 secondes au plus. Les distances se disent alors
+« environ », et un cercle en tirets montre que le point est supposé. Rien de ce
+trajet supposé n'entre dans la distance courue.
+
+**La pause oubliée** repart seule après 20 secondes et 40 m courus ; les mètres
+faits depuis le redémarrage comptent.
 
 **Le hors-parcours** se signale après trois relevés consécutifs à plus de 45 m
 du tracé. Un point aberrant est banal entre deux immeubles ; trois de suite,

@@ -351,4 +351,85 @@ export function runsBack(track, along, course) {
   return route != null && turnBetween(course, route) > WRONG_WAY_DEG
 }
 
+// Le virage raté : combien de mètres d'écart, sur combien de secondes, avant de
+// dire « demi-tour ». Réglé sur 1 100 virages ratés exprès dans huit villes et
+// 764 km courus sans se tromper, avec l'erreur d'un GPS de téléphone.
+const AWAY_M = 18
+// Un angle faible — une fourche, une rue qui s'écarte doucement — attend plus.
+const AWAY_FORK_M = 25
+const FORK_DEG = 50
+const AWAY_DEG = 20
+const AWAY_GROWN_M = 5
+const AWAY_WINDOW_S = 5
+const AWAY_FIXES = 3
+// L'écart doit dépasser deux fois et demie la précision annoncée par le GPS.
+const AWAY_ACCURACY = 2.5
+// À un vrai virage raté, on a couru plus loin que ce que montre le tracé.
+const AWAY_ODOMETER_M = 8
+const ON_LINE_M = 10
+
+/**
+ * S'éloigner du tracé, vu avant d'en être loin.
+ *
+ * Attendre quarante-cinq mètres (`OFF_ROUTE_M`), c'était prévenir vingt secondes
+ * et cinquante-cinq mètres après le carrefour. Ce qui trahit un virage raté, ce
+ * n'est pas l'écart, c'est l'écart qui grandit, dans une autre direction que le
+ * tracé, plusieurs secondes de suite : vingt-six mètres suffisent.
+ *
+ * Chaque condition écarte une fausse alerte mesurée : le trottoir d'en face (même
+ * direction), le reflet sur une façade (l'écart grandit plus vite qu'on ne court,
+ * ou le compteur ne suit pas), le GPS de ville (l'écart sous sa propre erreur).
+ *
+ * `push` rend `true` quand on s'éloigne pour de bon. `at` : l'heure du relevé, en
+ * millisecondes ; `left` : le dernier point sur la ligne ; `closing` : on y revient.
+ */
+export function strayWatcher() {
+  let history = []
+  let count = 0
+  // L'avancée d'après la vitesse seule, qu'un reflet ne fausse pas.
+  let run = null
+  let last = null
+  let left = null
+  let closing = false
+  return {
+    get left() {
+      return left
+    },
+    get closing() {
+      return closing
+    },
+    push(track, found, { at, course = null, accuracy = 5, speed, point }) {
+      const now = at / 1000
+      run = run == null ? found.along : run + speed * Math.max(0, now - last)
+      last = now
+      if (found.offset < 12 && accuracy <= 10) run += 0.25 * (found.along - run)
+      if (found.offset <= ON_LINE_M) left = point
+      history.push([now, found.offset])
+      while (history.length > 1 && history[1][0] <= now - AWAY_WINDOW_S) history.shift()
+
+      const grown = found.offset - history[0][1]
+      closing = grown <= -AWAY_GROWN_M
+      const route = headingAt(track, found.along)
+      const angle = course == null || route == null ? 0 : turnBetween(course, route)
+      const fork = angle < FORK_DEG
+      const reachable = speed * Math.sin((Math.min(90, angle) * Math.PI) / 180) * AWAY_WINDOW_S * 1.5 + 4
+      const away =
+        angle >= AWAY_DEG &&
+        found.offset >= Math.max(fork ? AWAY_FORK_M : AWAY_M, AWAY_ACCURACY * accuracy) &&
+        now - history[0][0] >= AWAY_WINDOW_S - 1 &&
+        grown >= AWAY_GROWN_M &&
+        grown <= reachable &&
+        (fork || run - found.along >= AWAY_ODOMETER_M)
+      count = away ? count + 1 : 0
+      return count >= AWAY_FIXES
+    },
+    /** Est-on revenu sur la ligne, ou le long d'elle et dans son sens ? */
+    back(track, found, course) {
+      if (found.offset <= ON_LINE_M) return true
+      const route = headingAt(track, found.along)
+      return course != null && route != null && !found.offRoute && turnBetween(course, route) < AWAY_DEG && found.offset < AWAY_FORK_M
+    },
+  }
+}
+
 export { OFF_ROUTE_M }

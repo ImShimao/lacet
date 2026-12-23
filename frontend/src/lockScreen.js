@@ -12,7 +12,7 @@ import { clock, roundedDistance, speed } from './runFormat'
 import { paceLabel, speedLabel } from './units'
 
 import { t } from './i18n'
-import { stepText, routeName } from './stepText'
+import { stepWords, routeName } from './stepText'
 // En dessous de cette distance parcourue, l'allure réelle ne dit encore rien :
 // le premier kilomètre part d'un feu rouge ou d'un lacet à renouer. On se fie à
 // l'allure prévue par le parcours jusque-là.
@@ -60,7 +60,7 @@ export function lockScreenState({ route, step, along, offRoute, paused = false, 
   const total = route?.distance_m || 0
   const left = Math.max(0, total - (along ?? travelled))
   const pace = paceEstimate({ route, travelled, elapsedS })
-  const text = stepText(step?.step?.text)
+  const text = stepWords(step?.step)
   // Deux virages rapprochés se lisent ensemble : le second serait sinon affiché
   // une fois le premier pris, quand il n'est déjà plus temps de se placer.
   const instruction = text ? (step.then ? `${text} — ${step.then}` : text) : left < 30 ? t('Arrivée') : t('Continue sur le parcours')

@@ -27,7 +27,7 @@
 
 
 import { t, dec, lang } from './i18n'
-import { stepText, onRoad } from './stepText'
+import { stepWords, whereTo } from './stepText'
 // Allure par défaut, en mètres par seconde, tant qu'aucune vitesse n'est
 // mesurée : six minutes au kilomètre à pied, vingt kilomètres-heure à vélo.
 export const DEFAULT_SPEED = { run: 2.8, bike: 5.5 }
@@ -101,8 +101,9 @@ export const rightAfter = (following, speed) => chains(following, speed) && foll
  * @param following  la manœuvre d'après (`followingStep`), dite dans la foulée
  *                   quand elle est proche — voir `chains`
  * @param speed      la vitesse du moment, en m/s
+ * @param about      la place est supposée, sans GPS : ni chiffre juste, ni « maintenant »
  */
-export function announcement(step, remaining, { stage = 'act', following = null, speed = DEFAULT_SPEED.run } = {}) {
+export function announcement(step, remaining, { stage = 'act', following = null, speed = DEFAULT_SPEED.run, about = false } = {}) {
   const warning = step.caution ? t(' Attention, traversée sans passage protégé.') : ''
   // À l'annonce, on ne dit la suivante que si elle est collée à celle-ci : le
   // reste le sera au carrefour. Au carrefour — et au départ, dit d'emblée —,
@@ -121,7 +122,7 @@ export function announcement(step, remaining, { stage = 'act', following = null,
   const after = joined ? thenClause(following) : calm && !calm.finish ? onward : ''
   const tail = calm?.finish ? t(' Arrivée dans {distance}.', { distance: calm.distance }) : ''
 
-  if (step.turn === 'start') return `${trimDot(stepText(step.text))}${after}.${tail}`
+  if (step.turn === 'start') return `${trimDot(stepWords(step))}${after}.${tail}`
   if (step.turn === 'finish') {
     // Le constat — « arrivée, sortie terminée » — est dit par la détection
     // d'arrivée, au point le plus proche : le dire ici le doublerait, et trop tôt.
@@ -132,17 +133,17 @@ export function announcement(step, remaining, { stage = 'act', following = null,
     // La manœuvre qui suit de près se dit ici, comme après un virage : on la
     // donnait pour annoncée, sans la dire, et le premier virage du second tour
     // n'avait que son « maintenant ».
-    return calm && !calm.finish ? t('{text} Continue pendant {distance}.', { text: stepText(step.text), distance: calm.distance }) : `${trimDot(stepText(step.text))}${after}.${tail}`
+    return calm && !calm.finish ? t('{text} Continue pendant {distance}.', { text: stepWords(step), distance: calm.distance }) : `${trimDot(stepWords(step))}${after}.${tail}`
   }
 
   if (stage === 'preview') {
-    return t('Dans {v1}, {v2}{after}.{warning}', { v1: distanceWords(remaining), v2: lower(trimDot(stepText(step.text))), after, warning })
+    return t(about ? 'Dans environ {v1}, {v2}{after}.{warning}' : 'Dans {v1}, {v2}{after}.{warning}', { v1: distanceWords(remaining), v2: lower(trimDot(stepWords(step))), after, warning })
   }
   // **« Maintenant », en tête.** Sans ce mot, l'annonce de loin et celle du
   // carrefour étaient la même phrase, et l'on ne savait pas laquelle on venait
   // d'entendre. Placé en fin de phrase, il fallait encore écouter toute la
   // consigne avant de l'apprendre ; en tête, on tourne pendant qu'elle se dit.
-  return t('Maintenant, {v1}{after}.{warning}{tail}', { v1: lower(trimDot(stepText(step.text))), after, warning, tail })
+  return t(about ? 'C’est par ici : {v1}{after}.{warning}{tail}' : 'Maintenant, {v1}{after}.{warning}{tail}', { v1: lower(trimDot(stepWords(step))), after, warning, tail })
 }
 
 /**
@@ -160,7 +161,7 @@ export function rerouteSpeech(instructions, connectM, { home = false, speed = DE
   // Déjà sur le parcours, ou presque : la seule consigne est la jonction.
   const atJoin = first.dist_m >= connectM - 1
   const joined = !atJoin && chains(following, speed) && following.step.dist_m < connectM - 1
-  const move = `${trimDot(stepText(first.text))}${joined ? thenClause(following) : ''}.`
+  const move = `${trimDot(stepWords(first))}${joined ? thenClause(following) : ''}.`
   const left = { v1: distanceWords(connectM) }
   const goal = atJoin ? '' : home ? t(' Le départ est à {v1}.', left) : t(' Tu le retrouves dans {v1}.', left)
   return { text: `${intro} ${move}${goal}`, joined }
@@ -171,7 +172,7 @@ function thenClause({ step, gap }) {
   if (step.turn === 'finish') {
     return gap <= RIGHT_AFTER_M ? t(', puis tu arrives') : t(', puis arrivée dans {v1}', { v1: distanceWords(gap) })
   }
-  const move = `${t(SHORT[step.turn] ?? 'continue')}${onRoad(step.road)}`
+  const move = `${t(SHORT[step.turn] ?? 'continue')}${whereTo(step)}`
   return gap <= RIGHT_AFTER_M ? t(', puis tout de suite {move}', { move }) : t(', puis dans {v1}, {move}', { v1: distanceWords(gap), move })
 }
 
@@ -191,7 +192,7 @@ export function thenLabel(following, speed) {
   if (step.turn === 'finish') return gap <= RIGHT_AFTER_M ? t('puis arrivée') : t('puis arrivée à {v1}', { v1: metres(gap) })
   const move = t(SHORT[step.turn] ?? 'tout droit')
   const where = gap <= RIGHT_AFTER_M ? t('tout de suite') : t('à {v1}', { v1: metres(gap) })
-  return `${t('puis {move}', { move })} ${where}${step.road ? ` · ${step.road}` : ''}`
+  return `${t('puis {move}', { move })} ${where}${step.road || step.mark?.street ? ` · ${step.road || step.mark.street}` : ''}`
 }
 
 // Les virages en deux ou trois mots — ce qu'on garde de la seconde manœuvre

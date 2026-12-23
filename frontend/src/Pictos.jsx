@@ -246,3 +246,55 @@ const RUN_SIGNS = {
 export const RunSign = ({ name, size = 54 }) => (
   <svg className="sign" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">{RUN_SIGNS[name]}</svg>
 )
+
+const tree = (
+  <>
+    <path d="M49 9 58.5 26h-19zM49 20l11.5 18.5h-23z" fill="var(--sign-white)" />
+    <path d="M49 37.5V47" stroke="var(--sign-white)" strokeWidth="5" {...round} />
+  </>
+)
+const WAY_SIGNS = {
+  light: (
+    <>
+      <rect x="20" y="8" width="24" height="48" rx="9" fill="var(--sign-ink)" />
+      <circle cx="32" cy="18.5" r="5.6" fill="var(--sign-red)" />
+      <circle cx="32" cy="32" r="5.6" fill="var(--sign-yellow)" />
+      <circle cx="32" cy="45.5" r="5.6" fill="var(--sign-green)" />
+    </>
+  ),
+  cycleway: (
+    <g fill="none" stroke="var(--sign-white)" strokeWidth="4.2" {...round}>
+      <circle cx="18" cy="41" r="9.5" />
+      <circle cx="46" cy="41" r="9.5" />
+      <path d="M18 41l8-15.5h14L46 41M26 25.5 32.5 41H18M32.5 41 40 25.5M22 22.5h7.5M40 25.5l-2.3-7h6.8" />
+    </g>
+  ),
+  track: (
+    <>
+      <path d="M9 57C12 44 15 30 13.5 14M31 57C29 44 27 30 24.5 14" fill="none" stroke="var(--sign-white)" strokeWidth="5.5" {...round} />
+      {tree}
+    </>
+  ),
+  path: (
+    <>
+      <path d="M12 57c0-11 15-10 15-20.5C27 27 13 27 14.5 13" fill="none" stroke="var(--sign-white)" strokeWidth="5.8" strokeDasharray="5 9.6" {...round} />
+      {tree}
+    </>
+  ),
+  steps: <path d="M9 54h12V42h12V30h12V18h11" fill="none" stroke="var(--sign-white)" strokeWidth="6.5" {...round} />,
+  // Un marcheur à côté d'une route : on longe la rue, on n'est pas dessus.
+  beside: (
+    <>
+      <path d="M37 7h20v50H37z" fill="var(--sign-ink)" opacity=".55" />
+      <path d="M37 7v50" stroke="var(--sign-white)" strokeWidth="4" />
+      <path d="M48 12v8M48 28v8M48 44v8" stroke="var(--sign-white)" strokeWidth="3.6" {...round} />
+      <circle cx="21" cy="14" r="4.8" fill="var(--sign-white)" />
+      <path d="M20 23v13M20 36l-6 13M20 36l6.5 12M12.5 32l7.5-8 7 6" fill="none" stroke="var(--sign-white)" strokeWidth="4.8" {...round} />
+    </>
+  ),
+}
+
+/** Où mène le virage, en un dessin : posé dans le bandeau, à droite. */
+export const WaySign = ({ name, size = 62 }) => (
+  <svg className="way" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">{WAY_SIGNS[name]}</svg>
+)

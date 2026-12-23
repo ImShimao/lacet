@@ -37,6 +37,8 @@ export default function useRunSession({ toEntry, remember }) {
   const [position, setPosition] = useState(null)
   // La direction de course, pour la carte orientée comme un GPS de voiture.
   const [heading, setHeading] = useState(null)
+  // La marge d'une place supposée, en mètres ; `null` quand le GPS répond.
+  const [margin, setMargin] = useState(null)
   // Le tracé suivi, quand un recalcul a remplacé celui du départ.
   const [route, setRoute] = useState(null)
   // Ce que la carte montre du guidage : le chemin fait, le virage, les signalements.
@@ -53,6 +55,7 @@ export default function useRunSession({ toEntry, remember }) {
     setFreeRun(false)
     setPosition(null)
     setHeading(null)
+    setMargin(null)
     setRoute(null)
     setGuide(null)
   }
@@ -66,6 +69,7 @@ export default function useRunSession({ toEntry, remember }) {
     summary,
     position,
     heading,
+    margin,
     guide,
     route,
 
@@ -172,8 +176,9 @@ export default function useRunSession({ toEntry, remember }) {
     },
 
     /** Où l'on est, et dans quel sens — à chaque relevé. */
-    track(point, cap) {
+    track(point, cap, about = null) {
       setPosition(point)
+      setMargin(about)
       setHeading(cap ?? null)
     },
     follow: setGuide,

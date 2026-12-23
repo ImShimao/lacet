@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, pastFinish, runsBack, skippedAhead, wrongWay } from './routeTracker'
+import { buildTrack, locate, nextInstruction, OFF_ROUTE_M, pastFinish, runsBack, skippedAhead, strayWatcher, wrongWay } from './routeTracker'
 
 /**
  * Le suivi de parcours.
@@ -272,5 +272,60 @@ describe('déjà sur la suite du parcours', () => {
 
   it('ne se croit pas arrivé sur le parcours en le coupant de travers', () => {
     expect(skippedAhead(u, xy(-50, 702), 10, 0)).toBe(null)
+  })
+})
+
+describe('le virage raté', () => {
+  // Trois cents mètres vers le nord, puis à droite.
+  const kx = 111_320 * Math.cos((47.9 * Math.PI) / 180)
+  const xy = (x, y) => [7.2 + x / kx, 47.9 + y / 110_540]
+  const coude = buildTrack([xy(0, 0), xy(0, 300), xy(500, 300)])
+
+  /** Court la suite de points, un par seconde, et rend le rang du premier « écarté ». */
+  function suivre(points, { course = 0, accuracy = 5, speed = 3 } = {}) {
+    const watcher = strayWatcher()
+    let previous = { along: 200 }
+    for (let i = 0; i < points.length; i += 1) {
+      previous = locate(coude, points[i], previous, { reach: 60, ahead: speed, course })
+      if (watcher.push(coude, previous, { at: i * 1000, course, accuracy, speed, point: points[i] })) return { rang: i, watcher }
+    }
+    return { rang: null, watcher }
+  }
+  const droit = (n, x = 0) => Array.from({ length: n }, (_, i) => xy(x, 210 + 3 * i))
+
+  it('se voit avant trente-cinq mètres, au lieu de cinquante-cinq', () => {
+    const { rang } = suivre(droit(80))
+    const depasse = 210 + 3 * rang - 300
+    expect(depasse).toBeGreaterThan(15)
+    expect(depasse).toBeLessThan(35)
+  })
+
+  it('garde le dernier point sur la ligne, pour dire de quel côté on est parti', () => {
+    const { watcher } = suivre(droit(80))
+    expect(locate(coude, watcher.left, null).offset).toBeLessThanOrEqual(10)
+  })
+
+  it('ne se dit pas à qui court sur le trottoir d’en face', () => {
+    expect(suivre(droit(28, 22)).rang).toBe(null)
+  })
+
+  it('ne se dit pas pour un reflet, ni quand le GPS se sait mauvais', () => {
+    const reflet = droit(28)
+    reflet[10] = xy(40, 240)
+    reflet[11] = xy(38, 243)
+    expect(suivre(reflet).rang).toBe(null)
+    // À vingt mètres près, trente mètres d'écart ne prouvent rien.
+    expect(suivre(droit(42), { accuracy: 20 }).rang).toBe(null)
+  })
+
+  it('se tait à l’arrêt, sans cap', () => {
+    expect(suivre(droit(80), { course: null }).rang).toBe(null)
+  })
+
+  it('sait qu’on revient vers la ligne', () => {
+    const watcher = strayWatcher()
+    const y = [340, 337, 334, 331, 328, 325, 322]
+    y.forEach((v, i) => watcher.push(coude, { along: 300, offset: v - 300, offRoute: false }, { at: i * 1000, course: 180, accuracy: 5, speed: 3, point: xy(0, v) }))
+    expect(watcher.closing).toBe(true)
   })
 })
