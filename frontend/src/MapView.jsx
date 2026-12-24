@@ -460,6 +460,7 @@ export default function MapView({
     if (!startMarker.current) {
       const el = document.createElement('div')
       el.className = 'pin'
+      el.setAttribute('role', 'img')
       el.setAttribute('aria-label', t('Départ'))
       el.innerHTML = '<span class="pin__dot"></span><span class="pin__stem"></span>'
       el.title = t('Fais-moi glisser pour déplacer le départ')
@@ -710,6 +711,7 @@ export default function MapView({
     if (!liveMarker.current) {
       const el = document.createElement('div')
       el.className = 'me'
+      el.setAttribute('role', 'img')
       el.setAttribute('aria-label', t('Ma position'))
       el.innerHTML = '<div class="me__beam"></div><div class="dot-live"></div>'
       liveMarker.current = new maplibregl.Marker({ element: el })
