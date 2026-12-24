@@ -57,6 +57,17 @@ describe('le détail d’une sortie', () => {
     expect(within(prevu).getByText(/180 m/)).toBeTruthy()
   })
 
+  // Descendue, la fiche passe sur les boutons de la carte : le retour la suit.
+  it('garde le retour dans son en-tête, sauf à l’arrivée', () => {
+    const onClose = vi.fn()
+    rendre(sortie(), { onClose })
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux sorties' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    cleanup()
+    rendre(sortie(), { ending: true })
+    expect(screen.queryByRole('button', { name: 'Retour aux sorties' })).toBeNull()
+  })
+
   // La liste refuse un nom vide ; la page ouverte, elle, l'affichait.
   it('un nom effacé ne remplace pas l’ancien', () => {
     const onRename = vi.fn()

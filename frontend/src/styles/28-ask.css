@@ -2658,13 +2658,19 @@ button.num__unit::after {
 .rundet > .actionbar {
   border-top: 1px solid var(--line-soft);
 }
+/* Montée, la fiche couvre les boutons posés sur la carte : son en-tête les reprend. */
+.sheet__back,
 .rundet__share {
+  flex: none;
   display: none;
   place-items: center;
   width: 44px;
   height: 44px;
 }
-.shell[data-raised] .rundet__share {
+.sheet__back {
+  margin: -6px -11px -6px -14px;
+}
+.shell[data-raised] :is(.sheet__back, .rundet__share) {
   display: grid;
 }
 .shell[data-raised] .rundet__name label > .icon {

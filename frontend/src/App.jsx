@@ -1321,9 +1321,11 @@ export default function App() {
           className="side__body"
           {...sheetGesture(true)}
           onScroll={(e) => {
-            const { scrollTop } = e.currentTarget
+            const { scrollTop, scrollHeight, clientHeight, parentElement } = e.currentTarget
             if (scrollTop <= 0) setRaised(false)
-            else if (scrollTop > 8) setRaised(true)
+            // Une fiche qui tiendrait entière une fois montée ne monte pas : son
+            // défilement retomberait à zéro, et elle redescendrait aussitôt.
+            else if (scrollTop > 8 && scrollHeight - clientHeight > shellRef.current.clientHeight - parentElement.clientHeight) setRaised(true)
           }}
         >
           <Messages list={messages} />
@@ -1338,7 +1340,7 @@ export default function App() {
               questions={questions}
               sharing={runSharing}
               onSharing={setRunSharing}
-              onClose={() => run.closeSummary()}
+              onClose={() => (viewing ? setViewing(null) : run.closeSummary())}
               onRename={
                 viewing
                   ? (r, nom) => {
@@ -1534,7 +1536,7 @@ export default function App() {
               selected={selected}
               sheet={sheetMode}
               onCompare={() => setSheet('compare')}
-              onCloseCompare={() => setSheet('peek')}
+              onPeek={() => setSheet('peek')}
               onFlyover={toggleFlyover}
               sharing={sharing}
               onSharing={setSharing}

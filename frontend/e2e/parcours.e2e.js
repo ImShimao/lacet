@@ -66,6 +66,42 @@ test("les fonds de carte tiennent sur l'écran, sans défilement latéral", asyn
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
+/** La fiche d'un favori sans relief : tout juste plus haute que sa feuille sur un grand iPhone. */
+async function openLoop(page) {
+  await page.addInitScript(() => {
+    const geometry = Array.from({ length: 120 }, (_, i) => [6.129 + Math.cos(i / 19) * 0.01, 45.899 + Math.sin(i / 19) * 0.01])
+    const route = { id: 'e2e', name: 'Boucle du lac', sport: 'run', grade: 'A', distance_m: 9000, duration_s: 3500, ascent_m: 40, laps: 1, geometry, surfaces: { asphalt_m: 9000 }, safety: { grade: 'A', exposed_m: 0, crossings: [], protected_share: 0.98, notes: [] } }
+    localStorage.setItem('lacet.v1', JSON.stringify({ favorites: [route] }))
+  })
+  await page.goto('/')
+  await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
+  await page.getByRole('button', { name: 'Mes parcours', exact: true }).first().click()
+  await page.getByRole('button', { name: /Boucle du lac/ }).first().click()
+  await page.getByRole('button', { name: /À l.écart du trafic/ }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
+}
+const sheetBody = (page) => page.locator('.side__body')
+
+test("au bas de la fiche d'une boucle, le retour est toujours là", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openLoop(page)
+  // Descendue, la fiche passe par-dessus les boutons de la carte.
+  await sheetBody(page).evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  await expect(page.locator('.shell')).toHaveAttribute('data-raised', 'true')
+  await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+})
+
+test('une fiche courte se lit jusqu’en bas, sans que la feuille monte et redescende', async ({ page }) => {
+  await openLoop(page)
+  await sheetBody(page).evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  // Montée, elle tiendrait entière : son défilement retomberait à zéro.
+  await page.waitForTimeout(600)
+  const left = await sheetBody(page).evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight - el.scrollTop])
+  expect(left[0]).toBeGreaterThan(50)
+  expect(left[1]).toBeLessThan(2)
+})
+
 test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })

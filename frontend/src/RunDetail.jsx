@@ -81,6 +81,7 @@ export default function RunDetail({
     <div className="panel panel--sheet rundet">
       {sharing && <ShareSheet entry={entry} verdict={verdict} mapStyle={mapStyle} onClose={() => onSharing(false)} />}
       <div className="sheet__head rundet__head">
+        {!ending && <button className="sheet__back" onClick={onClose} aria-label={t('Retour aux sorties')}><Icon name="chevronLeft" size={22} /></button>}
         {entry.grade && <span className={`grade grade--big grade--${entry.grade}`}>{entry.grade}</span>}
         <div className="rundet__name">
           {ending && (

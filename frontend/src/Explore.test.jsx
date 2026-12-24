@@ -80,6 +80,15 @@ function afficher(props = {}) {
   )
 }
 
+describe('la fiche d’une boucle', () => {
+  it('garde le retour dans son en-tête : descendue, elle couvre celui de la carte', () => {
+    const onPeek = vi.fn()
+    afficher({ onPeek })
+    fireEvent.click(screen.getByRole('button', { name: 'Revenir aux boucles' }))
+    expect(onPeek).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('les avertissements de l’écran', () => {
   it('se taisent quand tout s’est bien passé', () => {
     const { container } = afficher()

@@ -121,7 +121,7 @@ export default function Results({
   onShowStep,
   onOpenDetail,
   onCompare = null,
-  onCloseCompare = null,
+  onPeek = null,
   onFlyover = null,
   sharing = false,
   onSharing = null,
@@ -181,7 +181,7 @@ export default function Results({
       <div className="panel panel--results panel--compare">
         <Compare routes={routes} selected={selected} params={params} onSelect={onSelect} />
         <div className="actionbar">
-          <button className="btn btn--primary btn--big" onClick={onCloseCompare}>{t('Choisir celle-ci')}</button>
+          <button className="btn btn--primary btn--big" onClick={onPeek}>{t('Choisir celle-ci')}</button>
         </div>
       </div>
     )
@@ -255,6 +255,7 @@ export default function Results({
   return (
     <div className="panel panel--results panel--sheet">
       <div className="sheet__head">
+        <button className="sheet__back" onClick={onPeek} aria-label={t('Revenir aux boucles')}><Icon name="chevronLeft" size={22} /></button>
         <Grade grade={selected.safety?.grade} className="grade--big" />
         <h2>{routeName(selected.name)}</h2>
         {heart}

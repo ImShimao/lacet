@@ -44,8 +44,10 @@ Toucher la vignette choisie, ou tirer le panneau vers le haut, ouvre sa
 **fiche**, sous un tiers de carte : la note et les rues en quatre couleurs, les
 passages à surveiller numérotés dans la liste et sur la carte (`stretches.js`,
 `SafetyPanel.jsx`), l'effort face à tes sorties (`EffortBars.jsx`), le relief,
-le retour prévu. Faire défiler la fiche la monte sous l'encoche ; revenue en
-haut, elle rend la carte. On la ferme en la tirant vers le bas. Comme une feuille d'iOS, un coup
+le retour prévu. Faire défiler la fiche la monte sous l'encoche, et son en-tête
+reprend le bouton « Retour » qu'elle couvre sur la carte ; revenue en haut, elle
+rend la carte. Une fiche qui tiendrait entière une fois montée reste en bas. On
+la ferme aussi en la tirant vers le bas. Comme une feuille d'iOS, un coup
 sec suffit, la feuille garde l'élan du doigt, revient en place sur un ressort
 quand on la lâche avant le seuil, et se rattrape en plein vol
 (`useSheetDrag`, `Sheet.jsx`). L'app reste en
