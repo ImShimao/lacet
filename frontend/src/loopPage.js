@@ -94,6 +94,9 @@ function open() {
   document.documentElement.lang = lang
   document.title = `${title} · Lacet`
   if (!loop) {
+    // Un bon lien, puis un lien coupé dans le même onglet : l'ancienne carte restait derrière.
+    map?.remove()
+    map = null
     document.getElementById('panel').replaceChildren(el('h1', '', broken), el('p', '', askAgain), more())
     return
   }

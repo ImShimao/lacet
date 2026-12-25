@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   publicDir: false,
+  // `mapStyles.js` écrirait la clé Mapbox d'un `.env` dans cette page publique, qui n'en a pas besoin.
+  define: { 'import.meta.env.VITE_MAPBOX_TOKEN': 'undefined' },
   build: {
     outDir: '../cloudflare/public',
     // Le reste du site est à côté.

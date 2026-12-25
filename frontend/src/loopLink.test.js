@@ -46,4 +46,12 @@ describe('la boucle dans un lien', () => {
     const good = hash(loopLink(route, { sport: 'run', hide: false }))
     for (const bad of ['', '#', '#1.A.run', '#2' + good.slice(2), '#1.<b>.r.9.9.0.AAAA', good.slice(0, 24) + '%%%', '#1.A.r.9.9.0.' + '_'.repeat(50)]) expect(readLoop(bad)).toBeNull()
   })
+
+  it('refuse un lien coupé pile entre deux points, qui se lirait sans la fin du parcours', () => {
+    for (const hide of [true, false]) {
+      const good = hash(loopLink(route, { sport: 'run', hide }))
+      expect(readLoop(good)).not.toBeNull()
+      for (let n = 30; n < good.length * 0.8; n += 1) expect(readLoop(good.slice(0, n))).toBeNull()
+    }
+  })
 })
