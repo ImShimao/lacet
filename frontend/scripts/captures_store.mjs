@@ -30,11 +30,13 @@ const PACE_S_PER_KM = 325
 const MORNING = Date.parse('2026-06-13T09:41:00+02:00')
 const WEATHER = { speed_kmh: 7, from_deg: 250, temp_c: 17, rain_mm: 0 }
 
+// La séance demande un abonnement : Apple veut que l'image le dise (règle 2.3.2).
 const SLIDES = {
   fr: [
     ['boucles', 'Des boucles qui reviennent à ta porte', 'Choisis une distance ou une durée'],
     ['note', 'Chaque boucle est notée A, B ou C', 'Une estimation du trafic, d’après OpenStreetMap'],
     ['course', 'Laisse-toi guider', 'Chaque virage annoncé à voix haute'],
+    ['seance', 'Écris ta séance, Lacet trouve où', 'Un endroit calme et plat, avec Lacet+'],
     ['filtres', 'À pied ou à vélo, à ton goût', 'Plat ou vallonné, route ou sentier'],
     ['bilan', 'Tes sorties restent à toi', 'Sans compte, gardées sur ton iPhone'],
   ],
@@ -42,6 +44,7 @@ const SLIDES = {
     ['boucles', 'Loops that bring you back home', 'Pick a distance or a duration'],
     ['note', 'Every loop is graded A, B or C', 'A traffic estimate based on OpenStreetMap'],
     ['course', 'Just follow the voice', 'Every turn announced out loud'],
+    ['seance', 'Write your workout, Lacet finds where', 'A quiet, flat spot, with Lacet+'],
     ['filtres', 'Run or ride, your way', 'Flat or hilly, road or trail'],
     ['bilan', 'Your runs stay yours', 'No account, kept on your iPhone'],
   ],
@@ -57,6 +60,11 @@ const wordsOf = (lang) => {
   // Avec le nom de la rue derrière : « Tourne à droite » tout court montre moins bien l'app.
   return {
     find: t('Trouver ma boucle'),
+    workout: t('Séance'),
+    where: t('Trouver où'),
+    end: t('Terminer'),
+    back: t('Revenir au générateur'),
+    routes: t('Mes parcours'),
     start: t('Démarrer'),
     leave: t('Partir sans télécharger'),
     why: t('Pourquoi cette note ?'),
@@ -156,13 +164,15 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
     { home: HOME, morning: MORNING },
   )
   const page = await context.newPage()
-  // « Démarrer » n'existe que dans l'app iPhone : on le rend ici, et on garde la
-  // boucle choisie pour que le faux GPS la suive.
+  // « Démarrer » et la liste des sorties n'existent que dans l'app iPhone : on les rend
+  // ici, et on garde la boucle choisie pour que le faux GPS la suive.
   await page.route('**/src/App.jsx*', async (route) => {
     const response = await route.fetch()
     const code = await response.text()
-    const opened = code.replace(/onStart: isNative\(\) \? startRoute : null/, 'onStart: ((window.__route = selected), startRoute)')
-    if (opened === code) throw new Error('App.jsx a changé : « Démarrer » introuvable')
+    const opened = code
+      .replace('onStart: isNative() ? startRoute : null', 'onStart: ((window.__route = selected), startRoute)')
+      .replace('runs: isNative()', 'runs: true')
+    if (!opened.includes('window.__route') || !opened.includes('runs: true')) throw new Error('App.jsx a changé : « Démarrer » ou les sorties introuvables')
     await route.fulfill({ response, body: opened })
   })
   await page.route('**/wind?*', (route) => route.fulfill({ json: WEATHER, headers: { 'Access-Control-Allow-Origin': '*' } }))
@@ -188,13 +198,25 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   await shot('filtres')
 
   // Le relief arrive parfois trop tard : un visuel sans dénivelé ne vaut rien.
-  for (let tries = 0; ; tries += 1) {
-    if (tries === 5) throw new Error('le relief ne répond pas : relance plus tard')
-    await open()
-    await page.getByRole('button', { name: w.find }).click()
-    await page.getByRole('button', { name: w.start, exact: true }).waitFor({ timeout: 120_000 })
-    if (await page.evaluate(() => Boolean(window.__route?.elevation_profile))) break
+  const search = async (ask) => {
+    for (let tries = 0; ; tries += 1) {
+      if (tries === 5) throw new Error('le relief ne répond pas : relance plus tard')
+      await open()
+      await ask()
+      await page.getByRole('button', { name: w.start, exact: true }).waitFor({ timeout: 120_000 })
+      if (await page.evaluate(() => Boolean(window.__route?.elevation_profile))) break
+    }
   }
+  if (SLIDES[lang]) {
+    await search(async () => {
+      await page.locator('.seg button', { hasText: w.workout }).click()
+      // Le premier exemple, courir et marcher : la séance que tout le monde peut faire.
+      await page.locator('.works button').first().click()
+      await page.getByRole('button', { name: w.where }).click()
+    })
+    await shot('seance', 6000)
+  }
+  await search(() => page.getByRole('button', { name: w.find }).click())
   await shot('boucles', 6000)
   await page.locator('.rcard--on').click()
   await shot('note')
@@ -231,9 +253,19 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   // Cinq secondes sans position, et l'app dit « GPS perdu » : la photo part avant.
   await shot('course', 4000)
   await run(page, metres, Infinity)
-  // L'arrivée, confirmée, ouvre le bilan toute seule.
+  // L'arrivée, confirmée, ouvre le bilan toute seule. On le rouvre depuis « Mes
+  // parcours » : à l'arrivée, « Pas fini ? Reprendre » cache le haut de la boucle.
   await page.locator('.rundet').waitFor()
-  await shot('bilan')
+  await page.getByRole('button', { name: w.end, exact: true }).click()
+  await page.getByRole('button', { name: w.back }).click()
+  await page.getByRole('button', { name: w.routes }).last().click()
+  await page.locator('.list__row').first().click()
+  await page.waitForTimeout(5000)
+  // L'étiquette du meilleur kilomètre, tout en haut de la boucle, passerait sous l'îlot.
+  await page.locator('.fastpin').evaluateAll((pins, top) => {
+    for (const e of pins) if (e.getBoundingClientRect().top < top) e.style.visibility = 'hidden'
+  }, insets.top)
+  await shot('bilan', 0)
   await context.close()
   return shots
 }

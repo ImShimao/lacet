@@ -28,7 +28,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | 🟠 | Une note de « sécurité » peut passer pour une promesse (1.4.1, risque physique) | Fiche App Store, page d'accueil | **Fait le 12 décembre** : la [fiche](fiche-appstore.md) le dit, comme l'app |
 | ✅ | (fait le 12 décembre) **Le relecteur n'aurait pas trouvé l'abonnement** : Apple relit avec un reçu « bac à sable », que l'app prend pour la bêta, où tout est débloqué | `plus.js`, `Account.jsx` | La bêta garde tout, et montre aussi l'offre, achetable à l'essai (`canBuy`) |
 | 🟠 | Le SOS envoie un SMS : ne doit jamais se présenter comme un service d'urgence | `contact.js` | Formulation « prévenir un proche », et appeler le 112/911 reste au système |
-| 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | **Fait le 12 décembre** : cinq visuels en français et cinq en anglais, en 6,9 et 6,3 pouces, par `node scripts/captures_store.mjs` dans `frontend/` (dev lancé) ; sortie dans `docs/appstore/`, hors de git |
+| 🟢 | Captures aux tailles demandées (6,9 pouces : 1320 × 2868) | `docs/images/` est à 390 × 844 | **Fait le 12 décembre**, refaits le 25 : six visuels en français et six en anglais, en 6,9 et 6,3 pouces, par `node scripts/captures_store.mjs` dans `frontend/` (dev lancé) ; sortie dans `docs/appstore/`, hors de git |
 
 ### Côté zone de lancement
 
@@ -41,7 +41,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | ✅ | ~~Altitude hors de France demandée à Valhalla FOSSGIS~~ (fait le 11 décembre : tuiles AWS), dont l'usage commercial n'est écrit nulle part | `environment.js` | Tuiles d'altitude AWS, déjà utilisées pour le relief |
 | ✅ | Recherche d'adresse : sur l'iPhone, Plans d'Apple et Mapbox (jeton en secret GitHub) répondent déjà avec Photon | `geocode.js`, `api.js` | Rien à faire |
 | ✅ | ~~122 Mo de rues d'Alsace dans l'IPA~~ (fait le 11 décembre) : inutile ailleurs, et ça alourdit le téléchargement | `public/region` | Ne plus les livrer : l'Alsace vient des archives comme le reste |
-| 🟠 | Deux langues (français, anglais) pour une zone où l'on parle aussi allemand, néerlandais, italien, espagnol et portugais | `locales/` | L'anglais suffit au lancement ; allemand puis espagnol en premier ensuite |
+| 🟢 | ~~Deux langues pour une zone qui en parle sept~~ (fait le 12 décembre dans l'app, puis sur le site) : la fiche, elle, n'est qu'en français et en anglais | `locales/`, [fiche](fiche-appstore.md) | L'anglais suffit au lancement ; allemand puis espagnol en premier ensuite |
 
 ### Côté qualité
 
@@ -264,10 +264,11 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
       (14 décembre 2026, <https://lacet.lacet.workers.dev/>).
 - [ ] Notes de relecture : à quoi servent le GPS et la voix en arrière-plan,
       vidéo d'une sortie, et comment essayer sans courir.
-- [ ] **Mode démonstration** : simuler une sortie le long d'une boucle (le
-      survol 3D sait déjà la parcourir) pour que le relecteur entende la voix
-      sans quitter son bureau.
-- [ ] Questionnaire d'âge (4+), export cryptographique (déjà déclaré « non »).
+- [x] **Mode démonstration** : partie d'« Essayer à Annecy », la sortie est simulée,
+      pour que le relecteur entende la voix sans quitter son bureau. En panne puis
+      réparé le 25 décembre 2026 : depuis que le départ rejoint la rue, l'app
+      attendait un vrai GPS.
+- [ ] Questionnaire d'âge (9+ : [pourquoi](fiche-appstore.md#les-autres-cases)), export cryptographique (déjà déclaré « non »).
 - [x] [Fiche en français et en anglais](fiche-appstore.md) : sous-titre, description
       qui ne promet pas la sécurité, captures, mots-clés.
 - [ ] Bonus du compte payant : **Apple Santé** devient possible (écarté jusqu'ici
