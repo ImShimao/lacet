@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DICTIONARIES } from '../i18n'
 import {
+  CATEGORIES,
   asCoordinates,
   decodePlusCode,
   recoverPlusCode,
@@ -84,6 +86,8 @@ describe('des coordonnées collées', () => {
     const results = await search('46.2578, 7.3856', { fetchImpl: jamais })
     expect(results).toHaveLength(1)
     expect(results[0].kind).toBe('Point')
+    // « coordonnées » restait en français sous un point, dans les six autres langues.
+    expect(results[0].label).toBe('')
   })
 })
 
@@ -91,6 +95,13 @@ describe('les résultats de Photon', () => {
   it('écarte ce qui n’est pas un lieu de rendez-vous', () => {
     expect(fromPhoton(feature('Fitness One', [8.3, 47.0], { osm_key: 'emergency', osm_value: 'defibrillator' }))).toBeNull()
     expect(fromPhoton(feature('Piscine', [7.2, 47.9], { osm_key: 'highway', osm_value: 'bus_stop' }))).toBeNull()
+  })
+
+  // Sous « Annecy » : deux cantons électoraux, et deux bretelles d'autoroute.
+  it('écarte les cantons et les sorties d’autoroute', () => {
+    expect(fromPhoton(feature('Annecy-2', [6.12, 45.9], { osm_key: 'boundary', osm_value: 'political' }))).toBeNull()
+    expect(fromPhoton(feature('Annecy Nord, Sortie 17', [6.08, 45.93], { osm_key: 'highway', osm_value: 'motorway_link' }))).toBeNull()
+    expect(fromPhoton(feature('Annecy Centre', [6.1, 45.88], { osm_key: 'highway', osm_value: 'motorway_junction' }))).toBeNull()
   })
 
   it('nomme une adresse par son numéro et sa rue', () => {
@@ -101,6 +112,15 @@ describe('les résultats de Photon', () => {
     expect(place.label).toBe('68500 Guebwiller')
     // La rue voyage avec le lieu : c'est sur elle que la boucle partira.
     expect(place.street).toBe('Rue de la République')
+  })
+
+  // « Quartier · Auvergne-Rhône-Alpes, France » ne tenait pas sur une ligne, et
+  // une adresse de France taisait déjà son pays.
+  it('situe une ville de France par sa région, une autre par son pays aussi', () => {
+    const ville = (name, state, country) => fromPhoton(feature(name, [6.13, 45.9], { osm_key: 'place', osm_value: 'city', state, country })).label
+    expect(ville('Annecy', 'Auvergne-Rhône-Alpes', 'France')).toBe('Auvergne-Rhône-Alpes')
+    expect(ville('Nantes', 'Québec', 'Canada')).toBe('Québec, Canada')
+    expect(ville('Paris', undefined, 'France')).toBe('France')
   })
 
   it('dit le genre du lieu en mots de tous les jours', () => {
@@ -136,15 +156,15 @@ describe('le classement', () => {
     expect(rankPlaces(places, GUEBWILLER)).toHaveLength(1)
   })
 
-  it('ne montre qu’une fois une ville et le canton qui porte son nom', () => {
-    // Ce que Photon répond à « Guebwiller » : la ville, puis le canton, dont le
+  it('ne montre qu’une fois une ville et la surface qui porte son nom', () => {
+    // Ce que Photon répond à « Guebwiller » : la ville, puis ses limites, dont le
     // point est le centre de la surface, à 1,9 km du bourg. Deux lignes
     // « Guebwiller » se suivaient, et rien ne disait laquelle choisir.
     const lieux = () => [
       fromPhoton(feature('Guebwiller', [7.2113271, 47.9094629], { osm_key: 'place', osm_value: 'town', type: 'city', state: 'Grand Est' })),
-      fromPhoton(feature('Guebwiller', [7.1876573, 47.9155244], { osm_key: 'boundary', osm_value: 'political', type: 'other', state: 'Grand Est' })),
+      fromPhoton(feature('Guebwiller', [7.1876573, 47.9155244], { osm_key: 'boundary', osm_value: 'administrative', type: 'other', state: 'Grand Est' })),
     ]
-    // Depuis la forêt à l'ouest, le centre du canton est plus proche que la
+    // Depuis la forêt à l'ouest, le centre de la surface est plus proche que la
     // ville : c'est quand même la ville, le point précis, qui reste.
     for (const near of [GUEBWILLER, { lat: 47.92, lon: 7.17 }, null]) {
       const ranked = rankPlaces(lieux(), near, 'Guebwiller')
@@ -153,6 +173,18 @@ describe('le classement', () => {
       expect(ranked[0].lon).toBeCloseTo(7.2113, 4)
       expect(ranked[0]).not.toHaveProperty('area')
     }
+  })
+
+  // « Annecy » proposait l'avenue de Genève et la rue des Pâquerettes : des rues
+  // de la ville, que personne n'avait demandées.
+  it('sous le nom d’une ville, laisse ses rues de côté', () => {
+    const near = { lat: 45.9, lon: 6.12 }
+    const ville = fromPhoton(feature('Annecy', [6.1289, 45.8992], { osm_key: 'place', osm_value: 'city', state: 'Auvergne-Rhône-Alpes' }))
+    const rue = (short, lon) => ({ short, label: '74000 Annecy', kind: 'Rue', lat: 45.91, lon, group: `${short}|poi` })
+    const rues = [rue('Avenue de Genève', 6.12), rue('Rue d’Annecy', 6.14)]
+    expect(rankPlaces([ville, ...rues], near, 'Annecy').map((p) => p.short)).toEqual(['Annecy', 'Rue d’Annecy'])
+    // Une rue demandée, elle, reste.
+    expect(rankPlaces([ville, ...rues], near, 'avenue de geneve annecy')[0].short).toBe('Avenue de Genève')
   })
 
   it('garde deux lieux distincts du même nom', () => {
@@ -722,8 +754,9 @@ describe('un mot commencé en dernier', () => {
     const fetchImpl = async (url) => {
       const q = new URL(String(url)).searchParams.get('q')
       if (!String(url).includes('photon')) return { ok: true, json: async () => ({ features: [] }) }
-      const features =
-        q === 'gueb'
+      const features = String(url).includes('/reverse')
+        ? [ecole('École Rebzunft', 'Guebwiller', [7.215, 47.908])]
+        : q === 'gueb'
           ? [feature('Guebwiller', [7.21, 47.91], { osm_key: 'place', osm_value: 'town' })]
           : q === 'ecole Guebwiller'
             ? [ecole('École Rebzunft', 'Guebwiller', [7.215, 47.908])]
@@ -826,6 +859,7 @@ describe('les plus codes de Google', () => {
     }
     const [place] = await search('r7vm+8h', { near: GUEBWILLER, fetchImpl })
     expect(place.short).toBe('R7VM+8H')
+    expect(place.label).toBe('')
     expect(place.lat).toBeCloseTo(LT2S.lat, 4)
     expect(asked).toEqual([])
   })
@@ -865,5 +899,223 @@ describe('la recherche d’Apple Plans, dans l’app', () => {
       const results = await search('macdo', { near: GUEBWILLER, fetchImpl, apple })
       expect(results[0].short).toBe("McDonald's")
     }
+  })
+})
+
+/**
+ * Relevé le 25 décembre 2026 : vingt-quatre recherches comparées au point que
+ * montre Google Maps. Quinze tombaient juste. Les neuf autres sont ici.
+ */
+describe('face à Google Maps', () => {
+  const LYON = { lat: 45.764, lon: 4.8357 }
+  const lieu = (nom, at, osm, props = {}) => {
+    const [osm_key, osm_value] = osm.split(':')
+    return feature(nom, at, { osm_key, osm_value, ...props })
+  }
+  /** Photon, qui répond selon la question posée ; les autres annuaires ne savent rien. */
+  const photon = (answer) => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      const u = new URL(String(url))
+      const mine = u.host.includes('photon')
+      const question = { path: u.pathname, q: u.searchParams.get('q'), tags: u.searchParams.getAll('osm_tag'), lat: u.searchParams.get('lat') }
+      if (mine) asked.push(question)
+      return { ok: true, json: async () => ({ features: (mine && answer(question)) || [], results: [] }) }
+    }
+    return { asked, fetchImpl }
+  }
+  const byKind = (tag) => (question) => question.tags.includes(tag)
+
+  it('écarte les bouches de métro, arrêts de tram, ascenseurs et abris à vélos', () => {
+    for (const osm of ['railway:subway_entrance', 'railway:tram_stop', 'highway:elevator', 'amenity:bicycle_rental', 'amenity:bicycle_parking', 'information:board'])
+      expect(fromPhoton(lieu('Stade de Gerland', [4.83, 45.72], osm)), osm).toBeNull()
+  })
+
+  it('demande à l’annuaire de les taire : ils prenaient toutes les places', async () => {
+    // « gare de nantes » : quatorze réponses, quatorze quais de la gare routière.
+    const { asked, fetchImpl } = photon(() => [lieu('Nantes', [-1.542, 47.217], 'railway:station')])
+    await search('nantes', { near: { lat: 47.218, lon: -1.553 }, fetchImpl })
+    expect(asked[0].tags).toEqual(expect.arrayContaining(['!highway:platform', '!railway:subway_entrance', '!emergency']))
+  })
+
+  it('garde les petites gares : « gare de Merxheim » rendait son parking', () => {
+    expect(fromPhoton(lieu('Merxheim', [7.3, 47.91], 'railway:halt')).kind).toBe('Gare')
+  })
+
+  it('ne compte pas les petits mots contre un nom', () => {
+    const exact = similarity('machines de l’ile', { short: 'Machines de l’île', label: '' })
+    expect(similarity('machines de l’ile', { short: 'Les Machines de l’Île', label: '' })).toBe(exact)
+    expect(similarity('le semnoz', { short: 'Semnoz', label: '' })).toBe(1)
+    // Un nom qui n'est fait que d'eux reste un nom.
+    expect(similarity('les', { short: 'Les', label: '' })).toBe(1)
+  })
+
+  it('à nom égal, met le lieu devant la rue qui porte son nom', () => {
+    const ranked = rankPlaces(
+      [
+        fromPhoton(lieu('Machines de l’île', [-1.5637, 47.2047], 'highway:pedestrian', { type: 'street' })),
+        fromPhoton(lieu('Les Machines de l’Île', [-1.5643, 47.206], 'tourism:attraction')),
+      ],
+      { lat: 47.2, lon: -1.5637 },
+      'machines de l’ile',
+    )
+    expect(ranked[0].kind).toBeNull()
+  })
+
+  it('ne met pas un lieu-dit devant le lieu qu’on a nommé', () => {
+    const places = [
+      fromBan(banFeature('Parc de la Petite-Orangerie', [7.784, 48.6025], { type: 'locality', score: 0.61 })),
+      fromPhoton(lieu('Parc de l’Orangerie', [7.7745, 48.5917], 'leisure:park')),
+    ]
+    expect(rankPlaces(places, { lat: 48.5734, lon: 7.7521 }, 'parc de l’orangerie')[0].short).toBe('Parc de l’Orangerie')
+  })
+
+  it('lit aussi le numéro d’une adresse qui commence par sa commune', () => {
+    const near = { lat: 45.8992, lon: 6.1294 }
+    const places = [
+      { short: 'Annecy le Vieux 55 Avenue du Petit Port', label: '74940 Annecy', kind: 'Adresse', lat: 45.906, lon: 6.153 },
+      fromPhoton(lieu('Avenue du Petit Port', [6.1463, 45.9046], 'highway:secondary', { type: 'street', city: 'Annecy', postcode: '74940' })),
+    ]
+    expect(rankPlaces(places, near, '15 avenue du petit port annecy le vieux')[0].kind).toBe('Rue')
+  })
+
+  it('rend les boulangeries d’à côté, pas celle qui s’appelle « Boulangerie » à 51 km', async () => {
+    const { fetchImpl } = photon((question) =>
+      question.path === '/reverse' && byKind('shop:bakery')(question)
+        ? [lieu('Poulaillon', [7.215, 47.91], 'shop:bakery'), lieu('Gross', [7.211, 47.909], 'shop:bakery')]
+        : [lieu('Boulangerie', [6.6, 47.7], 'shop:bakery')],
+    )
+    const found = await search('une boulangerie', { near: GUEBWILLER, fetchImpl })
+    expect(found.map((p) => p.short)).toEqual(['Gross', 'Poulaillon'])
+  })
+
+  it('reconnaît chaque pastille dans chaque langue : elle tape son nom traduit', () => {
+    const chips = CATEGORIES.filter((c) => c.icon)
+    expect(chips).toHaveLength(7)
+    for (const chip of chips)
+      for (const [code, dict] of Object.entries(DICTIONARIES)) expect(categoryOf(dict[chip.label] ?? chip.label)?.key, `${chip.label} (${code})`).toBe(chip.key)
+  })
+
+  it('cherche une piscine par son nom : beaucoup sont notées « centre sportif »', async () => {
+    const { asked, fetchImpl } = photon(() => [lieu('Piscine Aqualia', [7.36, 48.07], 'leisure:sports_centre')])
+    const [first] = await search('piscine', { near: { lat: 48.0777, lon: 7.3579 }, fetchImpl })
+    expect(first.short).toBe('Piscine Aqualia')
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toMatchObject({ path: '/api/', q: 'piscine' })
+  })
+
+  it('met le stade devant la station de métro qui porte son nom', async () => {
+    const { fetchImpl } = photon((question) =>
+      question.q === 'gerland' && byKind('leisure:stadium')(question)
+        ? [lieu('Matmut Stadium de Gerland', [4.8322, 45.7238], 'leisure:stadium', { city: 'Lyon' })]
+        : [lieu('Stade de Gerland—Le LOU', [4.831, 45.7267], 'railway:station', { city: 'Lyon' })],
+    )
+    const found = await search('stade de gerland', { near: LYON, fetchImpl })
+    expect(found.map((p) => p.short)).toEqual(['Matmut Stadium de Gerland', 'Stade de Gerland—Le LOU'])
+  })
+
+  it('met l’hôpital devant la rue de l’Hôpital, même s’il s’appelle « centre hospitalier »', () => {
+    const places = [
+      fromPhoton(lieu('Rue de l’Hôpital', [6.0956, 45.9157], 'highway:residential', { type: 'street', city: 'Annecy' })),
+      fromPhoton(lieu('Centre hospitalier Annecy-Genevois', [6.1174, 45.9322], 'amenity:hospital', { city: 'Épagny Metz-Tessy' })),
+    ]
+    expect(rankPlaces(places, { lat: 45.8992, lon: 6.1294 }, 'hopital annecy')[0].kind).toBe('Hôpital')
+  })
+
+  it('« piscine guebwiller » rend celles de Guebwiller, dans les deux sens', async () => {
+    for (const typed of ['pharmacie guebwiller', 'guebwiller pharmacie']) {
+      resetProviders()
+      const { fetchImpl } = photon((question) => {
+        if (question.path === '/reverse') return question.lat === '47.91' ? [lieu('Du Florival', [7.212, 47.909], 'amenity:pharmacy', { city: 'Guebwiller' })] : []
+        if (question.q === 'guebwiller' && !byKind('amenity:pharmacy')(question)) return [lieu('Guebwiller', [7.2113, 47.9095], 'place:town')]
+        return [lieu('Rue de Guebwiller', [7.33, 48.07], 'highway:residential', { type: 'street', city: 'Colmar' })]
+      })
+      const [first] = await search(typed, { near: { lat: 48.0777, lon: 7.3579 }, fetchImpl })
+      expect(first.short, typed).toBe('Du Florival')
+      // La distance reste celle de l'utilisateur, pas celle du centre de Guebwiller.
+      expect(Math.round(first.distance_m / 1000)).toBe(22)
+    }
+  })
+
+  it('« gare de Merxheim » rend la gare, pas le parking qui porte ce nom', async () => {
+    const { fetchImpl } = photon((question) =>
+      question.q === 'merxheim' && byKind('railway:halt')(question)
+        ? [lieu('Merxheim', [7.3, 47.91], 'railway:halt', { city: 'Merxheim' })]
+        : [lieu('Gare de Merxheim', [7.301, 47.912], 'amenity:parking', { city: 'Merxheim' })],
+    )
+    expect((await search('gare de merxheim', { near: GUEBWILLER, fetchImpl }))[0].kind).toBe('Gare')
+  })
+
+  it('« lac » rend les lacs, pas les bassins et les fontaines du coin', async () => {
+    const { fetchImpl } = photon(() => [
+      lieu('Les Trois Grâces', [7.212, 47.91], 'natural:water'),
+      lieu('Lac de la Lauch', [7.08, 47.93], 'natural:water'),
+    ])
+    expect((await search('le lac', { near: GUEBWILLER, fetchImpl })).map((p) => p.short)).toEqual(['Lac de la Lauch'])
+  })
+
+  it('met la rue trouvée devant une position approchée du même nom', () => {
+    const near = { lat: 45.8992, lon: 6.1294 }
+    const places = [
+      fromPhoton(lieu('Avenue du Petit Port', [6.1463, 45.9046], 'highway:secondary', { type: 'street', city: 'Annecy', postcode: '74940' })),
+      { short: 'Avenue du Petit Port', label: '74940 Annecy', kind: 'Adresse', lat: 45.904, lon: 6.1432, rough: true },
+    ]
+    expect(rankPlaces(places, near, '15 avenue du petit port annecy le vieux')[0].kind).toBe('Rue')
+  })
+
+  it('ne va pas chercher un lieu du bon genre à l’étranger', () => {
+    // Le stade de la Lauch manque à OpenStreetMap : la salle d'Alb-Lauchert, à
+    // 140 km, passait devant tout ce qu'il y a à Colmar.
+    const places = [
+      fromPhoton(lieu('Alb-Lauchert-Sport- und Schwimmhalle', [9.2, 48.3], 'leisure:sports_centre', { city: 'Gammertingen' })),
+      fromPhoton(lieu('Stade de l’Institut de l’Assomption et du Collège Épiscopal Saint-André', [7.35, 48.07], 'leisure:pitch', { street: 'Lauchwerb', city: 'Colmar' })),
+    ]
+    expect(rankPlaces(places, { lat: 48.0777, lon: 7.3579 }, 'stade de la lauch')[0].kind).toBe('Terrain de sport')
+  })
+
+  it('ne prend ni une rue ni une ville pour un genre de lieu', async () => {
+    const { asked, fetchImpl } = photon(({ q }) =>
+      q === 'bar le duc'
+        ? [lieu('Le Duc', [7.21, 47.9], 'amenity:bar'), lieu('Bar-le-Duc', [5.16, 48.77], 'place:town')]
+        : [lieu('Rue de la Piscine', [7.2, 47.9], 'highway:residential', { type: 'street' })],
+    )
+    expect((await search('bar le duc', { near: GUEBWILLER, fetchImpl }))[0].short).toBe('Bar-le-Duc')
+    expect((await search('rue de la piscine', { near: GUEBWILLER, fetchImpl }))[0].kind).toBe('Rue')
+    expect(asked).toHaveLength(2)
+  })
+
+  it('ajoute les boulangeries de Plans à celles d’OpenStreetMap, et rien d’autre', async () => {
+    const { fetchImpl } = photon(() => [lieu('Poulaillon', [7.22, 47.91], 'shop:bakery')])
+    const plans = (name, category, lon) => ({ name, category, address: false, city: 'Guebwiller', postalCode: '68500', country: 'FR', lat: 47.9097, lon })
+    const apple = async () => [
+      plans('Fournil neuf', 'MKPOICategoryBakery', 7.211),
+      plans('Boulangerie Location', 'MKPOICategoryStore', 7.2107),
+      plans('Trop loin', 'MKPOICategoryBakery', 8.2),
+    ]
+    const found = await search('boulangerie', { near: GUEBWILLER, fetchImpl, apple })
+    expect(found.map((p) => p.short)).toEqual(['Fournil neuf', 'Poulaillon'])
+  })
+})
+
+/**
+ * Un délai dépassé n'est pas un refus. Une seule réponse perdue, dans une zone
+ * de mauvais réseau, fermait la porte de Photon une minute : la recherche
+ * « déconnait » jusque-là, et le mauvais résultat restait en mémoire.
+ */
+describe('une réponse perdue', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const ville = feature('Guebwiller', [7.2113, 47.9095], { osm_key: 'place', osm_value: 'town' })
+  const perdu = async (url, options = {}) => {
+    if (String(url).includes('nominatim')) return { ok: true, json: async () => [{ lat: '47.9', lon: '7.2', display_name: 'Ailleurs', name: 'Ailleurs' }] }
+    if (!String(url).includes('photon')) return { ok: true, json: async () => ({ features: [], results: [] }) }
+    return new Promise((_, rejette) => options.signal?.addEventListener('abort', () => rejette(new DOMException('coupé', 'AbortError'))))
+  }
+  const revenu = async (url) => ({ ok: true, json: async () => ({ features: String(url).includes('photon') ? [ville] : [], results: [] }) })
+
+  it('n’éloigne Photon que quelques secondes, et sa recherche n’est pas gardée', async () => {
+    expect((await search('guebwiller', { near: GUEBWILLER, fetchImpl: perdu, timeoutMs: 20 }))[0].short).toBe('Ailleurs')
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 6_000)
+    expect((await search('guebwiller', { near: GUEBWILLER, fetchImpl: revenu }))[0].short).toBe('Guebwiller')
   })
 })

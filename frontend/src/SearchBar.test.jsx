@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+import { setLang } from './i18n'
 
 /**
  * Le champ de recherche d'un départ.
@@ -30,7 +31,10 @@ beforeEach(async () => {
   cherche.mockReset()
   SearchBar = (await import('./SearchBar.jsx')).default
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setLang('fr')
+})
 
 function taper(texte) {
   const champ = screen.getByRole('combobox')
@@ -240,6 +244,20 @@ describe('comme dans Plans', () => {
     expect(screen.getByRole('combobox')).toHaveValue('Parcs')
     expect(await screen.findByRole('option', { name: /Neuenbourg/ })).toBeInTheDocument()
     expect(cherche).toHaveBeenCalledWith('Parcs', expect.anything(), { lat: 47.9, lon: 7.2 })
+  })
+
+  it('dit le genre d’un lieu dans la langue de l’app, jusque dans les départs récents', async () => {
+    setLang('en')
+    cherche.mockResolvedValue([lieu('Du Florival', { kind: 'Pharmacie' })])
+    const { unmount } = render(<SearchBar onPick={() => {}} />)
+    taper('florival')
+    const row = await screen.findByRole('option', { name: 'Du Florival, Pharmacy, 68500 Guebwiller' })
+    expect(row).toHaveTextContent('Pharmacy · 68500 Guebwiller')
+    fireEvent.click(row)
+    unmount()
+
+    render(<SearchBar onPick={() => {}} />)
+    expect(screen.getByRole('option', { name: /Du Florival/ })).toHaveTextContent('Pharmacy')
   })
 
   it('met en gras ce qui répond à la frappe, accents ignorés', async () => {

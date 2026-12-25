@@ -14,7 +14,7 @@ import { CATEGORIES, fold } from './engine/geocode'
 import { haversineM } from './engine/geo'
 
 import useAboveKeyboard from './useAboveKeyboard'
-import { lang, t } from './i18n'
+import { lang, t, tx } from './i18n'
 
 // Les lieux de l'appareil qui répondent à la frappe passent devant ceux du
 // réseau, mais n'en prennent pas toute la place.
@@ -212,13 +212,13 @@ export default function SearchBar({
   // Champ vide, tout ; en tapant, ce qui répond à la frappe — comme l'historique
   // de Plans, qui revient avant que le réseau ait répondu, et même sans lui.
   const saved = places.map((p) => ({ short: p.name, label: t('Départ nommé'), lat: p.lat, lon: p.lon, street: p.street, source: 'saved' }))
-  const recent = recents.map((p) => ({ ...p, short: p.label, label: p.sub, kind: null, source: 'recent' }))
+  const recent = recents.map((p) => ({ ...p, short: p.label, label: t(p.sub), kind: null, source: 'recent' }))
   const local = memories
     ? [...saved, ...recent]
     : [...saved, ...recent].filter((p) => matches(`${p.short} ${p.label}`, query)).slice(0, LOCAL_MAX)
   const found = memories ? [] : results.filter((r) => !local.some((p) => haversineM([p.lon, p.lat], [r.lon, r.lat]) < SAME_M))
   const shown = [...local, ...found]
-  const chips = memories && near ? CATEGORIES : []
+  const chips = memories && near ? CATEGORIES.filter((c) => c.icon) : []
   const visible = !wish && (shown.length > 0 || empty || chips.length > 0)
 
   const forget = (place) => {
@@ -380,7 +380,7 @@ export default function SearchBar({
               aria-selected={i === active}
               // Le nom d'un seul tenant pour VoiceOver : le gras le coupait en
               // morceaux (« Col », « mar »).
-              aria-label={[place.short, place.kind, place.label, place.distance_m != null && distanceText(place.distance_m)]
+              aria-label={[place.short, tx(place.kind), place.label, place.distance_m != null && distanceText(place.distance_m)]
                 .filter(Boolean)
                 .join(', ')}
               className={`search__row ${i === active ? 'search__row--on' : ''}`}
@@ -405,7 +405,7 @@ export default function SearchBar({
                     bon quartier, pas forcément le bon bâtiment — on le dit,
                     pour qu'on ajuste le repère au besoin. */}
                 {(place.kind || place.label || place.rough) && (
-                  <em>{[place.kind, place.label, place.rough && t('position approchée')].filter(Boolean).join(' · ')}</em>
+                  <em>{[tx(place.kind), place.label, place.rough && t('position approchée')].filter(Boolean).join(' · ')}</em>
                 )}
               </span>
             </button>
@@ -457,7 +457,7 @@ const KIND_ICONS = {
   Parc: 'forest', Jardin: 'forest', Forêt: 'forest', Bois: 'forest', 'Réserve naturelle': 'forest',
   Sommet: 'mountain', 'Point de vue': 'view',
   Stade: 'run', Piste: 'run', 'Centre sportif': 'run', 'Salle de sport': 'run', 'Terrain de sport': 'run',
-  Lac: 'water', Piscine: 'water', 'Point d’eau': 'water', Fontaine: 'water',
+  Lac: 'water', 'Plan d’eau': 'water', Plage: 'water', Piscine: 'water', 'Point d’eau': 'water', Fontaine: 'water',
   Rue: 'road', Adresse: 'road', Gare: 'train', Parking: 'parking', Point: 'locate',
 }
 function iconOf(place) {
