@@ -50,25 +50,28 @@ export const VOICE_DEFAULTS = {
 }
 
 /**
- * Les voix de l'iPhone qui valent d'être proposées, les meilleures d'abord.
+ * Les voix de l'iPhone qu'on propose, les plus naturelles d'abord.
  *
- * iOS en installe des dizaines, et presque toutes sonnent comme des robots :
- * les voix « fantaisie » (Bahh, Bells…), celles d'Eloquence (Eddy, Flo, Grandma,
- * Grandpa, Jacques, Reed, Rocko, Sandy, Shelley) et les versions compactes, que
- * le téléphone garde pour quand rien de mieux n'est téléchargé. Seules restent
- * les voix « améliorées » et « premium », qu'on télécharge dans Réglages ›
- * Accessibilité › Contenu énoncé › Voix. La voix du système reste toujours
- * proposée à part : c'est la meilleure tant qu'on n'en a pas téléchargé.
+ * Dehors, celles qui sonnent comme des robots : les voix « fantaisie » (Bahh,
+ * Bells…) et celles d'Eloquence (Eddy, Flo, Grandma, Jacques, Rocko…). Les voix
+ * de base (Thomas, Amélie…) partaient avec elles : tant qu'on n'avait rien
+ * téléchargé, il n'y avait rien à choisir, et le réglage ne se montrait pas.
  *
- * `quality` et `novelty` viennent de `VoicePlugin.swift` ; une version d'avant
- * ne donnait qu'`enhanced`, et l'identifiant trahit encore les robots.
+ * Une voix téléchargée s'ajoute à sa version de base au lieu de la remplacer,
+ * sous un nom à peine différent (« Thomas (premium) ») : on ne montre que la
+ * meilleure. `ids` garde les autres, pour retrouver un choix fait avant.
  */
-export function naturalVoices(list = []) {
-  const rank = { premium: 2, enhanced: 1 }
-  return list
-    .filter((v) => !v.novelty && !/eloquence|speech\.synthesis\.voice/i.test(v.id))
-    .filter((v) => (v.quality ? v.quality !== 'default' : v.enhanced))
-    .sort((a, b) => (rank[b.quality] ?? 1) - (rank[a.quality] ?? 1) || a.name.localeCompare(b.name))
+export function offeredVoices(list = []) {
+  const rank = (v) => ({ premium: 2, enhanced: 1 })[v.quality] ?? (v.id.includes('super-compact') ? -1 : 0)
+  const best = new Map()
+  for (const v of list) {
+    if (v.novelty || /eloquence|speech\.synthesis\.voice/i.test(v.id)) continue
+    const name = v.name.replace(/\s*\(.*\)$/, '')
+    const had = best.get(name + v.language)
+    const kept = had && rank(had) >= rank(v) ? had : { ...v, name }
+    best.set(name + v.language, { ...kept, ids: [...(had?.ids ?? []), v.id] })
+  }
+  return [...best.values()].sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name))
 }
 
 /** Le débit de la voix, en multiple du débit d'origine. */

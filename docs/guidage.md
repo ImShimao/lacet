@@ -89,13 +89,19 @@ l'ajouter ou l'enlever, « Écouter » la dit (`voice.js`,
 qu'ils disent — temps du kilomètre, allure moyenne, temps couru ; et l'annonce
 d'un virage plus tôt (×1,5) ou plus tard (×0,6). Seul le confort se règle : le
 « maintenant », les alertes de traversée et d'écart se disent toujours.
-La même page règle aussi la voix de l'iPhone utilisée — seules les voix
-« améliorées » et « premium » sont proposées à côté de celle du système
-(`naturalVoices` dans `voice.js`) : les voix fantaisie, celles d'Eloquence (Eddy,
-Flo, Grandma, Jacques…) et les compactes sonnent comme des robots ; sans voix
-naturelle téléchargée (Réglages › Accessibilité › Contenu énoncé › Voix), la
-ligne ne s'affiche pas, et la liste est relue quand iOS la rend vide au
-premier appel —, son débit, son **volume** (faible,
+La même page règle aussi **qui parle** : « Choisis la voix » montre les voix de
+l'iPhone dans la langue de l'app, avec leur prénom, homme ou femme, et leur pays ;
+en toucher une la choisit et la fait entendre. Les voix de base y sont, et les
+voix « améliorées » ou « premium » qu'on a téléchargées passent devant, marquées
+« voix naturelle » ; une voix présente en plusieurs qualités ne se montre qu'une
+fois, dans la meilleure (`offeredVoices` dans `voice.js`). Restent dehors les voix
+fantaisie et celles d'Eloquence (Eddy, Flo, Grandma, Jacques…), qui sonnent comme
+des robots. iOS ne laisse pas une app télécharger une voix, ni savoir lesquelles
+existent : « Ajouter une voix » donne le chemin (Réglages › Accessibilité › Lire et
+énoncer › Voix, « Contenu énoncé » avant iOS 26), et la liste se relit au retour.
+Les voix de Siri, elles, sont fermées aux apps. Sur Android, la liste ne se montre
+pas : la voix se choisit dans les paramètres.
+Viennent ensuite son débit, son **volume** (faible,
 moyen, fort : `utterance.volume`), ce que devient la **musique** pendant une
 phrase — baissée (`duckOthers`) ou en pause (session sans mélange, rendue avec
 `notifyOthersOnDeactivation` ; Apple Musique reprend seule, d'autres apps non) —

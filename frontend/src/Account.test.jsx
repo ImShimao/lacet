@@ -11,10 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  * mêmes noms. Le retour d'une page, lui, ramène là où l'on était.
  */
 
-const phone = vi.hoisted(() => ({ on: false }))
+const phone = vi.hoisted(() => ({ on: false, voices: [] }))
 vi.mock('./platform', () => ({ isNative: () => phone.on, saveTextFile: vi.fn(), haptic: vi.fn() }))
 vi.mock('./native', () => ({
-  voicesNative: async () => [],
+  voicesNative: async () => phone.voices,
   lockScreenStatus: async () => ({ supported: true, enabled: true, extension: true }),
   appVersion: async () => null,
 }))
@@ -42,6 +42,7 @@ const choisi = (titre) => dans(titre).getAllByRole('button').find((b) => b.getAt
 
 beforeEach(() => {
   phone.on = false
+  phone.voices = []
   localStorage.clear()
   wipe()
 })
@@ -149,6 +150,43 @@ describe('la voix', () => {
     expect(screen.getByRole('button', { name: /En avance/ })).toBeTruthy()
   })
 
+  const THOMAS = { id: 'compact.fr-FR.Thomas', name: 'Thomas', language: 'fr-FR', quality: 'default', gender: 'male' }
+  const AMELIE = { id: 'compact.fr-CA.Amelie', name: 'Amélie', language: 'fr-CA', quality: 'default', gender: 'female' }
+  const voix = () => screen.getAllByRole('radio').map((b) => b.textContent)
+  const cochee = () => screen.getByRole('radio', { checked: true }).textContent
+
+  it('propose les voix de l’iPhone, et fait entendre celle qu’on touche', async () => {
+    phone.on = true
+    phone.voices = [THOMAS, AMELIE]
+    render(page('voice'))
+    await screen.findByRole('radio', { name: /Thomas/ })
+    expect(voix()).toEqual(["Comme l'iPhone", 'AmélieFemme · Canada', 'ThomasHomme · France'])
+    expect(cochee()).toBe("Comme l'iPhone")
+
+    said.text = null
+    toucher('radio', /Amélie/)
+    expect(voiceSettings().voiceId).toBe(AMELIE.id)
+    expect(cochee()).toContain('Amélie')
+    // `preview` sans phrase dit celle des virages, avec la voix qui vient d'être gardée.
+    expect(said.text).toBeUndefined()
+  })
+
+  it('trouve la voix téléchargée dans les Réglages au retour, et la prend si c’est la même en mieux', async () => {
+    save({ voice: { ...VOICE_DEFAULTS, voiceId: THOMAS.id } })
+    phone.on = true
+    phone.voices = [THOMAS]
+    render(page('voice'))
+    await screen.findByRole('radio', { name: /Thomas/ })
+    toucher('button', 'Ajouter une voix')
+    expect(screen.getByText(/Lire et énoncer › Voix/)).toBeTruthy()
+
+    phone.voices = [THOMAS, { ...THOMAS, id: 'premium.fr-FR.Thomas', name: 'Thomas (premium)', quality: 'premium' }]
+    fireEvent(document, new Event('visibilitychange'))
+    await screen.findByRole('radio', { name: /voix naturelle/ })
+    expect(voix()).toEqual(["Comme l'iPhone", 'ThomasHomme · France · voix naturelle'])
+    expect(voiceSettings().voiceId).toBe('premium.fr-FR.Thomas')
+  })
+
   it('compte en miles quand l’app est en miles', () => {
     setUnits('mi')
     render(page('voice'))
@@ -244,7 +282,7 @@ describe('avant de partir', () => {
     expect(onProfile).toHaveBeenLastCalledWith({ time_of_day: 'night' })
     toucher('radio', /^À droite/)
     expect(onProfile).toHaveBeenLastCalledWith({ side: 'right' })
-    toucher('radio', 'Libre')
+    toucher('radio', 'Peu importe')
     expect(onProfile).toHaveBeenLastCalledWith({ max_grade: 0 })
     fireEvent.click(dans('À l\'ouverture').getByText('Le dernier'))
     expect(load().launchGoal).toBe('last')
@@ -272,6 +310,27 @@ describe('avant de partir', () => {
     expect(dans('Boutons affichés').getByRole('button', { name: 'Terrain' }).getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(dans('Boutons affichés').getByRole('button', { name: 'Raccourcis' }))
     expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: ['terrain'] })
+  })
+
+  it('retire et remet un onglet de l’accueil, jamais « Boucle »', () => {
+    const onProfile = vi.fn()
+    const { rerender } = render(page('home', { onProfile, params: { ...DEFAULTS, hiddenFilters: ['relief'] } }))
+    const onglet = (name) => dans('Onglets affichés').getByRole('button', { name })
+    expect(onglet('Boucle').disabled).toBe(true)
+    fireEvent.click(onglet('Séance'))
+    // Le terrain et l'allure restent comme ils sont : un onglet n'est pas un filtre.
+    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: ['relief', 'workout'] })
+    rerender(page('home', { onProfile, params: { ...DEFAULTS, hiddenFilters: ['workout'] } }))
+    expect(onglet('Séance').getAttribute('aria-pressed')).toBe('false')
+    // L'aperçu, au-dessus, montre l'accueil tel qu'il sera.
+    expect([...document.querySelectorAll('.demo--home .seg button')].map((b) => b.textContent.replace('Lacet+', '').trim())).toEqual(['Boucle', 'Aller à…', 'Libre'])
+    fireEvent.click(onglet('Séance'))
+    expect(onProfile).toHaveBeenLastCalledWith({ hiddenFilters: [] })
+  })
+
+  it('ne propose pas d’ouvrir sur un onglet retiré', () => {
+    render(page('search', { params: { ...DEFAULTS, hiddenFilters: ['journey'] } }))
+    expect(screen.queryByRole('region', { name: "À l'ouverture" })).toBeNull()
   })
 })
 

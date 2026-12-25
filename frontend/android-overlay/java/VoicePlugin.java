@@ -28,8 +28,8 @@ import java.util.Locale;
  * musique restait en sourdine jusqu'au bout de la sortie.
  *
  * Pas de méthode `voices` : les voix d'Android portent des noms de code
- * (« fr-fr-x-frc-local »). Sans elle, `voicesNative` rend une liste vide, et le
- * réglage garde la voix du système, qui se choisit dans les paramètres.
+ * (« fr-fr-x-frc-local »). La liste de « Mon compte › Voix » ne s'y montre donc
+ * pas : la voix d'Android se choisit dans les paramètres de la tablette.
  */
 @CapacitorPlugin(name = "Voice")
 public class VoicePlugin extends Plugin {

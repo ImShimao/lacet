@@ -205,7 +205,7 @@ export function searchApplePlaces(query, near, limit) {
 export const speakNative = (text, { priority = true, voice = null, rate = 1, lang = 'fr-FR', music = 'duck', volume = 1 } = {}) =>
   Voice.speak({ text, flush: priority, ...(voice ? { voice } : {}), rate, lang, music, volume }).catch(() => {})
 
-/** Les voix de l'iPhone dans la langue (`fr` ou `en`) : `[{ id, name, enhanced }]`, vide si le module manque. */
+/** Les voix de l'iPhone dans une langue (`fr`, `en`…) : `[{ id, name, language, gender, quality, novelty }]`, vide si le module manque. */
 export const voicesNative = (lang = 'fr') =>
   Voice.voices({ lang })
     .then((r) => r?.voices ?? [])

@@ -10,6 +10,7 @@ import { Choice, Block, Note, Switch } from './AccountParts.jsx'
 import { AutoPic, SosPic } from './AccountPics.jsx'
 import { PickRow } from './Prefs.jsx'
 import { LIVE_TILES, liveTile, tileKeys } from './RunPanel.jsx'
+import { isAndroid } from './android'
 import { arrivalText, departureText } from './contact'
 import { km, unitWords } from './format'
 import { isNative } from './platform'
@@ -17,8 +18,8 @@ import { milestoneParts, milestoneSpeech, spoken } from './runFormat'
 import { load, save } from './storage'
 import { useStored } from './useStored'
 import { unitLabel, unitM } from './units'
-import { naturalVoices, preview, voiceSettings } from './voice'
-import { lang, t, useLang } from './i18n'
+import { offeredVoices, preview, voiceSettings } from './voice'
+import { lang, locale, t, useLang } from './i18n'
 
 const WHEN = () => [
   { key: 1, label: t('Chaque {v1}', { v1: unitLabel() }) },
@@ -85,21 +86,47 @@ export function VoicePage() {
       </section>
       <Choice title="Quand" options={WHEN()} value={prefs.km} onChange={(value) => change({ km: value })} />
       <Choice title="Annonce des virages" options={LEADS} value={prefs.lead} onChange={(lead) => change({ lead })} />
+      <VoicePick prefs={prefs} change={change} />
       <Choice title="Volume" options={VOLUMES} value={prefs.volume ?? 'high'} onChange={(volume) => change({ volume })} />
       <Choice title="Vitesse de la voix" options={RATES} value={prefs.rate ?? 'normal'} onChange={(rate) => change({ rate })} />
       <Choice title="Ta musique" options={MUSIC} value={prefs.music ?? 'duck'} onChange={(music) => change({ music })} />
       <div className="plain-rows">
         <PickRow icon="clock" label={t('Rappel du temps')} value={prefs.timeEvery ?? 0} options={REMINDERS()} onChange={(timeEvery) => change({ timeEvery })} />
-        <VoicePick prefs={prefs} change={change} />
       </div>
       <Note icon="shield">{t('Virages, traversées et écarts du parcours sont toujours dits.')}</Note>
     </>
   )
 }
 
-/** Laquelle des voix de l'iPhone. Rien à choisir tant qu'il n'a que celle de base : la ligne ne s'affiche pas. */
+const GENDERS = { male: 'Homme', female: 'Femme' }
+/** « Femme · Canada · voix naturelle » : ce qui distingue une voix, dans la langue de l'app. */
+const voiceWords = ({ gender, language, quality }) => {
+  const country = language.split('-')[1]
+  return [
+    GENDERS[gender] && t(GENDERS[gender]),
+    /^[A-Z]{2}$/.test(country) && new Intl.DisplayNames([locale()], { type: 'region' }).of(country),
+    quality !== 'default' && t('voix naturelle'),
+  ].filter(Boolean).join(' · ')
+}
+
+// Les noms des menus sont ceux du guide de l'iPhone, dans chaque langue.
+const GET_VOICE = [
+  ['Ouvre les Réglages de l’iPhone', 'Accessibilité › Lire et énoncer › Voix. Avant iOS 26 : Contenu énoncé.'],
+  ['Télécharge une voix', 'Les « premium » sont les plus naturelles, et c’est gratuit.'],
+  ['Reviens ici', 'Elle est dans la liste.'],
+]
+
+/**
+ * Qui parle : les voix de l'iPhone, dans la langue de l'app. On en touche une, on
+ * l'entend, et c'est elle qui guidera — comme dans les Réglages d'iOS.
+ *
+ * iOS ne dit pas aux apps quelles voix se téléchargent, et ne les laisse pas les
+ * télécharger : « Ajouter une voix » montre le chemin, et la liste se relit au
+ * retour.
+ */
 function VoicePick({ prefs, change }) {
   const [voices, setVoices] = useState([])
+  const [adding, setAdding] = useState(false)
   const language = useLang()
 
   useEffect(() => {
@@ -115,33 +142,57 @@ function VoicePick({ prefs, change }) {
           if (list.length || !again) setVoices(list)
           else setTimeout(() => ask(false), 1500)
         })
+    const back = () => !document.hidden && ask(true)
     ask(true)
+    document.addEventListener('visibilitychange', back)
     return () => {
       gone = true
+      document.removeEventListener('visibilitychange', back)
     }
   }, [language])
 
-  const natural = naturalVoices(voices)
+  const offered = offeredVoices(voices)
+  const chosen = offered.find((v) => v.ids.includes(prefs.voiceId))
 
-  // Une voix robotique gardée d'avant ce tri n'est plus proposée : on rend la
-  // main à celle du système, plutôt que de la garder sans la montrer.
+  // La voix gardée n'est plus celle qu'on montre : sa version téléchargée prend
+  // la suite ; un robot d'avant ce tri rend la main à la voix de l'iPhone.
   useEffect(() => {
-    if (prefs.voiceId && voices.some((v) => v.id === prefs.voiceId) && !natural.some((v) => v.id === prefs.voiceId)) change({ voiceId: null })
+    if (chosen?.id !== prefs.voiceId && voices.some((v) => v.id === prefs.voiceId)) change({ voiceId: chosen?.id ?? null })
   }, [voices])
 
-  if (!natural.length) return null
+  // Android n'a pas encore de liste : la voix s'y choisit dans les paramètres.
+  if (isAndroid()) return null
   return (
-    <PickRow
-      icon="volume"
-      label={t('Voix utilisée')}
-      value={prefs.voiceId ?? null}
-      shown={natural.find((v) => v.id === prefs.voiceId)?.name ?? t('Voix du système')}
-      options={[
-        { key: null, label: t('Voix du système') },
-        ...natural.map((v) => ({ key: v.id, label: v.quality === 'premium' ? t('{name} (premium)', { name: v.name }) : t('{name} (améliorée)', { name: v.name }) })),
-      ]}
-      onChange={(voiceId) => change({ voiceId })}
-    />
+    <Block title="Choisis la voix" hint="Touche pour l’écouter">
+      <div className="langs langs--voices" role="radiogroup" aria-label={t('Choisis la voix')}>
+        {[{ id: null, name: t("Comme l'iPhone") }, ...offered].map((v) => (
+          <button
+            key={v.id}
+            role="radio"
+            aria-checked={v.id === (chosen?.id ?? null)}
+            onClick={() => {
+              change({ voiceId: v.id })
+              preview()
+            }}
+          >
+            <Icon name="volume" size={22} />
+            <span><b>{v.name}</b>{v.id && <small>{voiceWords(v)}</small>}</span>
+            {v.id === (chosen?.id ?? null) && <Icon name="check" size={22} />}
+          </button>
+        ))}
+        <button aria-expanded={adding} onClick={() => setAdding((on) => !on)}>
+          <Icon name="plus" size={22} />
+          <span><b>{t('Ajouter une voix')}</b></span>
+        </button>
+      </div>
+      {adding && (
+        <ol className="sendsheet__steps">
+          {GET_VOICE.map(([head, text], i) => (
+            <li key={head}><i>{i + 1}</i><span><b>{t(head)}</b><em>{t(text)}</em></span></li>
+          ))}
+        </ol>
+      )}
+    </Block>
   )
 }
 

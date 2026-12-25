@@ -13,7 +13,7 @@ const speakNative = vi.fn()
 const stopSpeechNative = vi.fn()
 vi.mock('./native', () => ({ speakNative, stopSpeechNative }))
 
-const { LEAD, RATE, VOLUME, VOICE_DEFAULTS, naturalVoices, preview, setEnabled, speak, voiceSettings } = await import('./voice')
+const { LEAD, RATE, VOLUME, VOICE_DEFAULTS, offeredVoices, preview, setEnabled, speak, voiceSettings } = await import('./voice')
 const { save } = await import('./storage')
 const { setLang } = await import('./i18n')
 
@@ -21,30 +21,32 @@ const { setLang } = await import('./i18n')
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('les voix proposées', () => {
-  it('écarte les robots et met les meilleures d’abord', () => {
+  it('garde les vraies voix, les plus naturelles d’abord, sans les robots ni les voix pour rire', () => {
     const voix = [
-      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', quality: 'default' },
-      { id: 'com.apple.eloquence.fr-FR.Eddy', name: 'Eddy', quality: 'enhanced' },
-      { id: 'com.apple.speech.synthesis.voice.Bahh', name: 'Bahh', quality: 'default' },
-      { id: 'x.fantaisie', name: 'Fantaisie', quality: 'enhanced', novelty: true },
-      { id: 'com.apple.voice.enhanced.fr-FR.Thomas', name: 'Thomas', quality: 'enhanced' },
-      { id: 'com.apple.voice.premium.fr-FR.Amelie', name: 'Amélie', quality: 'premium' },
-      { id: 'com.apple.voice.enhanced.fr-FR.Audrey', name: 'Audrey', quality: 'enhanced' },
+      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', language: 'fr-FR', quality: 'default' },
+      { id: 'com.apple.eloquence.fr-FR.Eddy', name: 'Eddy', language: 'fr-FR', quality: 'default' },
+      { id: 'com.apple.speech.synthesis.voice.Bahh', name: 'Bahh', language: 'fr-FR', quality: 'default' },
+      { id: 'x.fantaisie', name: 'Fantaisie', language: 'fr-FR', quality: 'enhanced', novelty: true },
+      { id: 'com.apple.voice.compact.fr-CA.Amelie', name: 'Amélie', language: 'fr-CA', quality: 'default' },
+      { id: 'com.apple.voice.enhanced.fr-FR.Audrey', name: 'Audrey (améliorée)', language: 'fr-FR', quality: 'enhanced' },
+      { id: 'com.apple.voice.premium.fr-FR.Aurelie', name: 'Aurélie (premium)', language: 'fr-FR', quality: 'premium' },
     ]
-    expect(naturalVoices(voix).map((v) => v.id)).toEqual([
-      'com.apple.voice.premium.fr-FR.Amelie',
-      'com.apple.voice.enhanced.fr-FR.Audrey',
-      'com.apple.voice.enhanced.fr-FR.Thomas',
+    expect(offeredVoices(voix).map((v) => [v.name, v.id])).toEqual([
+      ['Aurélie', 'com.apple.voice.premium.fr-FR.Aurelie'],
+      ['Audrey', 'com.apple.voice.enhanced.fr-FR.Audrey'],
+      ['Amélie', 'com.apple.voice.compact.fr-CA.Amelie'],
+      ['Thomas', 'com.apple.voice.compact.fr-FR.Thomas'],
     ])
   })
 
-  it('lit encore la liste d’une version d’avant, sans qualité', () => {
+  it('ne montre une même voix qu’une fois, dans sa meilleure version', () => {
     const voix = [
-      { id: 'com.apple.eloquence.fr-FR.Flo', name: 'Flo', enhanced: true },
-      { id: 'com.apple.voice.enhanced.fr-FR.Thomas', name: 'Thomas', enhanced: true },
-      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', enhanced: false },
+      { id: 'com.apple.voice.super-compact.fr-FR.Thomas', name: 'Thomas', language: 'fr-FR', quality: 'default' },
+      { id: 'com.apple.voice.compact.fr-FR.Thomas', name: 'Thomas', language: 'fr-FR', quality: 'default' },
     ]
-    expect(naturalVoices(voix).map((v) => v.id)).toEqual(['com.apple.voice.enhanced.fr-FR.Thomas'])
+    expect(offeredVoices(voix).map((v) => v.id)).toEqual(['com.apple.voice.compact.fr-FR.Thomas'])
+    const premium = { id: 'com.apple.voice.premium.fr-FR.Thomas', name: 'Thomas (premium)', language: 'fr-FR', quality: 'premium' }
+    expect(offeredVoices([...voix, premium]).map((v) => v.id)).toEqual([premium.id])
   })
 })
 
