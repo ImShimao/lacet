@@ -116,7 +116,6 @@ export default function Results({
   onReturnTrip = null,
   onFavorite,
   onStart = null,
-  onFreeRun = null,
   onScrub,
   onShowStep,
   onOpenDetail,
@@ -319,21 +318,15 @@ export default function Results({
         )}
         <StopsList {...stops} prefs={poiPrefs} distance={selected.distance_m} />
         {selected.instructions?.length > 2 && <RouteSteps steps={selected.instructions} onShow={onShowStep} />}
-        {routes.length > 1 && onCompare && !workout && (
-          <button className="sheetrow" onClick={() => requirePlus('compare') && onCompare()}>
-            <Icon name="chart" size={21} />
-            <b>{t('Comparer les {length} boucles', { length: routes.length })}<PlusTag /></b>
-            <Icon name="chevronRight" size={18} />
-          </button>
-        )}
-        {onFreeRun && (
-          <button className="sheetrow" onClick={onFreeRun}>
-            <Icon name="run" size={21} />
-            <b>{t('Courir sans itinéraire')}</b>
-            <Icon name="chevronRight" size={18} />
-          </button>
-        )}
       </div>
+      {routes.length > 1 && onCompare && !workout && (
+        <button className="tinted" onClick={() => requirePlus('compare') && onCompare()}>
+          <Icon name="chart" size={26} />
+          <span><b>{t('Comparer les {length} boucles', { length: routes.length })}</b><small>{t('côte à côte')}</small></span>
+          <PlusTag />
+          <Icon name="chevronRight" size={19} />
+        </button>
+      )}
       {go}
       {send}
     </div>

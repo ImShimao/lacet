@@ -87,6 +87,17 @@ describe('la fiche d’une boucle', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revenir aux boucles' }))
     expect(onPeek).toHaveBeenCalledTimes(1)
   })
+
+  it('finit par « Comparer », en grand, et ne propose plus de partir sans elle', () => {
+    const onCompare = vi.fn()
+    afficher({ routes: [boucle(), boucle({ id: 'r2' })], onCompare })
+    const compare = screen.getByRole('button', { name: /^Comparer les 2 boucles/ })
+    expect(compare).toHaveClass('tinted')
+    expect(compare.nextElementSibling).toHaveClass('actionbar')
+    fireEvent.click(compare)
+    expect(onCompare).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /sans itinéraire/ })).toBeNull()
+  })
 })
 
 describe('les avertissements de l’écran', () => {

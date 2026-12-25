@@ -99,6 +99,12 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - le calque **Pistes cyclables** chez toi : trait épais sur les vraies pistes, fin au bord des rues
   à bande peinte, du bon côté
 
+## Le doigt sur le relief
+
+- Une boucle ouverte, glisser sur « Relief » : la fiche s'efface, toute la boucle se
+  voit, et le point suit le doigt sans à-coup.
+- Le doigt levé, la fiche revient, et la carte est là où elle était.
+
 ## Route passante et « Contourner »
 
 - Sur une boucle avec un passage jaune ou rouge : la voix prévient environ 300 m

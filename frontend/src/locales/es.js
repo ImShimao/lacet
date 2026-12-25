@@ -228,7 +228,6 @@ export default {
   "Trouver ma boucle": "Buscar mi circuito",
   "Filtres": "Filtros",
   "Modifier les filtres": "Modificar los filtros",
-  "Courir sans itinéraire": "Correr sin ruta",
   "Ce parcours ne suit aucune rue connue d'ici : pas de note ni de virages dictés. Lacet le suit, le mesure et prévient si tu t'en écartes.": "Esta ruta no sigue ninguna calle conocida desde aquí: sin nota ni giros dictados. Lacet la sigue, la mide y te avisa si te desvías.",
   "Tracé par un calculateur public, faute des rues de ce coin : pas de note. Relance plus tard pour en avoir une.": "Trazada por un calculador público, a falta de las calles de esta zona: sin nota. Vuelve a intentarlo más tarde para obtener una.",
   "Pourquoi cette note ?": "¿Por qué esta nota?",

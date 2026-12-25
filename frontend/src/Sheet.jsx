@@ -145,7 +145,9 @@ export function useSheetDrag(mode, setSheet, shellRef, { canOpen = false } = {})
     onPointerDown: (e) => {
       const opening = mode === 'peek' && canOpen
       if (mode !== 'full' && !opening) return
-      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return
+      // Ni un champ, ni le relief : le pouce qui le parcourt dérive vers le bas, et
+      // la fiche se refermait sous lui.
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, .strip > svg')) return
       const scroller = fromBody && !opening ? e.currentTarget : null
       if (scroller && scroller.scrollTop > 0) return
       // Un bouton de l'en-tête — la pastille d'activité, qui ouvre les filtres —

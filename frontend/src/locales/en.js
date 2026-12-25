@@ -228,7 +228,6 @@ export default {
   "Trouver ma boucle": "Find my loop",
   "Filtres": "Filters",
   "Modifier les filtres": "Edit filters",
-  "Courir sans itinéraire": "Run without a route",
   "Ce parcours ne suit aucune rue connue d'ici : pas de note ni de virages dictés. Lacet le suit, le mesure et prévient si tu t'en écartes.": "This route follows no known street from here: no grade or spoken turns. Lacet follows it, measures it and warns you if you stray.",
   "Tracé par un calculateur public, faute des rues de ce coin : pas de note. Relance plus tard pour en avoir une.": "Drawn by a public calculator, for lack of this area's streets: no grade. Try again later to get one.",
   "Pourquoi cette note ?": "Why this grade?",

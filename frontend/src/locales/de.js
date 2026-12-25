@@ -228,7 +228,6 @@ export default {
   "Trouver ma boucle": "Meine Runde finden",
   "Filtres": "Filter",
   "Modifier les filtres": "Filter bearbeiten",
-  "Courir sans itinéraire": "Ohne Route laufen",
   "Ce parcours ne suit aucune rue connue d'ici : pas de note ni de virages dictés. Lacet le suit, le mesure et prévient si tu t'en écartes.": "Diese Strecke folgt von hier aus keiner bekannten Straße: keine Note und keine angesagten Abbiegungen. Lacet folgt ihr, misst sie und warnt dich, wenn du abweichst.",
   "Tracé par un calculateur public, faute des rues de ce coin : pas de note. Relance plus tard pour en avoir une.": "Von einem öffentlichen Rechner gezeichnet, weil die Straßen dieser Gegend fehlen: keine Note. Versuche es später erneut, um eine zu bekommen.",
   "Pourquoi cette note ?": "Warum diese Note?",

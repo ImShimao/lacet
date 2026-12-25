@@ -93,13 +93,55 @@ test("au bas de la fiche d'une boucle, le retour est toujours là", async ({ pag
 })
 
 test('une fiche courte se lit jusqu’en bas, sans que la feuille monte et redescende', async ({ page }) => {
+  // Écran haut : montée, la fiche y tiendrait entière, et son défilement retomberait à zéro.
+  await page.setViewportSize({ width: 390, height: 900 })
   await openLoop(page)
   await sheetBody(page).evaluate((el) => el.scrollTo(0, el.scrollHeight))
-  // Montée, elle tiendrait entière : son défilement retomberait à zéro.
   await page.waitForTimeout(600)
+  await expect(page.locator('.shell')).not.toHaveAttribute('data-raised')
   const left = await sheetBody(page).evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight - el.scrollTop])
   expect(left[0]).toBeGreaterThan(50)
   expect(left[1]).toBeLessThan(2)
+})
+
+test('le doigt sur le relief efface la fiche, et la carte se voit derrière', async ({ page, context }) => {
+  // La refonte du 23 décembre 2026 l'avait perdu : le point courait toujours sur le
+  // tracé, mais caché sous la fiche. Écran bas, pour que la fiche monte en défilant.
+  await page.setViewportSize({ width: 390, height: 600 })
+  await openLoop(page)
+  // La carte finit de cadrer la boucle ; le repère du départ dit où elle est.
+  await page.waitForTimeout(1200)
+  const pinY = async () => Math.round((await page.locator('.pin').boundingBox()).y)
+  const home = await pinY()
+  const chart = page.locator('.strip__svg')
+  await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(page.locator('.shell')).toHaveAttribute('data-raised', 'true')
+  await page.waitForTimeout(700)
+  const box = await chart.boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + box.width * x, y: box.y + y }] })
+  await touch('touchStart', 0.2, 20)
+  // Un pouce qui suit une ligne dérive vers le bas : la fiche ne doit pas partir avec lui.
+  for (const [x, y] of [[0.3, 30], [0.5, 60], [0.7, 80]]) await touch('touchMove', x, y)
+  await expect(page.locator('.side')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(page.locator('.sheet__head')).toHaveCSS('opacity', '0')
+  await expect(page.locator('.strip')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.shell')).not.toHaveAttribute('data-dragging')
+
+  await touch('touchEnd')
+  await expect(page.locator('.sheet__head')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
+
+  // Même après trois touchers de suite, la fiche redescendue rend la carte d'avant.
+  for (let i = 0; i < 3; i += 1) {
+    await touch('touchStart', 0.4, 30)
+    await page.waitForTimeout(80)
+    await touch('touchEnd')
+  }
+  await sheetBody(page).evaluate((el) => { el.scrollTop = 0 })
+  // Une fois arrêtée : en route, elle passe par la bonne place sans y rester.
+  await page.waitForTimeout(1200)
+  expect(await pinY()).toBe(home)
 })
 
 test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {

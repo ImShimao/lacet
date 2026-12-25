@@ -1077,20 +1077,32 @@ export default function MapView({
     }
   }, [stops, revision])
 
-  // --- point survolé sur la bande de parcours ----------------------------------
+  // --- point parcouru du doigt sur le relief -----------------------------------
+  const scrub = useRef({ live: false })
   useEffect(() => {
     const m = map.current
     if (!m || !revision) return
     m.getSource('cursor')?.setData(
       cursor ? { type: 'Point', coordinates: cursor } : empty(),
     )
-    // Hors de l'écran — la carte restée zoomée sur une consigne, ou déplacée à
-    // la main —, le point parcouru sur la bande ne se voyait plus du tout : la
-    // carte va le chercher. Pas pendant un recadrage en cours : c'est celui
-    // d'une consigne touchée, qui l'amène déjà sous les yeux.
-    if (cursor && !m.isMoving() && !m.getBounds().contains(cursor)) {
-      m.easeTo({ center: cursor, offset: visibleCentre(m), duration: 300 })
+    // Le doigt posé, la fiche s'efface : la boucle entière prend la place libre, puis la
+    // carte revient où elle était. Elle pouvait être restée sur une consigne, loin du
+    // point ; et le relief remonté en haut de l'écran recouvrait la boucle.
+    const last = scrub.current
+    const live = Boolean(document.querySelector('.strip--live'))
+    if (live === last.live) return
+    last.live = live
+    if (!live) {
+      m.easeTo({ ...last.home, duration: 400 })
+      return
     }
+    // Touché de nouveau avant qu'elle soit revenue : le point de retour reste le même.
+    const { route: line } = nav.current
+    if (!m.isMoving() || last.route !== line) {
+      last.route = line
+      last.home = { center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() }
+    }
+    frameLine(m, line?.geometry, { duration: 400 })
   }, [cursor, revision])
 
   // --- le trajet avant la recherche ---------------------------------------------
@@ -1177,13 +1189,7 @@ export default function MapView({
 
     // En course, la carte suit le coureur : un nouveau tracé — un détour — ne
     // doit pas la faire sauter sur une vue d'ensemble.
-    if (route?.geometry?.length && !nav.current.navigate) {
-      const bounds = route.geometry.reduce(
-        (acc, c) => acc.extend(c),
-        new maplibregl.LngLatBounds(route.geometry[0], route.geometry[0]),
-      )
-      m.fitBounds(bounds, { padding: dockPadding(m), duration: 700 })
-    }
+    if (!nav.current.navigate) frameLine(m, route?.geometry, { duration: 700 })
     return () => cancelAnimationFrame(drawing.current)
   }, [route, ghost, revision, sport])
 
@@ -1249,10 +1255,9 @@ export default function MapView({
     const timer = setTimeout(() => {
       const m = map.current
       if (!m || flying.current || nav.current.navigate) return
-      const bounds = line.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(line[0], line[0]))
       // La course laisse la carte penchée ; ce cadrage coupait son redressement en route.
       const flat = shown.includes(before) ? {} : { bearing: 0, pitch: 0 }
-      m.fitBounds(bounds, { padding: dockPadding(m), ...flat, duration: 500 })
+      frameLine(m, line, { ...flat, duration: 500 })
     }, 320)
     return () => clearTimeout(timer)
   }, [sheet])
@@ -1406,8 +1411,10 @@ function dockPadding(m) {
   // Sur la fiche, il ne reste en haut que deux ronds dans les coins : la boucle
   // passe entre eux, sous l'encoche.
   const pad = { top: document.querySelector('.stage__top--sheet') ? 66 : 32, bottom: 32, left: 32, right: 32 }
+  // Le doigt sur le relief, la fiche est effacée : il ne reste que lui devant la carte.
+  const sheet = document.querySelector('.strip--live') ? '.strip--live' : '.side'
 
-  for (const selector of ['.side', '.stage__top:not(.stage__top--sheet)', '.viapill', '.stage__tools', '.runbar']) {
+  for (const selector of [sheet, '.stage__top:not(.stage__top--sheet)', '.viapill', '.stage__tools', '.runbar']) {
     const el = document.querySelector(selector)
     if (!el) continue
     const r = el.getBoundingClientRect()
@@ -1455,6 +1462,13 @@ function shrink(pad, a, b, size, least = 80) {
   if (total <= room) return
   pad[a] = Math.floor((pad[a] * room) / total)
   pad[b] = Math.floor((pad[b] * room) / total)
+}
+
+/** Tout un tracé dans la place que laisse `dockPadding`. */
+function frameLine(m, line, options) {
+  if (!line?.length) return
+  const bounds = line.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(line[0], line[0]))
+  m.fitBounds(bounds, { padding: dockPadding(m), ...options })
 }
 
 /** Décalage qui pose un point au centre de la partie visible de la carte. */

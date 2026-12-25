@@ -8,7 +8,8 @@ import { t } from './i18n'
  * Le relief de la boucle, sur l'axe de la distance : bleu, comme le tracé sur la
  * carte, et jaune ou rouge là où l'on longe une route. Les deux se lisent
  * ensemble — savoir qu'il y a 200 m de route ne sert à rien tant qu'on ignore
- * *où*. En parcourant le profil du doigt, le point s'allume sur la carte.
+ * *où*. En parcourant le profil du doigt, le point s'allume sur la carte, et la
+ * fiche s'efface autour (`.strip--live`, dans `09-sheet.css`) : elle le couvrait.
  */
 
 const W = 1000
@@ -58,7 +59,7 @@ export default function RouteStrip({ route, onScrub, sport = 'run' }) {
   }
 
   return (
-    <section className="strip">
+    <section className={`strip ${cursor === null ? '' : 'strip--live'}`}>
       <h3 className="sheet__h">
         {t('Relief')}
         <span>
@@ -78,7 +79,7 @@ export default function RouteStrip({ route, onScrub, sport = 'run' }) {
         onTouchMove={(e) => locate(e.touches[0].clientX)}
         onTouchEnd={clear}
         // Un geste repris par iOS — un appel, le centre de contrôle — ne finit
-        // pas par `touchend` : sans ça, le point resterait allumé sur la carte.
+        // pas par `touchend` : sans ça, la fiche resterait effacée.
         onTouchCancel={clear}
         role="img"
         aria-label={t('Profil du parcours sur {v1} {unit}', { v1: km(model.total, 1), unit: unitWords() })}

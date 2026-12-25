@@ -5,8 +5,10 @@ import RouteStrip, { MiniProfile } from './RouteStrip.jsx'
 
 /**
  * Le relief de la boucle, bleu, avec en jaune et en rouge les passages à
- * surveiller. Parcouru du doigt, il allume le point sur la carte : la marque
- * doit repartir avec le doigt, même quand iOS reprend le geste.
+ * surveiller. Parcouru du doigt, il allume le point sur la carte, et se marque
+ * `strip--live` : la fiche s'efface alors autour de lui (`09-sheet.css`). Les deux
+ * doivent repartir avec le doigt, même quand iOS reprend le geste, sans quoi la
+ * fiche resterait vide.
  */
 
 afterEach(cleanup)
@@ -52,19 +54,22 @@ describe('le relief', () => {
 
 describe('le relief parcouru du doigt', () => {
   it('montre le point touché, son altitude et sa rue, puis se tait', () => {
-    const { svg, onScrub } = afficher()
+    const { container, svg, onScrub } = afficher()
     fireEvent.touchStart(svg, { touches: [{ clientX: 300 }] })
     expect(onScrub).toHaveBeenLastCalledWith([7.2268, 47.9])
+    expect(container.querySelector('.strip--live')).toBeTruthy()
     expect(screen.getByText(/310 m · autre route · chemin/)).toBeTruthy()
     fireEvent.touchEnd(svg)
     expect(onScrub).toHaveBeenLastCalledWith(null)
+    expect(container.querySelector('.strip--live')).toBeNull()
     expect(screen.queryByText(/autre route/)).toBeNull()
   })
 
   it('se tait aussi quand iOS reprend le geste', () => {
-    const { svg, onScrub } = afficher()
+    const { container, svg, onScrub } = afficher()
     fireEvent.touchStart(svg, { touches: [{ clientX: 150 }] })
     fireEvent.touchCancel(svg)
     expect(onScrub).toHaveBeenLastCalledWith(null)
+    expect(container.querySelector('.strip--live')).toBeNull()
   })
 })

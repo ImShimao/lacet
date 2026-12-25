@@ -228,7 +228,6 @@ export default {
   "Trouver ma boucle": "Mijn rondje zoeken",
   "Filtres": "Filters",
   "Modifier les filtres": "Filters aanpassen",
-  "Courir sans itinéraire": "Lopen zonder route",
   "Ce parcours ne suit aucune rue connue d'ici : pas de note ni de virages dictés. Lacet le suit, le mesure et prévient si tu t'en écartes.": "Deze route volgt vanaf hier geen bekende straat: geen cijfer en geen gesproken afslagen. Lacet volgt haar, meet haar en waarschuwt je als je afdwaalt.",
   "Tracé par un calculateur public, faute des rues de ce coin : pas de note. Relance plus tard pour en avoir une.": "Getekend door een openbare routeplanner, bij gebrek aan de straten van deze buurt: geen cijfer. Probeer het later opnieuw om er een te krijgen.",
   "Pourquoi cette note ?": "Waarom dit cijfer?",

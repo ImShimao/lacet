@@ -122,7 +122,7 @@ export default function Explore({
   if (!result.routes.length) {
     return <NothingFound params={params} meta={result.meta} onSearchWith={onSearchWith} onOpenFilters={onOpenFilters} onMoveStart={onMoveStart} onZones={onZones} onFreeRun={onFreeRun} />
   }
-  return <Results {...{ result, selected, params, history, onSearch, onSearchWith, onFreeRun }} {...rest} />
+  return <Results {...{ result, selected, params, history, onSearch, onSearchWith }} {...rest} />
 }
 
 const STAGES = {

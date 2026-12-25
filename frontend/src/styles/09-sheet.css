@@ -177,6 +177,27 @@
 .shell[data-sheet='peek'][data-dragging] .side {
   transform: translateY(var(--sheet-drag, 0px));
 }
+/* Le doigt parcourt le relief : la fiche s'efface autour de lui, et toute la carte
+   reparaît, avec le point qui court sur le tracé (`MapView` y recadre la boucle). Le
+   relief, lui, ne bouge pas : baisser la fiche l'aurait fait glisser sous le doigt en
+   plein geste, et sa marge négative rend au dessin la place que prend son cadre. */
+.panel--sheet > :not(.strip) {
+  transition: opacity 0.15s ease;
+}
+.shell[data-sheet='full']:has(.strip--live) .side {
+  background: transparent;
+  box-shadow: none;
+}
+.shell[data-sheet='full']:has(.strip--live) :is(.side > :not(.side__body), .side__body > :not(.panel), .panel > :not(.strip)) {
+  opacity: 0;
+}
+.strip--live {
+  margin: -12px;
+  padding: 12px;
+  border-radius: var(--r-18);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
 /* L'en-tête est la zone de préhension : le doigt doit y glisser sans que la
    page tente de défiler. */
 .shell[data-sheet='full'] .side__head {

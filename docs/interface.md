@@ -47,7 +47,10 @@ Toucher la vignette choisie, ou tirer le panneau vers le haut, ouvre sa
 **fiche**, sous un tiers de carte : la note et les rues en quatre couleurs, les
 passages à surveiller numérotés dans la liste et sur la carte (`stretches.js`,
 `SafetyPanel.jsx`), l'effort face à tes sorties (`EffortBars.jsx`), le relief,
-le retour prévu. Faire défiler la fiche la monte sous l'encoche, et son en-tête
+le retour prévu, et « Comparer » tout en bas. Le doigt posé sur le relief, la fiche
+s'efface : la boucle entière reparaît, avec le point touché, et la carte revient
+où elle était une fois le doigt levé (`RouteStrip.jsx`, `MapView.jsx`).
+Faire défiler la fiche la monte sous l'encoche, et son en-tête
 reprend le bouton « Retour » qu'elle couvre sur la carte ; revenue en haut, elle
 rend la carte. Une fiche qui tiendrait entière une fois montée reste en bas. On
 la ferme aussi en la tirant vers le bas. Comme une feuille d'iOS, un coup

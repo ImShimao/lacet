@@ -40,9 +40,10 @@ boucle déjà tracée : courte après une sortie dure, un peu plus longue après
 et l'heure la plus agréable d'ici ce soir. Une croix l'écarte jusqu'au lendemain, un
 interrupteur (Mon compte › Accueil) pour de bon.
 
-**Il aide à choisir.** « Comparer », au bout des vignettes, met toutes les boucles
-côte à côte : note, distance, durée, montée, part sans voitures, longueur à
-surveiller, la meilleure valeur en bleu.
+**Il aide à choisir.** « Comparer », au bout des vignettes et tout en bas de chaque
+boucle, les met toutes côte à côte : note, distance, durée, montée, part sans
+voitures, longueur à surveiller, la meilleure valeur en bleu. Un doigt glissé sur le
+relief montre l'endroit sur la carte, avec son altitude et le type de rue.
 
 **Il refuse les routes dangereuses.** Chaque tronçon est évalué : vitesse de la
 voie, trottoir ou piste séparée, éclairage la nuit, traversées protégées ou non.
