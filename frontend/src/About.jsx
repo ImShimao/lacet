@@ -130,7 +130,7 @@ export function Privacy() {
           {t('Favoris, sorties, réglages et contact d\'urgence.')}
         </Point>
         <Point icon="navigation" title={t('Part sur le réseau, sans ton nom ni identifiant')}>
-          {t('Pour la carte et le vent : la zone autour du départ. Pour le nom d\'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.')}
+          {t('Pour la carte et la météo : la zone autour du départ. Pour le nom d\'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.')}
         </Point>
         <Point icon="share" title={t('Seulement si tu le décides')}>
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}

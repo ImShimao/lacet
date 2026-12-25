@@ -1914,5 +1914,5 @@ export default {
   "Un coup de pouce, sans abonnement": "Eine kleine Hilfe, ohne Abo",
   "Bientôt, à la sortie sur l’App Store": "Bald, sobald Lacet im App Store ist",
   "La version complète, sur le site": "Die ausführliche Fassung auf der Website",
-  "Pour la carte et le vent : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Für Karte und Wind: das Gebiet rund um den Start. Für einen Straßennamen: dein Start, ein angetippter Punkt oder deine Position, wenn du SOS antippst. Für eine Suche: dein Text und deine Position.",
+  "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Für Karte und Wetter: das Gebiet rund um den Start. Für einen Straßennamen: dein Start, ein angetippter Punkt oder deine Position, wenn du SOS antippst. Für eine Suche: dein Text und deine Position.",
 }

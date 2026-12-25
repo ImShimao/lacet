@@ -161,6 +161,21 @@ describe('les phrases du moteur', () => {
   })
 })
 
+describe('les phrases des écrans', () => {
+  // Corrigée dans un écran sans toucher aux dictionnaires, une phrase restait en
+  // français dans les six autres langues, sans rien dire. `phrase.js` n'y est pas :
+  // il ne lit que le français, et ses mots ne s'affichent jamais ailleurs.
+  const screens = Object.entries(import.meta.glob(['./*.{js,jsx}', '!./*.test.*', '!./phrase.js'], { query: '?raw', import: 'default', eager: true }))
+  const phrases = screens.flatMap(([path, source]) =>
+    [...source.matchAll(/\bt[nx]?\(\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => [path, m[2].replace(/\\(['"])/g, '$1')]))
+
+  // En anglais seulement : l'essai des cinq autres exige d'elles les mêmes clés.
+  it('ont toutes leur traduction', () => {
+    expect(phrases.length).toBeGreaterThan(1000)
+    expect(phrases.filter(([, phrase]) => !(phrase in DICTIONARIES.en))).toEqual([])
+  })
+})
+
 describe('les genres de lieux', () => {
   // La recherche les rend en français (`place.kind`), et le champ les traduit :
   // « Gare » et « Boulangerie » restaient en français dans les six autres langues.

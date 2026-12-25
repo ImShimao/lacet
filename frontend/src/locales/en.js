@@ -1916,5 +1916,5 @@ export default {
   "Un coup de pouce, sans abonnement": "A little help, no subscription",
   "Bientôt, à la sortie sur l’App Store": "Soon, once Lacet is on the App Store",
   "La version complète, sur le site": "The full version, on the website",
-  "Pour la carte et le vent : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "For the map and the wind: the area around your start. For a street name: your start, a point you tap, or your position if you tap SOS. For a search: your text and your position.",
+  "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "For the map and the weather: the area around your start. For a street name: your start, a point you tap, or your position if you tap SOS. For a search: your text and your position.",
 }
