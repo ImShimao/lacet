@@ -205,11 +205,12 @@ météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » 
 l'accueil refait (tracé bleu comme dans l'app, photos de l'app d'aujourd'hui, cartes
 « Écris ta séance » et « Envoie-la à un ami », tableau de Lacet+ complet). Tant que
 `/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». La version en ligne est
-`b8069be1-6f0c-4488-8549-d11d84ad0ed7` ; celle d'avant, à remettre en cas de souci
-(`npx wrangler@4 rollback <version>`), est `05840057-044d-4f16-8e2c-0cbe91a3e054`.
-Le déploiement publie `cloudflare/` tel qu'il est : lancé d'une copie du dépôt sans cet
-accueil, il remettrait l'ancien. Les images gardent leur nom et restent un jour en
-mémoire du navigateur : après un changement, les anciennes peuvent encore s'y voir.
+`fe39618f-8776-4c47-8efb-356bc8289778` ; la dernière avec l'ancien accueil, à remettre en
+cas de souci (`npx wrangler@4 rollback <version>`), est
+`05840057-044d-4f16-8e2c-0cbe91a3e054`. Le déploiement publie `cloudflare/` tel qu'il
+est : lancé d'une copie du dépôt sans le nouvel accueil, il remettrait l'ancien.
+L'adresse de chaque photo porte l'empreinte de son contenu (`?v=…`) : après avoir changé
+une photo, relancer `traduire.py`, sinon les téléphones gardent l'ancienne un jour.
 Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
 requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
 `/packs/`, dont l'app installée se sert.
