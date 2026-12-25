@@ -203,9 +203,9 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
     'Autoroutes, voies rapides<span class="wide">, tunnels sans trottoir</span> : le moteur ne les regarde même pas.<span class="wide"> Aucun réglage ne les fait revenir.</span>': (
         'Motorways, expressways<span class="wide">, tunnels with no sidewalk</span>: the engine doesn\'t even look at them.<span class="wide"> No setting brings them back.</span>',
         'Autobahnen, Schnellstraßen<span class="wide">, Tunnel ohne Gehweg</span>: Sie kommen gar nicht erst infrage.<span class="wide"> Keine Einstellung holt sie zurück.</span>',
-        'Autopistas, autovías<span class="wide">, túneles sin acera</span>: el motor ni los mira.<span class="wide"> Ningún ajuste los recupera.</span>',
+        'Autopistas, autovías<span class="wide">, túneles sin acera</span>: para el motor no existen.<span class="wide"> Ningún ajuste los recupera.</span>',
         'Autostrade, superstrade<span class="wide">, gallerie senza marciapiede</span>: il motore non le guarda nemmeno.<span class="wide"> Nessuna impostazione le riporta.</span>',
-        'Autoestradas, vias rápidas<span class="wide">, túneis sem passeio</span>: o motor nem olha para elas.<span class="wide"> Nenhuma definição as traz de volta.</span>',
+        'Autoestradas, vias rápidas<span class="wide">, túneis sem passeio</span>: para o motor não existem.<span class="wide"> Nenhuma definição os traz de volta.</span>',
         'Snelwegen, autowegen<span class="wide">, tunnels zonder trottoir</span>: ze doen niet eens mee.<span class="wide"> Geen enkele instelling haalt ze terug.</span>',
     ),
     "La voix annonce chaque virage": (
@@ -609,7 +609,7 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
     ),
     'Fonds Satellite<span class="wide"> et Nature</span>': (
         'Satellite<span class="wide"> and Nature</span> maps',
-        'Satellit<span class="wide">- und Naturkarte</span>',
+        'Satellit<span class="wide">en- und Naturkarte</span>',
         'Mapa Satélite<span class="wide"> y Naturaleza</span>',
         'Mappa Satellite<span class="wide"> e Natura</span>',
         'Mapa Satélite<span class="wide"> e Natureza</span>',

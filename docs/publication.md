@@ -204,10 +204,9 @@ web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
 météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
 l'accueil refait (tracé bleu comme dans l'app, photos de l'app d'aujourd'hui, cartes
 « Écris ta séance » et « Envoie-la à un ami », tableau de Lacet+ complet). Tant que
-`/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». La version en ligne est
-`fe39618f-8776-4c47-8efb-356bc8289778` ; la dernière avec l'ancien accueil, à remettre en
-cas de souci (`npx wrangler@4 rollback <version>`), est
-`05840057-044d-4f16-8e2c-0cbe91a3e054`. Le déploiement publie `cloudflare/` tel qu'il
+`/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». `npx wrangler@4 deployments
+list` dit la version en ligne ; la dernière avec l'ancien accueil, à remettre en cas de
+souci (`npx wrangler@4 rollback <version>`), est `05840057-044d-4f16-8e2c-0cbe91a3e054`. Le déploiement publie `cloudflare/` tel qu'il
 est : lancé d'une copie du dépôt sans le nouvel accueil, il remettrait l'ancien.
 L'adresse de chaque photo porte l'empreinte de son contenu (`?v=…`) : après avoir changé
 une photo, relancer `traduire.py`, sinon les téléphones gardent l'ancienne un jour.
