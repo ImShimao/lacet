@@ -18,6 +18,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.parse import quote
+from zlib import crc32
 
 from textes import LANGUES, TEXTES
 
@@ -118,6 +119,17 @@ def traduire(html: str, langue: str, page: str, servis: set[str]) -> str:
     return html.replace("</head>", "<!-- Page fabriquée par `cloudflare/traduire.py` : modifier la page française ou `textes.py`. -->\n</head>", 1)
 
 
+def dater(html: str) -> str:
+    """Suit chaque photo de l'empreinte de son contenu (`?v=…`) : refaite, elle change d'adresse.
+
+    Sans cela, un téléphone qui a déjà ouvert le site ressort l'ancienne de sa mémoire
+    pendant un jour (`_headers`) : le tracé bleu autour d'une photo encore verte, le 25
+    décembre 2026.
+    """
+    photo = r"((?:/[a-z]{2})?/images/[\w-]+\.(?:webp|jpg))(?:\?v=\w+)?"
+    return re.sub(photo, lambda m: f"{m[1]}?v={crc32((PUBLIC / m[1][1:]).read_bytes()):08x}", html)
+
+
 def plan() -> str:
     """Le plan du site, une adresse par page et par langue."""
     lignes = [f"  <url><loc>{SITE}{adresse(l, p)}</loc></url>" for p in PAGES[:3] for l in NOMS]
@@ -139,6 +151,8 @@ def images() -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
+    if "--images" in sys.argv:  # Avant les pages, qui portent l'empreinte des photos.
+        images()
     sorties: dict[Path, str] = {PUBLIC / "sitemap.xml": plan()}
     servis: set[str] = set()
     for page in PAGES:
@@ -150,6 +164,7 @@ def main() -> None:
             sorties[PUBLIC / langue / page] = commun(traduire(nu, langue, page, servis), langue, page)
     if perdus := set(TEXTES) - servis:
         sys.exit("Traductions qui ne servent plus :\n  " + "\n  ".join(sorted(perdus)))
+    sorties = {f: dater(t) for f, t in sorties.items()}
 
     if "--check" in sys.argv:
         vieux = [str(f.relative_to(ICI)) for f, t in sorties.items() if not f.exists() or f.read_text(encoding="utf-8") != t]
@@ -160,8 +175,6 @@ def main() -> None:
     for fichier, texte in sorties.items():
         fichier.parent.mkdir(parents=True, exist_ok=True)
         fichier.write_text(texte, encoding="utf-8", newline="\n")
-    if "--images" in sys.argv:
-        images()
     print(f"{len(sorties)} fichiers écrits, {len(LANGUES) + 1} langues.")
 
 
