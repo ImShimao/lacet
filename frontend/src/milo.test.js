@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CHOICES, EXAMPLES, asWritten, readWorkout, understood } from './milo'
+import { short } from './__fixtures__/short'
+import { CHOICES, asWritten, examples, readWorkout, understood } from './milo'
 import { workoutSeconds } from './engine/workoutParts'
 import { friezeOf, isKept, toggleKept, workoutAsk, workoutName } from './workouts'
 
 /**
  * Milo lit une séance écrite avec des mots, sans IA : tout ce qu'il sait lire tient
  * dans cette liste, dont les neuf vraies séances d'un coureur. S'il manque un
- * chiffre il le demande, et un mot qui lui échappe est dit, jamais avalé.
- *
- * L'écriture courte : A échauffement, 5x60s répétitions, ? effort sans durée,
- * ^ côte, @ allure au kilomètre, r et R récupérations (w : en marchant), Z retour,
- * T durée totale, F fractionné sans chiffre, D débutant, C côtes, NON : pas une séance.
+ * chiffre il le demande, et un mot qui lui échappe est dit, jamais avalé. Les six
+ * autres langues ont les leurs dans `miloWords.test.js`.
  */
 const PHRASES = [
   ['4X4´ R=3’ Allure 3’20’’/km', '4x240s@200 r180'],
@@ -45,6 +43,15 @@ const PHRASES = [
   ['sortie avec 10 accélérations de 20 secondes', '10x20s'],
   ['vite 2 min doux 2 min 6 fois', '6x120s r120'],
   ['400 m vite, 200 m lent, 8 fois', '8x400m r200m'],
+  ['400 m, 1 min, 6 fois', '6x400m r60'],
+  ['1 min vite, 2 min, 8 fois', '8x60s r120'],
+  ['1 min, 2 min, 8 fois', '8x60s r120'],
+  ['1 min, 2 min, 3 min, 2 min, 1 min, récup 1 min', '1x60s-120s-180s-120s-60s r60'],
+  ['10 min échauffement, 5 min de footing, 8 x 400 m', 'A900 8x400m'],
+  ['10 min de footing puis 1 min de footing, 2 min de marche, 8 fois', 'A600 8x60s w120'],
+  // Pendant qu'on tape, la parenthèse n'est pas encore refermée.
+  ['6 x (1 min vite 1 min doux', '6x60s r60'],
+  ['10 x (30/30', '10x30s r30'],
   ['7 x 3 min avec 1 min trot', '7x180s r60'],
   ['4 x (1 min vite 1 min doux)', '4x60s r60'],
   ['2 x 15 min à 5\'15 récupération 4 minutes', '2x900s@315 r240'],
@@ -124,17 +131,46 @@ const PHRASES = [
   ['3 x (3 2 1) r 1 min', '3x180s-120s-60s r60'],
   ['2 x 10-12 min r 3 min', '2x600s-720s r180'],
   ['10 x 1 min toutes les 30 s', '10x60s'],
+  // Mal lues jusqu'au 25 décembre 2026 : une pause prise pour la durée de la sortie,
+  // « 5 répétitions » pour cinq mètres, un pourcentage pour une distance.
+  ['5 séries de 400 m, récup 1 min', '5x400m r60'],
+  ['2 séries de 10 min vite, 3 min lent', '2x600s r180'],
+  ['5 répétitions de 400 m, 1 min de repos', '5x400m r60'],
+  ['8 x 400 m, récup : 1 min 30', '8x400m r90'],
+  ['échauffement : 10 min, 6 x 1 min, r : 1 min', 'A600 6x60s r60'],
+  ['5 × 400 m, r = 1 min', '5x400m r60'],
+  ['8x400 r90', '8x400m r90'],
+  ['6x1000 r2', '6x1000m r120'],
+  ['6 x 400 m, récup 1 minute et 30 secondes', '6x400m r90'],
+  ['6 fois 1 minute et demie vite, 1 min lent', '6x90s r60'],
+  ['demi-minute vite, une minute lent, 10 fois', '10x30s r60'],
+  ['8 x 400 m en 90 s', '8x400m@225'],
+  ['6 x 1 min vite en 45 min, 1 min lent', 'T2700 6x60s r60'],
+  ['footing 20 min, 3 x 5 min vite avec 2 min doux, footing 10 min', 'A1200 3x300s r120 Z600'],
+  ['courir pendant 1 min, marcher pendant 2 min, 10 fois', '10x60s w120'],
+  ['je cours 5 minutes et je marche 1 minute pendant 30 minutes', '5x300s w60'],
+  ['2 x (4 x 200 m) r 1 min, entre les séries 3 min', '4x200m 4x200m r60 R180'],
+  ['5 x 400 m, 1 min entre chaque', '5x400m r60'],
+  ['sprint 30 s, marche 1 min, 10 fois', '10x30s w60'],
+  ['8 x 400 m à 100 % VMA, récup 1 min', '8x400m r60'],
+  ['5 x 3 min à 15 km/h, 2 min de trot', '5x180s@240 r120'],
+  ['10 min échauffement. 6 x 1 min vite. Récup 1 min.', 'A600 6x60s r60'],
+  ["20' EF + 10 x 30/30 + 10' RAC", 'A1200 10x30s r30 Z600'],
+  ["EF 20' + 3x10' seuil r3' + EF 10'", 'A1200 3x600s r180 Z600'],
+  ["2x10x30/30 R3'", '10x30s 10x30s r30 R180'],
+  ['2 x 6 x 400 m, r 1 min, R 3 min', '6x400m 6x400m r60 R180'],
+  ["(10x30/30) x 2 R3'", '10x30s 10x30s r30 R180'],
+  // Qui débute trottine : sans rien de plus vite, c'est là l'effort.
+  ['1 min de footing, 1 min de marche, 10 fois', '10x60s w60'],
+  ['trottiner 2 min, marcher 1 min, 8 fois', '8x120s w60'],
+  ['5 min de marche, puis 8 x 1 min de course et 1 min 30 de marche, puis 5 min de marche', 'A300 8x60s w90 Z300'],
+  ['8 x 1 min vite, marche 1 min', '8x60s w60'],
+  ['10 min de course lente, 5 x 3 min vite, 2 min de course lente', 'A600 5x180s r120'],
+  ['6 x 800 m @ 3\'45/km, récup 400 m trot', '6x800m@225 r400m'],
+  ['8 x 400 m – 1 min de récup', '8x400m r60'],
+  ['6 x 400 m, 10 min de footing tranquille de retour au calme', '6x400m Z600'],
+  ['3 x 2 km en 8 min, récup 3 min', '3x2000m@240 r180'],
 ]
-const q = (v, unit = '') => (v.x ? '?' : v.s ? `${v.s}${unit}` : `${v.m}m`)
-function short(r) {
-  if (!r) return 'NON'
-  if (r.beginner) return 'D'
-  if (r.hills) return 'C'
-  if (r.intervals) return [r.total && `T${q(r.total)}`, 'F'].filter(Boolean).join(' ')
-  const series = r.series.map((x) => `${x.n}x${x.efforts.map((e) => q(e, 's')).join('-')}${x.hill ? '^' : ''}${x.pace ? `@${x.pace}` : ''}`)
-  return [r.total && `T${q(r.total)}`, r.before && `A${q(r.before)}`, ...series, r.rest && `${r.walk ? 'w' : 'r'}${q(r.rest)}`, r.between && `R${q(r.between)}`, r.after && `Z${q(r.after)}`].filter(Boolean).join(' ')
-}
-
 describe('lire une séance', () => {
   it.each(PHRASES)('%s', (phrase, want) => {
     expect(short(readWorkout(phrase))).toBe(want)
@@ -219,8 +255,15 @@ describe('en faire une séance', () => {
   })
 
   it('les exemples montrés à l’écran, et toutes les réponses proposées, se lisent', () => {
-    for (const phrase of EXAMPLES) expect(milo(phrase)).toMatchObject({ ask: null, unknown: [] })
+    for (const { text } of examples()) expect(milo(text)).toMatchObject({ ask: null, unknown: [] })
     for (const effort of CHOICES.effort) for (const rest of CHOICES.rest) expect(milo('10 accélérations', { effort, rest }).ask).toBeNull()
+  })
+
+  // « 8 x 400 m 3 » : trois quoi ? Un chiffre sans unité ne devient jamais des minutes.
+  it('un chiffre qui ne se rattache à rien est dit, pas deviné', () => {
+    const got = milo('6 x 400 m, 1 min de repos, 3')
+    expect(got.unknown).toEqual(['3'])
+    expect(got.workout.warm_s).toBeUndefined()
   })
 
   it('rend le mot inconnu tel qu’écrit', () => {

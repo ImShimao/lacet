@@ -1,5 +1,5 @@
-/* Les séances : la frise, les cartes de l'accueil, la page de réglage, et le
-   chemin trouvé. Haut et vif, c'est vite ; bas et éteint, c'est doucement. */
+/* Les séances : la frise, l'onglet de l'accueil, la page de Milo, et le chemin
+   trouvé. Haut et vif, c'est vite ; bas et éteint, c'est doucement. */
 
 :root {
   --fz-slow: color-mix(in srgb, var(--pic-lace) 42%, var(--surface));
@@ -14,10 +14,6 @@
   width: 100%;
   height: 40px;
 }
-.frieze--big {
-  height: 158px;
-  gap: 4px;
-}
 /* Trente fois quinze secondes : les écarts mangeraient les barres. */
 .frieze[data-many] {
   gap: 1px;
@@ -30,9 +26,6 @@
   height: 36%;
   border-radius: 4px;
   background: var(--fz-slow);
-}
-.frieze--big i {
-  border-radius: var(--r-6);
 }
 .frieze[data-many] i {
   border-radius: 2px;
@@ -47,246 +40,63 @@
 .frieze i[data-tone='calm'] {
   background: var(--pic-block);
 }
-.hillpic {
-  display: block;
+/* ══ l'accueil : écrire sa séance ══════════════════════════════════════ */
+
+.write {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
-  height: 56px;
-}
-.hillpic__up {
-  stroke: var(--pic-lace);
-}
-.hillpic__down {
-  stroke: var(--fz-slow);
-}
-
-/* ══ l'accueil : les cartes ════════════════════════════════════════════ */
-
-.works {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.works button {
-  display: grid;
-  align-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  min-height: 146px;
-  padding: 16px 14px 13px;
+  min-height: 72px;
+  padding: 10px 18px;
   border-radius: var(--r-18);
   background: var(--surface-2);
   text-align: left;
 }
-.works .frieze {
-  height: 56px;
+.write .icon {
+  flex: none;
+  color: var(--accent-text);
 }
-/* Seule sur sa rangée, la dernière la prend toute. */
-.works button:last-child:nth-child(odd) {
-  grid-column: span 2;
+.write span {
+  display: grid;
+  min-width: 0;
 }
-.works b {
-  font-size: var(--t17);
+.write b {
+  font-size: var(--t20);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
-.works small {
-  margin-top: -8px;
+.write small {
   font-size: var(--t15);
   line-height: 1.25;
   color: var(--text-2);
 }
-.works__kept {
+/* La dernière, les gardées, puis les exemples : tout se voit, rien ne se fait défiler. */
+.works {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  margin-inline: -20px;
-  padding-inline: 20px;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: 8px 6px;
 }
-.works__kept button {
-  flex: none;
+.works button {
   display: flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 999px;
   background: var(--surface-2);
   font-size: var(--t15);
   font-weight: 600;
 }
-.works__kept .icon {
-  color: var(--accent-text);
-}
-
-/* ══ régler ════════════════════════════════════════════════════════════ */
-
-.workout .modal__head {
-  grid-template-columns: 44px 1fr 44px;
-  padding-right: 8px;
-}
-.workout .modal__head h2 {
-  text-align: center;
-}
-.workout .modal__head .heart {
-  margin: 0;
-}
-.workout .modal__body {
-  padding: 16px 20px;
-  gap: 20px;
-}
-.workout__pic p {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 10px 0 0;
-  font-size: var(--t15);
-  line-height: 1.25;
-  color: var(--text-2);
-}
-.workout__pic span:last-child {
-  text-align: right;
-}
-.counters {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.counter {
-  display: grid;
-  justify-items: center;
-  padding: 18px 8px 8px;
-  border-radius: var(--r-18);
-  background: var(--surface-2);
-}
-.counter--fast {
-  background: var(--pic-on-2);
-}
-.counter--slow {
-  background: var(--pic-on);
-}
-.counter p {
-  display: flex;
-  align-items: baseline;
-  height: 52px;
-  margin: 0;
-  white-space: nowrap;
-}
-.counter p b {
-  font-size: var(--t52);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-.counter p b[data-long] {
-  font-size: var(--t38);
-}
-.counter p small {
-  margin-left: 4px;
-  font-size: var(--t17);
-  font-weight: 650;
-  color: var(--text-2);
-}
-.counter > span {
-  margin-top: 6px;
-  font-size: var(--t17);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  text-align: center;
-}
-.counter > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  width: 100%;
-  margin-top: 14px;
-}
-.counter button {
-  display: grid;
-  place-items: center;
-  height: 48px;
-  border-radius: var(--r-14);
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-}
-.counter button:disabled {
-  opacity: 0.35;
-}
-.workout__voice {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-}
-.workout__voice .icon {
+.works .icon {
   flex: none;
   color: var(--accent-text);
-}
-.workout__voice span {
-  display: grid;
-}
-.workout__voice b {
-  font-size: var(--t17);
-  font-weight: 600;
-}
-.workout__voice small {
-  font-size: var(--t15);
-  color: var(--text-2);
-}
-.modal--page .workout__foot {
-  flex-direction: row;
-  align-items: center;
-  gap: 18px;
-  padding-inline: 20px;
-}
-.workout__foot p {
-  display: grid;
-  flex: none;
-  margin: 0;
-}
-.workout__foot p b {
-  font-size: var(--t30);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-.workout__foot p span {
-  margin-top: 3px;
-  font-size: var(--t13);
-  color: var(--text-2);
-}
-.modal--page .workout__foot .btn {
-  flex: 1;
-  min-width: 0;
 }
 
 /* ══ l'écrire à Milo ═══════════════════════════════════════════════════ */
 
-.works__write {
-  display: flex;
-  align-items: center;
-  justify-self: start;
-  align-self: center;
-  max-width: 100%;
-  min-height: 40px;
-  /* La hauteur des frises voisines, pour que les noms s'alignent. */
-  margin-block: 8px;
-  padding: 0 0.7em;
-  border-radius: 999px;
-  background: var(--pic-block);
-  font-size: var(--t13);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.works__write i {
-  width: 2px;
-  height: 20px;
-  margin-left: 3px;
-  border-radius: 1px;
-  background: var(--pic-lace);
-}
 .milo .search__body > * + * {
   margin-top: 16px;
 }
@@ -301,6 +111,7 @@
   border-radius: var(--r-14);
 }
 .milo__says p {
+  text-wrap: balance;
   flex: 1;
   margin: 0;
   font-size: var(--t17);
@@ -353,9 +164,16 @@
 .milo__read p span:nth-child(2) {
   text-align: center;
 }
-.milo__read p span:first-child,
-.milo__time {
+.milo__read p span:first-child {
   white-space: nowrap;
+}
+.milo__read b {
+  color: var(--text);
+  font-weight: 650;
+}
+.milo__read small {
+  display: block;
+  font-size: inherit;
 }
 .milo__lost,
 .milo__note {
@@ -429,54 +247,12 @@
   box-shadow: var(--lift);
 }
 
-@container lacet (max-height: 720px) {
-  .works button {
-    min-height: 118px;
-    padding: 12px 12px 10px;
-  }
-  .works .frieze,
-  .hillpic {
-    height: 42px;
-  }
-  .works__write {
-    margin-block: 1px;
-  }
-  .frieze--big {
-    height: 92px;
-  }
-  .workout .modal__body {
-    gap: 14px;
-    padding-block: 6px 12px;
-  }
-  .counter {
-    padding-top: 12px;
-  }
-}
 @container lacet (max-width: 360px) {
   /* « Entrenamiento », « Gehe zu … » : le dernier onglet sortait de l'écran. */
   .panel--home .seg:has(> :nth-child(4)) button {
     padding-inline: 1px;
     font-size: var(--t13);
     letter-spacing: -0.03em;
-  }
-  .counters {
-    gap: 6px;
-  }
-  .counter {
-    padding-inline: 2px;
-  }
-  .counter > div {
-    gap: 2px;
-  }
-  .counter p b {
-    font-size: var(--t38);
-  }
-  .counter p b[data-long] {
-    font-size: var(--t24);
-  }
-  .counter p small {
-    margin-left: 3px;
-    font-size: var(--t13);
   }
 }
 

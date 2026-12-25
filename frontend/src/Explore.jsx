@@ -102,8 +102,8 @@ export default function Explore({
         <button className="folded__open" onClick={onUnfold} aria-expanded={false}>
           <Icon name="chevronUp" size={18} />
           <span>
-            <b>{idea ? t('L’idée du jour') : workout ? t('Choisis ta séance') : askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
-            <em>{idea ? t('touche pour la revoir') : workout ? t('touche pour les revoir') : t('touche pour rouvrir les réglages')}</em>
+            <b>{idea ? t('L’idée du jour') : workout ? t('Écris ta séance') : askLine(params, { journey, roundtrip: tripKind === 'round', stretched: tripKind === 'stretch' })}</b>
+            <em>{idea ? t('touche pour la revoir') : workout ? t('comme tu la dirais') : t('touche pour rouvrir les réglages')}</em>
           </span>
         </button>
         {!workout && !idea && (!journey || destination) && (

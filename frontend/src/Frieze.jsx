@@ -23,15 +23,3 @@ export default function Frieze({ bars, now = null, size = '' }) {
     </div>
   )
 }
-
-/** Deux côtes qu'on monte, et qu'on redescend. */
-export const HillPic = () => (
-  <svg className="hillpic" viewBox="0 0 300 58" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    {[0, 76, 152, 228].map((x) => (
-      <g key={x} transform={`translate(${x} 0)`} fill="none" strokeLinecap="round" strokeWidth="6">
-        <path className="hillpic__down" d="M44 10C54 10 56 40 66 55" />
-        <path className="hillpic__up" d="M5 55C22 53 27 10 44 10" />
-      </g>
-    ))}
-  </svg>
-)

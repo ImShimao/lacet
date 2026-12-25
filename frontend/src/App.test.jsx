@@ -88,7 +88,7 @@ describe('l’app entière', () => {
     const afterWorkout = async (stored) => {
       open(stored)
       tap(/^Séance/)
-      tap(/^Vite, doucement/)
+      tap('5 fois 400 m')
       tap('Trouver où')
       await found(1)
       expect(asked[0].workout).toBeTruthy()
@@ -112,6 +112,18 @@ describe('l’app entière', () => {
       expect(asked[1]).toMatchObject({ distance_km: 12, elevation: 'flat' })
       expect(asked[1].workout).toBeUndefined()
     })
+  })
+
+  // Réglée avec des compteurs, du temps où ils existaient : elle n'a pas de phrase.
+  it('une séance gardée avant Milo se rouvre écrite, et cherche le même effort', async () => {
+    open({ workouts: { last: {}, kept: [{ kind: 'hill', n: 5, fast: { s: 90 } }] } })
+    tap(/^Séance/)
+    tap('5 × 1 min 30 · En côte')
+    expect(screen.getByLabelText('Ta séance').value).toBe('5 côtes de 1 min 30')
+    expect(screen.getByRole('button', { name: 'Ne plus garder cette séance' })).toBeTruthy()
+    tap('Trouver où')
+    await found(1)
+    expect(asked[0].workout.parts.filter((p) => p.fast)).toEqual(Array(5).fill({ fast: true, s: 90 }))
   })
 
   // L'idée du jour prenait l'accueil, et les conseils attendaient qu'elle parte : on

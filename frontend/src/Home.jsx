@@ -8,10 +8,10 @@
  */
 import { useState } from 'react'
 import { Ruler, Segmented } from './Controls.jsx'
-import { RELIEFS, TERRAINS, expectedKm, expectedMinutes, formatDistance, formatKm, secondsPerKm } from './FiltersSheet.jsx'
+import { RELIEFS, TERRAINS, expectedKm, expectedMinutes, formatDistance, formatKm } from './FiltersSheet.jsx'
 import { pace } from './format'
-import Frieze, { HillPic } from './Frieze.jsx'
 import Icon, { SolidIcon } from './Icon.jsx'
+import { examples } from './milo'
 import NumberSheet from './NumberSheet.jsx'
 import PaceSheet from './PaceSheet.jsx'
 import { TripPic } from './Pictos.jsx'
@@ -22,8 +22,8 @@ import { presets } from './presets'
 import { filterCount } from './request'
 import { minutes } from './runFormat'
 import { fromKm, speedIn, speedLabel, toKm, unitLabel, units } from './units'
-import { KINDS, friezeOf, workoutLine, workoutName, workoutOf } from './workouts'
-import { dec, lang, t, tn } from './i18n'
+import { isKept, workoutLine, workoutName } from './workouts'
+import { dec, t, tn } from './i18n'
 
 // Ce que règle la règle de l'accueil, selon le sport et le mode : bornes, pas,
 // et une grande graduation tous les `major` pas.
@@ -115,40 +115,26 @@ const TRIPS = [
   ['round', 'Aller-retour'],
 ]
 
-/** Les séances : un dessin, un nom, et le dernier réglage de chacune. */
-function Workouts({ workouts: { last, kept }, easy, onWorkout }) {
+/**
+ * Les séances : on écrit la sienne. Dessous, de quoi reprendre la dernière ou une séance
+ * gardée, et trois exemples pour partir sans rien écrire.
+ */
+function Workouts({ workouts: { last, kept }, onWorkout }) {
   return (
     <>
+      <button className="write" onClick={() => onWorkout({ text: '' })}>
+        <Icon name="pencil" size={24} />
+        <span><b>{t('Écris ta séance')}</b><small>{t('comme tu la dirais')}</small></span>
+      </button>
       <div className="works">
-        {Object.keys(KINDS).map((kind) => {
-          const w = workoutOf(kind, last)
-          const { label, sub } = KINDS[kind]
-          return (
-            <button key={kind} onClick={() => onWorkout(w)}>
-              {/* Quelques barres suffisent à la reconnaître ; l'aller et le retour n'y disent rien. */}
-              {kind === 'hill' ? <HillPic /> : <Frieze bars={friezeOf({ ...w, n: Math.min(w.n, 5) }, easy).slice(1, -1)} />}
-              <b>{t(label)}</b>
-              {/* « pour commencer », tant qu'on n'y a pas touché : c'est la porte d'entrée. */}
-              <small>{sub && !last[kind] ? t(sub) : workoutName(w)}</small>
-            </button>
-          )
-        })}
-        {/* Milo ne lit que le français. */}
-        {lang() === 'fr' && (
-          <button onClick={() => onWorkout(last.mine ?? { text: '' })}>
-            <span className="works__write">5 fois 400 m<i /></span>
-            <b>{t('La mienne')}</b>
-            <small>{last.mine?.name ?? 'je l’écris'}</small>
-          </button>
+        {last.mine && !isKept(kept, last.mine) && (
+          <button onClick={() => onWorkout(last.mine)} aria-label={workoutLine(last.mine)}><Icon name="history" size={17} />{workoutName(last.mine)}</button>
         )}
+        {kept.map((w) => (
+          <button key={JSON.stringify(w)} onClick={() => onWorkout(w)} aria-label={workoutLine(w)}><SolidIcon name="heart" size={16} />{workoutName(w)}</button>
+        ))}
+        {examples().map(({ label, text }) => <button key={text} onClick={() => onWorkout({ text })}>{label}</button>)}
       </div>
-      {kept.length > 0 && (
-        <div className="works__kept" role="group" aria-label={t('Séances gardées')}>
-          {kept.map((w) => (
-            <button key={JSON.stringify(w)} onClick={() => onWorkout(w)} aria-label={workoutLine(w)}><SolidIcon name="heart" size={16} />{workoutName(w)}</button>
-          ))}
-        </div>
-      )}
     </>
   )
 }
@@ -197,7 +183,7 @@ export default function Home({
         />
       )}
       {goal === 'workout' ? (
-        <Workouts {...{ workouts, onWorkout }} easy={secondsPerKm(params)} />
+        <Workouts {...{ workouts, onWorkout }} />
       ) : goal === 'free' ? (
         <>
           <div className="num" aria-hidden="true">

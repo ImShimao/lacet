@@ -1,37 +1,36 @@
 /**
- * « La mienne » : on écrit sa séance, Milo répond et la dessine à mesure.
+ * On écrit sa séance, Milo répond et la dessine à mesure, dans la langue de l'app.
  *
- * Il ne sait que le français (`milo.js`), et l'accueil n'ouvre cette page que dans
- * cette langue : ses phrases ne passent donc pas par les dictionnaires. S'il manque
- * un chiffre, il le demande, et rien ne se cherche avant la réponse.
+ * S'il manque un chiffre, il le demande, et rien ne se cherche avant la réponse. Ce
+ * qu'il a compris se relit sous le dessin, la pause comprise : c'est là qu'on voit une
+ * faute de frappe.
  */
 import { useRef, useState } from 'react'
 import Frieze from './Frieze.jsx'
 import Icon, { SolidIcon } from './Icon.jsx'
 import Logo from './Logo.jsx'
-import { CHOICES, EXAMPLES, asWritten, readWorkout, understood } from './milo'
-import { readPhrase } from './phrase'
+import { CHOICES, asWritten, asksLoop, examples, readWorkout, understood } from './milo'
 import { minutes } from './runFormat'
 import useAboveKeyboard from './useAboveKeyboard'
 import useModal from './useModal'
-import { friezeOf, isKept, partWords } from './workouts'
+import { KINDS, friezeOf, isKept, partWords } from './workouts'
 import { t } from './i18n'
 
-/** Une boucle demandée ici par erreur : le dire vaut mieux que « pas compris ». */
-const isLoop = (text) => {
-  const read = readPhrase(text)
-  return ['km', 'kmMin', 'kmMax', 'min'].some((k) => read[k] != null)
+/** Ce que Milo répond : le principal en gras, puis le temps que ça prend. */
+function says(text, got, total) {
+  if (!text.trim()) return [t('Écris ta séance'), t('comme tu la dirais')]
+  if (got?.problem) return [got.problem]
+  // Une boucle demandée ici par erreur : le dire vaut mieux que « pas compris ».
+  if (!got) return asksLoop(text) ? [t('Ça, c’est une boucle.'), t('Elle se demande sur l’accueil.')] : [t('Combien de fois, et combien de temps ?')]
+  if (got.ask === 'effort') return [t('{v} : combien de temps ?', { v: got.about })]
+  if (got.ask === 'rest') return [t('Entre deux : combien de temps doucement ?')]
+  return [got.offered ? t('Je te propose {v}.', { v: got.titles[0] }) : t('Compris !'), t('Environ {v} en tout.', { v: total })]
 }
 
-/** Ce que Milo répond, en une phrase. */
-function says(text, got, total) {
-  if (!text.trim()) return <>Écris ta séance, <b>comme tu la dirais.</b></>
-  if (got?.problem) return got.problem
-  if (!got) return isLoop(text) ? <>Ça, c’est <b>une boucle</b> : elle se demande sur l’accueil.</> : <>Dis-moi <b>combien de fois</b>, et combien de temps.</>
-  if (got.ask === 'effort') return <>{got.about} : <b>combien de temps ?</b></>
-  if (got.ask === 'rest') return <>Entre deux : <b>combien de temps doucement ?</b></>
-  if (got.offered) return <>Je te propose <b>{got.titles[0]}</b>, environ {total} en tout.</>
-  return <><b>Compris !</b> Environ {total} en tout.</>
+/** La pause retenue, quand c'est partout la même : « 1 min 30 doucement ». */
+function restOf({ kind, slow, parts }) {
+  const rests = new Set(parts ? parts.filter((p) => !p.fast && !p.back).map(partWords) : slow ? [partWords(slow)] : [])
+  return rests.size === 1 ? `${[...rests][0]} ${t(KINDS[kind].slow)}` : null
 }
 
 export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onFind, onClose }) {
@@ -44,12 +43,15 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
   const got = understood(readWorkout(text), answers, easy)
   const draft = got?.workout
   const bars = draft && friezeOf(draft, easy)
-  const total = bars && <span className="milo__time">{minutes(Math.round(bars.reduce((sum, b) => sum + b.s, 0) / 60))}</span>
+  // Un temps coupé en deux, « 1 h » puis « 05 » à la ligne, se lisait mal.
+  const total = bars && minutes(Math.round(bars.reduce((sum, b) => sum + b.s, 0) / 60)).replace(/ /g, '\u00a0')
   const ready = draft && !got.ask ? { ...draft, text, answers, name: got.titles.join(' + ') } : null
+  const rest = ready && restOf(ready)
   const mine = Boolean(ready) && isKept(kept, ready)
+  const [lead, more] = says(text, got, total)
   const find = () => ready && onFind(ready)
   return (
-    <div className="search milo" ref={panel} role="dialog" aria-modal="true" aria-label="Ta séance, à Milo">
+    <div className="search milo" ref={panel} role="dialog" aria-modal="true" aria-label={t('Écris ta séance')}>
       <form
         className="search__field"
         onSubmit={(e) => {
@@ -67,12 +69,12 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
           autoComplete="off"
           enterKeyHint="search"
           value={text}
-          placeholder="8 fois 1 min vite…"
+          placeholder={`${t('{n} fois {v}', { n: 8, v: '1 min' })}…`}
           onChange={(e) => {
             setText(e.target.value)
             if (!e.target.value.trim()) setAnswers({})
           }}
-          aria-label="Ta séance"
+          aria-label={t('Ta séance')}
         />
         {text && (
           <button type="button" className="search__clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { setText(''); setAnswers({}) }} aria-label={t('Effacer')}><Icon name="close" size={15} /></button>
@@ -81,7 +83,7 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
       <div className="search__body" ref={body}>
         <div className="milo__says">
           <Logo size={38} />
-          <p aria-live="polite"><small>Milo</small>{says(text, got, total)}</p>
+          <p aria-live="polite"><small>Milo</small><b>{lead}</b>{more && <> <span>{more}</span></>}</p>
           {ready && (
             <button className={`heart ${mine ? 'heart--on' : ''}`} onClick={() => onKeep(ready)} aria-pressed={mine} aria-label={mine ? t('Ne plus garder cette séance') : t('Garder cette séance')}>
               {mine ? <SolidIcon name="heart" size={25} /> : <Icon name="heart" size={25} />}
@@ -90,7 +92,7 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
         </div>
         {!text.trim() && (
           <div className="milo__examples">
-            {EXAMPLES.map((x) => <button key={x} onClick={() => setText(x)}>« {x} »</button>)}
+            {examples().map((x) => <button key={x.text} onClick={() => setText(x.text)}>{x.text}</button>)}
           </div>
         )}
         {got?.ask && (
@@ -101,11 +103,15 @@ export default function MiloSheet({ workout = null, easy, kept = [], onKeep, onF
         {bars && (
           <div className="milo__read">
             <Frieze bars={bars} size="mid" />
-            <p><span>{minutes(Math.round(bars[0].s / 60))}</span><span>{got.titles.join(' + ')}</span><span>{t('retour')}</span></p>
+            <p>
+              <span>{minutes(Math.round(bars[0].s / 60))}</span>
+              <span><b>{got.titles.join(' + ')}</b>{rest && <small>{rest}</small>}</span>
+              <span>{t('retour')}</span>
+            </p>
           </div>
         )}
         {ready && <button className="btn btn--primary btn--big" onClick={find}><Icon name="search" size={20} />{t('Trouver où')}</button>}
-        {got?.unknown.length > 0 && <p className="milo__lost"><b>{got.unknown.map((w) => `« ${asWritten(text, w)} »`).join(', ')}</b> : pas compris, je fais sans.</p>}
+        {got?.unknown.length > 0 && <p className="milo__lost">{t('Pas compris, je fais sans :')} <b>{got.unknown.map((w) => asWritten(text, w)).join(', ')}</b></p>}
         {got?.notes?.map((note) => <p key={note} className="milo__note">{note}</p>)}
       </div>
     </div>

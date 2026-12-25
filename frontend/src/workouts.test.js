@@ -1,36 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLang } from './i18n'
-import { friezeOf, friezeOfRoute, inMetres, isKept, keptWorkouts, step, toggleKept, warmMetres, workoutAsk, workoutLine, workoutName, workoutOf } from './workouts'
+import { friezeOf, friezeOfRoute, isKept, keptWorkouts, toggleKept, warmMetres, workoutAsk, workoutLine, workoutName, workoutOf } from './workouts'
 
-/** Les réglages d'une séance : ce qu'on monte et baisse, son nom, et son dessin. */
+/** Une séance : de quoi partir, son nom, et son dessin. */
 const eight = workoutOf('fast')
 
-describe('les réglages d’une séance', () => {
+describe('les trois séances toutes faites', () => {
   it('propose de quoi partir sans rien régler', () => {
     expect(workoutOf('fast')).toEqual({ kind: 'fast', n: 8, fast: { s: 60 }, slow: { s: 60 } })
     expect(workoutOf('walk')).toEqual({ kind: 'walk', n: 8, fast: { s: 60 }, slow: { s: 90 } })
     expect(workoutOf('hill')).toEqual({ kind: 'hill', n: 8, fast: { s: 45 } })
-  })
-
-  it('reprend les derniers réglages, sauf s’ils sont abîmés', () => {
-    expect(workoutOf('fast', { fast: { n: 5, fast: { m: 1000 }, slow: { s: 120 } } })).toEqual({ kind: 'fast', n: 5, fast: { m: 1000 }, slow: { s: 120 } })
-    expect(workoutOf('fast', { fast: { n: 'x', fast: {} } })).toEqual(eight)
-  })
-
-  it('monte et baisse par crans qui se courent, et s’arrête aux bouts', () => {
-    expect(step({ s: 60 }, 1)).toEqual({ s: 75 })
-    expect(step({ s: 60 }, -1)).toEqual({ s: 45 })
-    expect(step({ m: 400 }, 1)).toEqual({ m: 500 })
-    expect(step({ s: 15 }, -1)).toEqual({ s: 15 })
-    // Une valeur écrite à la main tombe entre deux crans.
-    expect(step({ s: 100 }, 1)).toEqual({ s: 120 })
-  })
-
-  it('passe des minutes aux mètres en gardant à peu près le même effort', () => {
-    // Une minute à l'allure vive de qui court à 6:30 : 190 mètres.
-    expect(inMetres(eight, 390, true).fast).toEqual({ m: 200 })
-    expect(inMetres({ ...eight, fast: { m: 1000 } }, 390, false).fast).toEqual({ s: 300 })
-    expect(inMetres(eight, 390, true).slow).toEqual({ s: 60 })
   })
 })
 
@@ -42,6 +21,7 @@ describe('le nom d’une séance', () => {
     expect(workoutName({ ...eight, n: 6, fast: { m: 400 } })).toBe('6 × 400 m')
     expect(workoutName({ ...eight, n: 4, fast: { s: 90 } })).toBe('4 × 1 min 30')
     expect(workoutLine(eight)).toBe('8 × 1 min · Vite, doucement')
+    expect(workoutLine({ ...eight, kind: 'hill', text: 'x', name: '5 × 45 s' })).toBe('5 × 45 s · En côte')
   })
 })
 

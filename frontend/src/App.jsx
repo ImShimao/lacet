@@ -4,8 +4,8 @@ import Countdown from './Countdown.jsx'
 import MapView from './MapView.jsx'
 import { haversineM } from './engine/geo'
 import FreeSpace from './FreeSpace.jsx'
-import WorkoutSheet from './WorkoutSheet.jsx'
 import MiloSheet from './MiloSheet.jsx'
+import { phraseOf } from './milo'
 import OldRuns from './OldRuns.jsx'
 import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
@@ -456,9 +456,11 @@ export default function App() {
     setWorkouts(next)
     save({ workouts: next })
   }
-  // La séance réglée devient celle qu'on retrouvera sur sa carte, et part chercher son chemin.
+  // Une séance gardée du temps des compteurs n'a pas de phrase : Milo l'écrit.
+  const tune = (w) => setTuned(w.text != null ? w : { ...w, text: phraseOf(w) })
+  // La séance écrite devient celle qu'on retrouvera sur l'accueil, et part chercher son chemin.
   const findWorkout = (w) => {
-    keepWorkouts({ ...workouts, last: { ...workouts.last, [w.text ? 'mine' : w.kind]: w } })
+    keepWorkouts({ ...workouts, last: { ...workouts.last, mine: w } })
     setWorkout(w)
     setTuned(null)
     search(undefined, { drill: w })
@@ -1039,10 +1041,8 @@ export default function App() {
 
   // Ce qu'on a demandé, dans la barre du haut.
   const asking = (how) => (session && workout ? workoutLine(workout) : askLine(params, how))
-  // Écrite, elle se rouvre chez Milo ; réglée à la main, sur ses compteurs.
-  const Tuning = tuned?.text != null ? MiloSheet : WorkoutSheet
   // La séance se règle dans sa page, pas dans les filtres.
-  const openFilters = () => (session && workout ? setTuned(workout) : setFiltersOpen(true))
+  const openFilters = () => (session && workout ? tune(workout) : setFiltersOpen(true))
 
   const openAccount = (page) => {
     setFiltersOpen(false)
@@ -1570,9 +1570,9 @@ export default function App() {
               detour={detour}
               onOpenFilters={openFilters}
               workouts={workouts}
-              onWorkout={setTuned}
+              onWorkout={tune}
               idea={ideaShown ? { ...suggestion, onOpen: openIdea, onOther: suggestion.other, onClose: closeIdea } : null}
-              onTuneWorkout={workout ? () => setTuned(workout) : null}
+              onTuneWorkout={workout ? () => tune(workout) : null}
               onQuickParams={changeParams}
               onFavorite={() => {
                 haptic('tickHaptic')
@@ -1710,7 +1710,7 @@ export default function App() {
         />
       )}
       {tuned && (
-        <Tuning
+        <MiloSheet
           workout={tuned}
           easy={secondsPerKm(params)}
           kept={workouts.kept}
