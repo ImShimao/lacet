@@ -1,7 +1,7 @@
 /* Le style des quatre pages du site : la vitrine, la confidentialité, les
    conditions et la page introuvable. Du noir, du blanc et un papier gris ; la
-   couleur est réservée à ce qui la porte dans l'app : le vert des boucles et de
-   la note A, le rouge des voies exclues, le bleu de la marque. */
+   couleur est réservée à ce qui la porte dans l'app : le bleu des boucles et de
+   la marque, le vert de la note A, le rouge des voies exclues. */
 @font-face { font-family: Inter; src: url('/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: Archivo; src: url('/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root {
@@ -9,7 +9,7 @@
   --bg: #000; --surface: #101010; --surface-2: #1e1e1e; --line: #2c2c2c;
   --text: #f4f4f4; --text-2: #b8b8b8; --text-3: #949494;
   --paper: #dadada; --ink: #111;
-  --accent: #2f6df2; --a: #2ed38a; --b: #ffd426; --c: #ff5c57;
+  --accent: #2f6df2; --route: #4c87ff; --a: #2ed38a; --b: #ffd426; --c: #ff5c57;
   --side: max(20px, 4.8vw, calc((100vw - 1400px) / 2));
   --display: Archivo, Inter, system-ui, sans-serif;
 }
@@ -61,8 +61,8 @@ section { padding: 130px var(--side) 0; }
 .hero { padding: 108px var(--side) 0; background: var(--paper); color: var(--ink); text-align: center; overflow: hidden; }
 .fast, .way { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .fast { stroke: var(--c); stroke-width: 3.5; }
-.way { stroke: var(--a); stroke-width: 5.5; }
-.loop .way { stroke: #12a866; }
+.way { stroke: var(--route); stroke-width: 5.5; }
+.loop .way { stroke: #1f63ea; }
 h1 { font-weight: 640; }
 /* Le nom d'abord, en très grand ; le slogan le suit. */
 .hero h1 span { display: block; overflow: hidden; }
@@ -130,7 +130,7 @@ h1 i { display: block; font-style: normal; }
 .cards p, .steps p { color: var(--text-2); text-wrap: balance; }
 .cards p { margin-top: 4px; }
 .see { position: relative; display: grid; align-items: center; flex: 1; min-height: 210px; margin: 0 -22px; overflow: hidden; background: #080808; }
-.see > svg { width: 100%; max-width: 400px; margin: auto; }
+.see > svg { width: 100%; max-width: 345px; margin: auto; } /* La case fait 220 px de haut : plus large, il serait coupé. */
 .see .fill-in { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .road { flex: none; display: block; height: clamp(240px, 38vw, 560px); min-height: 0; }
 .road img { width: 100%; height: 100%; object-fit: cover; }
@@ -138,19 +138,19 @@ h1 i { display: block; font-style: normal; }
 .road use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tag { position: absolute; padding: 5px 11px; border-radius: 9px; background: var(--bg); font-size: 14px; font-weight: 700; }
 .tag.no { left: 5%; top: 12%; color: var(--c); }
-.tag.ok { left: 51%; top: 45%; color: var(--a); }
+.tag.ok { left: 51%; top: 45%; color: #7cb0ff; }
 .tag.plus { right: 14px; top: 14px; color: var(--text); }
 .cards .paper { background: var(--paper); color: var(--ink); }
 .cards .see:not(.road) { flex: none; height: 220px; }
 .paper .see { background: none; }
 .cards .paper p { color: #4a4a4a; }
 .paper .trio path { stroke: #9a9a9a; }
-.paper .trio .on { stroke: #12a866; }
+.paper .trio .on { stroke: #1f63ea; }
 .wave { display: flex; justify-content: center; align-items: center; gap: 8px; height: 96px; }
 .wave i { width: 6px; height: 100%; border-radius: 3px; background: var(--text); scale: 1 var(--s, 0.3); }
 .wave i:nth-child(3n + 2) { --s: 0.75; } .wave i:nth-child(4n + 1) { --s: 0.45; } .wave i:nth-child(5) { --s: 1; }
 .trio path { fill: none; stroke: #777; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.trio .on { stroke: var(--a); stroke-width: 4; }
+.trio .on { stroke: var(--route); stroke-width: 4; }
 .dots { stroke: var(--text); stroke-width: 3; stroke-dasharray: 6 6; }
 
 .steps { display: grid; grid-auto-flow: column; grid-auto-columns: min(68vw, 270px); gap: 20px; margin: 32px calc(var(--side) * -1) 0; padding: 0 var(--side) 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: var(--side); scrollbar-width: none; }
@@ -172,11 +172,10 @@ h1 i { display: block; font-style: normal; }
 .scale p { margin-top: 4px; color: var(--text-2); text-wrap: balance; }
 .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 22px auto 0; font-size: 15px; }
 .key li { display: flex; align-items: center; gap: 8px; }
-.key li::before { content: ''; width: 20px; height: 5px; border-radius: 3px; background: var(--a); }
+.key li::before { content: ''; width: 20px; height: 5px; border-radius: 3px; background: var(--route); }
 .key .watch::before { background: var(--b); }
 .key .bare::before { background: var(--c); }
-.key .cross::before { width: 13px; height: 13px; border: 3px solid var(--c); border-radius: 50%; background: none; }
-.caveat a { white-space: nowrap; }
+.caveat a, .under a { white-space: nowrap; }
 .caveat { margin-top: 16px; color: var(--text-3); font-size: 14px; max-width: 52em; margin-inline: auto; text-align: center; }
 
 /* Les deux offres, ligne à ligne : la même rangée dit la même chose des deux côtés.
@@ -246,7 +245,7 @@ footer > a { justify-self: end; color: inherit; text-decoration: none; }
   .steps { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 3vw, 40px); max-width: 1060px; margin: 48px auto 0; padding-inline: 0; overflow: visible; }
   .dots-nav { display: none; }
 }
-@media (min-width: 1100px) { .cards { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1100px) { .cards { grid-template-columns: repeat(3, 1fr); } }
 /* Le bouton entier, en espagnol, pousserait le menu hors du milieu. */
 @media (max-width: 979px) { .top .btn .wide { display: none; } }
 @media (max-width: 899px) {
@@ -313,7 +312,7 @@ footer > a { justify-self: end; color: inherit; text-decoration: none; }
   .cards li { padding: 0 18px 20px; }
   .see { margin: 0 -18px; }
   .tag { font-size: 13px; }
-  /* Quatre vignettes, deux par deux : l'image et son titre suffisent. */
+  /* Six vignettes, deux par deux : l'image et son titre suffisent. */
   .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
   .cards .big { grid-column: 1 / -1; }
   .cards li:not(.big) { padding: 0 12px 16px; }
@@ -464,7 +463,7 @@ footer > a { justify-self: end; color: inherit; text-decoration: none; }
   .zeros b { display: block; margin-bottom: 4px; }
   .duo > div { padding: 20px 16px; }
   .duo li { font-size: 16px; gap: 8px; }
-  .cta a { width: 100%; justify-content: center; padding: 0 10px; font-size: 16px; }
+  .cta a { width: 100%; justify-content: center; padding: 0 10px; font-size: min(16px, 4.6vw); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .flow .out li::before { animation: leave 0.9s linear infinite; }

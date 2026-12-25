@@ -189,13 +189,31 @@ La vitrine (`/`) et les conditions (`/conditions.html`) y sont depuis le
 référence, `cloudflare/textes.py` porte les traductions, et `python cloudflare/traduire.py`
 refait `public/en/`, `public/de/`… (à ne pas éditer à la main). Les captures de chaque
 langue viennent de `node scripts/captures_store.mjs site` (dans `frontend/`, dev lancé),
-rangées par `traduire.py --images`. L'accueil s'ouvre dans la langue du téléphone
+rangées par `traduire.py --images`. Les images communes viennent aussi de l'app, la carte
+sans ses noms : `note-a`, `note-b` et `note-c` sont trois boucles de 6 km d'un même départ
+(Seynod, 45.8850, 6.0900, vingt boucles, toutes les notes), et `partage.jpg` est l'ouverture
+de la page en 1200 × 630, sans bouton ni menu. L'accueil s'ouvre dans la langue du téléphone
 (`worker.js`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
 qui refait d'abord la page des liens (`frontend/boucle.html`, `src/loopPage.js`),
 puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 « Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
 le lien. La version
 web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
+
+**En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
+météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
+l'accueil refait (tracé bleu comme dans l'app, photos de l'app d'aujourd'hui, cartes
+« Écris ta séance » et « Envoie-la à un ami », tableau de Lacet+ complet). Tant que
+`/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». `npx wrangler@4 deployments
+list` dit la version en ligne ; la dernière avec l'ancien accueil, à remettre en cas de
+souci (`npx wrangler@4 rollback <version>`), est `05840057-044d-4f16-8e2c-0cbe91a3e054`. Le déploiement publie `cloudflare/` tel qu'il
+est : lancé d'une copie du dépôt sans le nouvel accueil, il remettrait l'ancien.
+L'adresse de chaque photo porte l'empreinte de son contenu (`?v=…`) : après avoir changé
+une photo, relancer `traduire.py`, sinon les téléphones gardent l'ancienne un jour.
+Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
+requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
+`/packs/`, dont l'app installée se sert.
+
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
 L'adresse d'assistance à déclarer dans App Store Connect est

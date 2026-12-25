@@ -39,12 +39,12 @@
   <div class="lead">
     <div>
       <h1>Tes sorties restent sur ton iPhone</h1>
-      <p class="intro">Les boucles se calculent dans le téléphone. Quelques demandes en sortent, pour la carte ou le vent : les voici toutes.</p>
+      <p class="intro">Les boucles se calculent dans le téléphone. Quelques demandes en sortent, pour la carte ou la météo : les voici toutes.</p>
       <p class="date">Politique de confidentialité, mise à jour le 25 décembre 2026</p>
     </div>
     <div class="flow">
       <div class="in"><small>Reste ici</small><ul><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 11 17.5-8-8 17.5-1.9-7.6z"/></svg>Tes sorties et leur tracé</li><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg>Tes favoris</li><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9M15 5.8v4.4M9 13.8v4.4"/></svg>Tes réglages</li><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20z"/></svg>Ton contact d'urgence</li></ul></div>
-      <div class="out"><small>Sort, sans ton nom</small><ul><li><span>La zone de la carte</span></li><li><span>Le vent, à 1 km près</span></li><li><span>Le lieu cherché</span></li><li><span>Un point, pour sa rue</span></li></ul></div>
+      <div class="out"><small>Sort, sans ton nom</small><ul><li><span>La zone de la carte</span></li><li><span>La météo, à 1 km près</span></li><li><span>Le lieu cherché</span></li><li><span>Un point, pour sa rue</span></li></ul></div>
     </div>
   </div>
   <ul class="zeros"><li><b>0</b>compte à créer</li><li><b>0</b>mesure d'usage</li><li><b>0</b>publicité</li></ul>
@@ -54,7 +54,7 @@
     <p>Ni ton nom ni aucun identifiant ne part avec ces demandes. Comme tout site que tu ouvres, ces services voient l'adresse IP de ta connexion.</p>
     <ul class="sent">
       <li><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5V4L15 6.5zM9 4v13M15 6.5v13"/></svg>La zone autour du départ</h3><p>Pour télécharger les rues, les altitudes et le fond de carte.</p><div class="who" aria-label="Reçu par"><span>Cloudflare</span><span>GitHub</span><span>Overpass</span><span>IGN</span><span>AWS Terrain Tiles</span><span>OpenFreeMap</span><span>Mapbox</span></div></li>
-      <li><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>Le vent au départ</h3><p>Ta position est arrondie à un kilomètre environ avant de partir.</p><div class="who" aria-label="Reçu par"><span>Cloudflare</span><span>MET Norway</span></div></li>
+      <li><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>La météo au départ</h3><p>Ta position est arrondie à un kilomètre environ avant de partir.</p><div class="who" aria-label="Reçu par"><span>Cloudflare</span><span>MET Norway</span></div></li>
       <li><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM16 16l4.5 4.5"/></svg>Le lieu que tu cherches</h3><p>Le texte part avec ta position, ou ton point de départ, pour montrer d'abord les lieux proches. L'Annuaire des entreprises ne reçoit que le texte.</p><div class="who" aria-label="Reçu par"><span>Apple Plans</span><span>Mapbox</span><span>Photon</span><span>IGN</span><span>Nominatim</span><span>Annuaire des entreprises</span></div></li>
       <li><h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 7.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z"/></svg>Le nom d'une rue</h3><p>Ton départ, un point touché sur la carte ou, avec le SOS, ta position : c'est pour lire le nom de la rue.</p><div class="who" aria-label="Reçu par"><span>Nominatim (OpenStreetMap)</span></div></li>
     </ul>
@@ -62,10 +62,10 @@
 
   <section class="block round" aria-labelledby="t-arrondi">
     <div>
-      <h2 id="t-arrondi">Pour le vent, ta rue ne sort pas</h2>
-      <p class="intro">Le vent est le même dans tout le quartier. Lacet n'envoie donc que le centre de cette case, jamais le point exact.</p>
+      <h2 id="t-arrondi">Pour la météo, ta rue ne sort pas</h2>
+      <p class="intro">Il fait le même temps dans tout le quartier. Lacet n'envoie donc que le centre de cette case, jamais le point exact.</p>
     </div>
-    <div class="spot"><svg width="330" height="260" viewBox="0 0 330 260" role="img" aria-label="Sur la carte, la case d'environ un kilomètre envoyée à la place de la position exacte"><rect x="100" y="38" width="130" height="185" rx="4" fill="#2f6df2" fill-opacity=".2" stroke="#7cb0ff" stroke-width="2.5" stroke-dasharray="7 6"/><circle cx="165" cy="130" r="9" fill="#7cb0ff"/><circle cx="206" cy="82" r="7" fill="#fff" stroke="#0b0d10" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="14" font-weight="650"><g stroke="#0b0d10" stroke-width="5" paint-order="stroke"><text x="240" y="87" fill="#fff">Toi</text><text x="66" y="135" text-anchor="end" fill="#7cb0ff">Envoyé</text></g></g><path d="M72 130h80M219 82h14" stroke="#7cb0ff" stroke-width="2"/></svg></div>
+    <div class="spot"><svg width="330" height="260" viewBox="0 0 330 260" role="img" aria-label="Sur la carte, la case d'environ un kilomètre envoyée à la place de la position exacte"><rect x="100" y="38" width="130" height="185" rx="4" fill="#2f6df2" fill-opacity=".2" stroke="#7cb0ff" stroke-width="2.5" stroke-dasharray="7 6"/><circle cx="165" cy="130" r="9" fill="#7cb0ff"/><circle cx="206" cy="82" r="7" fill="#fff" stroke="#0b0d10" stroke-width="3"/><g font-family="Inter,sans-serif" font-size="14" font-weight="650"><g stroke="#0b0d10" stroke-width="5" paint-order="stroke"><text x="240" y="87" fill="#fff">Toi</text><text x="165" y="112" text-anchor="middle" fill="#7cb0ff">Envoyé</text></g></g><path d="M219 82h14" stroke="#7cb0ff" stroke-width="2"/></svg></div>
   </section>
 
   <section class="block" aria-labelledby="t-toi">
@@ -75,8 +75,8 @@
     <li><h3>Envoyer une boucle à un ami</h3><p>Le tracé est écrit dans le lien lui-même : aucun serveur ne le garde. Ton départ en est coupé, sauf si tu choisis de le montrer ou si la boucle est trop courte : l'app te le dit alors.</p></li>
     <li><h3>Prévenir un proche</h3><p>Lacet prépare le SMS avec ta position. Il ne part que si tu appuies sur « envoyer ».</p></li>
     <li><h3>Tout effacer, ou tout emporter</h3><p>Dans l'app : Mon compte, puis Mes données. Tu supprimes tout, ou tu en exportes une copie.</p></li>
-    <li><h3>S'abonner ou offrir un café</h3><p>Apple encaisse : Lacet ne voit jamais ta carte. RevenueCat vérifie l'achat avec un identifiant anonyme et le reçu d'Apple, sans ton nom ni ton e-mail (<a href='https://www.revenuecat.com/privacy'>sa politique</a>).</p></li>
-    <li><h3>Visiter ce site</h3><p>Aucun cookie, aucune mesure des visites. Cloudflare, qui l'héberge, voit l'adresse IP de ta connexion.</p></li>
+    <li><h3>S'abonner ou offrir un café</h3><p>Apple encaisse : Lacet ne voit jamais ta carte. À chaque ouverture de l'app, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme et le reçu d'Apple, sans ton nom ni ton e-mail (<a href='https://www.revenuecat.com/privacy'>sa politique</a>).</p></li>
+    <li><h3>Visiter ce site</h3><p>Aucun cookie, aucune mesure des visites. Cloudflare, qui l'héberge, voit l'adresse IP de ta connexion. Ouvrir une boucle reçue d'un ami charge une carte : OpenFreeMap et AWS voient alors cette adresse et la zone affichée.</p></li>
     </ul>
   </section>
   <div class="cta" id="contact"><div><h2>Une question sur tes données ?</h2><p>Tu m'as écrit ? Tu peux demander à voir, corriger ou effacer tes données.</p></div><a href="mailto:contact.lacetapp@gmail.com">contact.lacetapp@gmail.com</a></div>

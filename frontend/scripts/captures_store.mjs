@@ -59,18 +59,20 @@ const wordsOf = (lang) => {
     find: t('Trouver ma boucle'),
     start: t('Démarrer'),
     leave: t('Partir sans télécharger'),
-    // Le bandeau ne dit plus « Tourne à gauche » : la flèche et la rue suffisent.
-    turn: /^\D*([5-9]\d|1\d\d) m\s+\S/,
+    why: t('Pourquoi cette note ?'),
+    // Le bandeau ne dit plus « Tourne à gauche » : la flèche et la rue suffisent. Une
+    // consigne courte : celle d'un rond-point y prend trois lignes, coupée en espagnol.
+    turn: /^\D*([5-9]\d|1\d\d) m\s+\S.{0,38}\s*$/,
   }
 }
 
 // La carte par la carte graphique, comme dans `ecrans.mjs` : bien plus rapide.
 const browser = await chromium.launch({ args: ['--use-angle=d3d11'] })
 
-/** Court la boucle de `from` à `to` mètres : une position toutes les cinq secondes de l'horloge de l'app. */
-const run = (page, from, to) =>
+/** Court la boucle de `from` à `to` mètres : une position toutes les cinq secondes de l'horloge de l'app, toutes les `step` ms pour de vrai. */
+const run = (page, from, to, step = 60) =>
   page.evaluate(
-    async ({ from, to, pace }) => {
+    async ({ from, to, pace, step }) => {
       const { geometry: line, elevation_profile: relief } = window.__route
       // L'altitude de la boucle : sans elle, le bilan annonce 0 m de montée.
       const altitudeAt = (m) => relief.find((p) => p.dist_m >= m)?.ele_m ?? relief.at(-1).ele_m
@@ -88,9 +90,9 @@ const run = (page, from, to) =>
           const f = length ? (due - done) / length : 0
           // Personne ne court à allure constante.
           const speed = (1000 / pace) * (1 + 0.07 * Math.sin(due / 420) + 0.03 * Math.sin(due / 90))
-          window.__shift += 5000 - 60
+          window.__shift += 5000 - step
           window.__fix({ longitude: x0 + (x1 - x0) * f, latitude: y0 + (y1 - y0) * f, altitude: altitudeAt(due), altitudeAccuracy: 3, heading, speed })
-          await new Promise((r) => setTimeout(r, 60))
+          await new Promise((r) => setTimeout(r, step))
           due += speed * 5
         }
         done += length
@@ -102,7 +104,7 @@ const run = (page, from, to) =>
         }
       }
     },
-    { from, to: Number.isFinite(to) ? to : null, pace: PACE_S_PER_KM },
+    { from, to: Number.isFinite(to) ? to : null, pace: PACE_S_PER_KM, step },
   )
 
 /** Les écrans de l'app dans une langue : `{ nom: PNG }`. */
@@ -181,6 +183,7 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   }
 
   await open()
+  await shot('accueil')
   await page.locator('.looks button').last().click()
   await shot('filtres')
 
@@ -195,16 +198,34 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   await shot('boucles', 6000)
   await page.locator('.rcard--on').click()
   await shot('note')
+  // La même fiche, tout en bas : le relief, l'heure du retour, le temps qu'il fait. Elle
+  // s'agrandit en défilant, d'où les deux passages. Ce qui précède « Pourquoi cette
+  // note ? » est caché, et cette ligne aussi quand le nom de la boucle la couperait.
+  const toEnd = (row, visibility) => {
+    const body = row.closest('.side__body')
+    body.scrollTop = body.scrollHeight
+    const cut = row.querySelector('b').getBoundingClientRect().top < body.querySelector('.sheet__head').getBoundingClientRect().bottom
+    for (let e = row.parentElement; e; e = e.previousElementSibling) if (cut || e !== row.parentElement) e.style.visibility = visibility
+  }
+  const why = page.locator('summary', { hasText: w.why })
+  await why.evaluate(toEnd, 'hidden')
+  await page.waitForTimeout(1000)
+  await why.evaluate(toEnd, 'hidden')
+  await shot('detail', 1000)
+  await why.evaluate(toEnd, '')
 
   await page.getByRole('button', { name: w.start, exact: true }).click()
   await page.getByRole('button', { name: w.leave, exact: true }).click()
   await page.waitForTimeout(5000)
-  // Jusqu'à un vrai virage, annoncé d'assez près pour qu'on le voie sur la carte.
+  // Jusqu'à un vrai virage, annoncé d'assez près pour qu'on le voie sur la carte, et
+  // seul : une seconde consigne dessous chargerait le bandeau. La tuile du kilomètre
+  // bouclé, bleue huit vraies secondes, ne doit plus y être : on finit plus lentement.
   let metres = RUN_M
-  await run(page, 0, metres)
-  while (!w.turn.test(await page.locator('.runbar').innerText())) {
+  await run(page, 0, metres - 200)
+  await run(page, metres - 200, metres, 500)
+  while (!w.turn.test(await page.locator('.runbar').innerText()) || (await page.locator('.runbar__then, .figs__lit').count())) {
     if (metres > 8000) throw new Error('aucun virage à montrer sur cette boucle')
-    await run(page, metres, metres + 40)
+    await run(page, metres, metres + 40, 500)
     metres += 40
   }
   // Cinq secondes sans position, et l'app dit « GPS perdu » : la photo part avant.

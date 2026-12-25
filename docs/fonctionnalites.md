@@ -125,8 +125,8 @@ Et le reste, qui compte le jour où il sert : départs enregistrés (« Chez moi
 t'arrêtes au bout du parcours ou devant chez toi, alerte
 avant chaque traversée non protégée, bouton SOS qui prépare un SMS avec la rue où tu es,
 ta position et un lien qui ouvre la carte sur tous les téléphones, SMS à un proche au départ (avec l'heure prévue du retour) et à
-l'arrivée, survol 3D de la boucle avant de partir, boucle envoyée à un ami par un lien (la carte et la
-note dans son navigateur, sans l'app, départ caché), « Envoyer ce parcours » qui dit comment la
+l'arrivée, survol 3D de la boucle avant de partir, boucle envoyée à un ami par un lien (la carte,
+l'allure et la note dans son navigateur, sans l'app, départ caché), « Envoyer ce parcours » qui dit comment la
 faire entrer dans Garmin Connect, COROS, Suunto ou Komoot, export GPX horodaté vers une montre, boucle partagée à un ami en GPX — qu'il ouvre avec Lacet, qui la note et la décrit comme les siennes —, profil de dénivelé consultable
 en pleine sortie (avec son sommet marqué, le caractère du relief — plat, vallonné, côtes — et les
 calories estimées d'après le poids du profil), météo du départ avec la tenue qui va avec

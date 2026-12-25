@@ -6,14 +6,18 @@
  * sienne —, ni la porte, coupée sauf demande contraire. La page qui le lit est
  * `loopPage.js`, fabriquée avec le site.
  */
+import { lengthOf } from './engine/gpxImport'
 import { RELAY_URL } from './engine/relay'
-import { simplify, withoutEnds } from './trail'
+import { HIDDEN_M, simplify, withoutEnds } from './trail'
 
 const PAGE = `${RELAY_URL}/boucle.html`
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 // Au-delà, le tracé perd ses plus petits virages : WhatsApp et Messages montrent
 // mal un lien de plusieurs milliers de lettres.
 const MAX_POINTS = 450
+// Coupé pile entre deux points, un lien se lit encore : il lui manque alors un bout de
+// parcours. Entier, il en dessine plus de 93 % (150 boucles, le 25 décembre 2026).
+const WHOLE = 0.85
 const FORMAT = /^#1\.([ABC]?)\.([rb])\.(\d{1,7})\.(\d{0,6})\.([01])\.([A-Za-z0-9_-]+)$/
 
 /** Chaque point en écart au précédent, au cent-millième de degré, cinq bits par lettre. */
@@ -78,6 +82,6 @@ export function loopLink(route, { sport = 'run', hide = true } = {}) {
 export function readLoop(hash) {
   const found = FORMAT.exec(hash)
   const line = found && unpack(found[6])
-  if (!line) return null
+  if (!line || lengthOf(line) + (found[5] === '1' ? 2 * HIDDEN_M : 0) < WHOLE * found[3]) return null
   return { grade: found[1] || null, sport: found[2] === 'b' ? 'bike' : 'run', distanceM: +found[3], durationS: +found[4] || null, hidden: found[5] === '1', line }
 }
