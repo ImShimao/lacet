@@ -9,10 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const asked = []
 // Ce que l'app donne à la carte.
 const map = {}
+const phone = { on: false, outsideZone: false }
+vi.mock('./platform', async (original) => ({ ...(await original()), isNative: () => phone.on }))
+vi.mock('./native', () => ({ watchPosition: () => () => {}, tickHaptic: () => {}, stopSpeechNative: () => {} }))
 vi.mock('./api', async (original) => ({
   ...(await original()),
   generateLoops: async (request) => {
     asked.push(request)
+    if (phone.outsideZone) throw Object.assign(new Error('Hors de la zone'), { outsideZone: true })
     return { routes: [route('trouvée')], rejected: [], meta: { engine: 'local' } }
   },
   searchPlaces: async () => [],
@@ -84,6 +88,7 @@ describe('l’app entière', () => {
     vi.useRealTimers()
     cleanup()
     localStorage.clear()
+    Object.assign(phone, { on: false, outsideZone: false })
   })
 
   // La demande d'après une séance repartait avec la séance : on demandait
@@ -160,6 +165,21 @@ describe('l’app entière', () => {
     expect(await screen.findByRole('button', { name: 'Trouver ma boucle' })).toBeTruthy()
     expect(JSON.parse(localStorage.getItem('lacet.v1'))).toMatchObject({ goal: 'loop', params: { hiddenFilters: ['journey'] } })
   })
+
+  // Le relecteur d'Apple, en Californie, n'a que ce chemin-là pour voir le guidage. La
+  // recherche pose le repère sur la rue, à quelques mètres du point d'Annecy : l'app ne
+  // reconnaissait plus son départ, et la sortie attendait un GPS qui n'y serait jamais.
+  it('d’« Essayer à Annecy » à « Démarrer », la sortie est simulée', async () => {
+    open()
+    phone.outsideZone = true
+    tap('Trouver ma boucle')
+    const demo = await screen.findByRole('button', { name: 'Essayer à Annecy' })
+    Object.assign(phone, { on: true, outsideZone: false })
+    fireEvent.click(demo)
+    fireEvent.click(await screen.findByRole('button', { name: 'Démarrer' }))
+    phone.on = false
+    expect(await screen.findByText('Sortie simulée', {}, { timeout: 6000 })).toBeTruthy()
+  }, 10000)
 
   // Des boucles à l'écran, les filtres mènent aux zones.
   it('une zone changée refait les boucles, sans chasser de la page des zones', async () => {

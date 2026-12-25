@@ -1394,8 +1394,9 @@ export default function App() {
               stage={stageRef.current}
               speaking={speaking}
               stops={stops.stops}
-              // Partie d'« Essayer à Annecy », la sortie est simulée : on n'y est pas.
-              demo={!freeRun && start?.lat === DEMO_START.lat && start?.lon === DEMO_START.lon}
+              // Partie d'« Essayer à Annecy », la sortie est simulée : on n'y est pas. Le repère
+              // a rejoint la rue depuis : c'est le point demandé qui se compare.
+              demo={!freeRun && Boolean(start) && askedOf(start).lat === DEMO_START.lat && askedOf(start).lon === DEMO_START.lon}
               onPosition={run.track}
               onGuide={run.follow}
               onReroute={(next) => run.reroute(next)}

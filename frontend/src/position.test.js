@@ -6,6 +6,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { simulatePosition, watchPosition } from './position'
 
+const native = vi.hoisted(() => ({ release: vi.fn(), watchPosition: vi.fn() }))
+vi.mock('./native', () => native)
+
 describe('la position hors de l’app', () => {
   afterEach(() => delete navigator.geolocation)
 
@@ -48,5 +51,19 @@ describe('la sortie simulée', () => {
     expect(fixes[3].heading).toBeCloseTo(90, 0)
     // Au-delà du bout, la position reste à l'arrivée.
     expect(fixes[5]).toMatchObject({ longitude: 0.001, latitude: 0.001 })
+  })
+
+  // Rien d'autre ne tient l'app éveillée une fois l'écran verrouillé : l'iPhone l'endormirait
+  // en quelques secondes, et le relecteur d'Apple, invité à verrouiller, n'entendrait plus rien.
+  it('garde le vrai GPS en marche, sans l’écouter, jusqu’à l’arrêt', async () => {
+    window.Capacitor = { isNativePlatform: () => true }
+    native.watchPosition.mockImplementation((onFix) => (onFix({ coords: { longitude: -122, latitude: 37 } }), native.release))
+    const fixes = []
+    const stop = simulatePosition([[0, 0], [0, 0.001]], (p) => fixes.push(p.coords.latitude))
+    delete window.Capacitor
+    await vi.waitFor(() => expect(native.watchPosition).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), { background: true }))
+    expect(fixes).toEqual([0])
+    stop()
+    expect(native.release).toHaveBeenCalled()
   })
 })

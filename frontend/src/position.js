@@ -70,6 +70,9 @@ export function locateOnce(onFix, onError, { timeoutMs = 12000 } = {}) {
  * ne verrait jamais la voix ni le guidage, et refuserait l'app pour « fonction
  * qui ne marche pas » (règle 2.1). 12 m/s : quatre fois un footing, pour
  * qu'une boucle de 7 km se voie en dix minutes. Rend l'arrêt.
+ *
+ * Le vrai GPS tourne à côté, sans qu'on l'écoute : écran verrouillé, c'est lui qui
+ * empêche l'iPhone d'endormir l'app, et la voix avec.
  */
 export function simulatePosition(line, onFix, { speed = 12, tickMs = 1000 } = {}) {
   const M_PER_DEG = 111320
@@ -105,5 +108,9 @@ export function simulatePosition(line, onFix, { speed = 12, tickMs = 1000 } = {}
   }
   emit()
   const id = setInterval(emit, tickMs)
-  return () => clearInterval(id)
+  const release = watchPosition(() => {}, () => {}, { background: true })
+  return () => {
+    clearInterval(id)
+    release()
+  }
 }
