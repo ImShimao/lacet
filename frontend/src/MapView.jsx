@@ -9,7 +9,7 @@ import { rememberCamera } from './camera'
 import { DEM } from './mapPaint'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
 import { isNative } from './platform'
-import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profilePath, slopeAt } from './routeDraw'
+import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, labelSide, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
 import { cutLine, lineBetween, streetKind } from './stretches'
 import { KINDS } from './workouts'
@@ -1205,7 +1205,8 @@ export default function MapView({
     const el = document.createElement('div')
     el.className = 'herepin'
     el.textContent = t(KINDS[workout.kind].here)
-    const pin = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -12] }).setLngLat(alongLine(piece).at((workout.to_m - workout.from_m) / 2))
+    const middle = alongLine(piece).at((workout.to_m - workout.from_m) / 2)
+    const pin = new maplibregl.Marker({ element: el, ...labelSide(route.geometry, middle, 12) }).setLngLat(middle)
     if (labelled) pin.addTo(m)
     return () => {
       pin.remove()
@@ -1286,9 +1287,9 @@ export default function MapView({
     const time = document.createElement('b')
     time.textContent = fastest.time
     el.append(time, fastest.name)
-    const pin = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(fastest.at).addTo(m)
+    const pin = new maplibregl.Marker({ element: el, ...labelSide(route.geometry, fastest.at, 10) }).setLngLat(fastest.at).addTo(m)
     return () => pin.remove()
-  }, [fastest, revision])
+  }, [route, fastest, revision])
 
   return (
     <>

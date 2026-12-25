@@ -223,6 +223,21 @@ export function bandPaths(points, bands) {
 }
 
 /**
+ * De quel côté de son point poser une étiquette : vers l'intérieur du tracé, à `gap` pixels.
+ * Le cadrage ne garde à l'écran que le tracé : au-dessus d'un point tout en haut, elle
+ * passait sous la Dynamic Island.
+ */
+export function labelSide(line, at, gap) {
+  let south = Infinity
+  let north = -Infinity
+  for (const [, lat] of line) {
+    south = Math.min(south, lat)
+    north = Math.max(north, lat)
+  }
+  return at[1] > (south + north) / 2 ? { anchor: 'top', offset: [0, gap] } : { anchor: 'bottom', offset: [0, -gap] }
+}
+
+/**
  * Le D+ monté jusqu'à une distance du profil, pour le compteur du survol 3D.
  * Les montées du profil brut comptent aussi les petites ondulations que le
  * moteur lisse : on les ramène au D+ annoncé de la boucle, pour que le

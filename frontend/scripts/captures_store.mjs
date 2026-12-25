@@ -260,12 +260,7 @@ async function screens(lang, { width = 440, height = 956, insets = { top: 62, bo
   await page.getByRole('button', { name: w.back }).click()
   await page.getByRole('button', { name: w.routes }).last().click()
   await page.locator('.list__row').first().click()
-  await page.waitForTimeout(5000)
-  // L'étiquette du meilleur kilomètre, tout en haut de la boucle, passerait sous l'îlot.
-  await page.locator('.fastpin').evaluateAll((pins, top) => {
-    for (const e of pins) if (e.getBoundingClientRect().top < top) e.style.visibility = 'hidden'
-  }, insets.top)
-  await shot('bilan', 0)
+  await shot('bilan', 5000)
   await context.close()
   return shots
 }

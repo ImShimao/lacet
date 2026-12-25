@@ -1,6 +1,6 @@
 /** Le tracé qui se dessine s'arrête au bon endroit, dans le bon tronçon, et finit entier. */
 import { describe, expect, it } from 'vitest'
-import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, profileAt, profilePath, sketch, slopeAt } from './routeDraw'
+import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, labelSide, profileAt, profilePath, sketch, slopeAt } from './routeDraw'
 
 const line = (coordinates, level = 'safe') => ({
   type: 'Feature',
@@ -143,5 +143,15 @@ describe('donePart', () => {
     // Au retour, elle s'éteint derrière soi.
     expect(metres(done(400))).toBeGreaterThan(90)
     expect(metres(done(600))).toBeGreaterThan(500)
+  })
+})
+
+describe('l’étiquette d’un point du tracé', () => {
+  // Toujours au-dessus de son point, celle du meilleur kilomètre passait sous la Dynamic
+  // Island quand il était tout en haut de la boucle : le cadrage ne garde que le tracé.
+  it('se pose du côté de l’intérieur du tracé', () => {
+    const loop = [[7, 47], [7.1, 47.1], [7, 47.2], [6.9, 47.1], [7, 47]]
+    expect(labelSide(loop, [7, 47.2], 10)).toEqual({ anchor: 'top', offset: [0, 10] })
+    expect(labelSide(loop, [7, 47], 10)).toEqual({ anchor: 'bottom', offset: [0, -10] })
   })
 })
