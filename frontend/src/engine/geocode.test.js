@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DICTIONARIES } from '../i18n'
+import { DICTIONARIES, setLang } from '../i18n'
 import {
   CATEGORIES,
   asCoordinates,
@@ -40,7 +40,7 @@ beforeEach(resetProviders)
 const feature = (name, [lon, lat], props = {}) => ({
   type: 'Feature',
   geometry: { type: 'Point', coordinates: [lon, lat] },
-  properties: { name, osm_key: 'amenity', osm_value: 'fast_food', city: 'Ville', postcode: '68000', country: 'France', ...props },
+  properties: { name, osm_key: 'amenity', osm_value: 'fast_food', city: 'Ville', postcode: '68000', country: 'France', countrycode: 'FR', ...props },
 })
 
 describe('les surnoms', () => {
@@ -117,10 +117,10 @@ describe('les résultats de Photon', () => {
   // « Quartier · Auvergne-Rhône-Alpes, France » ne tenait pas sur une ligne, et
   // une adresse de France taisait déjà son pays.
   it('situe une ville de France par sa région, une autre par son pays aussi', () => {
-    const ville = (name, state, country) => fromPhoton(feature(name, [6.13, 45.9], { osm_key: 'place', osm_value: 'city', state, country })).label
-    expect(ville('Annecy', 'Auvergne-Rhône-Alpes', 'France')).toBe('Auvergne-Rhône-Alpes')
-    expect(ville('Nantes', 'Québec', 'Canada')).toBe('Québec, Canada')
-    expect(ville('Paris', undefined, 'France')).toBe('France')
+    const ville = (name, state, countrycode) => fromPhoton(feature(name, [6.13, 45.9], { osm_key: 'place', osm_value: 'city', state, countrycode })).label
+    expect(ville('Annecy', 'Auvergne-Rhône-Alpes', 'FR')).toBe('Auvergne-Rhône-Alpes')
+    expect(ville('Nantes', 'Québec', 'CA')).toBe('Québec, Canada')
+    expect(ville('Paris', undefined, 'FR')).toBe('France')
   })
 
   it('dit le genre du lieu en mots de tous les jours', () => {
@@ -211,6 +211,90 @@ describe('la recherche', () => {
     expect(results[0].short).toBe("McDonald's")
     expect(results[0].distance_m).toBeGreaterThan(500)
     expect(results[0].distance_m).toBeLessThan(2000)
+  })
+})
+
+/**
+ * Les adresses s'écrivaient en français dans les sept langues : « Allemagne » sous
+ * une rue de Cologne, pour quelqu'un qui lit l'app en allemand.
+ */
+describe('la langue des adresses', () => {
+  afterEach(() => setLang('fr'))
+
+  /** Ce qui a été demandé, à un Photon et un Mapbox qui connaissent Munich. */
+  const listen = () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(new URL(url))
+      return { ok: true, json: async () => ({ features: [feature('Munich', [11.575, 48.137], { osm_key: 'place', osm_value: 'city' })] }) }
+    }
+    const languages = (host, name) => asked.filter((url) => url.host.includes(host)).map((url) => url.searchParams.get(name))
+    return { fetchImpl, languages }
+  }
+
+  // Photon ne parle que trois langues, et refuse les autres (« HTTP 400 ») : il donne
+  // alors les noms du pays, comme sur ses panneaux.
+  it.each([['fr', 'fr'], ['en', 'en'], ['de', 'de'], ['es', 'default'], ['it', 'default'], ['pt', 'default'], ['nl', 'default']])(
+    'se demande aux services : %s',
+    async (langue, chezPhoton) => {
+      setLang(langue)
+      const { fetchImpl, languages } = listen()
+      await search('munich', { near: { lat: 48.1, lon: 11.5 }, fetchImpl, token: 'test' })
+      expect(languages('photon', 'lang')).toEqual([chezPhoton])
+      expect(languages('mapbox', 'language')).toEqual([langue])
+    },
+  )
+
+  it('se redemande quand on change de langue', async () => {
+    const { fetchImpl, languages } = listen()
+    const near = { lat: 48.1, lon: 11.5 }
+    for (const langue of ['fr', 'fr', 'en']) {
+      setLang(langue)
+      await search('munich', { near, fetchImpl })
+    }
+    expect(languages('photon', 'lang')).toEqual(['fr', 'en'])
+  })
+
+  it('écrit le pays dans la langue de l’app, d’où que vienne le lieu', () => {
+    // Le nom du pays, tel que Photon le donne hors de ses trois langues.
+    const rue = feature('Rue du Rhône', [6.146, 46.203], { osm_key: 'highway', osm_value: 'primary', city: 'Genève', postcode: '1204', country: 'Schweiz/Suisse/Svizzera/Svizra', countrycode: 'CH' })
+    const plans = { name: 'Rue du Rhône', street: 'Rue du Rhône', postalCode: '1204', city: 'Genève', country: 'CH', address: true, lat: 46.203, lon: 6.146 }
+    for (const [langue, pays] of [['fr', 'Suisse'], ['en', 'Switzerland'], ['de', 'Schweiz'], ['es', 'Suiza'], ['it', 'Svizzera'], ['pt', 'Suíça'], ['nl', 'Zwitserland']]) {
+      setLang(langue)
+      expect(fromPhoton(rue).label).toBe(`1204 Genève, ${pays}`)
+      expect(fromApple(plans).label).toBe(`1204 Genève, ${pays}`)
+    }
+  })
+
+  it('tait la France dans toutes les langues', () => {
+    setLang('de')
+    expect(fromPhoton(feature('Lyon', [4.83, 45.76], { osm_key: 'place', osm_value: 'city', state: 'Auvergne-Rhone-Alpen', country: 'Frankreich' })).label).toBe('Auvergne-Rhone-Alpen')
+    expect(fromMapbox(mapboxFeature('One Fitness Club', [7.315, 47.7888], { place_formatted: '83 Rue de Guebwiller, 68260 Kingersheim, Frankreich' })).label).toBe('83 Rue de Guebwiller, 68260 Kingersheim')
+  })
+
+  // OpenStreetMap traduit cette région-là mot à mot, et personne ne l'appelle ainsi.
+  it('garde son nom au Grand Est', () => {
+    for (const [langue, state] of [['en', 'Great East'], ['de', 'Groß-Osten']]) {
+      setLang(langue)
+      expect(fromPhoton(feature('Colmar', [7.358, 48.078], { osm_key: 'place', osm_value: 'city', state })).label).toBe('Grand Est')
+    }
+  })
+
+  it('reconnaît « ß » écrit « ss »', () => {
+    expect(similarity('Strassburg', { short: 'Straßburg' })).toBe(1)
+  })
+
+  // Tapée comme sur les panneaux, la ville arrive première chez Photon, mais écrite dans la
+  // langue de l'app : « Mulhouse », en allemand, menait à la mairie d'à côté.
+  it('met devant une ville tapée sous un autre de ses noms', async () => {
+    setLang('de')
+    const list = [
+      feature('Mülhausen', [7.339, 47.749], { osm_key: 'place', osm_value: 'city' }),
+      feature('Mulhouse', [7.358, 48.078], { osm_value: 'townhall' }),
+    ]
+    const fetchImpl = async (url) => ({ ok: true, json: async () => ({ features: url.includes('photon') ? list : [] }) })
+    const [first] = await search('Mulhouse', { near: { lat: 48.078, lon: 7.358 }, fetchImpl })
+    expect(first.short).toBe('Mülhausen')
   })
 })
 
@@ -522,7 +606,7 @@ describe('le second tour', () => {
     // « tour eifel » : une école de Bingerville porte exactement la faute, à
     // quatre mille huit cents kilomètres. On cherche un départ de course.
     const { asked, fetchImpl } = answering({
-      'tour eifel': [feature('Groupe scolaire la tour eifel', [-3.88, 5.35], { city: 'Bingerville', country: "Côte d’Ivoire" })],
+      'tour eifel': [feature('Groupe scolaire la tour eifel', [-3.88, 5.35], { city: 'Bingerville', countrycode: 'CI' })],
       'tour eif': [feature('Tour Eiffel', [7.21, 47.92], { city: 'Buhl' })],
     })
     const results = await search('tour eifel', { near: GUEBWILLER, fetchImpl })
@@ -538,8 +622,8 @@ describe('le nom d’un point posé à la main', () => {
     // Le départ posé sur une maison d'angle : c'est l'adresse qui dit sur
     // quelle rue donne la porte, et la boucle y sortira.
     const urls = []
-    vi.stubGlobal('fetch', async (url) => {
-      urls.push(String(url))
+    vi.stubGlobal('fetch', async (url, { headers }) => {
+      urls.push(String(url), headers['Accept-Language'])
       return {
         ok: true,
         json: async () => ({
@@ -549,8 +633,12 @@ describe('le nom d’un point posé à la main', () => {
         }),
       }
     })
+    setLang('nl')
     expect(await reverse(47.9097, 7.2106)).toEqual({ label: 'Rue des Tonneliers, Guebwiller', street: 'Rue des Tonneliers' })
+    setLang('fr')
     expect(urls[0]).toMatch(/zoom=18/)
+    // Et le nom de la commune dans la langue de l'app.
+    expect(urls[1]).toBe('nl')
   })
 
   it('ne rend rien quand le service ne répond pas', async () => {

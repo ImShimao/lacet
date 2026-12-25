@@ -179,6 +179,10 @@ d'adresses alsaciennes, elle tombe au même bâtiment, ou sur la parcelle que le
 cadastre donne à l'adresse quand Google s'en écarte. Sur vingt-quatre lieux et
 adresses de toute la France, vingt et un tombent au même endroit que Google Maps
 sans Plans (25 décembre 2026) : le reste manque aux sources ouvertes.
+Les lieux s'écrivent dans la langue de l'app, pays compris. Photon n'en parle que
+trois, français, anglais et allemand : dans les autres, il garde les noms du pays,
+« Milano ». Et une ville tapée sous un autre de ses noms vient quand même en
+premier : « Köln » mène à Cologne, « Mulhouse » à « Mülhausen » en allemand.
 (`SearchBar.jsx`, `engine/geocode.js`)
 
 **La même barre comprend une demande écrite** : « 15 km vallonné sur chemins ».

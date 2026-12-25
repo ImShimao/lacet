@@ -76,6 +76,7 @@
 // besoin garde la main légère sur un service gratuit — une requête par
 // recherche dans le cas courant, trois seulement quand ça coince.
 
+import { lang } from '../i18n'
 import { serviceUrl } from './services'
 
 // Deux portes : `/api/` cherche un nom, `/reverse` les lieux d'un genre autour
@@ -185,6 +186,7 @@ export const fold = (text) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[’`]/g, "'")
+    .replace(/ß/g, 'ss')
 
 /**
  * Ce qui, dans un résultat, ressemble à ce qu'on a tapé — de 0 à 1.
@@ -202,7 +204,7 @@ export const fold = (text) =>
  */
 export function similarity(query, place) {
   const asked = meaningful(words(query))
-  const name = meaningful(words(place.short ?? ''))
+  const name = meaningful(words(place.alias ?? place.short ?? ''))
   const haystack = [...name, ...words(place.label ?? '')]
   if (!asked.length || !haystack.length) return 0
   const retrouvé = coverage(asked, haystack)
@@ -376,7 +378,7 @@ function throttled(path, params, signal, fetchImpl = fetch, timeoutMs = CALL_TIM
     lastCall = Date.now()
     const response = await withDeadline(timeoutMs, signal, (inner) =>
       fetchImpl(`${serviceUrl('nominatim', NOMINATIM_URL)}${path}?${new URLSearchParams(params)}`, {
-        headers: { 'Accept-Language': 'fr' },
+        headers: { 'Accept-Language': lang() },
         signal: inner,
       }),
     )
@@ -409,8 +411,9 @@ export async function search(
     if (found.length) return found
   }
   // La position entre dans la clé, arrondie au kilomètre : la même recherche
-  // faite ailleurs ne rend pas les mêmes « plus proches ».
-  const key = `${fold(text)}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`
+  // faite ailleurs ne rend pas les mêmes « plus proches ». La langue aussi : elle se
+  // change sans relancer l'app.
+  const key = `${lang()}|${fold(text)}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`
   if (cache.has(key)) {
     const hit = cache.get(key)
     cache.delete(key)
@@ -454,6 +457,11 @@ export async function search(
     attempt(() => withDeadline(timeoutMs, signal, (inner) => ban(asked, { limit, near, signal: inner, fetchImpl })), signal),
   ])
   if (signal?.aborted) throw new DOMException('annulé', 'AbortError')
+
+  // Photon connaît les villes sous tous leurs noms : « Mulhouse », tapé en allemand, lui rend
+  // d'abord « Mülhausen ». C'est elle qu'on cherche, et non la mairie ou la rue de ce nom.
+  const first = found[1]?.[0]
+  if (first?.kind === 'Ville' && /^[^\s\d]+$/.test(asked) && !fold(first.short).startsWith(fold(asked))) first.alias = asked
 
   const lists = [...found]
   // Photon est l'annuaire des lieux ; la Base Adresse ne connaît que des rues.
@@ -907,6 +915,13 @@ function withDeadline(ms, signal, task) {
   })
 }
 
+/** Le nom d'un pays dans la langue de l'app, d'après son code. */
+const countryName = (code) => code && new Intl.DisplayNames([lang()], { type: 'region' }).of(code)
+
+// Les langues que parle Photon : il refuse les autres. `default` donne les noms du pays,
+// « Milano », ceux qu'attend quelqu'un qui cherche chez lui.
+const PHOTON_LANGS = ['fr', 'en', 'de']
+
 /**
  * Photon, par une de ses deux portes. Sans genre demandé, le bruit est tu à la
  * source : « gare de nantes » rendait quatorze quais de bus.
@@ -914,7 +929,7 @@ function withDeadline(ms, signal, task) {
 async function photon(path, params, tags = NOISE_FILTERS, { signal, fetchImpl, timeoutMs }) {
   // S'il boude, on ne perd pas le délai à frapper une porte fermée.
   if (Date.now() < sulkUntil) throw new Error('Photon boude')
-  const asked = new URLSearchParams({ ...params, lang: 'fr' })
+  const asked = new URLSearchParams({ ...params, lang: PHOTON_LANGS.includes(lang()) ? lang() : 'default' })
   for (const tag of tags) asked.append('osm_tag', tag)
   let pause = SLOW_MS
   try {
@@ -939,7 +954,7 @@ async function mapbox(text, { limit, near, signal, fetchImpl, token }) {
   const params = new URLSearchParams({
     q: text.slice(0, 120),
     access_token: token,
-    language: 'fr',
+    language: lang(),
     limit: String(Math.min(10, limit)),
   })
   if (near) params.set('proximity', `${rounded(near.lon)},${rounded(near.lat)}`)
@@ -965,7 +980,7 @@ export function fromMapbox(feature) {
   // 68260 Kingersheim, France » — exactement ce qu'on veut en dessous.
   const label = (p.place_formatted || p.full_address || '')
     .split(', ')
-    .filter((part) => part && part !== short && part !== 'France')
+    .filter((part) => part && part !== short && part !== countryName('FR'))
     .join(', ')
   return {
     short,
@@ -1000,7 +1015,7 @@ export function fromApple(item) {
   const short = name || road || city
   if (!short) return null
   const town = [postalCode, city].filter(Boolean).join(' ')
-  const label = [road && fold(road) !== fold(short) ? road : '', town && fold(town) !== fold(short) ? town : '', country && country !== 'FR' ? country : '']
+  const label = [road && fold(road) !== fold(short) ? road : '', town && fold(town) !== fold(short) ? town : '', country !== 'FR' && countryName(country)]
     .filter(Boolean)
     .join(', ')
   const isTown = address && !street && city && fold(short) === fold(city)
@@ -1157,9 +1172,12 @@ export function fromPhoton(feature) {
   // Une adresse n'a pas de nom : c'est son numéro et sa rue qui la désignent.
   const short = p.name || street || city || ''
   if (!short) return null
+  // OpenStreetMap traduit le Grand Est mot à mot, et personne ne l'appelle ainsi.
+  const state = ['Great East', 'Groß-Osten'].includes(p.state) ? 'Grand Est' : p.state
+  const abroad = p.countrycode !== 'FR'
   const parts = place
-    ? [p.state, p.state && p.country === 'France' ? null : p.country]
-    : [p.name ? street : null, [p.postcode, city].filter(Boolean).join(' ') || null, p.country !== 'France' ? p.country : null]
+    ? [state, (abroad || !state) && countryName(p.countrycode)]
+    : [p.name ? street : null, [p.postcode, city].filter(Boolean).join(' '), abroad && countryName(p.countrycode)]
   return {
     short,
     label: [...new Set(parts.filter(Boolean))].filter((part) => part !== short).join(', '),
@@ -1273,7 +1291,7 @@ export function rankPlaces(places, near, query = null) {
     // Ses rues non plus, tant qu'aucune n'est demandée : la base d'adresses en
     // rendait trois au hasard sous « Annecy ».
     const name = fold(query.trim())
-    const towns = kept.filter((p) => p.group?.endsWith('|lieu') && fold(p.short) === name)
+    const towns = kept.filter((p) => p.group?.endsWith('|lieu') && fold(p.alias ?? p.short) === name)
     kept = kept.filter((p) => {
       if (p.kind === 'Rue' || p.kind === 'Adresse') return !towns.length || fold(p.short).includes(name)
       return p.kind || p.group?.endsWith('|lieu') || !towns.some((town) => metres(town, p) < SAME_AREA_M || p.distance_m > town.distance_m)
