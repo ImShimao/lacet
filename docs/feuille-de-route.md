@@ -44,7 +44,7 @@ Légende : **Fait** · **En cours** · *À faire*.
 | Recalcul hors parcours, sans réseau | non | partiel | **Fait** |
 | SOS par SMS avec position | non | oui | **Fait** |
 | Allure visée, écarts annoncés | non | partiel | **Fait** |
-| Séance fractionnée (échauffement, répétitions, retour au calme) | non | non | Refaite le 23 décembre 2026 |
+| Séance fractionnée (échauffement, répétitions, retour au calme) | non | non | Refaite le 23 décembre 2026, écrite dans les sept langues depuis le 25 |
 | Arrivée à destination d'un trajet | — | — | **Fait** |
 
 ## 4. Après la sortie

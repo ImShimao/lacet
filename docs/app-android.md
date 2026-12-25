@@ -3,8 +3,9 @@
 [← Lacet](../README.md) · [Toute la documentation](README.md)
 
 Commencée le 19 décembre 2026. Même interface et même moteur que sur iPhone ; seuls
-les modules natifs sont réécrits. **Rien n'a encore tourné sur un appareil** : ce qui
-reste à vérifier est en bas de page.
+les modules natifs sont réécrits. Depuis la 1.1.82, elle sort avec chaque version de
+l'iPhone, sous le même numéro. **Rien n'a encore tourné sur un appareil** : ce qui reste
+à vérifier est en bas de page.
 
 ## Séparée de l'iPhone
 
@@ -30,9 +31,12 @@ Contrairement à l'IPA, il se compile sur le PC : Java 21, et le SDK Android 36
 npm run build
 npx cap add android                            # la première fois
 npx cap sync android                           # les suivantes
-python android-overlay/customize.py android
+APP_VERSION=1.1.82 BUILD_NUMBER=230 python android-overlay/customize.py android
 (cd android && ./gradlew testDebugUnitTest assembleDebug)
 ```
+
+`APP_VERSION` et `BUILD_NUMBER` sont ceux de l'IPA du même code : le numéro de la
+compilation sur GitHub (`gh run list --workflow ios.yml`).
 
 L'APK est dans `android/app/build/outputs/apk/debug/`. Le dossier `android/` n'est
 pas versionné : tout ce qui distingue Lacet tient dans `frontend/android-overlay/`.

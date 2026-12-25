@@ -178,11 +178,26 @@ secondes. Trois réglages la rendent plus sûre :
   c'était au bouton de terminer.
 - **On s'arrête à la porte.** La boucle part de la rue, devant le point choisi ;
   on finit souvent à la porte elle-même, vingt ou trente mètres plus loin.
-  Arrêté à moins de 35 m de la fin, un quart de minute, tout au bout du
-  parcours : c'est l'arrivée.
+  Arrêté à moins de 35 m de la fin, dix secondes, tout au bout du
+  parcours : c'est l'arrivée. Et si le GPS se tait à la porte — l'immeuble, la
+  cage d'escalier —, le dernier relevé compte et l'horloge fait le reste.
 - **Le chrono s'arrête au point le plus proche**, pas au relevé qui le
   confirme : les quelques secondes et mètres d'après n'entrent ni dans le temps
   ni dans l'allure.
+
+**Un peu plus loin, l'app demande.** Arrêté à soixante mètres de la fin, ou rentré par
+une autre rue, elle attendait sans rien dire. La pause automatique demande maintenant
+« Tu as fini ? » — à l'écran, à l'oreille et écran verrouillé —, avec « Terminer la
+sortie » sous le pouce (`stoppedAt`) :
+
+- **au bout du parcours**, à moins de 100 m de la fin, ou de 250 m une fois l'arrivée
+  dépassée. Une minute sans réponse vaut oui ;
+- **à sa porte sans avoir fini la boucle**, ou en course libre : à moins de 60 m, après un
+  kilomètre. Là, l'app ne termine jamais seule : c'est peut-être un verre d'eau.
+
+Repartir retire la question ; « Reprendre » aussi, et elle ne revient pas avant cent
+mètres. Rejoué sur les sorties enregistrées : quatorze arrêts en chemin, aucune question.
+Elle vient avec la pause automatique : coupée dans « Mon compte », elle ne se pose pas.
 
 La voix donne alors le bilan — « Arrivée. Sortie terminée : 10,2 kilomètres en
 58 minutes, allure moyenne 5 minutes 41. » —, l'écran de verrouillage le garde
@@ -374,8 +389,16 @@ qui repasse par la porte, la même traversée se signale de nouveau une fois
 redise pas. Un recalcul au premier tour ne retire que les traversées déjà
 passées, pas leur retour au tour suivant.
 
-**Le bouton SOS** prépare un SMS vers un proche : position, distance parcourue,
-temps écoulé. **L'app ne l'envoie pas** — elle ouvre l'application de messagerie,
+**Le bouton SOS** prépare un SMS vers un proche, une information par ligne : la
+rue la plus proche, la position en chiffres, la distance et le temps écoulé, puis
+un lien vers la carte (`helpText`, `contact.js`). La rue et les chiffres se lisent
+et se dictent aux secours même si le lien ne s'ouvre pas. La rue se cherche sur
+internet pendant l'appui, 2,4 s au plus : sans réseau, le message part sans elle.
+Le lien est celui d'**Apple Plans** : l'app s'ouvre sur un iPhone, et ailleurs la
+carte, son épingle et l'itinéraire s'affichent dans le navigateur. Google Maps,
+sans son app, arrêtait le proche sur une page de cookies (essayé le 25 décembre
+2026 dans un navigateur neuf, en iPhone et en Android).
+**L'app ne l'envoie pas** — elle ouvre l'application de messagerie,
 c'est la personne qui appuie sur envoyer. Il s'arme par **appui maintenu** : un
 bouton d'alerte posé à côté de « Terminer », sur un écran qu'on touche en
 courant, part tout seul au premier frôlement. La rangée se remplit de rouge

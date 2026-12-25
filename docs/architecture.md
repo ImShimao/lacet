@@ -83,9 +83,11 @@ la frise et les séances gardées. Pendant la course, `workoutRun.js` tient le c
 des parties et rend des phrases à dire : il ne connaît ni la voix ni l'écran, ce qui
 permet de faire courir une séance entière dans un essai.
 
-`milo.js` lit une phrase et rend la même séance que les compteurs (`readWorkout`, puis
-`understood` avec les réponses données) ; il ne lit que le français, comme `phrase.js`.
-Ses essais portent 104 phrases.
+`milo.js` lit une phrase et rend une séance (`readWorkout`, puis `understood` avec les
+réponses données), dans la langue de l'app. La grammaire est la même partout, combien de
+fois, un effort, une pause ; seuls les mots changent, dans `miloWords.js`. Chaque langue a
+ses essais, tirés de vrais plans d'entraînement. `phrase.js`, la recherche d'une boucle,
+ne lit que le français.
 
 ## Une boucle dans un lien
 

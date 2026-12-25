@@ -118,6 +118,16 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - « Rentrer » après un kilomètre : un chemin, sa note, et la voix qui guide
 - « Annuler » : plus de tracé, le chrono et la distance n'ont pas bougé
 - arrivé au départ, la sortie se termine seule
+
+## Arrêté chez soi
+
+- à cinquante mètres de la fin : « Tu as fini ? » au bout de huit secondes, à l'écran et à l'oreille
+- écran verrouillé : la même question, en bleu
+- sans répondre, la sortie se termine après une minute, sans cette minute dans le chrono
+- un feu rouge en chemin : « Pause automatique », comme avant
+
+## Écarté du parcours
+
 - écarté d'une boucle : les points blancs, tant que le nouveau chemin n'est pas là
 
 ## L'idée du jour
@@ -132,7 +142,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - la musique baisse à chaque phrase, puis remonte
 - s'arrêter pour souffler : le chrono continue, pas de pause automatique
 - à la fin, « Rentre tranquillement », et les virages reprennent
-- « La mienne » : le clavier ouvert, la réponse de Milo et « Trouver où » restent visibles
+- « Écris ta séance » : le clavier ouvert, la réponse de Milo et « Trouver où » restent visibles
 - l'app fermée en pleine séance, puis rouverte : elle repart de la même partie
 
 ## Envoyer à un ami, par un lien

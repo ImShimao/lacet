@@ -54,8 +54,9 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
   été éprouvé sur l'appareil.
 - **L'idée du jour** n'a été essayée que sur des semaines inventées : ses seuils (deux jours
   après une sortie dure, dix jours d'arrêt) sont à relire après quelques semaines vécues.
-- **Milo ne lit que le français**, et des phrases qui ressemblent à ses 104 essais : il
-  dit ce qu'il n'a pas compris, mais une tournure nouvelle peut lui échapper.
+- **Milo lit sept langues**, mais des phrases qui ressemblent à ses essais : il dit ce
+  qu'il n'a pas compris, et une tournure nouvelle peut lui échapper. À part le français,
+  personne dont c'est la langue ne l'a encore essayé.
 - **Une vraie séance** : la voix, les demi-tours et l'écran n'ont suivi que des coureurs
   simulés.
 - **La durée en côte** : la règle de pente (`climb_cost`) n'a été comparée qu'à une
@@ -182,9 +183,6 @@ _(rien pour l'instant)_
   (signature d'une app watchOS, droits HealthKit).
 - **Cardio Bluetooth** : un plugin natif de plus pour peu d'usage.
 - **Heatmap** : données propriétaires.
-- **Lien Apple Plans dans le SMS au proche** : c'est le proche qui ouvre le
-  lien, peut-être sur Android. Le lien Google Maps (`mapLink`, `contact.js`)
-  s'ouvre partout.
 
 ---
 

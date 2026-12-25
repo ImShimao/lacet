@@ -25,16 +25,15 @@ ce compte, chacun par un côté différent (« Par le nord-ouest »), sans aller
 d'une rue pour faire le compte.
 
 **Il trouve où faire sa séance.** Courir et marcher en alternance, vite et
-doucement, ou en côte : on règle combien de fois et combien de temps (ou de
-mètres), et Lacet cherche un chemin plat et sans voitures pour les parties
-rapides, ou une montée régulière. L'aller sert d'échauffement, le retour de
-retour au calme, et la voix dit quand changer et quand se retourner, écran
-verrouillé. Une séance se garde d'un cœur pour la revoir d'un toucher.
+doucement, ou en côte : on l'écrit comme on la dirait, et Lacet cherche un chemin
+plat et sans voitures pour les parties rapides, ou une montée régulière. L'aller sert
+d'échauffement, le retour de retour au calme, et la voix dit quand changer et quand se
+retourner, écran verrouillé. Une séance se garde d'un cœur pour la revoir d'un toucher.
 
-**Milo lit la séance qu'on lui écrit** (en français) : « 8 fois 1 min vite, 1 min
-doucement », ou celle d'un carnet d'entraîneur. Il la dessine à mesure, demande le
-chiffre qui manque et dit le mot qu'il n'a pas compris. Ce sont des règles écrites,
-pas une intelligence artificielle : gratuit à faire tourner, et sans réseau.
+**Milo lit la séance qu'on lui écrit**, dans les sept langues de l'app : « 8 fois 1 min
+vite, 1 min doucement », ou celle d'un carnet d'entraîneur. Il la dessine à mesure,
+demande le chiffre qui manque et dit le mot qu'il n'a pas compris. Ce sont des règles
+écrites, pas une intelligence artificielle : gratuit à faire tourner, et sans réseau.
 
 **Il a une idée par jour.** Après trois sorties dans le mois, l'accueil s'ouvre sur une
 boucle déjà tracée : courte après une sortie dure, un peu plus longue après du repos,
@@ -121,9 +120,10 @@ d'une recherche à l'autre, et se renomme, se désactive ou se supprime dans
 « Mon compte › Mes données › Zones ».
 
 Et le reste, qui compte le jour où il sert : départs enregistrés (« Chez moi »,
-« Le club ») à une touche, pause automatique aux feux, alerte
-avant chaque traversée non protégée, bouton SOS qui prépare un SMS avec ta
-position, SMS à un proche au départ (avec l'heure prévue du retour) et à
+« Le club ») à une touche, pause automatique aux feux, « Tu as fini ? » quand tu
+t'arrêtes au bout du parcours ou devant chez toi, alerte
+avant chaque traversée non protégée, bouton SOS qui prépare un SMS avec la rue où tu es,
+ta position et un lien qui ouvre la carte sur tous les téléphones, SMS à un proche au départ (avec l'heure prévue du retour) et à
 l'arrivée, survol 3D de la boucle avant de partir, boucle envoyée à un ami par un lien (la carte et la
 note dans son navigateur, sans l'app, départ caché), « Envoyer ce parcours » qui dit comment la
 faire entrer dans Garmin Connect, COROS, Suunto ou Komoot, export GPX horodaté vers une montre, boucle partagée à un ami en GPX — qu'il ouvre avec Lacet, qui la note et la décrit comme les siennes —, profil de dénivelé consultable

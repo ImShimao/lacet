@@ -25,12 +25,15 @@ des places déjà tenues, pour que le bouton ne bouge pas sous le doigt.
 
 Une séance se lit sur une frise (`Frieze.jsx`) : une barre haute pour chaque partie
 rapide, une basse pour chaque partie douce, une vague pour une côte. La même frise
-sert à choisir, à régler (`WorkoutSheet.jsx`), sur la boucle trouvée et pendant la
-course, où elle se remplit.
+sert dans la réponse de Milo, sur la boucle trouvée et pendant la course, où elle se
+remplit.
 
-« La mienne » ouvre Milo (`MiloSheet.jsx`) : un champ comme celui de la recherche,
-sa réponse, la frise. Une durée qui manque y est un contour jaune en pointillé, et
-le bouton « Trouver où » n'apparaît qu'une fois la réponse donnée.
+L'onglet Séance n'a qu'un bouton, « Écris ta séance », et en dessous de quoi ne rien
+écrire : la dernière, celles gardées d'un cœur, puis trois exemples (courir et marcher,
+5 fois 400 m, en côte). Les trois cartes à compteurs d'avant prenaient tout l'écran.
+Le bouton ouvre Milo (`MiloSheet.jsx`) : un champ comme celui de la recherche, sa
+réponse, la frise. Une durée qui manque y est un contour jaune en pointillé, et le
+bouton « Trouver où » n'apparaît qu'une fois la réponse donnée.
 
 Une fois les boucles trouvées, la barre dit la demande (« 6 km · Mixte ·
 Vallonné », `ResultBar.jsx`), et le panneau porte une vignette par boucle avec
@@ -242,7 +245,8 @@ course libre prend le nom de son moment — « Course du soir », « Vélo du
 matin ». En tête, la semaine en grand et son objectif (réglé dans « Mon compte ›
 Profil », `goalProgress`), puis trois vignettes : série, défi du mois, progression.
 La loupe retrouve par nom, activité ou mois, et trie par date, longueur ou allure.
-Les favoris sont en vignettes, deux par ligne.
+Les favoris sont en vignettes, deux par ligne, sous « Importer un GPX », toujours en
+tête, et leur tri : récents, proches d'ici, distance ou nom, gardé d'une visite à l'autre.
 
 **La progression** (`Progress.jsx`, calculs dans `progress.js`) : semaine, année ou
 tout, au toucher du grand chiffre ; l'allure des sorties tranquilles, ramenée à un
@@ -404,7 +408,12 @@ Un réglage se choisit sur une image de ce qu'il change plutôt que dans un menu
   l'ouverture » choisit Boucle, Aller à…, ou le dernier utilisé.
 - **Mes données** : la place prise, la sauvegarde, les passages signalés et les
   zones, puis « Tout effacer », en rouge et en deux temps.
-- **À propos** : Noter, M'écrire, Astuces, Un café, puis les textes légaux.
+- **À propos** : Noter, M'écrire, Astuces, puis les textes légaux. L'essentiel s'y lit
+  sans réseau, et une ligne mène à la version complète, sur le site.
+
+« Offrir un café » est une carte en bas de Mon compte, sur iPhone seulement : c'était une
+petite case d'À propos, que personne ne trouvait. Le paiement passe par l'App Store ;
+avant la sortie, la carte dit « Bientôt » et ne se touche pas.
 
 Les notes acceptées, la direction, la forme et ce qu'on évite ne sont plus dans
 Mon compte : ils étaient en double avec la page des filtres.
