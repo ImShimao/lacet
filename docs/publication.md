@@ -196,6 +196,16 @@ puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 « Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
 le lien. La version
 web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
+
+**Prêts et essayés le 25 décembre 2026, pas encore en ligne** : la page d'une boucle
+reçue (`/boucle.html`), la météo heure par heure (`hours`, dans `/wind`) et la page
+« Confidentialité » à jour. Tant que `/boucle.html` ne répond pas, l'app ne montre pas
+« À un ami ». La version en ligne, à remettre en cas de souci
+(`npx wrangler@4 rollback <version>`), est `64d94926-cae7-41ab-aaf4-504f942e1e31`.
+Après le déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
+requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
+`/packs/`, dont l'app installée se sert.
+
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
 L'adresse d'assistance à déclarer dans App Store Connect est
