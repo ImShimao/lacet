@@ -6,6 +6,7 @@ import { isNative } from './platform'
 import { isAndroid } from './android'
 import { TERMS_URL, sitePage } from './Paywall.jsx'
 import { Go } from './AccountParts.jsx'
+import { canBuy, usePlus } from './plus'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
@@ -118,6 +119,8 @@ export function Terms() {
 
 /** La même chose que `cloudflare/public/confidentialite.html` : à changer ensemble. */
 export function Privacy() {
+  // Installée hors de l'App Store, l'app ne demande rien à RevenueCat (`startPlus`).
+  const sells = canBuy(usePlus().channel)
   return (
     <section className="prefs" aria-label={t('Confidentialité')}>
       <div className="about__pillars">
@@ -132,6 +135,11 @@ export function Privacy() {
         <Point icon="navigation" title={t('Part sur le réseau, sans ton nom ni identifiant')}>
           {t('Pour la carte et la météo : la zone autour du départ. Pour le nom d\'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.')}
         </Point>
+        {sells && (
+          <Point icon="heart" title={t('S\'abonner ou offrir un café')}>
+            {t('Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.')}
+          </Point>
+        )}
         <Point icon="share" title={t('Seulement si tu le décides')}>
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
         </Point>

@@ -1915,4 +1915,6 @@ export default {
   "Bientôt, à la sortie sur l’App Store": "Bald, sobald Lacet im App Store ist",
   "La version complète, sur le site": "Die ausführliche Fassung auf der Website",
   "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Für Karte und Wetter: das Gebiet rund um den Start. Für einen Straßennamen: dein Start, ein angetippter Punkt oder deine Position, wenn du SOS antippst. Für eine Suche: dein Text und deine Position.",
+  "S'abonner ou offrir un café": "Abonnieren oder einen Kaffee ausgeben",
+  "Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.": "Apple rechnet ab: Lacet sieht deine Bankkarte nie. Bei jedem Öffnen prüft RevenueCat, ob du ein Abo hast, mit einer anonymen Kennung, ohne deinen Namen.",
 }

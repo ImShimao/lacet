@@ -468,6 +468,17 @@ describe('le profil et « À propos »', () => {
     }
   })
 
+  it('dit qui vérifie l’abonnement, et seulement dans l’app qui le fait vérifier', async () => {
+    const { setPlusState } = await import('./plus')
+    // Installée par SideStore, ou sur Android, l'app ne demande rien à RevenueCat : le dire y serait faux.
+    act(() => setPlusState({ channel: 'other' }))
+    render(page('privacy'))
+    expect(screen.queryByText(/RevenueCat/)).toBeNull()
+    act(() => setPlusState({ channel: 'store' }))
+    expect(screen.getByText(/RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme/)).toBeTruthy()
+    act(() => setPlusState({ channel: null }))
+  })
+
   it('rejoue la visite', () => {
     const onReplayTour = vi.fn()
     render(page('about', { onReplayTour }))
