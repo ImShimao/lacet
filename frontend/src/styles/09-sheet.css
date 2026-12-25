@@ -112,12 +112,10 @@
 }
 /* La comparaison laisse voir la barre qui la ferme, même sur un petit écran. */
 .shell[data-sheet='compare'] .side {
-  max-height: calc(100vh - 76px - env(safe-area-inset-top));
-  max-height: calc(100cqh - 76px - env(safe-area-inset-top));
+  max-height: calc(var(--screen) - 76px - env(safe-area-inset-top));
 }
 .shell[data-raised] .side {
-  height: calc(100vh - max(24px, env(safe-area-inset-top)));
-  height: calc(100cqh - max(24px, env(safe-area-inset-top)));
+  height: calc(var(--screen) - max(24px, env(safe-area-inset-top)));
 }
 .shell[data-raised] .stage__top--sheet {
   visibility: hidden;

@@ -80,6 +80,23 @@ describe('les bases', () => {
     expect(alone).toEqual([])
   })
 
+  // Avec `env()` ou `var()` dans la même ligne, iOS 15 ne la saute plus : il la garde, et
+  // perd la hauteur. La fiche d'une boucle prenait celle de son contenu : elle ne défilait pas.
+  it('ne met jamais cqh dans la même ligne que env() ou var()', () => {
+    const lost = sheets.flatMap(([name, css]) =>
+      rules(css).flatMap(([selector, body]) =>
+        body.split(';').filter((line) => /^\s*[a-z][\w-]*:.*\dcq[hw]/s.test(line) && /(env|var)\(/.test(line)).map((line) => `${name} ${selector} ${line.trim()}`),
+      ),
+    )
+    expect(lost).toEqual([])
+  })
+
+  // Avant iOS 16.2, un fond en `color-mix` disparaît, mais un dessin, lui, devient noir.
+  it('ne remplit aucun dessin avec color-mix', () => {
+    const black = sheets.flatMap(([name, css]) => rules(css).filter(([, body]) => /(^|[\s;])(fill|stroke):\s*color-mix/.test(body)).map(([selector]) => `${name} ${selector}`))
+    expect(black).toEqual([])
+  })
+
   // Glissée vers le bord, une vignette dépassait du coin arrondi, sur la carte.
   it('garde les vignettes de boucles dans l’arrondi du panneau', () => {
     const all = sheets.flatMap(([, css]) => rules(css))

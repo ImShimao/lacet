@@ -1,6 +1,7 @@
 /* Les couleurs, la typographie, et l'ossature : la carte en plein écran, le panneau posé dessus. */
 
 :root {
+  --screen: 100vh;
   /* Sombre par défaut : des gris ardoise neutres, à peine froids. Les surfaces
      ne prennent plus la teinte de l'accent : l'accent se change dans
      « Apparence », et c'est à lui seul de ressortir. Contrastes mesurés
@@ -281,7 +282,13 @@ body,
    pas sur celle de l'écran. D'ordinaire les deux se confondent ; téléphone
    couché, l'app garde son format portrait tourné d'un quart, et doit garder
    la disposition qui va avec. iOS 15 ne connaît pas `cqh` : chaque hauteur s'écrit
-   d'abord en `vh`, qui y dit la même chose. */
+   d'abord en `vh`, qui y dit la même chose. `--screen` sert là où `env()` entre dans le
+   calcul : iOS 15 y garderait la ligne en `cqh`, et la hauteur serait perdue. */
+@supports (height: 1cqh) {
+  #root {
+    --screen: 100cqh;
+  }
+}
 #root {
   /* La hauteur du corps, fixé plus bas sur tout l'écran : `100dvh`, ouvert
      depuis l'écran d'accueil, oubliait la barre d'état et laissait une bande

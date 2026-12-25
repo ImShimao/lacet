@@ -2960,7 +2960,8 @@ button.num__unit::after {
   vector-effect: non-scaling-stroke;
 }
 .relief .relief__area {
-  fill: color-mix(in srgb, var(--k-sure) 20%, transparent);
+  fill: var(--k-sure);
+  fill-opacity: 0.2;
   stroke: none;
 }
 .relief .relief__level {

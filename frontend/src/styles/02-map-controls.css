@@ -13,7 +13,6 @@
 .stage__tools {
   --tool: 48px;
   --below: 12px;
-  --screen: 100vh;
   --room: calc(var(--screen) - var(--sheet-cover, 0px) - var(--below) - env(safe-area-inset-top) - 8px);
   position: absolute;
   top: calc(var(--below) + env(safe-area-inset-top));
@@ -32,13 +31,6 @@
   border-radius: var(--r-28);
   background: var(--surface);
   box-shadow: var(--lift);
-}
-/* `cqh`, c'est l'app dans son cadre d'aperçu. iOS 15 ne le connaît pas : elle y remplit
-   l'écran, et `vh` dit la même hauteur. */
-@supports (height: 1cqh) {
-  .stage__tools {
-    --screen: 100cqh;
-  }
 }
 @media (max-height: 830px) {
   .stage__tools {

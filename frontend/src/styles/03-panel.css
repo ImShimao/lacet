@@ -135,7 +135,8 @@
   touch-action: auto;
 }
 .strip__area {
-  fill: color-mix(in srgb, var(--k-sure) 16%, transparent);
+  fill: var(--k-sure);
+  fill-opacity: 0.16;
 }
 .strip__line,
 .strip__watch {

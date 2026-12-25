@@ -301,7 +301,8 @@
   clip-path: inset(-4px calc((1 - var(--p)) * 100%) 0 0);
 }
 .flyhud__area--done {
-  fill: color-mix(in srgb, var(--k-sure) 18%, transparent);
+  fill: var(--k-sure);
+  fill-opacity: 0.18;
 }
 .flyhud__line--done {
   stroke: var(--k-sure);
