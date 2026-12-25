@@ -212,7 +212,7 @@ on est parti du mauvais côté — sur la fin de la boucle, à rebours —, elle
 écart, qui ne disait pas de quel côté repartir (`wrongWay` dans
 `routeTracker.js`). Le demi-tour en pleine course, lui, était déjà vu : « Tu
 reviens sur tes pas ». Si l'on ne
-l'a pas retrouvé vingt secondes plus tard — le temps de contourner des travaux
+l'a pas retrouvé dix secondes plus tard — le temps de contourner des travaux
 sans qu'on nous impose un itinéraire — elle en calcule un nouveau, sur
 l'appareil, avec les rues déjà chargées (`frontend/src/engine/reroute.js`).
 
@@ -224,7 +224,7 @@ plus. Après un simple écart, on rejoint la boucle devant soi ; après un
 raccourci, on va chercher ce qu'on a sauté ; après un grand détour, on rentre
 au plus court. Le raccord suit les mêmes préférences que la boucle, ses
 consignes se disent comme les autres, et le bouton « Recalculer » n'attend pas
-les vingt secondes.
+les dix secondes.
 
 ## Les fonds de carte
 

@@ -2,7 +2,7 @@
 
 [← Lacet](../README.md) · [Toute la documentation](README.md)
 
-**Il trouve des boucles, pas des allers-retours.** Douze propositions par
+**Il trouve des boucles, pas des allers-retours.** Vingt propositions par
 recherche au plus, choisies pour partir dans des directions différentes, à la
 distance demandée — 10 km, un semi au mètre près (21,0975 km), ou une durée,
 avec sous la règle des raccourcis (3, 5, 10, 15 km) qu'on règle soi-même.

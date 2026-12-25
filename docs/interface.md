@@ -339,7 +339,7 @@ sur la boucle inclinée et seule la pastille avance.
 de sombre — jaune et rouge là où l'on longe une route —, les autres en bleu pâle. Toucher l'une d'elles sur la carte la met en avant. Chacune porte sa
 distance **et sa direction** — c'est elle qui les distingue vraiment, puisque
 toutes tombent dans la fourchette demandée. Le nombre se règle dans les filtres :
-3, 5, 8 ou 12.
+3, 5, 10 ou 20.
 
 **VoiceOver et clavier.** La recherche de lieu se parcourt aux flèches et se
 valide par `Entrée` ; les fenêtres de réglages retiennent le focus tant

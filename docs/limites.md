@@ -19,9 +19,11 @@
   lentement et jamais sans réseau, et les ZIP de Strava ou de Garmin ne se lisent pas.
   Avant iOS 16.2, ce qui est choisi perd son fond teinté (`color-mix`) et garde sa coche
   ou son cadre ; seule une distance choisie parmi les raccourcis n'a plus que ce fond en
-  moins. Sous iOS 15, chaque hauteur en `cqh` a son repli en `vh`, que `styles.test.js`
-  exige. Vérifié dans un navigateur bridé, jamais sur un tel iPhone. La version minimale
-  d'iOS reste à décider avant l'App Store.
+  moins. Sous iOS 15, chaque hauteur en `cqh` a son repli en `vh`, et celles qui comptent
+  aussi l'encoche (`env()`) passent par `--screen` : leur repli n'y servait à rien, et la
+  fiche d'une boucle ne défilait plus. `styles.test.js` exige les deux. Vérifié dans un
+  navigateur bridé, jamais sur un tel iPhone. La version minimale d'iOS reste à décider
+  avant l'App Store.
 - **Les fonds gratuits sont offerts par des tiers** (OpenFreeMap, AWS),
   sans garantie de service. Le téléchargement hors ligne y va doucement — une
   tuile à la fois, jamais en rafale — et OpenFreeMap demande au plus 3 000
