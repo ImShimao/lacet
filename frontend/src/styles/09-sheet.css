@@ -131,6 +131,11 @@
   padding: 0;
   border-bottom: 0;
 }
+/* Les vignettes commencent plus haut que la fin de l'arrondi : elles en
+   dépassaient, sur la carte. */
+.shell[data-results] .side {
+  overflow: hidden;
+}
 .panel--sheet,
 .panel--compare {
   padding: 4px 20px 0;

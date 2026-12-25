@@ -90,9 +90,12 @@
   flex: none;
   display: flex;
   gap: 8px;
-  /* Jusqu'aux bords du panneau : une voisine coupée invite à faire défiler. */
+  /* Jusqu'aux bords du panneau, où elle s'efface : la voisine invite à faire
+     défiler, et le panneau garde sa forme. */
   margin-inline: -20px;
   padding: 2px 20px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -1111,6 +1114,6 @@
 .compare thead .compare__on {
   border-radius: var(--r-14) var(--r-14) 0 0;
 }
-.compare tr:last-child .compare__on {
+.compare tbody tr:last-child .compare__on {
   border-radius: 0 0 var(--r-14) var(--r-14);
 }

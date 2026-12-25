@@ -80,6 +80,21 @@ describe('les bases', () => {
     expect(alone).toEqual([])
   })
 
+  // Glissée vers le bord, une vignette dépassait du coin arrondi, sur la carte.
+  it('garde les vignettes de boucles dans l’arrondi du panneau', () => {
+    const all = sheets.flatMap(([, css]) => rules(css))
+    const of = (selector) => all.filter(([s]) => s === selector).map(([, body]) => body).join('')
+    expect(of('.shell[data-results] .side')).toMatch(/overflow:\s*hidden/)
+    expect(of('.cards')).toMatch(/[^-]mask-image:/)
+  })
+
+  // « Pause » et le SOS descendaient là où un doigt qui glisse quitte l'app.
+  it('tient les boutons de course au-dessus de la barre du bas de l’iPhone', () => {
+    const paddings = sheets.flatMap(([, css]) => rules(css).filter(([s]) => s === '.live').map(([, body]) => /padding:([^;]+)/.exec(body)[1]))
+    expect(paddings).toHaveLength(2)
+    for (const padding of paddings) expect(padding).toContain('env(safe-area-inset-bottom)')
+  })
+
   const dark = tokens((s) => s === ':root')
   const themes = { sombre: dark, clair: { ...dark, ...tokens((s) => s === ":root[data-theme='light']") } }
   for (const [name, theme] of Object.entries(themes)) {

@@ -6,6 +6,11 @@
 .shell[data-sheet='live'] .side__body {
   padding-top: 2px;
 }
+/* Le fondu du bas annonce une suite à faire défiler. Ici il n'y en a pas : il
+   effaçait le bas de « Pause », « Reprendre » et du SOS. */
+.shell[data-sheet='live'] .side__body:has(.live__controls) {
+  mask-image: none;
+}
 
 /* Pendant la saisie, la liste des lieux passe devant la feuille du bas : sept
    résultats descendent plus bas que la pastille d'activité. */

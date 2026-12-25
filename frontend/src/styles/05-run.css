@@ -4,7 +4,8 @@
    Un très grand chiffre, deux autres, la ligne du parcours : tout se lit d'un
    coup d'œil, à bout de bras, et rien ne change de place pendant la sortie. */
 .live {
-  padding: 14px 20px 14px;
+  /* Au-dessus de la barre du bas de l'iPhone : un doigt qui y glisse quitte l'app. */
+  padding: 14px 20px max(14px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
 }
@@ -402,6 +403,8 @@
   font-size: var(--t15);
   line-height: 1.35;
   overflow-wrap: anywhere;
+  /* Une information par ligne, comme dans Messages. */
+  white-space: pre-line;
 }
 input.sosfield {
   text-align: center;
