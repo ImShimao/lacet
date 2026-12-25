@@ -198,18 +198,24 @@ export default function Home({
   const journey = goal === 'journey'
   // Un filtre caché dans « Mon compte › Accueil » n'a plus son bouton ici non plus.
   const hidden = (key) => params.hiddenFilters?.includes(key)
+  // Un onglet retiré de même revient le temps qu'on s'en sert : « Y aller », sur un
+  // lieu de la carte, ouvre un trajet, et il faut pouvoir revenir aux boucles.
+  const tab = (key, able, label) => (able && (key === goal || !hidden(key)) ? [{ key, label }] : [])
+  const tabs = [
+    { key: 'loop', label: t('Boucle') },
+    ...tab('workout', onWorkout && !bike, <>{t('Séance')}<PlusTag /></>),
+    ...tab('journey', true, <>{t('Aller à…')}<PlusTag /></>),
+    ...tab('free', onFreeRun, t('Libre')),
+  ]
   return (
     <div className="panel panel--home">
-      <Segmented
-        options={[
-          { key: 'loop', label: t('Boucle') },
-          ...(onWorkout && !bike ? [{ key: 'workout', label: <>{t('Séance')}<PlusTag /></> }] : []),
-          { key: 'journey', label: <>{t('Aller à…')}<PlusTag /></> },
-          ...(onFreeRun ? [{ key: 'free', label: t('Libre') }] : []),
-        ]}
-        value={goal}
-        onChange={(next) => (['journey', 'workout'].includes(next) && !requirePlus(next) ? null : onGoal(next))}
-      />
+      {tabs.length > 1 && (
+        <Segmented
+          options={tabs}
+          value={goal}
+          onChange={(next) => (['journey', 'workout'].includes(next) && !requirePlus(next) ? null : onGoal(next))}
+        />
+      )}
       {goal === 'workout' ? (
         <Workouts {...{ workouts, onWorkout }} easy={secondsPerKm(params)} />
       ) : goal === 'free' ? (

@@ -134,7 +134,7 @@
   gap: 14px;
   padding: 12px 16px;
   border-radius: var(--r-18);
-  background: var(--pic-on);
+  background: var(--accent-soft);
   text-align: left;
 }
 .tinted > svg,
@@ -307,7 +307,7 @@
   color: var(--text-2);
 }
 .bubble p button[aria-pressed='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 1.5px var(--accent-line);
   color: var(--text);
 }
@@ -454,7 +454,7 @@
 .figtiles button[aria-checked='true'],
 .fours button[aria-checked='true'],
 .fours button[aria-pressed='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .fours button[aria-pressed='false'] {
@@ -548,9 +548,8 @@
   max-width: 88%;
   padding: 11px 15px;
   border-radius: var(--r-18);
-  /* Le bleu des bulles, assez sombre pour porter du blanc dans les deux thèmes. */
-  background: #1f63ea;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--t15);
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -567,14 +566,22 @@
   box-shadow: inset 0 0 0 1.5px var(--line);
   pointer-events: none;
 }
-/* Le choix du trajet et le grand bouton ne se règlent pas ici. */
 .demo--home .panel {
   padding: 0;
   gap: 10px;
 }
-.demo--home .panel > .seg,
+.demo--home .panel > .seg {
+  margin-top: 10px;
+}
+/* Le grand bouton ne se règle pas ici. */
 .demo--home .panel .btn--big {
   display: none;
+}
+/* L'aperçu est plus étroit que l'accueil : « Gemischt » s'y lisait « Gemis… ». */
+.demo--home .looks button {
+  gap: 5px;
+  padding: 0 5px;
+  font-size: var(--t13);
 }
 .picks {
   display: flex;
@@ -650,11 +657,29 @@
   font-weight: 550;
 }
 .langs button[aria-checked='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .langs .icon {
+  flex: none;
   color: var(--accent-text);
+}
+.langs--voices button {
+  min-height: 58px;
+  gap: 14px;
+}
+.langs--voices span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.langs--voices small {
+  font-size: var(--t13);
+  color: var(--text-2);
+}
+.langs--voices + .sendsheet__steps i {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* ══ ce que l'app garde ════════════════════════════════════════════════ */
@@ -1035,7 +1060,7 @@
   border: 0;
 }
 .paywall .offer[aria-checked='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .offer > b {
@@ -1059,7 +1084,7 @@
 }
 .mine .plus__hero {
   border: 0;
-  background: var(--pic-on);
+  background: var(--accent-soft);
 }
 
 .mine .about__callout b {

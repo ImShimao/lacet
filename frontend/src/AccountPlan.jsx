@@ -35,7 +35,7 @@ const SIDES = [
 
 // La pente maximale, à vélo — `max_grade` dans le moteur, en pour cent ici :
 // au-delà, une rue coûte bien plus cher (`STEEP_FACTOR`). 0 : libre.
-const GRADES = [0, 8, 6, 4].map((key) => ({ key, label: key ? `${key} %` : 'Libre', pic: <SlopePic grade={key} /> }))
+const GRADES = [0, 8, 6, 4].map((key) => ({ key, label: key ? `${key} %` : 'Peu importe', pic: <SlopePic grade={key} /> }))
 
 // Ce que l'accueil propose à l'ouverture de l'app : lu par `App.jsx`.
 const LAUNCH_GOALS = [
@@ -68,19 +68,29 @@ export function SearchPage({ params, onProfile }) {
       />
       <PicChoice title="Côté de la route" options={SIDES} value={params.side ?? 'left'} onChange={(side) => onProfile({ side })} />
       <PicChoice title="À vélo, pente maximale" className="fours" options={GRADES} value={params.max_grade ?? 0} onChange={(max_grade) => onProfile({ max_grade })} />
-      <Choice
-        title="À l'ouverture"
-        options={LAUNCH_GOALS}
-        value={goal}
-        onChange={(launchGoal) => {
-          setGoal(launchGoal)
-          save({ launchGoal })
-        }}
-      />
+      {/* « Aller à… » retiré de l'accueil, il ne reste que « Boucle » sur quoi ouvrir. */}
+      {!params.hiddenFilters?.includes('journey') && (
+        <Choice
+          title="À l'ouverture"
+          options={LAUNCH_GOALS}
+          value={goal}
+          onChange={(launchGoal) => {
+            setGoal(launchGoal)
+            save({ launchGoal })
+          }}
+        />
+      )}
     </>
   )
 }
 
+// « Boucle » n'est pas un choix : c'est le cœur de l'app, l'accueil la garde.
+const TABS = [
+  { key: 'loop', label: 'Boucle', icon: 'repeat' },
+  { key: 'workout', label: 'Séance', icon: 'gauge' },
+  { key: 'journey', label: 'Aller à…', icon: 'flag' },
+  { key: 'free', label: 'Libre', icon: 'play' },
+]
 const SHOWN = [
   { key: 'presets', label: 'Raccourcis' },
   { key: 'sport', label: 'Sport', icon: 'bike' },
@@ -105,6 +115,16 @@ export function HomePage({ params, onProfile }) {
         ? { hiddenFilters: hidden.filter((k) => k !== key) }
         : { hiddenFilters: [...hidden, key], ...OPTIONAL_FILTERS.find((f) => f.key === key)?.reset },
     )
+  const fours = (choices) => (
+    <div className="fours">
+      {choices.map(({ key, label, icon }) => (
+        <button key={key} aria-pressed={!hidden.includes(key)} disabled={key === 'loop'} onClick={() => toggle(key)}>
+          {icon ? <Icon name={icon} size={28} /> : <PresetsPic />}
+          <b>{t(label)}</b>
+        </button>
+      ))}
+    </div>
+  )
   return (
     <>
       <Segmented
@@ -123,20 +143,15 @@ export function HomePage({ params, onProfile }) {
           params={{ ...params, sport, mode: 'distance', range_km: null, distance_km: Math.round(toKm(last) * 1000) / 1000 }}
           onQuickParams={() => {}}
           onOpenFilters={() => {}}
+          onWorkout={() => {}}
+          onFreeRun={() => {}}
         />
       </div>
+      {/* De haut en bas, comme sur l'accueil : les onglets, les raccourcis, les boutons. */}
+      <Block title="Onglets affichés" hint="« Boucle » reste toujours">{fours(TABS)}</Block>
       <PresetChips key={sport} kind={sport} title="Distances" unit={unitLabel()} onChange={() => reread((n) => n + 1)} />
       <PresetChips kind="duration" title="Durées" unit="min" />
-      <Block title="Boutons affichés">
-        <div className="fours">
-          {SHOWN.map(({ key, label, icon }) => (
-            <button key={key} aria-pressed={!hidden.includes(key)} onClick={() => toggle(key)}>
-              {icon ? <Icon name={icon} size={28} /> : <PresetsPic />}
-              <b>{t(label)}</b>
-            </button>
-          ))}
-        </div>
-      </Block>
+      <Block title="Boutons affichés">{fours(SHOWN)}</Block>
       <Note>{t('Un filtre caché reprend son réglage habituel.')}</Note>
       <Switch icon="sun" label="L’idée du jour" sub="une boucle prête, d’après ton mois et la météo" on={!hidden.includes('idea')} onChange={() => toggle('idea')} />
     </>
