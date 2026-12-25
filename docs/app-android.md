@@ -38,6 +38,19 @@ APP_VERSION=1.1.82 BUILD_NUMBER=230 python android-overlay/customize.py android
 `APP_VERSION` et `BUILD_NUMBER` sont ceux de l'IPA du même code : le numéro de la
 compilation sur GitHub (`gh run list --workflow ios.yml`).
 
+**Hors de OneDrive.** Il marque « lecture seule » les dossiers que Gradle doit vider, et la
+compilation s'arrête sur « Unable to delete directory ». Quand le dépôt y est rangé, on
+compile dans une copie, ailleurs sur le disque :
+
+```bash
+git archive HEAD frontend | tar -x -C <copie>
+(cd <copie>/frontend && npm ci)
+```
+
+puis les mêmes commandes, dans `<copie>/frontend`. La copie n'a pas le `.env` du dépôt :
+sans la clé Mapbox qu'il porte, l'app n'aurait pas les fonds satellite. Un fichier de
+configuration Vite dont `envDir` vise le `frontend/` du dépôt suffit à la lui donner.
+
 L'APK est dans `android/app/build/outputs/apk/debug/`. Le dossier `android/` n'est
 pas versionné : tout ce qui distingue Lacet tient dans `frontend/android-overlay/`.
 Le manifeste ne se règle qu'une fois : après un changement de `customize.py` qui le
