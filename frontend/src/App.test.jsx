@@ -74,10 +74,14 @@ const account = async (...pages) => {
 }
 
 describe('l’app entière', () => {
+  // À midi, toujours : passé vingt heures l'app ne propose plus d'idée du jour, et la
+  // compilation de l'iPhone échouait donc chaque soir, de 21 h à 1 h.
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T12:00:00') })
     asked.length = 0
   })
   afterEach(() => {
+    vi.useRealTimers()
     cleanup()
     localStorage.clear()
   })
