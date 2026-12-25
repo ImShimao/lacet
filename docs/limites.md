@@ -8,6 +8,12 @@
   d'après OpenStreetMap. Les données peuvent être incomplètes ou dépassées, un
   chantier peut apparaître. La formulation dans l'interface le dit, et elle doit
   y rester.
+- **Tous les feux ne sont pas connus.** Les archives de rues ne gardent que les feux
+  posés sur un passage piéton : 74 sur 97 au centre d'Annecy, 97 sur 192 à Nantes,
+  26 sur 532 à Strasbourg (25 décembre 2026). « À éviter › Feux » contourne ceux
+  qu'il connaît. Les autres demandent de changer l'extraction (`kept_node` dans
+  `scripts/region_tiles.py`, `extract.js`, `overpass.js`, `osm/extract.py`), puis de
+  refaire toutes les archives.
 - **Les fonds gratuits sont offerts par des tiers** (OpenFreeMap, AWS),
   sans garantie de service. Le téléchargement hors ligne y va doucement — une
   tuile à la fois, jamais en rafale — et OpenFreeMap demande au plus 3 000
