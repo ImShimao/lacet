@@ -201,12 +201,15 @@ le lien. La version
 web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
 
 **En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
-météo heure par heure (`hours`, dans `/wind`) et la page « Confidentialité » à jour. Tant
-que `/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». **Prêt et essayé le
-même jour, pas encore en ligne** : l'accueil refait (tracé bleu comme dans l'app, photos
-de l'app d'aujourd'hui, cartes « Écris ta séance » et « Envoie-la à un ami », tableau de
-Lacet+ complet). La version en ligne, à remettre en cas de souci
+météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
+l'accueil refait (tracé bleu comme dans l'app, photos de l'app d'aujourd'hui, cartes
+« Écris ta séance » et « Envoie-la à un ami », tableau de Lacet+ complet). Tant que
+`/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». La version en ligne est
+`b8069be1-6f0c-4488-8549-d11d84ad0ed7` ; celle d'avant, à remettre en cas de souci
 (`npx wrangler@4 rollback <version>`), est `05840057-044d-4f16-8e2c-0cbe91a3e054`.
+Le déploiement publie `cloudflare/` tel qu'il est : lancé d'une copie du dépôt sans cet
+accueil, il remettrait l'ancien. Les images gardent leur nom et restent un jour en
+mémoire du navigateur : après un changement, les anciennes peuvent encore s'y voir.
 Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
 requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
 `/packs/`, dont l'app installée se sert.
