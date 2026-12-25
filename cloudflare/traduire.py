@@ -46,11 +46,11 @@ FERME = (
 OBJET = "Préviens-moi de la sortie de Lacet"
 
 # Nom sur le site → nom de la capture, et sa largeur.
-IMAGES = {"sortie": ("course", 1170), "filtres": ("filtres", 960), "boucles": ("boucles", 960), "detail": ("note", 960)}
+IMAGES = {"sortie": ("course", 1170), "accueil": ("accueil", 960), "boucles": ("boucles", 960), "detail": ("detail", 960)}
 
 # Ce qui se lit pareil dans toutes les langues : noms propres, unités, balises.
 COMMUNS = re.compile(
-    r"Lacet[.+]?|GPX|SMS|[ABC]|[\d\s%€.,©·]+|Cloudflare|GitHub|Overpass|IGN|AWS Terrain Tiles|OpenFreeMap|Mapbox|MET Norway"
+    r"Lacet[.+]?|GPX|SMS|8 × 1 min|km|[ABC]|[\d\s%€.,©·]+|Cloudflare|GitHub|Overpass|IGN|AWS Terrain Tiles|OpenFreeMap|Mapbox|MET Norway"
     r"|Photon|Nominatim(?: \(OpenStreetMap\))?|Annuaire des entreprises|contact\.lacetapp@gmail\.com|website|summary_large_image"
 )
 

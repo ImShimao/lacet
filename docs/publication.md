@@ -189,7 +189,10 @@ La vitrine (`/`) et les conditions (`/conditions.html`) y sont depuis le
 référence, `cloudflare/textes.py` porte les traductions, et `python cloudflare/traduire.py`
 refait `public/en/`, `public/de/`… (à ne pas éditer à la main). Les captures de chaque
 langue viennent de `node scripts/captures_store.mjs site` (dans `frontend/`, dev lancé),
-rangées par `traduire.py --images`. L'accueil s'ouvre dans la langue du téléphone
+rangées par `traduire.py --images`. Les images communes viennent aussi de l'app, la carte
+sans ses noms : `note-a`, `note-b` et `note-c` sont trois boucles de 6 km d'un même départ
+(Seynod, 45.8850, 6.0900, vingt boucles, toutes les notes), et `partage.jpg` est l'ouverture
+de la page en 1200 × 630, sans bouton ni menu. L'accueil s'ouvre dans la langue du téléphone
 (`worker.js`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
 qui refait d'abord la page des liens (`frontend/boucle.html`, `src/loopPage.js`),
 puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
@@ -197,12 +200,14 @@ puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 le lien. La version
 web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
 
-**Prêts et essayés le 25 décembre 2026, pas encore en ligne** : la page d'une boucle
-reçue (`/boucle.html`), la météo heure par heure (`hours`, dans `/wind`) et la page
-« Confidentialité » à jour. Tant que `/boucle.html` ne répond pas, l'app ne montre pas
-« À un ami ». La version en ligne, à remettre en cas de souci
-(`npx wrangler@4 rollback <version>`), est `64d94926-cae7-41ab-aaf4-504f942e1e31`.
-Après le déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
+**En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
+météo heure par heure (`hours`, dans `/wind`) et la page « Confidentialité » à jour. Tant
+que `/boucle.html` ne répond pas, l'app ne montre pas « À un ami ». **Prêt et essayé le
+même jour, pas encore en ligne** : l'accueil refait (tracé bleu comme dans l'app, photos
+de l'app d'aujourd'hui, cartes « Écris ta séance » et « Envoie-la à un ami », tableau de
+Lacet+ complet). La version en ligne, à remettre en cas de souci
+(`npx wrangler@4 rollback <version>`), est `05840057-044d-4f16-8e2c-0cbe91a3e054`.
+Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.html` (page et
 requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
 `/packs/`, dont l'app installée se sert.
 
