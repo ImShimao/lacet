@@ -28,7 +28,7 @@ import { parentOf, sectionTitle } from './accountSections.js'
 import MapStyleSheet from './MapStyleSheet.jsx'
 import Launch from './Launch.jsx'
 import Welcome, { seen as welcomeSeen } from './Welcome.jsx'
-import Tour, { forgetTour } from './Tour.jsx'
+import Tour, { forgetTour, toured } from './Tour.jsx'
 import TabBar from './TabBar.jsx'
 import { MapTools, RunTools, ZoneDraft } from './MapTools.jsx'
 import Messages from './Messages.jsx'
@@ -145,6 +145,8 @@ export default function App() {
   const [tab, setTab] = useState('explore')
   // La première ouverture finie, ou déjà vue.
   const [welcomed, setWelcomed] = useState(welcomeSeen)
+  // Les conseils du premier lancement, tant qu'ils ne sont ni lus ni passés.
+  const [touring, setTouring] = useState(() => !toured())
   // Le tout premier départ n'est pas encore posé.
   const first = useRef(!welcomed)
   const online = useOnline()
@@ -444,6 +446,12 @@ export default function App() {
     setPlacingDest(false)
     found.forget()
   }
+  // Un onglet retiré dans « Mon compte › Accueil » rend la main à « Boucle » : au
+  // moment où on l'enlève, à l'ouverture, et après une sauvegarde restaurée.
+  useEffect(() => {
+    if (params.hiddenFilters?.includes(goal)) chooseGoal('loop')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.hiddenFilters])
   const keepWorkouts = (next) => {
     setWorkouts(next)
     save({ workouts: next })
@@ -880,7 +888,8 @@ export default function App() {
   // zoomait sur un carrefour d'une sortie relue, et la carte revenait d'elle-même
   // au cadrage complet au rendu suivant — à chaque relevé GPS, position suivie.
   const suggestion = useIdea({
-    wanted: welcomed && looping && params.sport !== 'bike' && !params.hiddenFilters?.includes('idea') && !stages.length && !destination && !running && ideaDay !== dayKey(),
+    // L'idée prend la place de l'accueil, que les conseils montrent : elle les suit.
+    wanted: welcomed && !touring && looping && params.sport !== 'bike' && !params.hiddenFilters?.includes('idea') && !stages.length && !destination && !running && ideaDay !== dayKey(),
     start: start === PARIS ? null : start,
     ready: streetsReady,
     params,
@@ -926,9 +935,11 @@ export default function App() {
   const tuning = onMapTab && (spot || siding || stagesOpen)
   // La sortie coupée passe avant tout le reste : l'accueil l'attend.
   const cut = onMapTab && !browsing && !busy && !error ? pending : null
-  // Un seul message à la fois, et rien par-dessus une sortie coupée. En course,
-  // seul un refus de position se dit ici : le guidage dit le reste.
-  const messages = cut || viewing || busy
+  // Les conseils se posent sur l'accueil ouvert, quand rien d'autre n'y demande l'œil.
+  const guiding = touring && welcomed && onMapTab && looping && !browsing && !cut && !busy && !error && !tuning && !placing && !placingDest && !finding && !filtersOpen && !tuned && !zoneDraft && !folded
+  // Un seul message à la fois, et rien par-dessus une sortie coupée ni les conseils. En
+  // course, seul un refus de position se dit ici : le guidage dit le reste.
+  const messages = cut || viewing || busy || guiding
     ? []
     : appMessages({
         notice: running ? null : library.notice,
@@ -950,8 +961,6 @@ export default function App() {
         },
         onCloseGeo: () => setGeoNoticeOpen(false),
       })
-  const quiet = !welcomed || cut || messages.length || busy || error || tuning || placing || placingDest || finding || filtersOpen || tuned || zoneDraft || !onMapTab
-  const tipScreen = quiet ? null : ideaShown ? null : browsing ? (result.routes.length > 1 && sheet === 'peek' && !selected?.workout ? 'results' : null) : folded || !looping ? null : 'home'
   useEffect(() => {
     if (onMapTab) return
     setSpot(null)
@@ -1091,13 +1100,14 @@ export default function App() {
           compassRef={compassRef}
           placing={placing}
           onPlace={(p) => {
-            setFolded(true)
+            // Au premier lancement, les conseils attendent l'accueil ouvert.
+            setFolded(!touring)
             applyStart(p)
           }}
           onUserMove={() => here.release()}
           // Devant des propositions, seul un repère attrapé replie : il les
           // efface, et l'accueil reviendrait couvrir le point qu'on déplace.
-          onUncover={running || tab !== 'explore' || tuning ? null : (pin) => (pin || !result) && setFolded(true)}
+          onUncover={running || guiding || tab !== 'explore' || tuning ? null : (pin) => (pin || !result) && setFolded(true)}
           flyover={flying}
           onFlyoverEnd={() => setFlying(false)}
           via={staged ? stages : undefined}
@@ -1433,8 +1443,10 @@ export default function App() {
                 onFreeSpace={() => setOver('space')}
                 onReplayTour={() => {
                   forgetTour()
-                  // Les astuces repartent de l'accueil.
+                  setTouring(true)
+                  // Les conseils montrent l'accueil des boucles.
                   backHome()
+                  setGoal('loop')
                   setAccountPage(null)
                   setTab('explore')
                 }}
@@ -1816,8 +1828,7 @@ export default function App() {
           save({ params: next })
         }}
       />
-      {/* Une astuce ne se pose que sur un écran où rien d'autre ne demande l'œil. */}
-      <Tour screen={tipScreen} />
+      <Tour ready={guiding} onDone={() => setTouring(false)} />
     </div>
   )
 }

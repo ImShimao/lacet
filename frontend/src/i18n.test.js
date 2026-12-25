@@ -161,6 +161,18 @@ describe('les phrases du moteur', () => {
   })
 })
 
+describe('les genres de lieux', () => {
+  // La recherche les rend en français (`place.kind`), et le champ les traduit :
+  // « Gare » et « Boulangerie » restaient en français dans les six autres langues.
+  const [source] = Object.values(import.meta.glob('./engine/geocode.js', { query: '?raw', import: 'default', eager: true }))
+  const kinds = [...source.matchAll(/const \w*KINDS = \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/: '([^']+)'/g)].map((k) => k[1]))
+
+  it.each(Object.keys(DICTIONARIES).filter((l) => l !== 'fr'))('ont tous leur traduction : %s', (langue) => {
+    expect(kinds.length).toBeGreaterThan(80)
+    expect([...new Set([...kinds, 'Point'])].filter((kind) => !DICTIONARIES[langue][kind])).toEqual([])
+  })
+})
+
 describe('les consignes du moteur, dites en anglais', () => {
   beforeEach(() => setLang('en'))
   afterEach(() => {
@@ -215,6 +227,12 @@ describe('les cinq autres langues', () => {
       expect(dict[key], key).not.toBe('')
       expect(placeholders(dict[key]).sort(), `variables de « ${key.slice(0, 50)} »`).toEqual(placeholders(key).sort())
     }
+  })
+
+  // L'onglet de la sortie sans itinéraire partageait sa clé avec un réglage de
+  // pente : il se lisait « Any » en anglais et « Beliebig » en allemand.
+  it('l’onglet « Libre » dit une sortie libre, pas « peu importe »', () => {
+    expect(['en', 'de', 'es', 'it', 'pt', 'nl'].map((code) => DICTIONARIES[code].Libre)).toEqual(['Free run', 'Frei', 'Libre', 'Libera', 'Livre', 'Vrij'])
   })
 
   it.each([['de', 'de-DE', ','], ['es', 'es-ES', ','], ['it', 'it-IT', ','], ['pt', 'pt-PT', ','], ['nl', 'nl-NL', ',']])('%s : locale et séparateur décimal', (code, loc, sep) => {

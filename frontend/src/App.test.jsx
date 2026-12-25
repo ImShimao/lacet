@@ -114,6 +114,37 @@ describe('l’app entière', () => {
     })
   })
 
+  // L'idée du jour prenait l'accueil, et les conseils attendaient qu'elle parte : on
+  // avait cherché trois boucles sans en avoir lu un (vu sur l'iPhone, 25 décembre 2026).
+  it('au premier lancement, les conseils passent avant l’idée du jour', async () => {
+    const ran = (days) => ({ ...route(`r${days}`), sport: 'run', ranAt: new Date(Date.now() - days * 864e5).toISOString(), actual_distance_m: 8000, actual_duration_s: 2800 })
+    open({ history: [1, 3, 5, 8].map(ran) })
+    cleanup()
+    asked.length = 0
+    localStorage.removeItem('lacet.visite')
+    render(<App />)
+    expect(await screen.findByText('Glisse pour choisir ta distance', {}, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByText('L’idée du jour')).toBeNull()
+    expect(asked).toHaveLength(0)
+    tap('Passer')
+    expect(await screen.findByText('L’idée du jour')).toBeTruthy()
+    expect(screen.queryByText('Glisse pour choisir ta distance')).toBeNull()
+  })
+
+  it('un onglet retiré de l’accueil rend la main à « Boucle », tout de suite et à la prochaine ouverture', async () => {
+    open({ goal: 'journey' })
+    tap("Choisir l'arrivée")
+    cleanup()
+    open({ goal: 'journey', params: { hiddenFilters: ['journey'] } })
+    expect(await screen.findByRole('button', { name: 'Trouver ma boucle' })).toBeTruthy()
+    cleanup()
+    open({ goal: 'journey' })
+    await account(/^Accueil/, 'Aller à…')
+    tap('Explorer')
+    expect(await screen.findByRole('button', { name: 'Trouver ma boucle' })).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem('lacet.v1'))).toMatchObject({ goal: 'loop', params: { hiddenFilters: ['journey'] } })
+  })
+
   // Des boucles à l'écran, les filtres mènent aux zones.
   it('une zone changée refait les boucles, sans chasser de la page des zones', async () => {
     open({ zones: [ZONE] })

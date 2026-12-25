@@ -1,10 +1,11 @@
-/* Une astuce (`Tour.jsx`) : l'écran assombri, un trou éclairé sur ce qu'elle
-   montre, et une bulle blanche avec sa flèche. */
+/* Les conseils du premier lancement (`Tour.jsx`) : l'écran assombri, un trou éclairé
+   sur ce qu'ils montrent, et une bulle blanche avec sa flèche. */
 
 .tour {
   position: fixed;
   inset: 0;
   z-index: 55;
+  outline: none;
 }
 /* Le voile, c'est l'ombre pleine du trou : un aplat sans flou, qui laisse
    l'élément à nu. Le trou ne laisse pas passer le toucher : on lit, on ne
@@ -23,26 +24,76 @@
 }
 .tour__bubble {
   position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 20px 10px 14px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
   border-radius: var(--r-18);
   background: #fff;
   color: #0f1419;
   text-align: left;
   animation: tour-in 0.25s ease 0.05s both;
 }
-.tour__bubble svg {
+.tour__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tour__line svg {
   flex: none;
   color: #2f6df2;
 }
-.tour__bubble b {
+.tour__say {
   font-size: var(--t17);
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.02em;
+}
+/* Où l'on en est, et de quoi avancer ou tout passer. */
+.tour__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+.tour__dots {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+}
+.tour__dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cfd5de;
+}
+.tour__dots [data-on] {
+  background: #2f6df2;
+}
+.tour__foot button {
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: var(--t15);
+  font-weight: 600;
+  color: #59626f;
+}
+.tour__foot .tour__next {
+  margin-left: 6px;
+  padding: 0 14px;
+  border-radius: var(--r-14);
+  background: #2f6df2;
+  color: #fff;
+}
+/* Un bout de l'écran des boucles, tel qu'il sera. */
+.tour__pic {
+  padding: 10px 12px;
+  border-radius: var(--r-14);
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+}
+.tour__pic .cards {
+  margin-inline: -12px;
+  padding-inline: 12px;
 }
 /* La flèche : un carré tourné, au bord de la bulle, pointé sur l'élément. */
 .tour__bubble::before {
