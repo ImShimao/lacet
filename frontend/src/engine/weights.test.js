@@ -96,7 +96,7 @@ describe('les feux', () => {
   // Une rue est-ouest de cent mètres, coupée en son milieu par un passage piéton
   // nord-sud de dix mètres.
   const point = (x, y) => [LON + x * DX, LAT + y / 111_320]
-  function crossroads(kind) {
+  function crossroads(kind, sport = 'run') {
     const way = (id, tags, nodes, pts) => ({ id, tags, nodes, flat: Float64Array.from(pts.flatMap(([x, y]) => point(x, y))) })
     const ways = [
       way(1, { highway: 'residential', maxspeed: '30' }, [1, 2, 3], [[0, 0], [50, 0], [100, 0]]),
@@ -104,11 +104,11 @@ describe('les feux', () => {
     ]
     const [lon, lat] = point(50, 0)
     const crossings = [{ id: 2, lon, lat, tags: { highway: 'crossing', crossing: kind } }]
-    const graph = buildGraph({ ...emptyExtract(), ways, crossings }, { sport: 'run' })
+    const graph = buildGraph({ ...emptyExtract(), ways, crossings }, { sport })
     const edgesOf = (id) => [...graph.edgeWayId].flatMap((w, e) => (w === id ? [e] : []))
     return { graph, road: edgesOf(1), crossing: edgesOf(2) }
   }
-  const weights = (graph, avoid) => buildProfile('mixed', 'safe', false, 'run', { avoid }).precompute(graph)
+  const weights = (graph, avoid, sport = 'run') => buildProfile('mixed', 'safe', false, sport, { avoid }).precompute(graph)
 
   it('coûtent à qui traverse, la moitié du coût par arête du passage', () => {
     const { graph, crossing } = crossroads('traffic_signals')
@@ -123,6 +123,16 @@ describe('les feux', () => {
     const sans = weights(graph, [])
     const avec = weights(graph, ['lights'])
     for (const e of road) expect(avec[e]).toBeCloseTo(sans[e])
+  })
+
+  // Le vélo roule sur la chaussée : le feu l'arrête aussi quand il la longe. Le coût
+  // n'allait qu'à la traversée, et la case ne changeait rien : 15,9 feux par boucle
+  // sans elle, 14,5 avec (30 boucles, le 24 décembre 2026).
+  it('à vélo, coûtent aussi à qui reste sur la chaussée', () => {
+    const { graph, road } = crossroads('traffic_signals', 'bike')
+    const sans = weights(graph, [], 'bike')
+    const avec = weights(graph, ['lights'], 'bike')
+    for (const e of road) expect(avec[e] - sans[e]).toBeCloseTo(300, 6)
   })
 
   it('laissent en paix un passage sans feux', () => {

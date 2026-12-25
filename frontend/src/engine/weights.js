@@ -63,7 +63,7 @@ const AVOIDS = {
 // (`graph.crossings`). On n'y attend que si on la traverse : le coût va donc aux
 // arêtes qui arrivent au feu sans être la chaussée, la voie la plus rapide du
 // nœud, et la moitié à chacune, puisqu'une traversée en emprunte deux. Longer
-// l'avenue ne coûte rien.
+// l'avenue ne coûte rien — à pied : à vélo, on roule dessus, et le feu arrête aussi.
 //
 // Un coût fixe, pas un facteur : à Lyon, le passage piéton qui mène au feu fait
 // 4 m. Multiplié par 25, il coûtait 100 m, et la boucle traversait encore
@@ -194,7 +194,7 @@ export class Profile {
     for (const test of this.avoid) if (test(s)) w *= AVOID_FACTOR
     if (this.lights) {
       for (const node of [graph.edgeA[e], graph.edgeB[e]]) {
-        if (isSignalled(graph, node) && crossesAt(graph, node, e)) w += LIGHT_COST_M / 2
+        if (isSignalled(graph, node) && (this.sport === 'bike' || crossesAt(graph, node, e))) w += LIGHT_COST_M / 2
       }
     }
     if (this.blocked?.has(e)) w *= BLOCKED_FACTOR
