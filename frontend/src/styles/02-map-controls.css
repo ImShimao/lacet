@@ -11,25 +11,58 @@
 }
 
 .stage__tools {
+  --tool: 48px;
+  --below: 12px;
+  --screen: 100vh;
+  --room: calc(var(--screen) - var(--sheet-cover, 0px) - var(--below) - env(safe-area-inset-top) - 8px);
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
+  top: calc(var(--below) + env(safe-area-inset-top));
   right: 12px;
   z-index: 6;
-  width: 48px;
-  display: flex;
-  flex-direction: column;
-  /* Une seule colonne au lieu de cinq carrés épars : moins de bords sur la carte. */
-  border-radius: 999px;
+  /* Une seule colonne au lieu de cinq carrés épars : moins de bords sur la carte.
+     Et une seconde si le panneau monte trop haut : le dernier bouton passait
+     dessous, sous l'encoche d'un iPhone 14 Pro comme sur un SE. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fit, var(--tool));
+  max-height: var(--room);
+  /* Pas même la place d'un bouton (petit iPhone, grand texte, position refusée) :
+     la colonne quitte l'écran, au lieu de s'écraser sur le bord du panneau. */
+  margin-top: min(0px, (var(--room) - var(--tool)) * 9999);
+  border-radius: var(--r-28);
   background: var(--surface);
   box-shadow: var(--lift);
 }
-/* Sous la barre des résultats, qui prend toute la largeur. */
+/* `cqh`, c'est l'app dans son cadre d'aperçu. iOS 15 ne le connaît pas : elle y remplit
+   l'écran, et `vh` dit la même hauteur. */
+@supports (height: 1cqh) {
+  .stage__tools {
+    --screen: 100cqh;
+  }
+}
+@media (max-height: 830px) {
+  .stage__tools {
+    --tool: 44px;
+  }
+}
+/* Devant les boucles, la barre du haut est à côté : une seconde colonne en cacherait
+   les filtres. Ce qui ne tient pas s'efface donc, le survol d'abord : il est aussi
+   dans la fiche. */
 .stage__top--results ~ .stage__tools {
-  top: calc(76px + env(safe-area-inset-top));
+  grid-template-columns: 48px;
+  grid-auto-columns: 0;
+}
+.stage__top--results ~ .stage__tools .tool {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.stage__top--results ~ .stage__tools :is(.toolmenu, .tool--fly) {
+  order: 1;
 }
 .tool {
   width: 48px;
-  height: 48px;
+  height: var(--tool, 48px);
   border-radius: 999px;
   display: grid;
   place-items: center;

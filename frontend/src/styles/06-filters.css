@@ -204,7 +204,7 @@
 }
 .mapsheet__tile[aria-checked='true'] .mapsheet__thumb {
   /* L'anneau seul : un halo coloré flou n'ajoutait rien qu'un dégradé. */
-  box-shadow: 0 0 0 2.5px var(--accent);
+  box-shadow: 0 0 0 2.5px var(--accent-text);
 }
 .mapsheet__check {
   position: absolute;

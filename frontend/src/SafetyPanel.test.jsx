@@ -35,6 +35,12 @@ describe('le détail de la note', () => {
     ])
   })
 
+  // « 10 m sur 5,7 » se lisait dix mètres sur cinq mètres et demi.
+  it('écrit les deux unités quand elles diffèrent', () => {
+    render(<SafetyPanel route={boucle([seg(5690, 2), seg(10, 1.5, 'caution', 'Rue du Markstein')])} />)
+    expect(screen.getByText('10 m sur 5,7 km sans trottoir confirmé')).toBeTruthy()
+  })
+
   it('liste les passages, et montre celui qu’on touche', () => {
     const onShow = vi.fn()
     render(<SafetyPanel route={route} onShow={onShow} />)

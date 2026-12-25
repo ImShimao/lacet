@@ -73,6 +73,11 @@ export default function RouteCards({ routes, selected, onSelect, onOpenDetail, k
             <span>
               <b>
                 {km(r.distance_m, 1)} {unitLabel()}
+                {held?.has(r.id) && (
+                  <i className="rcard__held" title={t('Tient toute ta demande')}>
+                    <Icon name="check" size={12} />
+                  </i>
+                )}
               </b>
               <em>
                 <Grade grade={r.safety?.grade} />
@@ -80,11 +85,6 @@ export default function RouteCards({ routes, selected, onSelect, onOpenDetail, k
                 {known?.has(r.id) && <Icon name="history" size={14} title={t('Déjà couru')} />}
               </em>
             </span>
-            {held?.has(r.id) && (
-              <i className="rcard__held" title={t('Tient toute ta demande')}>
-                <Icon name="check" size={13} />
-              </i>
-            )}
           </button>
         )
       })}

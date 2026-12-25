@@ -55,6 +55,17 @@ describe('les bases', () => {
     expect(stray).toEqual([])
   })
 
+  // En « Framboise », une case choisie avait un fond bleu et un cadre rose : le
+  // bleu des dessins et la couleur de l'app dans la même case.
+  it('marque ce qui est choisi à la couleur de l’app, jamais au bleu des dessins', () => {
+    const mixed = sheets.flatMap(([name, css]) =>
+      rules(css)
+        .filter(([selector, body]) => /aria-(checked|pressed)='true'\](::after)?(,|$)/m.test(selector) && /--(pic-(on|lace)|k-sure)/.test(body))
+        .map(([selector]) => `${name} ${selector}`),
+    )
+    expect(mixed).toEqual([])
+  })
+
   const dark = tokens((s) => s === ':root')
   const themes = { sombre: dark, clair: { ...dark, ...tokens((s) => s === ":root[data-theme='light']") } }
   for (const [name, theme] of Object.entries(themes)) {

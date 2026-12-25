@@ -16,7 +16,7 @@ import { StopsList } from './Stops.jsx'
 import { DEFAULTS, formatDistance } from './FiltersSheet.jsx'
 import { downloadGpx } from './api'
 import { EFFORTS, effortFor, energy, learnedPace, routeFactor } from './effort'
-import { km, percent } from './format'
+import { km, wholeShares } from './format'
 import { alreadyRun } from './knownRoutes'
 import Messages from './Messages.jsx'
 import { resultMessages } from './messages'
@@ -393,11 +393,13 @@ function Surfaces({ route: { surfaces: s, distance_m, workout } }) {
     [s?.unknown_m, 'indéterminé'],
   ].filter(([m]) => m / total >= 0.005)
   if (!parts.length) return null
+  const shares = wholeShares(parts.map(([m]) => m))
   return (
     <p className="sheetrow">
       <Icon name="road" size={21} />
       <b>{t('Surface')}</b>
-      <span>{parts.map(([m, name]) => `${percent(m / total)} ${t(name)}`).join(' · ')}</span>
+      {/* Des espaces insécables : « 1 % » finissait une ligne, « sentier » ouvrait la suivante. */}
+      <span>{parts.map(([, name], i) => `${shares[i]}\u00a0%\u00a0${t(name)}`).join(' · ')}</span>
     </p>
   )
 }

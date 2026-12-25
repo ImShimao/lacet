@@ -114,3 +114,51 @@ test("la langue se change, et tout l'écran suit sans recharger", async ({ page 
   await expect(page.getByRole('button', { name: 'Explore', exact: true }).first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('en')
 })
+
+test('les boutons de la carte ne passent jamais sous le panneau', async ({ page, context }) => {
+  // L'encoche descend la colonne, et un panneau haut monte vers elle : sur un
+  // iPhone 14 Pro, « 3D » passait dessous devant les boucles (25 décembre 2026).
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 50, bottom: 34 } })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
+  await page.getByRole('button', { name: 'Explorer' }).first().click()
+  const boxes = (selector) => page.locator(selector).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()).filter((r) => r.height))
+  // À 700, il ne reste pas la place d'un bouton : la colonne s'efface en entier, au
+  // lieu de s'écraser sur le bord du panneau.
+  for (const height of [500, 560, 620, 700]) {
+    await page.locator('.side').evaluate((el, px) => { el.style.cssText = `height: ${px}px; max-height: none` }, height)
+    await expect(async () => {
+      const [side] = await boxes('.side')
+      const tools = await boxes('.stage__tools .tool')
+      expect(tools.length).toBeGreaterThanOrEqual(3)
+      for (const tool of tools) expect(tool.bottom).toBeLessThanOrEqual(side.top)
+    }).toPass({ timeout: 3000 })
+  }
+})
+
+test('devant les boucles, les boutons de la carte ne couvrent pas la barre du haut', async ({ page }) => {
+  // Un panneau haut les rangeait sur deux colonnes : la seconde cachait l'icône des
+  // filtres sur un iPhone SE.
+  await page.setViewportSize({ width: 375, height: 667 })
+  await openLoop(page)
+  await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+  const boxes = (selector) => page.locator(selector).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()).filter((r) => r.height && r.width))
+  for (const height of [360, 440, 500, 540]) {
+    await page.locator('.side').evaluate((el, px) => { el.style.cssText = `height: ${px}px; max-height: none` }, height)
+    await expect(async () => {
+      const [side] = await boxes('.side')
+      const [bar] = await boxes('.stage__top--results')
+      const tools = await boxes('.stage__tools .tool')
+      const [rail] = await boxes('.stage__tools')
+      expect(tools.length).toBeGreaterThanOrEqual(1)
+      for (const tool of tools) {
+        expect(tool.bottom).toBeLessThanOrEqual(side.top)
+        expect(tool.left).toBeGreaterThanOrEqual(bar.right)
+        expect(tool.right).toBeLessThanOrEqual(rail.right)
+      }
+    }).toPass({ timeout: 3000 })
+  }
+})

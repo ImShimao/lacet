@@ -127,7 +127,7 @@
   font-weight: 650;
 }
 .welcome__rides [aria-checked='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
   box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .welcome__other {
@@ -285,7 +285,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--pic-on-2);
+  background: var(--accent-mid);
   color: var(--text);
 }
 .msg--warn .msg__text > i {
@@ -327,7 +327,7 @@
   min-height: 46px;
   padding: 6px 14px;
   border-radius: var(--r-14);
-  background: var(--pic-on-2);
+  background: var(--accent-mid);
   font-size: var(--t15);
   font-weight: 650;
   line-height: 1.2;

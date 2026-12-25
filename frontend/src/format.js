@@ -38,6 +38,19 @@ export function lapTime(seconds) {
 
 export const percent = (share) => `${Math.round(share * 100)} %`
 
+/**
+ * Des parts en pour cent, entières, qui font cent. Arrondie chacune de son
+ * côté, une boucle se lisait « 85 % bitume · 15 % chemin · 1 % sentier » :
+ * l'écart se prend sur la plus grande, où il ne se voit pas.
+ */
+export function wholeShares(values) {
+  const total = values.reduce((sum, v) => sum + v, 0)
+  const shares = values.map((v) => Math.round((v / total) * 100))
+  const most = shares.indexOf(Math.max(...shares))
+  shares[most] += 100 - shares.reduce((sum, v) => sum + v, 0)
+  return shares
+}
+
 // Une boucle plate doit avoir l'air plate. Resserré sur l'amplitude réelle —
 // vingt mètres sur dix kilomètres, à Colmar —, l'axe des altitudes donnait à la
 // moindre bosse l'allure d'un col, et l'on doutait d'avoir demandé « plat ».

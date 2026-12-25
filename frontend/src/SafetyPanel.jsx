@@ -108,7 +108,8 @@ export default function SafetyPanel({ route, sport = 'run', onShow, detour = nul
     )
   }
 
-  const near = { a: total_m < 995 ? metres(total_m) : `${km(total_m, 1)} ${unitLabel()}`, b: km(distance_m, 1) }
+  // « 10 m sur 5,7 km » : l'unité se répète quand elle change.
+  const near = { a: metres(total_m), b: total_m < 995 ? metres(distance_m) : km(distance_m, 1) }
   return (
     <section className="safety">
       <div className="verdict">

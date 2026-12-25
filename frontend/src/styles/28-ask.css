@@ -29,7 +29,8 @@
   --sign-off: #3b4651;
   --sign-off-ink: #b8c1cb;
   --sign-off-face: #1a1f25;
-  /* Le choix allumé d'une vignette. */
+  /* Le fond d'un dessin ou d'un constat, bleu comme le tracé. Ce qui est
+     choisi prend la couleur de l'app (`--accent-soft`, `--accent-mid`). */
   --pic-on: #17233c;
   --pic-on-2: #1c3464;
   --warn-bg: #221f12;
@@ -65,13 +66,12 @@
   width: calc(100% - 24px);
 }
 .stage__top--from ~ .stage__tools {
-  top: calc(82px + env(safe-area-inset-top));
+  --below: 82px;
 }
 .stage__top--ends ~ .stage__tools {
-  top: calc(132px + env(safe-area-inset-top));
+  --below: 132px;
   /* Couchée : sous deux lignes, la colonne passait derrière le panneau. */
-  flex-direction: row;
-  width: auto;
+  grid-template-rows: var(--tool);
 }
 .from {
   width: 100%;
@@ -320,7 +320,7 @@ button.num__unit::after {
   inset: -2px -4px;
 }
 .quick button[aria-pressed='true'] {
-  background: var(--pic-on-2);
+  background: var(--accent-mid);
 }
 .quick small,
 .quick em {
@@ -451,7 +451,7 @@ button.num__unit::after {
 .trips button[aria-checked='true'],
 .pics > button[aria-checked='true'],
 .signs > button[aria-checked='true'] {
-  background: var(--pic-on);
+  background: var(--accent-soft);
 }
 /* L'anneau passe devant le dessin, qui touche les bords. */
 .trips button,
@@ -465,7 +465,7 @@ button.num__unit::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 2.5px var(--pic-lace);
+  box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .signs {
   display: grid;
@@ -950,8 +950,8 @@ button.num__unit::after {
   font-size: var(--t52);
 }
 .typed--two button[aria-pressed='true'] {
-  background: var(--pic-on);
-  box-shadow: inset 0 0 0 2.5px var(--pic-lace);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2.5px var(--accent-text);
 }
 .typed__quick {
   display: grid;
@@ -974,7 +974,7 @@ button.num__unit::after {
   white-space: nowrap;
 }
 .typed__quick .chip[aria-pressed='true'] {
-  background: var(--pic-on-2);
+  background: var(--accent-mid);
 }
 .asksheet .seg small {
   display: block;
@@ -1237,9 +1237,10 @@ button.num__unit::after {
   color: var(--text-2);
 }
 .search__row em {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: var(--t13);
   font-style: normal;
   color: var(--text-2);
@@ -1655,9 +1656,8 @@ button.num__unit::after {
   /* Couchée, comme sous un trajet : debout, la colonne passait derrière le panneau
      et « Personnaliser le parcours » ne se touchait plus. */
   .stage__top--from ~ .stage__tools {
-    top: calc(74px + env(safe-area-inset-top));
-    flex-direction: row;
-    width: auto;
+    --below: 74px;
+    grid-template-rows: var(--tool);
   }
   .shell[data-sheet='peek'] .panel.panel--home {
     gap: 8px;
@@ -1720,17 +1720,6 @@ button.num__unit::after {
   }
   .asksheet__panel {
     gap: 8px;
-  }
-  /* La carte des boucles n'y a la place que de deux boutons : l'ajout d'une étape
-     se retrouve à l'accueil, le survol dans la fiche. */
-  .stage__top--results ~ .stage__tools :is(.toolmenu, .tool--fly) {
-    display: none;
-  }
-  .stage__top--results ~ .stage__tools {
-    top: calc(67px + env(safe-area-inset-top));
-  }
-  .stage__top--results ~ .stage__tools .tool {
-    height: 44px;
   }
   .num__side {
     grid-auto-flow: column;
@@ -3082,7 +3071,7 @@ button.num__unit::after {
   stroke-linejoin: round;
 }
 .faces [aria-checked='true'] {
-  border-color: var(--k-sure);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
   color: var(--text);
 }

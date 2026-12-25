@@ -82,6 +82,22 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 2. « Commencer », puis « Ma position » : c'est là que la question d'iOS arrive.
 3. Refuse : la page reste, dit « Réglages, puis Lacet », et « Une adresse » et « Sur la carte » marchent.
 4. En mode avion, les deux pages doivent s'afficher entières.
+5. L'accueil s'ouvre sur six conseils d'affilée, avant toute recherche. Aucun ne revient ensuite,
+   sauf par « Mon compte › À propos › Astuces ».
+
+## Les voix
+
+- « Mon compte › Voix › Choisis la voix » : les voix de l'iPhone, prénom, homme ou femme ;
+  chacune parle quand on la touche
+- « Ajouter une voix » : le chemin dans Réglages est le bon, et la voix téléchargée est là au retour
+- une sortie écran verrouillé : c'est bien la voix choisie qui guide
+
+## La recherche d'un lieu, et les pistes cyclables
+
+- « boulangerie », « gare », l'hôpital d'à côté : le plus proche d'abord. Apple Plans n'y répond
+  que sur l'iPhone, l'aperçu ne l'a jamais essayé
+- le calque **Pistes cyclables** chez toi : trait épais sur les vraies pistes, fin au bord des rues
+  à bande peinte, du bon côté
 
 ## Route passante et « Contourner »
 

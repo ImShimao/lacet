@@ -82,6 +82,13 @@ distincts en deutéranopie et en protanopie : le vert tire vers le bleu, le
 jaune reste le plus clair, le rouge le plus sombre — et la note se lit aussi
 en lettre (A, B, C).
 
+Ce qui est **choisi**, ou s'allume sous le doigt, prend l'accent : fond
+`--accent-soft` (`--accent-mid` pour une étiquette), anneau `--accent-text`. Le
+bleu (`--pic-on`, `--pic-lace`, `--k-sure`) reste au tracé, à ses dessins et aux
+étiquettes de ce que tient une boucle. Avec « Framboise », des tuiles choisies
+portaient un anneau rose sur un fond bleu : `styles.test.js` refuse maintenant
+ce mélange.
+
 **Neuf tailles de texte** (de 13 à 78 px, `--t13`…`--t78`), quatre arrondis
 (`--r-6`, `-14`, `-18`, `-28`) plus le rond, et deux ombres (`--lift` pour ce qui
 flotte, `--lift-up` pour le panneau, aucune en sombre). L'app en était à 46
@@ -114,20 +121,22 @@ doigt, le point correspondant s'allume sur la carte.
 **Fonds de carte** — six styles sans clé d'API : Nuit (sombre, avec les
 bois et le relief), Fjord, Forêt, Rues, Clair et Papier, plus Satellite et
 Nature (Mapbox) avec un jeton. Le bouton « calques » de la colonne de droite
-ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque **Pistes cyclables** : les voies réservées aux
-vélos en trait bleu plein, et les chemins goudronnés où les vélos sont admis en
-bleu plus fin et plus pâle (sans eux, un itinéraire semblait coupé là où il
-emprunte un chemin partagé), sur n'importe quel fond, tirées des tuiles
-d'OpenFreeMap. Les bandes peintes sur la chaussée, les voies de bus ouvertes aux
-vélos et les vélorues, absentes de ces tuiles, viennent des rues OpenStreetMap du
-moteur, qui gardent toutes leurs étiquettes : à partir du zoom 13, en bleu fin.
-Un trottoir, une zone piétonne ou un chemin seulement ouverts aux vélos
-(`bicycle=yes`) n'y sont des passages partagés que goudronnés, comme sur le fond
-(`cycleKind`, `engine/cycles.js`, message `cycleways` du worker, qui charge le quartier à
-l'écran dès le zoom 14 s'il ne l'a pas encore). Là où une piste
-s'arrête pour reprendre plus loin, le bout de rue de moins de 100 m qui la
-raccorde, ou le trou de moins de 25 m que les tuiles ont perdu, est dessiné en
-bleu pâle : la piste se lit d'un trait (`cycleLinks`, dans `mapStyles.js`). Le choix est mémorisé, et les couleurs du tracé s'adaptent au
+ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque
+**Pistes cyclables**, en trois traits : épais pour une piste à part (piste, voie
+verte), fin au bord de la rue pour une bande peinte ou une voie de bus ouverte aux
+vélos, du côté où elle est vraiment, pâle pour un passage partagé (chemin
+goudronné où les vélos sont admis, vélorue). Une rue piétonne ou un trottoir où
+les vélos sont seulement admis ne s'y dessine pas : le cœur de Nantes et de
+Strasbourg en était bleu d'un bout à l'autre. Le calque passe au-dessus des rues
+et sous leurs noms, sur chaque fond, en bleu clair bordé de sombre la nuit. Les
+pistes à part viennent des tuiles d'OpenFreeMap ; les bandes, absentes de ces
+tuiles, viennent des rues OpenStreetMap du moteur, qui gardent toutes leurs
+étiquettes, à partir du zoom 13 (`cycleKind`, `engine/cycles.js`, message
+`cycleways` du worker, qui charge le quartier à l'écran dès le zoom 14 s'il ne
+l'a pas encore). Là où une piste s'arrête net pour reprendre plus loin, le bout
+de rue de moins de 100 m qui la raccorde, ou le trou de moins de 25 m que les
+tuiles ont perdu, est dessiné en bleu pâle : la piste se lit d'un trait
+(`cycleLinks`, dans `mapStyles.js`). Le choix est mémorisé, et les couleurs du tracé s'adaptent au
 fond, pas au thème : sur un fond clair, le tracé est cerné de sombre, et le
 jaune s'y lit encore. Tant qu'on n'a pas choisi de fond, le thème clair part
 du fond Clair et le sombre de Nuit.
@@ -139,12 +148,18 @@ le mode placement permet de le poser d'une touche.
 **La recherche** prend tout l'écran et se lit comme celle de Plans. Champ vide :
 « Ma position », « Sur la carte », des pastilles pour les lieux autour de soi (parcs, stades, points d'eau, sommets,
 points de vue, parkings, gares, du plus proche au plus loin dans un rayon de
-10 km), les départs nommés, puis les huit derniers départs, qu'une croix oublie un
+30 km), les départs nommés, puis les huit derniers départs, qu'une croix oublie un
 par un et « Tout effacer » d'un coup. En tapant, les départs connus qui répondent
 passent devant, même sans réseau. Le texte tapé ressort en gras, chaque ligne a
 l'icône de son genre, et un mot commencé en dernier se complète en commune
 proche (« ecole gueb » trouve les écoles de Guebwiller). Taper « parc » ou
-« gare » seul revient à toucher la pastille. Un plus code copié de Google Maps
+« gare » seul revient à toucher la pastille, et vingt-six genres de lieux se
+cherchent ainsi, dans les sept langues : « boulangerie » rend la plus proche, pas
+un magasin qui porte ce nom à cinquante kilomètres. Avec un nom (« hôpital
+Annecy », « piscine Guebwiller »), le genre tapé passe devant une rue ou un arrêt
+de bus qui porte les mêmes mots (`CATEGORIES`, `rankPlaces`). Le nom d'une ville
+rend la ville, sans ses rues au hasard ; sorties d'autoroute et cantons ne
+viennent jamais. Un plus code copié de Google Maps
 (« R7VM+8H Pulversheim ») pose le départ au bâtiment près ; dans l'app, la
 recherche d'Apple Plans s'ajoute aux sources ouvertes et passe devant à égalité :
 elle place au bâtiment près les adresses de zones d'activité qu'elles ignorent
@@ -155,7 +170,9 @@ Google). Un numéro de maison différent de celui tapé recule dans la liste, et
 Base Adresse Nationale garde le bon numéro même quand la saisie omet des mots
 (« 3 rue lattre tassigny soultz »). Comparée à Google sur une vingtaine
 d'adresses alsaciennes, elle tombe au même bâtiment, ou sur la parcelle que le
-cadastre donne à l'adresse quand Google s'en écarte.
+cadastre donne à l'adresse quand Google s'en écarte. Sur vingt-quatre lieux et
+adresses de toute la France, vingt et un tombent au même endroit que Google Maps
+sans Plans (25 décembre 2026) : le reste manque aux sources ouvertes.
 (`SearchBar.jsx`, `engine/geocode.js`)
 
 **La même barre comprend une demande écrite** : « 15 km vallonné sur chemins ».
@@ -337,11 +354,13 @@ point de la carte ; Lacet ne redemande alors plus rien de lui-même (`useStart.j
 Sans aucun départ, la carte montre l'Europe de l'ouest, et un premier toucher
 s'approche avant que le suivant ne pose le départ.
 
-**Les astuces** (`Tour.jsx`) viennent une par une, sur l'écran qu'elles expliquent :
-la règle des distances, puis, aux premières boucles, les vignettes, et ainsi de
-suite. Jamais deux au même passage, jamais par-dessus un message. Un toucher
-la referme. **Mon compte › À propos › Astuces** les fait revenir depuis la
-première. Les seuils exacts des notes sont dans **À propos › La note A, B ou C**.
+**Les conseils** (`Tour.jsx`) se lisent d'affilée au premier lancement, avant la
+première recherche : la règle, le terrain, le départ, la carte, puis les boucles et
+leur note, qu'une image montre puisqu'il n'y en a pas encore. Un toucher passe au
+suivant, « Passer » les ferme tous ; l'idée du jour et les messages attendent leur
+fin. **Mon compte › À propos › Astuces** les fait revenir. Jusqu'au 25 décembre 2026,
+ils venaient un par un, et l'on avait cherché plusieurs boucles sans en avoir lu un
+seul. Les seuils exacts des notes sont dans **À propos › La note A, B ou C**.
 
 **Un seul message à la fois** (`messages.js`, `Messages.jsx`) : une icône, trois
 mots, une précision, et le bouton qui répare. Ce qui touche à la sécurité passe
@@ -368,15 +387,19 @@ Un réglage se choisit sur une image de ce qu'il change plutôt que dans un menu
 
 - **Voix** : la phrase dite au kilomètre, dont on touche les morceaux, et
   « Écouter ». Elle sort de la fonction que la course emploie (`milestoneSpeech`) :
-  l'aperçu ne peut pas promettre autre chose.
+  l'aperçu ne peut pas promettre autre chose. Plus bas, « Choisis la voix » : les
+  voix de l'iPhone, qu'on entend en les touchant (`guidage.md`).
 - **Écran de course** : le panneau de la sortie en petit, dont on règle les
   deux cases à droite de la distance (`liveTile`, `RunPanel.jsx`). « Auto » garde
   l'écran habituel : l'allure (la vitesse à vélo), puis ce qu'il reste. La page
   laisse aussi l'écran se mettre en veille, et coupe les infos de l'écran
   verrouillé et de la Dynamic Island. « Virages sur ta montre » envoie chaque
   virage en notification ; éteint au départ, il demande l'autorisation.
-- **Accueil** : l'accueil en petit, où l'on montre ou cache les raccourcis et
-  les boutons. La longueur et l'allure restent toujours. Un filtre caché
+- **Accueil** : l'accueil en petit, où l'on montre ou cache les onglets Séance,
+  Aller à… et Libre, les raccourcis et les boutons. « Boucle », la longueur et
+  l'allure restent toujours ; sans autre onglet, la rangée disparaît et la carte
+  gagne sa hauteur. Un onglet caché revient le temps d'un trajet (« Y aller »,
+  depuis la carte). Un filtre caché
   revient à sa valeur habituelle, sauf l'activité, qui garde la sienne. « À
   l'ouverture » choisit Boucle, Aller à…, ou le dernier utilisé.
 - **Mes données** : la place prise, la sauvegarde, les passages signalés et les
@@ -402,7 +425,7 @@ attributs sur `<html>` avant le premier rendu (`appearance.js`, appelé par
 suit le thème. Il est gardé dans le magasin de l'app : « Tout effacer » le
 remet à zéro, une restauration le reprend.
 
-**Les boutons** : un seul bleu par écran, haut de 56 px ; les autres sont gris, et
+**Les boutons** : un seul à la couleur d'accent par écran, haut de 56 px ; les autres sont gris, et
 ce qui efface est rouge et le dit. L'onglet actif se lit à son texte plein et à
 son icône en couleur. Un « + » bleu marque une option de Lacet+. Toucher
 la carte ne réduit rien : l'accueil et les propositions restent comme on les a

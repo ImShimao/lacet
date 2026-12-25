@@ -106,14 +106,16 @@
 
 /* En course, au-dessus du panneau, sous le pouce : le haut est au bandeau. */
 .stage__tools--run {
+  --tool: 48px;
   top: auto;
   bottom: calc(var(--sheet-cover, 0px) + 12px);
+  grid: auto-flow / auto;
+  max-height: none;
 }
 /* Sur un écran court, la colonne montait dans le bandeau : elle se couche. */
 @media (max-height: 700px) {
   .stage__tools--run {
-    flex-direction: row;
-    width: auto;
+    grid: auto / auto-flow;
   }
   .stage__tools--run .tool {
     width: 44px;
@@ -445,6 +447,8 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* « Onbegaanbaar » passe à la ligne au lieu de finir en « … ». */
+  hyphens: auto;
 }
 .reason[data-reason='danger'] {
   --tone: var(--risk);
@@ -482,6 +486,6 @@
     visibility: hidden;
   }
   .shell[data-zoning] .stage__tools {
-    top: calc(12px + env(safe-area-inset-top));
+    --below: 12px;
   }
 }

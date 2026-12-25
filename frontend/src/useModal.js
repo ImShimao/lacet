@@ -28,6 +28,10 @@ export default function useModal(onClose) {
     const previous = document.activeElement
     const node = panel.current
     if (!node) return undefined
+    // Le cadre de focus est pour le clavier. Sur iOS, un toucher ne donne pas le
+    // focus au bouton touché : Safari prend alors celui-ci pour du clavier, et
+    // entourait de rose une commande que personne n'avait choisie.
+    const focusVisible = Boolean(previous?.matches(':focus-visible'))
     // Repérée par le bouton retour d'Android (`closeOverlay`, `android.js`).
     node.dataset.modal = ''
 
@@ -43,7 +47,7 @@ export default function useModal(onClose) {
     // désigner le sien (`data-autofocus`) quand le premier dans l'ordre est
     // un mauvais point de départ — « Réinitialiser », en tête des filtres.
     const first = node.querySelector('[data-autofocus]') || focusable()[0]
-    if (first) first.focus()
+    if (first) first.focus({ focusVisible })
     else node.focus()
 
     const onKey = (event) => {
@@ -76,7 +80,7 @@ export default function useModal(onClose) {
       // `focus` échoue si l'élément d'origine a disparu entre-temps — un bouton
       // qui n'existe plus parce que le panneau a changé, par exemple.
       if (previous instanceof HTMLElement && document.contains(previous)) {
-        previous.focus()
+        previous.focus({ focusVisible })
       }
     }
   }, [onClose])

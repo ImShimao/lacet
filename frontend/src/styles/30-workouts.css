@@ -321,7 +321,7 @@
 .milo__examples button {
   min-height: 54px;
   border-radius: var(--r-18);
-  background: var(--pic-on);
+  background: var(--accent-soft);
   font-size: var(--t17);
   font-weight: 650;
   letter-spacing: -0.02em;

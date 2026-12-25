@@ -413,6 +413,6 @@
   font-weight: 600;
 }
 .logos button[aria-checked='true'] .logo {
-  outline: 2.5px solid var(--accent);
+  outline: 2.5px solid var(--accent-text);
   outline-offset: 3px;
 }

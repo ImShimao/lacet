@@ -17,7 +17,6 @@
 
 /* ══ la barre du haut ══════════════════════════════════════════════════ */
 
-.stage__top--results,
 .stage__top--sheet {
   right: 12px;
   width: auto;
@@ -93,8 +92,7 @@
   gap: 8px;
   /* Jusqu'aux bords du panneau : une voisine coupée invite à faire défiler. */
   margin-inline: -20px;
-  /* Le haut laisse dépasser le ✓ des vignettes. */
-  padding: 6px 20px 2px;
+  padding: 2px 20px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -120,7 +118,10 @@
   border-color: var(--k-sure);
 }
 .rcard b {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: var(--t17);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -141,17 +142,14 @@
   white-space: nowrap;
 }
 .rcard__held {
-  position: absolute;
-  top: -8px;
-  right: -7px;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
   background: var(--k-sure);
   color: #fff;
-  box-shadow: 0 0 0 2.5px var(--surface);
 }
 .rcard--compare {
   color: var(--accent-text);
@@ -232,7 +230,7 @@
   min-height: 34px;
   padding: 0 13px 0 7px;
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: var(--pic-on);
   font-size: var(--t15);
   white-space: nowrap;
 }
@@ -1108,7 +1106,7 @@
   background: color-mix(in srgb, var(--k-axe) 55%, var(--surface));
 }
 .compare__on {
-  background: var(--accent-soft);
+  background: var(--pic-on);
 }
 .compare thead .compare__on {
   border-radius: var(--r-14) var(--r-14) 0 0;

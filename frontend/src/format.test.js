@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duration, haversine, km, pace, percent, profileRange, surfaceLabel } from './format'
+import { duration, haversine, km, pace, percent, profileRange, surfaceLabel, wholeShares } from './format'
 
 /**
  * Le formatage des chiffres affichés.
@@ -90,6 +90,15 @@ describe('percent', () => {
   it('arrondit et suffixe', () => {
     expect(percent(0.954)).toBe('95 %')
     expect(percent(0)).toBe('0 %')
+  })
+})
+
+describe('wholeShares', () => {
+  // « 85 % bitume · 15 % chemin · 1 % sentier » : cent un pour cent.
+  it('fait toujours cent, l’écart pris sur la plus grande part', () => {
+    expect(wholeShares([4820, 827, 43])).toEqual([84, 15, 1])
+    expect(wholeShares([1, 1, 1])).toEqual([34, 33, 33])
+    expect(wholeShares([5700])).toEqual([100])
   })
 })
 
