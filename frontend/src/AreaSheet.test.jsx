@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -32,6 +32,7 @@ const { addZone, listZones } = await import('./zones')
 describe('les signalements de Mon compte', () => {
   afterEach(() => {
     cleanup()
+    cadres.length = 0
     localStorage.clear()
   })
 
@@ -43,7 +44,9 @@ describe('les signalements de Mon compte', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Danger.*voir sur la carte/ }))
     expect(await screen.findByRole('dialog', { name: 'Danger' }, { timeout: 5000 })).toBeTruthy()
-    // Le cadre entoure le point : le cercle de vingt-cinq mètres, pas le monde.
+    // Le cadre entoure le point : le cercle de vingt-cinq mètres, pas le monde. La carte
+    // se cadre juste après l'ouverture : sous la charge, l'essai regardait trop tôt.
+    await waitFor(() => expect(cadres).not.toHaveLength(0))
     const [[w, s], [e, n]] = cadres.at(-1)
     expect(w < 7.2105 && 7.2105 < e && s < 47.9097 && 47.9097 < n).toBe(true)
     expect(e - w).toBeLessThan(0.001)
@@ -62,6 +65,7 @@ describe('les signalements de Mon compte', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir Zone dangereuse sur la carte' }))
     expect(await screen.findByRole('dialog', { name: 'Zone dangereuse' }, { timeout: 5000 })).toBeTruthy()
+    await waitFor(() => expect(cadres).not.toHaveLength(0))
     const [[w], [e]] = cadres.at(-1)
     expect(w).toBeLessThan(7.2)
     expect(e).toBeGreaterThan(7.2)
