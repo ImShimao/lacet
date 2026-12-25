@@ -4,9 +4,8 @@ import Logo from './Logo.jsx'
 import { t } from './i18n'
 import { isNative } from './platform'
 import { isAndroid } from './android'
-import { TERMS_URL } from './Paywall.jsx'
+import { TERMS_URL, sitePage } from './Paywall.jsx'
 import { Go } from './AccountParts.jsx'
-import { tip } from './plus'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
@@ -18,7 +17,7 @@ import { tip } from './plus'
  * lit maintenant d'un coup d'œil, le détail juste dessous.
  */
 export default function About({ version = null, diagnostic = null, onPage = () => {}, onReplayTour = null }) {
-  // L'avis et le café passent par l'App Store : rien à montrer ailleurs.
+  // L'avis passe par l'App Store : rien à montrer ailleurs.
   const store = isNative() && !isAndroid()
   const [note, setNote] = useState('')
   return (
@@ -34,7 +33,6 @@ export default function About({ version = null, diagnostic = null, onPage = () =
           {store && <button onClick={rate}><Icon name="star" size={26} /><b>{t('Noter')}</b></button>}
           <Contact onNote={setNote} />
           {onReplayTour && <button onClick={onReplayTour}><Icon name="bulb" size={26} /><b>{t('Astuces')}</b></button>}
-          {store && <Coffee onNote={setNote} />}
         </div>
         <p className="about__note" role="status">{note}</p>
       </div>
@@ -110,11 +108,10 @@ export function Terms() {
           {t('Il prépare un SMS : il n\'appelle pas les secours.')}
         </Point>
       </ul>
-      {!isAndroid() && (
-        <div className="menu">
-          <Row icon="heart" label={t('Le contrat d\'Apple, pour l\'app et Lacet+')} onClick={() => openLink(TERMS_URL)} />
-        </div>
-      )}
+      <div className="menu">
+        <OnSite name="conditions" />
+        {!isAndroid() && <Row icon="heart" label={t('Le contrat d\'Apple, pour l\'app et Lacet+')} onClick={() => openLink(TERMS_URL)} />}
+      </div>
     </section>
   )
 }
@@ -133,7 +130,7 @@ export function Privacy() {
           {t('Favoris, sorties, réglages et contact d\'urgence.')}
         </Point>
         <Point icon="navigation" title={t('Part sur le réseau, sans ton nom ni identifiant')}>
-          {t('La zone autour du départ (rues, altitudes, vent, fond de carte), le point de départ pour trouver sa rue, et ta position avec le lieu que tu cherches.')}
+          {t('Pour la carte et le vent : la zone autour du départ. Pour le nom d\'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.')}
         </Point>
         <Point icon="share" title={t('Seulement si tu le décides')}>
           {t('Une sortie quitte le téléphone quand tu l\'exportes ou la partages.')}
@@ -142,6 +139,9 @@ export function Privacy() {
           {t('Dans Mes données, supprime tout ce que l\'app a gardé.')}
         </Point>
       </ul>
+      <div className="menu">
+        <OnSite name="confidentialite" />
+      </div>
     </section>
   )
 }
@@ -163,6 +163,9 @@ export function Sources() {
 
 /** La fenêtre d'avis d'iOS. */
 const rate = () => import('./native').then((native) => native.askReview()).catch(() => {})
+
+/** L'essentiel se lit ici, sans réseau ; le détail, sur le site. */
+const OnSite = ({ name }) => <Row icon="globe" label={t('La version complète, sur le site')} onClick={() => openLink(sitePage(name))} />
 
 /** Une ligne qui mène ailleurs : son icône, son titre, un chevron. */
 function Row({ icon, label, onClick }) {
@@ -203,25 +206,6 @@ function Contact({ onNote }) {
 async function openLink(url) {
   if (isNative()) return (await import('./native')).openExternal(url)
   window.location.href = url
-}
-
-/** « M'offrir un café » : un don par achat dans l'app, qui ne débloque rien ; Lacet+ reste l'abonnement. */
-function Coffee({ onNote }) {
-  const [busy, setBusy] = useState(false)
-  const offer = async () => {
-    setBusy(true)
-    try {
-      const result = await tip()
-      if (result === 'paid') onNote(t('Merci, vraiment. Ça aide Lacet à continuer.'))
-      else if (result === 'unavailable') onNote(t('Le café n\'est pas encore disponible.'))
-      else onNote('')
-    } catch {
-      onNote(t('L’App Store n’a pas répondu. Réessaie dans un instant.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return <button onClick={offer} disabled={busy}><Icon name="coffee" size={26} /><b>{t('Un café')}</b></button>
 }
 
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */

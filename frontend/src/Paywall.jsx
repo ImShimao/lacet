@@ -24,7 +24,8 @@ export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/d
 // Servie par le relais (`cloudflare/public/`) et non par GitHub Pages, qui
 // s'éteint quand le dépôt devient privé : Apple exige qu'elle reste en ligne.
 // Dans la langue de l'app ; la page française est à la racine du site.
-export const privacyUrl = () => `https://lacet.lacet.workers.dev/${lang() === 'fr' ? '' : `${lang()}/`}confidentialite.html`
+export const sitePage = (name) => `https://lacet.lacet.workers.dev/${lang() === 'fr' ? '' : `${lang()}/`}${name}.html`
+export const privacyUrl = () => sitePage('confidentialite')
 
 // Ce que Lacet+ ajoute — la même liste que `docs/publication.md`.
 export const GAINS = [

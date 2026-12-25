@@ -7,7 +7,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
 import { LANGUAGES, setLang } from './i18n'
-import Paywall, { privacyUrl } from './Paywall.jsx'
+import Paywall, { privacyUrl, sitePage } from './Paywall.jsx'
 import { closePaywall, openPaywall, setPlusState, yearlySaving } from './plus'
 
 afterEach(() => {
@@ -68,13 +68,16 @@ describe('la page d’offre', () => {
     expect(screen.getByText(/se renouvelle automatiquement/)).toBeTruthy()
   })
 
-  it('ouvre la confidentialité dans la langue de l’app, sur une page que le site a', () => {
+  it('ouvre les pages légales dans la langue de l’app, sur une page que le site a', () => {
     try {
       for (const { key } of LANGUAGES) {
         setLang(key)
-        const { pathname } = new URL(privacyUrl())
-        expect(pathname).toBe(key === 'fr' ? '/confidentialite.html' : `/${key}/confidentialite.html`)
-        expect(existsSync(`../cloudflare/public${pathname}`), pathname).toBe(true)
+        for (const name of ['confidentialite', 'conditions']) {
+          const { pathname } = new URL(sitePage(name))
+          expect(pathname).toBe(key === 'fr' ? `/${name}.html` : `/${key}/${name}.html`)
+          expect(existsSync(`../cloudflare/public${pathname}`), pathname).toBe(true)
+        }
+        expect(privacyUrl()).toBe(sitePage('confidentialite'))
       }
     } finally {
       setLang('fr')

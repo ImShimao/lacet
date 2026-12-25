@@ -6,9 +6,8 @@
 export const isAndroid = () => typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android'
 
 /** Les phrases qui nomment un réglage ou une app de l'iPhone, et ce qu'Android dit à la place. */
-const WORDING = {
+export const WORDING = {
   "Comme l'iPhone": 'Comme le téléphone',
-  'Virage, distance et arrivée, aussi dans la Dynamic Island': 'Virage, distance et arrivée, dans une notification',
   'Activités en direct coupées : Réglages › Lacet › Activités en direct.':
     'Notifications coupées : Paramètres › Applications › Lacet › Notifications.',
   "L'accès à ta position est refusé. Autorise-le dans Réglages → Lacet → Position.":

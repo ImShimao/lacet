@@ -13,13 +13,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const phone = vi.hoisted(() => ({ on: false, voices: [] }))
 vi.mock('./platform', () => ({ isNative: () => phone.on, saveTextFile: vi.fn(), haptic: vi.fn() }))
+const openExternal = vi.hoisted(() => vi.fn(async () => ({ completed: true })))
 vi.mock('./native', () => ({
+  openExternal,
   voicesNative: async () => phone.voices,
   lockScreenStatus: async () => ({ supported: true, enabled: true, extension: true }),
   appVersion: async () => null,
 }))
 const said = vi.hoisted(() => ({ text: null }))
 vi.mock('./voice', async (original) => ({ ...(await original()), preview: (text) => (said.text = text) }))
+vi.mock('./plus', async (original) => {
+  const real = await original()
+  return { ...real, tip: vi.fn(real.tip) }
+})
 
 const Account = (await import('./Account.jsx')).default
 const { DEFAULTS } = await import('./FiltersSheet.jsx')
@@ -92,8 +98,31 @@ describe('le sommaire', () => {
 
   it('hors de l’app, ne montre rien de ce qui se règle pour la sortie guidée', () => {
     render(page(null))
-    for (const name of [/^Voix/, /^Écran de course/, /^Automatique/, /^Contact/]) expect(screen.queryByRole('button', { name })).toBeNull()
+    for (const name of [/^Voix/, /^Écran de course/, /^Automatique/, /^Contact/, /^Offrir un café/]) expect(screen.queryByRole('button', { name })).toBeNull()
     expect(screen.getByRole('button', { name: /^Recherche/ })).toBeTruthy()
+  })
+
+  it('offre un café dans une vraie carte, éteinte tant que l’App Store ne peut pas l’encaisser', async () => {
+    const { setPlusState, tip } = await import('./plus')
+    phone.on = true
+    act(() => setPlusState({ channel: 'other' }))
+    render(page(null))
+    const card = () => screen.getByRole('button', { name: /^Offrir un café/ })
+    expect(card().disabled).toBe(true)
+    expect(card().textContent).toContain('Bientôt')
+
+    act(() => setPlusState({ channel: 'store' }))
+    expect(card().textContent).toContain('sans abonnement')
+    // L'offre manque chez RevenueCat : la carte le dit, et rien n'est payé.
+    await act(async () => fireEvent.click(card()))
+    expect(card().textContent).toContain('pas encore disponible')
+    tip.mockResolvedValueOnce('paid')
+    await act(async () => fireEvent.click(card()))
+    expect(card().textContent).toContain('Merci, vraiment')
+    tip.mockRejectedValueOnce(new Error('réseau'))
+    await act(async () => fireEvent.click(card()))
+    expect(card().textContent).toContain('n’a pas répondu')
+    act(() => setPlusState({ channel: null }))
   })
 
   it('garde un chemin de retour pour chaque page', () => {
@@ -425,6 +454,18 @@ describe('le profil et « À propos »', () => {
     }
     rerender(page('terms'))
     expect(screen.getByText(/estimation, pas une garantie/)).toBeTruthy()
+  })
+
+  it('mène à la version complète, sur le site, sans quitter la page de l’app', async () => {
+    phone.on = true
+    const { rerender } = render(page('privacy'))
+    // Ce que le SOS demande au réseau est dit là aussi.
+    expect(screen.getByText(/ta position si tu touches SOS/)).toBeTruthy()
+    for (const [key, file] of [['privacy', 'confidentialite'], ['terms', 'conditions']]) {
+      rerender(page(key))
+      await act(async () => toucher('button', 'La version complète, sur le site'))
+      expect(openExternal).toHaveBeenLastCalledWith(`https://lacet.lacet.workers.dev/${file}.html`)
+    }
   })
 
   it('rejoue la visite', () => {

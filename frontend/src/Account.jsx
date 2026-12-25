@@ -32,8 +32,9 @@ import { ACCENTS, THEMES, useAppearance } from './appearance'
 import { circlePolygon, zoneShape } from './circle'
 import { BLOCK_RADIUS_M } from './engine/blocked'
 import * as offline from './offlineMaps'
+import { isAndroid } from './android'
 import { isNative } from './platform'
-import { canBuy, openPaywall, restore, usePlus } from './plus'
+import { canBuy, openPaywall, restore, tip, usePlus } from './plus'
 import { presets } from './presets'
 import { activeReports, kindLabel, removeReport } from './reports'
 import { loopCount } from './request'
@@ -184,8 +185,38 @@ function Summary({ onPage, params, history = [] }) {
           </div>
         </Block>
       ))}
+      {isNative() && !isAndroid() && <Coffee ready={canBuy(plus.channel)} />}
       <Note icon="lock">{t('Sans compte : tout reste sur ton téléphone.')}</Note>
     </>
+  )
+}
+
+/**
+ * « Offrir un café » : un merci par achat dans l'app, qui ne débloque rien ; Lacet+ reste
+ * l'abonnement. Tant que l'App Store ne peut pas l'encaisser, la carte le dit et ne se touche pas.
+ */
+function Coffee({ ready }) {
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState(null)
+  const offer = async () => {
+    setBusy(true)
+    try {
+      const result = await tip()
+      setSaid({ paid: t('Merci, vraiment. Ça aide Lacet à continuer.'), unavailable: t('Le café n\'est pas encore disponible.') }[result])
+    } catch {
+      setSaid(t('L’App Store n’a pas répondu. Réessaie dans un instant.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button className={`tinted ${ready ? '' : 'tinted--quiet'}`} onClick={offer} disabled={!ready || busy}>
+      <Icon name="coffee" size={26} />
+      <span role="status">
+        <b>{t('Offrir un café')}</b>
+        <small>{said ?? (ready ? t('Un coup de pouce, sans abonnement') : t('Bientôt, à la sortie sur l’App Store'))}</small>
+      </span>
+    </button>
   )
 }
 

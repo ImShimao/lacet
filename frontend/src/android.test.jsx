@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { closeOverlay } from './android'
+import { closeOverlay, WORDING } from './android'
 import { DICTIONARIES, setLang, t } from './i18n'
 import useModal from './useModal'
 
@@ -49,6 +49,16 @@ describe('les phrases propres à Android', () => {
     setLang('fr')
     const ascent = Object.keys(DICTIONARIES.en).find((k) => k.includes('Mouvements et forme'))
     expect(t(ascent, { v1: ' (test)' })).toMatch(/grandeur \(test\)\. Cet appareil n'a pas de baromètre/)
+  })
+
+  // Une phrase d'écran retouchée sans sa clé d'ici, et Android redisait le
+  // réglage de l'iPhone, sans qu'aucun essai ne le voie.
+  it('remplacent des phrases qu’un écran dit encore', () => {
+    const screens = Object.entries(import.meta.glob('./*.{js,jsx}', { query: '?raw', import: 'default', eager: true }))
+      .filter(([file]) => !/test|android/.test(file))
+      .map(([, source]) => source.replaceAll("\\'", "'"))
+      .join('\n')
+    expect(Object.keys(WORDING).filter((key) => !screens.includes(key))).toEqual([])
   })
 })
 
