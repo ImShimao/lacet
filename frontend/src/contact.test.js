@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const native = vi.hoisted(() => ({ openExternal: vi.fn(), shareText: vi.fn() }))
 vi.mock('./native', () => native)
 
-const { announceDeparture, announcing, arrivalText, departureText } = await import('./contact')
+const { announceDeparture, announcing, arrivalText, departureText, helpText } = await import('./contact')
 const { save } = await import('./storage')
 
 describe('prévenir un proche', () => {
@@ -15,7 +15,7 @@ describe('prévenir un proche', () => {
     const route = { geometry: [[7.2289, 47.8915], [7.23, 47.9]], distance_m: 10_240, duration_s: 3600 }
     const now = new Date(2026, 9, 19, 18, 40).getTime()
     const text = departureText({ route, sport: 'run', now })
-    expect(text).toContain('Je pars courir 10,2 km depuis ici : https://www.google.com/maps?q=47.89150,7.22890.')
+    expect(text).toContain('Je pars courir 10,2 km depuis ici : https://maps.apple.com/?ll=47.89150,7.22890&q=Position.')
     expect(text).toContain('Retour prévu vers 19:40.')
   })
 
@@ -36,6 +36,30 @@ describe('prévenir un proche', () => {
     expect(announcing()).toBe(false)
     save({ emergencyContact: '06 12 34 56 78' })
     expect(announcing()).toBe(true)
+  })
+})
+
+/** Le proche n'a peut-être ni app de cartes ni réseau : l'adresse et les chiffres se lisent sans le lien. */
+describe('le message du SOS', () => {
+  const run = { distance: 5200, elapsed: 1800 }
+
+  it('dit où, en mots, en chiffres et par un lien seul sur sa ligne', () => {
+    expect(helpText({ point: [6.1294, 45.8992], place: 'Quai Jules Philippe, Annecy', ...run }).split('\n')).toEqual([
+      "J'ai besoin d'aide pendant ma sortie.",
+      'Je suis près de : Quai Jules Philippe, Annecy',
+      'Position GPS : 45.89920, 6.12940',
+      'Parcouru 5,2 km en 30:00.',
+      'https://maps.apple.com/?ll=45.89920,6.12940&q=Position',
+    ])
+  })
+
+  it('sans adresse, garde les chiffres et le lien ; sans position, le dit', () => {
+    const seul = helpText({ point: [6.1294, 45.8992], place: null, ...run })
+    expect(seul).not.toMatch(/près de|null/)
+    expect(seul).toContain('45.89920, 6.12940')
+    const perdu = helpText({ point: null, place: null, ...run })
+    expect(perdu).toContain('Ma position est inconnue.')
+    expect(perdu).not.toMatch(/GPS|https/)
   })
 })
 

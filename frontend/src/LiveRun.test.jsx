@@ -453,6 +453,135 @@ describe('la sortie guidée', () => {
     })
   })
 
+  // Sur le parcours, l'arrivée se voit toute seule. À côté — à soixante mètres de la fin,
+  // rentré par une autre rue, l'immeuble où le GPS se tait —, l'app attendait sans rien dire.
+  describe('arrêté chez soi, l’app demande au lieu d’attendre', () => {
+    const [lon, lat] = [7.2, 47.9]
+    const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+    const xy = (x, y) => [lon + x / kx, lat + y / 110_540]
+    const square = (side) => ({ ...boucle, distance_m: 4 * side, geometry: [xy(0, 0), xy(side, 0), xy(side, side), xy(0, side), xy(0, 0)] })
+    const ASKS = 'Tu as fini ?'
+    let onStop
+    let spoken
+
+    beforeEach(async () => {
+      vi.useFakeTimers()
+      const voice = await import('./voice')
+      voice.speak.mockClear()
+      spoken = () => voice.speak.mock.calls.map(([d]) => d)
+      onStop = vi.fn()
+    })
+    afterEach(() => vi.useRealTimers())
+
+    const start = (route) => render(<LiveRun route={route} request={{ lat, lon }} sport="run" stage={null} onPosition={() => {}} onStop={onStop} />)
+    /** Un relevé par seconde. */
+    const fix = (x, y, speed, accuracy = 5) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(1000)
+        const [longitude, latitude] = xy(x, y)
+        fixes?.({ coords: { longitude, latitude, accuracy, altitude: null, speed }, timestamp: Date.now() })
+      })
+    /** Court à trois mètres par seconde, d'un coin à l'autre. */
+    async function run(...corners) {
+      for (let i = 1; i < corners.length; i += 1) {
+        const [[x0, y0], [x1, y1]] = [corners[i - 1], corners[i]]
+        const steps = Math.round(Math.hypot(x1 - x0, y1 - y0) / 3)
+        for (let k = 1; k <= steps; k += 1) await fix(x0 + ((x1 - x0) * k) / steps, y0 + ((y1 - y0) * k) / steps, 3)
+      }
+    }
+    const stand = async (x, y, seconds, accuracy) => {
+      for (let i = 0; i < seconds; i += 1) await fix(x, y, 0, accuracy)
+    }
+
+    it('au bout du parcours, à soixante mètres de la fin : il demande, puis termine après une minute', async () => {
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 300], [0, 300], [0, 60])
+      await stand(0, 60, 12)
+      expect(screen.getAllByText(ASKS).length).toBeGreaterThan(0)
+      expect(spoken().at(-1)).toBe('Tu as fini ? Touche « Terminer ».')
+      expect(onStop).not.toHaveBeenCalled()
+      await stand(0, 60, 60)
+      expect(onStop).toHaveBeenCalledTimes(1)
+      const { arrived, elapsed, distance } = onStop.mock.calls[0][0]
+      expect(arrived).toBe(true)
+      // La minute passée devant la porte n'entre pas dans le chrono.
+      expect(elapsed).toBeGreaterThan(370)
+      expect(elapsed).toBeLessThan(390)
+      expect(distance).toBeGreaterThan(1100)
+    })
+
+    it('reparti, la question s’en va et la sortie finit au bout', async () => {
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 300], [0, 300], [0, 60])
+      await stand(0, 60, 20)
+      await run([0, 60], [0, 45])
+      expect(screen.queryByText(ASKS)).toBeNull()
+      expect(onStop).not.toHaveBeenCalled()
+      await run([0, 45], [0, 0])
+      await stand(0, 0, 8)
+      expect(onStop).toHaveBeenCalledTimes(1)
+    })
+
+    it('un feu rouge en chemin reste une pause', async () => {
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 150])
+      await stand(300, 150, 90)
+      expect(screen.queryByText(ASKS)).toBeNull()
+      expect(spoken().at(-1)).toBe('Pause automatique.')
+      expect(onStop).not.toHaveBeenCalled()
+    })
+
+    it('rentré sans finir la boucle : il demande, et ne termine pas seul', async () => {
+      start(square(1000))
+      await run([0, 0], [600, 0], [40, 0])
+      await stand(40, 0, 12)
+      expect(screen.getAllByText(ASKS).length).toBeGreaterThan(0)
+      // Un verre d'eau, et ça repart : couper ici perdrait la suite.
+      await stand(40, 0, 300)
+      expect(onStop).not.toHaveBeenCalled()
+      await act(async () => screen.getByRole('button', { name: 'Terminer la sortie' }).click())
+      expect(onStop).toHaveBeenCalledTimes(1)
+    })
+
+    it('en course libre aussi, à cinquante mètres du départ', async () => {
+      start(null)
+      await run([0, 0], [600, 0], [50, 0])
+      await stand(50, 0, 12)
+      expect(screen.getAllByText(ASKS).length).toBeGreaterThan(0)
+      await stand(50, 0, 120)
+      expect(onStop).not.toHaveBeenCalled()
+    })
+
+    it('l’arrêt automatique coupé, il demande seulement', async () => {
+      ;(await import('./storage')).save({ autoFinish: false })
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 300], [0, 300], [0, 60])
+      await stand(0, 60, 150)
+      expect(screen.getAllByText(ASKS).length).toBeGreaterThan(0)
+      expect(onStop).not.toHaveBeenCalled()
+    })
+
+    it('« Reprendre » veut dire non : il ne redemande pas sur place', async () => {
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 300], [0, 300], [0, 60])
+      await stand(0, 60, 12)
+      await act(async () => screen.getByRole('button', { name: 'Reprendre' }).click())
+      await stand(0, 60, 90)
+      expect(screen.queryByText(ASKS)).toBeNull()
+      expect(onStop).not.toHaveBeenCalled()
+    })
+
+    it('rentré dans l’immeuble, le GPS se tait : la sortie se termine quand même', async () => {
+      start(square(300))
+      await run([0, 0], [300, 0], [300, 300], [0, 300], [0, 9])
+      // Des relevés trop vagues pour compter : c'est tout ce qui passe les murs.
+      await stand(0, 0, 15, 80)
+      expect(onStop).toHaveBeenCalledTimes(1)
+      expect(onStop.mock.calls[0][0].arrived).toBe(true)
+      expect(spoken().some((d) => d.startsWith('Signal GPS perdu'))).toBe(false)
+    })
+  })
+
   describe("l'arrivée derrière soi", () => {
     // Un trajet de 600 m vers l'est dont l'arrivée a été mal placée : la vraie
     // porte est 200 m plus loin, et l'on continue.

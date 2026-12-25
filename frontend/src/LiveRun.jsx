@@ -11,7 +11,7 @@ import { finishedState, lockScreenState, refreshEvery } from './lockScreen'
 import { logEvent, logPhone, logSample } from './runLog'
 import { actAt, announcement, chains, distanceWords, followingStep, previewAt, rerouteSpeech, rightAfter, speedOr, thenLabel } from './guidance'
 import { forgottenPause, motionTracker } from './autoPause'
-import { arrivalWatcher } from './arrival'
+import { arrivalWatcher, asksEnd, stoppedAt } from './arrival'
 import { lineBetween, streetLine } from './stretches'
 import { REPORT_KINDS, activeReports, addReport, fieldNotes, removeReport } from './reports'
 import { roadAhead, roadsOf } from './roadAhead'
@@ -194,6 +194,11 @@ const FREE_HOME_NEAR_M = 40
 const FREE_HOME_MIN_M = 1000
 const FREE_HOME_LEAVE_M = 150
 
+// « Tu as fini ? » : au bout du parcours, une minute sans réponse vaut oui — le chrono
+// est arrêté, et l'écran de fin propose de reprendre. Un non tient cent mètres.
+const ASK_WAIT_MS = 60_000
+const ASK_AGAIN_M = 100
+
 // Le temps du dernier kilomètre reste à l'écran le temps d'y jeter un œil.
 const SPLIT_SHOWN_MS = 8000
 // « Noté, Annuler » : le temps de lire et de se raviser.
@@ -245,7 +250,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   // Les mètres rendus par une pause oubliée, le temps de les lire.
   const [backRunning, setBackRunning] = useState(null)
   const backTimer = useRef(null)
-  // null en course ; 'auto' arrêté à un feu ; 'manual' mis en pause au bouton.
+  // null en course ; 'auto' arrêté à un feu ; 'manual' mis en pause au bouton ;
+  // 'end' et 'home', arrêté chez soi : « Tu as fini ? » — voir `stoppedAt`.
   const [paused, setPaused] = useState(null)
   // Le volet ouvert à la place des chiffres : 'report', 'profile', ou `null`.
   const [sheet, setSheet] = useState(null)
@@ -387,6 +393,8 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   const arrival = useRef(null)
   if (!arrival.current) arrival.current = arrivalWatcher()
   const finishing = useRef(false)
+  // La distance courue quand on a répondu non à « Tu as fini ? ».
+  const saidNo = useRef(-Infinity)
   // Là où la sortie a vraiment commencé, si c'est près du départ du tracé.
   const door = useRef(resuming ? null : undefined)
   // L'heure du dernier relevé utilisable, et le signal donné pour perdu.
@@ -600,6 +608,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     runDrill()
     keepRun()
     guessAhead()
+    settle()
     if (!gpsLost.current && lastGoodAt.current && Date.now() - lastGoodAt.current > GPS_LOST_MS) {
       gpsLost.current = true
       mark('gps_lost')
@@ -673,7 +682,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
         point,
         speed: position.coords.speed,
       })
-      if (event === 'stop') pause('auto', motion.current.since)
+      if (event === 'stop') pause(stopKind(point), motion.current.since)
       if (event === 'resume') {
         resume()
         // La distance reprend du point d'arrêt : les mètres faits pour
@@ -702,11 +711,12 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       setState((s) => (s.points ? s : { ...s, points: 1 }))
       if (route && !drilling()) {
         // Arrêté à la main, on a le droit d'aller remplir sa gourde en face :
-        // l'écran suit, mais rien ne se dit ni ne se recalcule.
-        const quiet = pausedKind.current === 'manual'
+        // l'écran suit, mais rien ne se dit ni ne se recalcule. Chez soi non plus.
+        const quiet = pausedKind.current !== 'auto'
         followRoute(point, { quiet, at: position.timestamp ?? Date.now(), course })
         if (!quiet) warnCrossing(point)
       }
+      settle()
       heading.current = runHeading(point) ?? heading.current
       showPosition(point)
       return
@@ -867,12 +877,14 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     pausedAt.current = Math.min(Date.now(), Math.max(since, resumedAt.current))
     // La distance revient, elle aussi, au moment de l'arrêt.
     const before = trail.current.filter((p) => p.t <= pausedAt.current).at(-1)
-    if (kind === 'auto' && before && before.covered < covered.current) covered.current = before.covered
+    if (kind !== 'manual' && before && before.covered < covered.current) covered.current = before.covered
     setPaused(kind)
     setState((s) => ({ ...s, elapsed: movingSeconds(), distance: covered.current }))
-    if (kind === 'auto') {
-      talk(t('Pause automatique.'), { priority: false, keep: true })
-      haptic('pulseHaptic')
+    if (kind !== 'manual') {
+      // « Touche « Terminer » » vient peut-être d'être dit : pas deux fois.
+      const asks = asksEnd(kind) && !arrivedShown.current && !homeShown.current
+      talk(asks ? t('Tu as fini ? Touche « Terminer ».') : t('Pause automatique.'), { priority: false, keep: true })
+      haptic(asks ? 'warnHaptic' : 'pulseHaptic')
     }
     refreshLockScreen(upcomingStep.current, fix.current?.along ?? 0)
   }
@@ -969,6 +981,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   function togglePause() {
     motion.current.reset()
     if (pausedKind.current) {
+      if (asksEnd(pausedKind.current)) saidNo.current = covered.current
       resume({ spoken: false })
       // Ce qu'on a parcouru pendant une pause voulue ne compte pas.
       last.current = null
@@ -1563,6 +1576,43 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
     return speedOr(measured ?? (planned > 0 ? 1000 / planned : null), sport)
   }
 
+  /** Ce qui sépare de la fin, pour `arrival.js`. `along` : l'avancée sur le tracé. */
+  function toGo(point, along) {
+    const guided = guideRef.current.route
+    // On arrive au bout du tracé, ou à sa porte : partie à trente mètres du
+    // repère, la sortie se termine aussi là d'où elle est partie.
+    const ends = [guided.geometry.at(-1), door.current]
+    // Ou au point choisi, pour un trajet : le tracé finit au carrefour le plus
+    // proche, parfois de l'autre côté du stade.
+    if (guided.destination && !guided.roundtrip && !guided.home) ends.push([guided.destination.lon, guided.destination.lat])
+    return {
+      away: Math.min(...ends.filter(Boolean).map((end) => haversine(point, end))),
+      remaining: Math.max(0, (guided.distance_m || 0) - along),
+      covered: covered.current,
+      // Rentré plus tôt, on n'a pas couru la moitié prévue : l'arrivée compte quand même.
+      // Une séance courue au temps ne fait pas la distance prévue non plus.
+      planned: guided.home || guided.drilled ? null : plannedM || null,
+    }
+  }
+
+  /** On vient de s'arrêter : un feu rouge, ou chez soi — voir `stoppedAt`. */
+  function stopKind(point) {
+    if (arrival.current.close || covered.current - saidNo.current < ASK_AGAIN_M) return 'auto'
+    const run = route
+      ? { ...toGo(point, fix.current?.along ?? 0), over: overRef.current }
+      : { away: origin.current ? haversine(point, origin.current) : Infinity, remaining: Infinity, covered: covered.current }
+    return stoppedAt(run) ?? 'auto'
+  }
+
+  /** Le GPS se tait à la porte, ou « Tu as fini ? » reste sans réponse au bout du parcours. */
+  function settle() {
+    if (pausedKind.current === 'manual') return
+    if (arrival.current.wait()) arrive()
+    else if (pausedKind.current === 'end' && autoFinish.current && Date.now() - pausedAt.current >= ASK_WAIT_MS) {
+      arrive({ covered: covered.current, elapsed: movingSeconds() })
+    }
+  }
+
   /**
    * L'arrivée : la boucle revient à son départ, et la sortie s'arrête d'elle-même.
    *
@@ -1571,24 +1621,11 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
    * l'on obéit : un mot, une vibration, et le bilan.
    */
   function watchArrival(point, found) {
-    const guided = guideRef.current.route
-    const fin = guided?.geometry?.[guided.geometry.length - 1]
-    if (!fin || finishing.current || arrivedShown.current) return
-    // On arrive au bout du tracé, ou à sa porte : partie à trente mètres du
-    // repère, la sortie se termine aussi là d'où elle est partie.
+    if (finishing.current || arrivedShown.current) return
+    const { away: toFinish, ...run } = toGo(point, found.along)
     const verdict = arrival.current.push({
-      // Ou au point choisi, pour un trajet : le tracé finit au carrefour le plus
-      // proche, parfois de l'autre côté du stade.
-      toFinish: Math.min(
-        haversine(point, fin),
-        door.current ? haversine(point, door.current) : Infinity,
-        guided.destination && !guided.roundtrip && !guided.home ? haversine(point, [guided.destination.lon, guided.destination.lat]) : Infinity,
-      ),
-      remaining: Math.max(0, (guided.distance_m || 0) - found.along),
-      covered: covered.current,
-      // Rentré plus tôt, on n'a pas couru la moitié prévue : l'arrivée compte quand même.
-      // Une séance courue au temps ne fait pas la distance prévue non plus.
-      planned: guided.home || guided.drilled ? null : plannedM || null,
+      toFinish,
+      ...run,
       accuracy: accuracyNow.current,
       // L'instant de l'arrivée est celui du point le plus proche : le relevé qui
       // le confirme vient quelques mètres ou quelques secondes plus tard, et ils
@@ -1596,8 +1633,12 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       at: { covered: covered.current, elapsed: movingSeconds() },
       now: Date.now(),
     })
-    if (verdict !== 'arrived') return
-    const at = arrival.current.mark ?? { covered: covered.current, elapsed: movingSeconds() }
+    if (verdict === 'arrived') arrive()
+  }
+
+  /** Arrivé. `at` : les chiffres au point le plus proche. */
+  function arrive(at = arrival.current.mark ?? { covered: covered.current, elapsed: movingSeconds() }) {
+    if (finishing.current) return
     if (!autoFinish.current) {
       // L'arrêt automatique coupé : on le dit, et la sortie continue tant
       // qu'on ne touche pas « Terminer » — pour un tour de plus, ou marcher.
@@ -2042,6 +2083,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
   const onMap = (node) => (stage ? createPortal(node, stage) : node)
   const nextStop = route && stops.find((s) => s.along > along)
   const ended = backHome || (over && guide.track.total - along <= END_M)
+  const canEnd = backHome || asksEnd(paused)
 
   return (
     <div className="live">
@@ -2087,7 +2129,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
       )}
 
       {/* Un volet ne cache jamais « Terminer » : l'arrivée le referme. */}
-      {sheet === 'report' && !backHome ? (
+      {sheet === 'report' && !canEnd ? (
         <ReportSheet
           road={onTrack ? roadAt(guide.route, along) : null}
           onReport={(kind) => {
@@ -2096,7 +2138,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
           }}
           onClose={() => setSheet(null)}
         />
-      ) : sheet === 'profile' && hasProfile && !backHome ? (
+      ) : sheet === 'profile' && hasProfile && !canEnd ? (
         <ElevationSheet route={route} along={planAlong} onClose={() => setSheet(null)} />
       ) : (
         <>
@@ -2130,7 +2172,7 @@ export default function LiveRun({ route: planned, request: asked, wayBack = null
             free={!planned && canHome}
             onStopHome={!planned && goingHome ? stopHome : null}
             homeBusy={Boolean(rerouting)}
-            onArrived={backHome ? () => finish(arrivedShown.current ? { arrived: true } : null) : null}
+            onArrived={canEnd ? () => finish(paused === 'end' || over === 'arrived' ? { arrived: true } : null) : null}
             here={here}
             distance={state.distance}
             elapsed={state.elapsed}

@@ -222,9 +222,12 @@ export const ReportSheet = ({ road, onReport, onClose }) => (
  * d'arrêt touché par erreur en courant effaçait la fin de la sortie.
  *
  * `onHome` : « Rentrer au départ », proposé en pause — c'est là qu'on décide
- * d'abandonner, pas en courant. `onArrived` : on est au bout.
+ * d'abandonner, pas en courant. `onArrived` : on est au bout, et « Terminer la
+ * sortie » passe seul devant. Ni petit « Terminer » en double, ni « Reprendre »
+ * aussi gros que lui.
  */
 export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome = null, homeBusy = false, free = false, onStopHome = null, onArrived = null, here, distance, elapsed }) {
+  const go = paused && !onArrived
   return (
     <div className="live__controls">
       {onArrived ? (
@@ -234,15 +237,15 @@ export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome
           <button className="wide" onClick={onHome} disabled={homeBusy}><Icon name="home" size={21} />{homeBusy ? t('Calcul…') : t('Rentrer au départ')}</button>
         )
       )}
-      <div className={`runctl ${paused || onProfile || free ? '' : 'runctl--two'}`}>
-        {paused ? (
+      <div className={`runctl ${!onArrived && (paused || onProfile || free) ? '' : 'runctl--two'}`}>
+        {onArrived ? null : paused ? (
           <button className="runctl__side" onClick={onFinish}>
             <Icon name="stop" size={22} />
             <span>{t('Terminer')}</span>
           </button>
         ) : (
           free ? (
-            <button className="runctl__side" onClick={onStopHome ?? onHome} disabled={homeBusy || Boolean(onArrived)} aria-label={onStopHome ? t('Annuler le retour') : t('Rentrer au départ')}>
+            <button className="runctl__side" onClick={onStopHome ?? onHome} disabled={homeBusy} aria-label={onStopHome ? t('Annuler le retour') : t('Rentrer au départ')}>
               <Icon name={onStopHome ? 'close' : 'home'} size={22} />
               <span>{onStopHome ? t('Annuler') : homeBusy ? t('Calcul…') : t('Rentrer')}</span>
             </button>
@@ -253,7 +256,7 @@ export function RunControls({ paused, onFinish, onProfile, onTogglePause, onHome
             </button>
           )
         )}
-        <button className={`runctl__main ${paused ? 'runctl__main--go' : ''}`} onClick={onTogglePause} aria-label={paused ? t('Reprendre') : t('Mettre en pause')}>
+        <button className={`runctl__main ${go ? 'runctl__main--go' : ''}`} onClick={onTogglePause} aria-label={paused ? t('Reprendre') : t('Mettre en pause')}>
           <Icon name={paused ? 'play' : 'pause'} size={22} strokeWidth={2.4} />
           {paused ? t('Reprendre') : t('Pause')}
         </button>

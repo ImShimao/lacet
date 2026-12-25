@@ -52,6 +52,9 @@ const MAX_NEAR_M = 25
 const STOP_NEAR_M = 35
 const STOPPED_MS = 10_000
 
+// Sans relevé depuis ce temps-là, le GPS se tait : l'arrivée se juge à l'horloge.
+const SILENT_MS = 3000
+
 // Il faut avoir fait la boucle. Trois conditions, et chacune répond à un cas
 // précis :
 //
@@ -68,12 +71,41 @@ const STOPPED_MS = 10_000
 // exigence trop haute empêchait alors l'arrivée de se déclencher du tout.
 const DONE_SHARE = 0.5
 const LEFT_M = 120
+const nearlyDone = ({ remaining, covered, planned }) => remaining <= LEFT_M && (!planned || covered >= planned * DONE_SHARE)
+
+// Arrêté plus loin que `STOP_NEAR_M`, on ne sait pas : c'est à demander. Jusqu'à cent
+// mètres de la fin, au bout du parcours ; jusqu'à deux cent cinquante une fois l'arrivée
+// dépassée — le 2 décembre 2026, la vraie porte était deux cents mètres plus loin ;
+// ailleurs, à soixante mètres de sa porte, après un kilomètre au moins.
+const ASK_M = 100
+const ASK_PAST_M = 250
+const HOME_M = 60
+const HOME_MIN_M = 1000
+
+/**
+ * On vient de s'arrêter : est-ce la fin ? `'end'`, au bout du parcours ; `'home'`, à sa
+ * porte sans l'avoir fini, ou en course libre ; `null`, un feu rouge.
+ *
+ * `away` : la distance à l'arrivée, ou à sa porte. `over` : l'arrivée est derrière,
+ * `'passed'` ou `'arrived'` — dite, celle-là, et l'on a voulu continuer : jamais `'end'`,
+ * qui termine la sortie si personne ne répond.
+ */
+export function stoppedAt({ away, over = null, ...run }) {
+  if (over === 'passed' ? away <= ASK_PAST_M : !over && away <= ASK_M && nearlyDone(run)) return 'end'
+  return away <= HOME_M && run.covered >= HOME_MIN_M ? 'home' : null
+}
+
+/** Une pause qui pose la question : « Tu as fini ? » */
+export const asksEnd = (paused) => paused === 'end' || paused === 'home'
 
 /**
  * Suit l'approche de l'arrivée.
  *
  * `push` rend `'arrived'` une seule fois, au relevé qui marque l'arrivée ; et
  * `null` le reste du temps. Les distances sont en mètres.
+ *
+ * `wait` se demande chaque seconde quand le GPS se tait : rentré dans l'immeuble, le
+ * dernier relevé compte, et le temps passe.
  */
 export function arrivalWatcher({ armM = ARM_M, nearM = NEAR_M, awayM = AWAY_M, holdMs = HOLD_MS } = {}) {
   let armed = false
@@ -84,8 +116,23 @@ export function arrivalWatcher({ armM = ARM_M, nearM = NEAR_M, awayM = AWAY_M, h
   // courue, son chrono : c'est là qu'on est arrivé, pas au relevé qui le prouve.
   let mark = null
   let done = false
+  let last = null
+
+  function verdict(now) {
+    const near = Math.max(nearM, Math.min(MAX_NEAR_M, last.accuracy ?? 0))
+    const passed = closest <= near && (last.toFinish > closest + awayM || now - closestAt >= holdMs)
+    const stopped = closest <= STOP_NEAR_M && last.toFinish <= STOP_NEAR_M + awayM && now - closestAt >= STOPPED_MS
+    if (!passed && !stopped) return null
+    done = true
+    return 'arrived'
+  }
 
   return {
+    wait: (now = Date.now()) => (armed && !done && now - last.at >= SILENT_MS ? verdict(now) : null),
+    /** Assez près : l'arrivée se dira d'elle-même dans un instant. */
+    get close() {
+      return armed && last.toFinish <= STOP_NEAR_M
+    },
     get armed() {
       return armed
     },
@@ -108,9 +155,7 @@ export function arrivalWatcher({ armM = ARM_M, nearM = NEAR_M, awayM = AWAY_M, h
       // On s'éloigne avant de revenir : tant que ce n'est pas arrivé, il n'y a
       // pas d'arrivée possible.
       if (toFinish > armM) everFar = true
-      const finishing =
-        everFar && remaining <= LEFT_M && (!planned || covered >= planned * DONE_SHARE)
-      if (!finishing) {
+      if (!everFar || !nearlyDone({ remaining, covered, planned })) {
         // Reparti pour un tour, ou simple passage près du départ : on oublie
         // l'approche précédente plutôt que de garder un minimum d'il y a dix
         // minutes, qui déclencherait l'arrivée au prochain relevé proche.
@@ -120,6 +165,7 @@ export function arrivalWatcher({ armM = ARM_M, nearM = NEAR_M, awayM = AWAY_M, h
         return null
       }
       if (!armed && toFinish > armM) return null
+      last = { toFinish, accuracy, at: now }
       if (!armed || toFinish < closest) {
         armed = true
         closest = toFinish
@@ -127,12 +173,7 @@ export function arrivalWatcher({ armM = ARM_M, nearM = NEAR_M, awayM = AWAY_M, h
         mark = at
         return null
       }
-      const near = Math.max(nearM, Math.min(MAX_NEAR_M, accuracy ?? 0))
-      const passed = closest <= near && (toFinish > closest + awayM || now - closestAt >= holdMs)
-      const stopped = closest <= STOP_NEAR_M && toFinish <= STOP_NEAR_M + awayM && now - closestAt >= STOPPED_MS
-      if (!passed && !stopped) return null
-      done = true
-      return 'arrived'
+      return verdict(now)
     },
   }
 }

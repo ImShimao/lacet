@@ -120,6 +120,14 @@ describe('les commandes', () => {
     rerender(<RunControls {...props} paused={null} onArrived={() => {}} />)
     expect(screen.getByRole('button', { name: 'Terminer la sortie' })).toBeInTheDocument()
   })
+  it('au bout, « Terminer la sortie » est seul en avant : ni double, ni « Reprendre » aussi gros', () => {
+    const { rerender } = render(<RunControls {...props} paused="end" onArrived={() => {}} />)
+    expect(screen.getAllByText(/Terminer/)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Reprendre' })).not.toHaveClass('runctl__main--go')
+    // Le profil ne s'ouvre plus une fois au bout : son bouton ne menait à rien.
+    rerender(<RunControls {...props} paused={null} onArrived={() => {}} />)
+    expect(screen.queryByText('Dénivelé')).toBeNull()
+  })
   it('sans dénivelé connu, le bouton n’y est pas', () => {
     render(<RunControls {...props} paused={null} onProfile={null} />)
     expect(screen.queryByText('Dénivelé')).toBeNull()

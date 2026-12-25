@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrivalWatcher } from './arrival'
+import { arrivalWatcher, stoppedAt } from './arrival'
 
 /**
  * Terminer la sortie au bon endroit.
@@ -157,5 +157,62 @@ describe("l'arrivée, au plus juste", () => {
       w.push({ toFinish, remaining: toFinish, covered: 10_000 + i, planned: 10_000, at: { covered: 10_000 + i }, now: 1000 * (i + 1) })
     })
     expect(w.mark).toEqual({ covered: 10_002 })
+  })
+})
+
+describe('le GPS qui se tait à la porte', () => {
+  it('termine sur le dernier relevé, une fois le temps passé', () => {
+    const w = arrivalWatcher()
+    approche(w, [60, 40, 20, 9])
+    expect(w.wait(3000 + 4000)).toBeNull()
+    expect(w.wait(3000 + 5000)).toBe('arrived')
+    // Une seule fois, là aussi.
+    expect(w.wait(3000 + 9000)).toBeNull()
+  })
+
+  it('laisse parler les relevés tant qu’il y en a', () => {
+    // Trente mètres à côté de l'arrivée, sans s'arrêter : le relevé d'après l'éloigne.
+    const w = arrivalWatcher()
+    approche(w, [60, 45, 30, 30.2, 30.6, 31.3, 32.3, 33.5, 35, 36.6, 38.4, 40.4])
+    expect(w.wait(12_000)).toBeNull()
+  })
+
+  it('ne termine rien si le dernier relevé en était encore loin', () => {
+    const w = arrivalWatcher()
+    approche(w, [68, 60, 55])
+    expect(w.wait(60_000)).toBeNull()
+  })
+
+  it('ni avant d’avoir approché', () => expect(arrivalWatcher().wait(60_000)).toBeNull())
+})
+
+describe('arrêté : est-ce la fin ?', () => {
+  const at = (more) => stoppedAt({ away: 60, remaining: 60, covered: 9000, planned: 10_000, ...more })
+
+  it('au bout du parcours, jusqu’à cent mètres de sa fin', () => {
+    expect(at()).toBe('end')
+    expect(at({ away: 101 })).toBeNull()
+    // Rentré plus tôt : le chemin du retour n'a pas de distance prévue.
+    expect(at({ planned: null })).toBe('end')
+  })
+
+  it('l’arrivée dépassée, on s’arrête un peu plus loin', () => {
+    expect(at({ away: 207, over: 'passed' })).toBe('end')
+    expect(at({ away: 900, over: 'passed' })).toBeNull()
+  })
+
+  it('l’arrivée déjà dite, on a voulu continuer : la sortie ne se coupe plus seule', () => {
+    expect(at({ away: 40, over: 'arrived' })).toBe('home')
+    expect(at({ away: 90, over: 'arrived' })).toBeNull()
+  })
+
+  it('à sa porte sans avoir fini la boucle, ou en course libre', () => {
+    expect(at({ away: 40, remaining: 4000, covered: 1500 })).toBe('home')
+    expect(at({ away: 40, remaining: Infinity, covered: 1500, planned: null })).toBe('home')
+  })
+
+  it('pas au premier feu rouge, ni devant sa porte au départ', () => {
+    expect(at({ away: 400, remaining: 5000, covered: 5000 })).toBeNull()
+    expect(at({ away: 10, remaining: 9990, covered: 200 })).toBeNull()
   })
 })

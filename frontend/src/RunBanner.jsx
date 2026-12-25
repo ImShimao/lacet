@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx'
 import { RunSign, WaySign } from './Pictos.jsx'
 import { roundedDistance, turnIcon } from './runFormat'
+import { asksEnd } from './arrival'
 
 import { t } from './i18n'
 import { km } from './format'
@@ -85,6 +86,7 @@ export default function RunBanner({
         <Strip art={<span className="runbar__spin" aria-hidden="true" />} title={rerouting === 'home' ? t('On rentre') : t('Nouveau chemin')} line={t('continue, il arrive')} />
       )
     }
+    if (asksEnd(paused)) return <Strip tone="blue" art={<Disc icon="flag" />} title={t('Tu as fini ?')} line={t('Le chrono est en pause')} />
     if (paused) {
       return (
         <Strip art={<Disc icon="pause" />} title={paused === 'auto' ? t('Pause automatique') : t('En pause')} line={note ?? (paused === 'auto' ? t('ça repart avec toi') : null)} />

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { duration, km } from './format'
+import { describePlace } from './api'
 import { load, save } from './storage'
-import { mapLink, shareText, textTo } from './contact'
+import { helpText, shareText, textTo } from './contact'
 import Icon from './Icon.jsx'
 import useModal from './useModal'
-import { unitLabel } from './units'
 
 import { t } from './i18n'
 // Appui long, en millisecondes, avant que le SOS ne s'arme. Un bouton d'alerte
@@ -13,9 +12,12 @@ import { t } from './i18n'
 // seul au premier frôlement. L'appui maintenu est la seule protection qui ne
 // demande pas de lire quoi que ce soit.
 const HOLD_MS = 900
+// Ce qu'on laisse à l'adresse pour arriver, compté depuis le début de l'appui :
+// elle vient d'internet, et un appel à l'aide n'attend pas le réseau.
+const ADDRESS_MS = 2400
 
 /**
- * Alerte un proche : position, distance parcourue, temps écoulé.
+ * Alerte un proche : adresse, position, distance parcourue, temps écoulé.
  *
  * **L'app n'envoie rien elle-même.** Elle prépare le message et ouvre l'appli
  * de messagerie du téléphone ; c'est la personne qui appuie sur « envoyer ».
@@ -27,7 +29,10 @@ const HOLD_MS = 900
  */
 export default function SosButton({ position, distance, elapsed }) {
   const [held, setHeld] = useState(0)
-  const [asking, setAsking] = useState(false)
+  const [preparing, setPreparing] = useState(false)
+  // Le message, quand il attend un numéro : celui qu'on lit est celui qui part.
+  const [asking, setAsking] = useState(null)
+  const place = useRef(null)
   const timer = useRef(null)
   const raf = useRef(null)
 
@@ -37,10 +42,13 @@ export default function SosButton({ position, distance, elapsed }) {
   }, [])
 
   const begin = () => {
+    if (preparing) return
     // Un second doigt sur le bouton relançait un minuteur sans arrêter le
     // premier : lever la main n'annulait que le dernier, et l'alerte partait
     // quand même. Un appui à la fois.
     cancel()
+    const [lon, lat] = position?.current ?? []
+    place.current = lat == null ? null : Promise.race([describePlace(lat, lon), new Promise((late) => setTimeout(late, ADDRESS_MS))])
     const startedAt = Date.now()
     const step = () => {
       const ratio = Math.min(1, (Date.now() - startedAt) / HOLD_MS)
@@ -57,30 +65,22 @@ export default function SosButton({ position, distance, elapsed }) {
     setHeld(0)
   }
 
-  function fire() {
+  async function fire() {
     cancel()
+    setPreparing(true)
+    const near = await place.current
+    setPreparing(false)
+    const text = helpText({ point: position?.current, place: near?.label, distance, elapsed })
     const contact = load().emergencyContact
-    if (!contact) {
-      setAsking(true)
-      return
-    }
-    sendTo(contact)
+    if (contact) sendTo(contact, text)
+    else setAsking(text)
   }
 
-  function message() {
-    const point = position?.current
-    return (
-      t('J\'ai besoin d\'aide pendant ma sortie. ') +
-      t('Je suis ici : {v1}. ', { v1: point ? mapLink(point) : t('position inconnue') }) +
-      t('Parcouru {v1} {v2} en {v3}.', { v1: km(distance, 1), v2: unitLabel(), v3: duration(elapsed) })
-    )
-  }
-
-  const sendTo = (contact) => textTo(contact, message(), t('Lacet — besoin d’aide'))
+  const sendTo = (contact, text) => textTo(contact, text, t('Lacet — besoin d’aide'))
 
   async function shareInstead() {
-    await shareText(message(), t('Lacet — besoin d’aide'))
-    setAsking(false)
+    await shareText(asking, t('Lacet — besoin d’aide'))
+    setAsking(null)
   }
 
   return (
@@ -101,12 +101,12 @@ export default function SosButton({ position, distance, elapsed }) {
         <span>{t('maintenir')}</span>
       </button>
       {/* L'appui se voit sur toute la rangée : le doigt couvre le bouton. */}
-      {held > 0 && (
+      {(held > 0 || preparing) && (
         <div className="sos" role="status">
-          <i style={{ transform: `scaleX(${held})` }} />
+          <i style={{ transform: `scaleX(${preparing ? 1 : held})` }} />
           <p>
-            <b>{t('Garde appuyé')}</b>
-            <span>{t('lâche pour annuler')}</span>
+            <b>{preparing ? t('Je prépare le message') : t('Garde appuyé')}</b>
+            {!preparing && <span>{t('lâche pour annuler')}</span>}
           </p>
           <b>SOS</b>
         </div>
@@ -114,12 +114,12 @@ export default function SosButton({ position, distance, elapsed }) {
 
       {asking && (
         <ContactSheet
-          text={message()}
-          onClose={() => setAsking(false)}
+          text={asking}
+          onClose={() => setAsking(null)}
           onSave={(number) => {
             save({ emergencyContact: number })
-            setAsking(false)
-            sendTo(number)
+            setAsking(null)
+            sendTo(number, asking)
           }}
           onShare={shareInstead}
         />

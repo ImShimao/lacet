@@ -93,6 +93,9 @@ describe('le bandeau de course', () => {
     banner({ paused: 'auto' })
     expect(screen.getByText('Pause automatique')).toBeInTheDocument()
     expect(screen.getByText('ça repart avec toi')).toBeInTheDocument()
+    cleanup()
+    banner({ paused: 'end' })
+    expect(screen.getByText('Tu as fini ?')).toBeInTheDocument()
   })
 
   it('dit que le GPS cherche ou s’est perdu, même en course libre', () => {

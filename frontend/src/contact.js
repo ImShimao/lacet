@@ -10,7 +10,7 @@
  * LiveTrack) : sans serveur, pas de suivi en direct, mais l'essentiel tient en
  * deux SMS — où je pars, quand je dois rentrer, puis que je suis rentré.
  */
-import { km } from './format'
+import { duration, km } from './format'
 import { clockTime, minutes } from './runFormat'
 import { load } from './storage'
 import { unitLabel } from './units'
@@ -21,8 +21,30 @@ export const contactOf = () => load().emergencyContact || null
 /** Le départ et le retour s'annoncent : réglé dans « Mon compte → Contact d'urgence », et un numéro gardé. */
 export const announcing = () => Boolean(load().notifyContact && contactOf())
 
-/** Un lien vers le point, que n'importe quel téléphone ouvre sur une carte. */
-export const mapLink = ([lon, lat]) => `https://www.google.com/maps?q=${lat.toFixed(5)},${lon.toFixed(5)}`
+/**
+ * Un lien vers le point, que n'importe quel téléphone ouvre sur une carte.
+ *
+ * Celui d'Apple Plans : l'app s'ouvre sur un iPhone ; ailleurs, la carte et son
+ * épingle s'affichent dans le navigateur. Google Maps, sans son app, arrêtait le
+ * proche sur une page de cookies avant de montrer quoi que ce soit (essayé le
+ * 25 décembre 2026 dans un navigateur neuf, en iPhone et en Android).
+ */
+export const mapLink = ([lon, lat]) => `https://maps.apple.com/?ll=${lat.toFixed(5)},${lon.toFixed(5)}&q=Position`
+
+/**
+ * Le SOS, une information par ligne. L'adresse et les chiffres se lisent et se
+ * dictent aux secours même si le lien ne s'ouvre pas ; lui vient en dernier, seul
+ * sur sa ligne : Messages en fait alors un aperçu de la carte, et rien ne s'y colle.
+ */
+export function helpText({ point, place = null, distance, elapsed }) {
+  return [
+    t('J\'ai besoin d\'aide pendant ma sortie.'),
+    point ? place && t('Je suis près de : {v1}', { v1: place }) : t('Ma position est inconnue.'),
+    point && t('Position GPS : {v1}', { v1: `${point[1].toFixed(5)}, ${point[0].toFixed(5)}` }),
+    t('Parcouru {v1} {v2} en {v3}.', { v1: km(distance, 1), v2: unitLabel(), v3: duration(elapsed) }),
+    point && mapLink(point),
+  ].filter(Boolean).join('\n')
+}
 
 /**
  * Ouvre Messages vers `contact`, le texte prérempli ; à défaut — lien refusé,

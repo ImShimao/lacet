@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const native = vi.hoisted(() => ({ openExternal: vi.fn(), shareText: vi.fn() }))
 vi.mock('./native', () => native)
+const describePlace = vi.hoisted(() => vi.fn())
+vi.mock('./api', () => ({ describePlace }))
 
 const SosButton = (await import('./SosButton.jsx')).default
 const { save } = await import('./storage')
@@ -25,6 +27,7 @@ describe('le bouton SOS', () => {
     save({ emergencyContact: '06 12 34 56 78' })
     native.openExternal.mockReset().mockResolvedValue({ completed: true })
     native.shareText.mockReset().mockResolvedValue(undefined)
+    describePlace.mockReset().mockResolvedValue({ label: 'Rue des Lilas, Colmar' })
     vi.useFakeTimers()
     render(<SosButton position={here} distance={5200} elapsed={1800} />)
   })
@@ -53,7 +56,26 @@ describe('le bouton SOS', () => {
     appuyer()
     await act(async () => vi.advanceTimersByTime(1000))
     await vi.waitFor(() => expect(native.shareText).toHaveBeenCalledTimes(1))
-    expect(native.shareText.mock.calls[0][1]).toMatch(/besoin d'aide.*48\.08000,7\.35000/)
+    expect(native.shareText.mock.calls[0][1]).toMatch(/besoin d'aide[^]*Rue des Lilas, Colmar[^]*48\.08000, 7\.35000/)
+  })
+
+  // Une adresse se cherche sur internet : en forêt, elle ne viendra peut-être jamais.
+  it('n’attend pas une adresse qui tarde, et ne part qu’une fois', async () => {
+    describePlace.mockReturnValue(new Promise(() => {}))
+    appuyer()
+    await act(async () => vi.advanceTimersByTime(1000))
+    expect(screen.getByText('Je prépare le message')).toBeTruthy()
+    expect(native.openExternal).not.toHaveBeenCalled()
+    lacher()
+    appuyer()
+    await act(async () => vi.advanceTimersByTime(1500))
+    await vi.waitFor(() => expect(native.openExternal).toHaveBeenCalledTimes(1))
+    const texte = decodeURIComponent(native.openExternal.mock.calls[0][0])
+    expect(texte).toContain('48.08000, 7.35000')
+    expect(texte).not.toContain('près de')
+    await act(async () => vi.advanceTimersByTime(3000))
+    expect(native.openExternal).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Je prépare le message')).toBeNull()
   })
 
   it('montre l’appui qui se remplit, et comment l’annuler', async () => {
@@ -68,7 +90,7 @@ describe('le bouton SOS', () => {
     save({ emergencyContact: '' })
     appuyer()
     await act(async () => vi.advanceTimersByTime(1000))
-    expect(screen.getByText(/besoin d'aide.*48\.08000,7\.35000/)).toBeTruthy()
+    expect(await vi.waitFor(() => screen.getByText(/besoin d'aide[^]*Rue des Lilas, Colmar[^]*48\.08000, 7\.35000/))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Appeler le 112' }))
     await vi.waitFor(() => expect(native.openExternal).toHaveBeenCalledWith('tel:112'))
   })

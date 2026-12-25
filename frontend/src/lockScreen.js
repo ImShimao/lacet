@@ -8,6 +8,7 @@
 
 import { km, pace } from './format'
 import { clockTime, minutes, roundedDistance, speed } from './runFormat'
+import { asksEnd } from './arrival'
 import { liveTile, tileKeys } from './RunPanel.jsx'
 import { watchList } from './stretches'
 import { simplify } from './trail'
@@ -64,6 +65,7 @@ export function paceEstimate({ route, travelled, elapsedS }) {
 /** Le bandeau : un seul message, le plus urgent, dans l'ordre de `RunBanner.jsx`. */
 function banner({ route, step, left, offRoute, missed, coming, rerouting, over, paused, gps, road, drill }) {
   if (rerouting) return { tone: 'dark', glyph: 'reroute', title: t('Nouveau chemin'), line: t('continue, il arrive') }
+  if (asksEnd(paused)) return { tone: 'blue', glyph: 'finish', title: t('Tu as fini ?'), line: t('Le chrono est en pause') }
   if (paused) return { tone: 'dark', glyph: 'pause', title: paused === 'auto' ? t('Pause automatique') : t('En pause'), line: '' }
   if (over) return { tone: 'blue', glyph: 'finish', title: over === 'passed' ? t('C’était là') : t('Arrivée'), line: t('Le chrono tourne encore') }
   if (drill?.phase === 'work') {

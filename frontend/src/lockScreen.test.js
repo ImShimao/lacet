@@ -71,6 +71,8 @@ describe('le bandeau', () => {
   it('dit la pause avant tout le reste', () => {
     expect(at({ paused: 'manual', offRoute: true })).toMatchObject({ paused: true, tone: 'dark', glyph: 'pause', title: 'En pause', short: '4,0 km' })
     expect(at({ paused: 'auto' }).title).toBe('Pause automatique')
+    // Arrêté à sa porte : la question se lit sans déverrouiller.
+    for (const paused of ['end', 'home']) expect(at({ paused })).toMatchObject({ paused: true, tone: 'blue', glyph: 'finish', title: 'Tu as fini ?' })
   })
 
   it('ne fait pas semblant quand le GPS se tait', () => {
