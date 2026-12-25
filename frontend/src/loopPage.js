@@ -1,7 +1,8 @@
 /**
  * La page d'une boucle reçue par un lien (`loopLink.js`) : la carte, la distance,
- * la note, et le fichier pour sa montre. Elle vit sur le site, pour qui n'a pas
- * l'app ; ses textes sont ici, les dictionnaires de l'app pèseraient plus que la carte.
+ * l'allure, la note, et le fichier pour sa montre. Elle vit sur le site, pour qui
+ * n'a pas l'app ; ses textes sont ici, les dictionnaires de l'app pèseraient plus
+ * que la carte.
  */
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -10,22 +11,23 @@ import { readLoop } from './loopLink'
 import { loadOptions, styleByKey } from './mapStyles'
 import './loopPage.css'
 
-// Titre, à pied, à vélo, sous la note, bouton, le site, départ caché, la note est
-// une estimation, lien coupé : son titre et quoi faire.
+// Titre, à pied, à vélo, sous l'allure (en km, en miles), bouton, le site, à côté de
+// la note, départ caché, lien coupé : son titre et quoi faire.
 const WORDS = {
-  fr: ['Un parcours pour toi', 'en courant', 'à vélo', 'sécurité', 'Télécharger pour ma montre', 'Découvrir Lacet', 'Le départ exact est caché.', 'La note est une estimation, tirée de la carte.', 'Ce lien est incomplet', 'Demande à la personne de te le renvoyer.'],
-  en: ['A route for you', 'running', 'cycling', 'safety', 'Download for my watch', 'Discover Lacet', 'The exact start is hidden.', 'The grade is an estimate, based on the map.', 'This link is incomplete', 'Ask the person to send it again.'],
-  de: ['Eine Strecke für dich', 'laufend', 'mit dem Rad', 'Sicherheit', 'Für meine Uhr laden', 'Lacet entdecken', 'Der genaue Start ist verborgen.', 'Die Note ist eine Schätzung anhand der Karte.', 'Dieser Link ist unvollständig', 'Bitte die Person, ihn noch einmal zu schicken.'],
-  es: ['Un recorrido para ti', 'corriendo', 'en bici', 'seguridad', 'Descargar para mi reloj', 'Descubrir Lacet', 'La salida exacta está oculta.', 'La nota es una estimación, según el mapa.', 'Este enlace está incompleto', 'Pide a la persona que te lo envíe otra vez.'],
-  it: ['Un percorso per te', 'di corsa', 'in bici', 'sicurezza', 'Scarica per il mio orologio', 'Scopri Lacet', 'La partenza esatta è nascosta.', 'Il voto è una stima, basata sulla mappa.', 'Questo link è incompleto', 'Chiedi alla persona di inviartelo di nuovo.'],
-  pt: ['Um percurso para ti', 'a correr', 'de bicicleta', 'segurança', 'Transferir para o meu relógio', 'Descobrir a Lacet', 'A partida exata está escondida.', 'A nota é uma estimativa, com base no mapa.', 'Esta ligação está incompleta', 'Pede à pessoa que a envie outra vez.'],
-  nl: ['Een route voor jou', 'hardlopend', 'met de fiets', 'veiligheid', 'Downloaden voor mijn horloge', 'Ontdek Lacet', 'Het precieze startpunt is verborgen.', 'De score is een schatting op basis van de kaart.', 'Deze link is onvolledig', 'Vraag de persoon om hem opnieuw te sturen.'],
+  fr: ['Un parcours pour toi', 'en courant', 'à vélo', 'par km', 'par mile', 'Télécharger pour ma montre', 'Découvrir Lacet', 'Sécurité estimée d’après la carte.', 'Le départ exact est caché.', 'Ce lien est incomplet', 'Demande à la personne de te le renvoyer.'],
+  en: ['A route for you', 'running', 'cycling', 'per km', 'per mile', 'Download for my watch', 'Discover Lacet', 'Safety estimated from the map.', 'The exact start is hidden.', 'This link is incomplete', 'Ask the person to send it again.'],
+  de: ['Eine Strecke für dich', 'laufend', 'mit dem Rad', 'pro km', 'pro Meile', 'Für meine Uhr laden', 'Lacet entdecken', 'Sicherheit anhand der Karte geschätzt.', 'Der genaue Start ist verborgen.', 'Dieser Link ist unvollständig', 'Bitte die Person, ihn noch einmal zu schicken.'],
+  es: ['Un recorrido para ti', 'corriendo', 'en bici', 'por km', 'por milla', 'Descargar para mi reloj', 'Descubrir Lacet', 'Seguridad estimada según el mapa.', 'La salida exacta está oculta.', 'Este enlace está incompleto', 'Pide a la persona que te lo envíe otra vez.'],
+  it: ['Un percorso per te', 'di corsa', 'in bici', 'al km', 'per miglio', 'Scarica per il mio orologio', 'Scopri Lacet', 'Sicurezza stimata in base alla mappa.', 'La partenza esatta è nascosta.', 'Questo link è incompleto', 'Chiedi alla persona di inviartelo di nuovo.'],
+  pt: ['Um percurso para ti', 'a correr', 'de bicicleta', 'por km', 'por milha', 'Transferir para o meu relógio', 'Descobrir a Lacet', 'Segurança estimada com base no mapa.', 'A partida exata está escondida.', 'Esta ligação está incompleta', 'Pede à pessoa que a envie outra vez.'],
+  nl: ['Een route voor jou', 'hardlopend', 'met de fiets', 'per km', 'per mijl', 'Downloaden voor mijn horloge', 'Ontdek Lacet', 'Veiligheid geschat op basis van de kaart.', 'Het precieze startpunt is verborgen.', 'Deze link is onvolledig', 'Vraag de persoon om hem opnieuw te sturen.'],
 }
 
 const locale = navigator.languages?.find((l) => WORDS[l.slice(0, 2)]) ?? 'en'
 const lang = locale.slice(0, 2)
-const [title, running, cycling, safety, download, discover, hiddenStart, estimate, broken, askAgain] = WORDS[lang]
+const [title, running, cycling, perKm, perMile, download, discover, estimate, hiddenStart, broken, askAgain] = WORDS[lang]
 const miles = /-(US|GB)$/i.test(locale)
+const oneDecimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 const el = (tag, className, ...children) => {
   const node = document.createElement(tag)
@@ -38,6 +40,9 @@ const minutes = (s) => {
   const m = Math.round(s / 60)
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
 }
+
+/** « 4:48 ». Arrondi avant d'être découpé, sinon il écrirait « 4:60 ». */
+const pace = (s) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`
 
 /** Le fichier, fabriqué dans la page. */
 function save(loop) {
@@ -55,14 +60,21 @@ function more() {
 }
 
 function draw(loop) {
-  const far = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(loop.distanceM / (miles ? 1609.344 : 1000))
-  const figures = el('div', 'figures', el('div', 'big', el('b', '', far), el('span', '', miles ? 'mi' : 'km')))
-  if (loop.durationS) figures.append(el('div', '', el('b', '', minutes(loop.durationS)), el('span', '', loop.sport === 'bike' ? cycling : running)))
-  if (loop.grade) figures.append(el('div', '', el('b', `grade ${loop.grade}`, loop.grade), el('span', '', safety)))
+  const far = loop.distanceM / (miles ? 1609.344 : 1000)
+  const bike = loop.sport === 'bike'
+  const figures = el('div', 'figures', el('div', 'big', el('b', '', oneDecimal.format(far)), el('span', '', miles ? 'mi' : 'km')))
+  if (loop.durationS) {
+    figures.append(el('div', '', el('b', '', minutes(loop.durationS)), el('span', '', bike ? cycling : running)))
+    // Sans elle, l'ami prenait ce temps pour le sien : c'est celui de qui envoie.
+    figures.append(bike
+      ? el('div', '', el('b', '', oneDecimal.format((far * 3600) / loop.durationS)), el('span', '', miles ? 'mph' : 'km/h'))
+      : el('div', '', el('b', '', pace(loop.durationS / far)), el('span', '', miles ? perMile : perKm)))
+  }
   const button = el('button', 'go', download)
   button.onclick = () => save(loop)
-  const notes = [loop.hidden && hiddenStart, loop.grade && estimate].filter(Boolean).join(' ')
-  document.getElementById('panel').replaceChildren(el('h1', '', title), figures, ...(notes ? [el('p', '', notes)] : []), button, more())
+  const notes = [loop.grade && estimate, loop.hidden && hiddenStart].filter(Boolean).join('\n')
+  const note = el('p', 'note', ...(loop.grade ? [el('b', `grade ${loop.grade}`, loop.grade)] : []), el('span', '', notes))
+  document.getElementById('panel').replaceChildren(el('h1', '', title), figures, ...(notes ? [note] : []), button, more())
 }
 
 let map = null
