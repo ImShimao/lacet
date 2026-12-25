@@ -1412,6 +1412,7 @@ export default function App() {
           ) : tab === 'routes' ? (
             <Library
               runs={isNative()}
+              here={geo.position ?? (start ? [start.lon, start.lat] : null)}
               initialView={routesView}
               onImport={importGpx}
               importProgress={busy === 'work' ? progress : null}

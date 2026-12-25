@@ -110,6 +110,11 @@
   border: 1px dashed var(--line);
   border-radius: var(--r);
 }
+/* La carte teintée fait déjà son cadre : pas de pointillé autour. */
+.import--bare {
+  padding: 0;
+  border: 0;
+}
 .import__error {
   color: var(--risk);
 }

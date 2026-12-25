@@ -187,29 +187,105 @@ describe('l’import d’un GPX', () => {
   })
 })
 
-/** Le premier passage : chercher une boucle d'abord, importer un fichier ensuite. */
-describe('sans aucun favori', () => {
-  afterEach(cleanup)
-  const ordre = () => screen.getAllByRole('button').map((b) => b.textContent)
+/** L'import en tête : au bout d'une longue liste, il fallait le chercher. */
+describe('« Importer un GPX », tout en haut des favoris', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => {
+    cleanup()
+    delete window.Capacitor
+  })
   const ecran = (saved) => <Library saved={saved} history={[]} initialView="saved" onImport={() => {}} onExplore={() => {}} />
   const route = { id: 'a', name: 'Boucle nord', distance_m: 5000, duration_s: 1800, geometry: [[7.2, 47.9], [7.21, 47.91]] }
+  const avant = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-  it('« Trouver une boucle » passe avant l’import, qui reste sous les premiers favoris', () => {
+  it('passe avant la liste et avant « Trouver une boucle », avec ou sans favori', () => {
     const { rerender, container } = render(ecran([]))
-    expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
     const ligne = container.querySelector('.import')
-    const apres = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
-    // Peu de favoris : la liste, puis de quoi en garder d'autres, puis l'import.
-    rerender(ecran([route]))
-    // La même ligne, déplacée et non recréée : elle garde ce qu'elle affichait.
-    expect(container.querySelector('.import')).toBe(ligne)
-    expect(apres(container.querySelector('.favs'), ligne)).toBe(true)
-    expect(ordre().indexOf('Trouver une boucle')).toBeLessThan(ordre().indexOf('Importer un GPX'))
-    // Une vraie liste : l'invitation s'efface, l'import reste à la fin.
+    expect(avant(ligne, screen.getByRole('button', { name: 'Trouver une boucle' }))).toBe(true)
     const quatre = ['a', 'b', 'c', 'd'].map((id) => ({ ...route, id, geometry: [[7.2, 47.9], [7.2 + id.charCodeAt(0) / 1e4, 47.91]] }))
-    rerender(ecran(quatre))
-    expect(apres(container.querySelector('.favs'), container.querySelector('.import'))).toBe(true)
-    expect(screen.queryByText('Trouver une boucle')).toBeNull()
+    for (const saved of [[route], quatre]) {
+      rerender(ecran(saved))
+      expect(avant(ligne, container.querySelector('.favs'))).toBe(true)
+      // La même ligne, jamais recréée : elle garde l'import qu'elle affichait.
+      expect(container.querySelector('.import')).toBe(ligne)
+    }
+  })
+
+  // Avec l'import et le tri au-dessus, deux rangées de vignettes vont jusqu'en bas : l'invitation n'y montrait qu'un bout de logo.
+  it('n’invite à en garder d’autres que s’il reste la place, sous une seule rangée', () => {
+    const { rerender } = render(ecran([route, { ...route, id: 'b' }]))
+    expect(screen.queryByRole('button', { name: 'Trouver une boucle' })).toBeTruthy()
+    rerender(ecran([route, { ...route, id: 'b' }, { ...route, id: 'c' }]))
+    expect(screen.queryByRole('button', { name: 'Trouver une boucle' })).toBeNull()
+  })
+
+  it('s’efface le temps d’une recherche, clavier ouvert', () => {
+    const { container } = render(ecran([route]))
+    const ligne = container.querySelector('.import')
+    fireEvent.click(screen.getByRole('button', { name: 'Retrouver' }))
+    expect(ligne.closest('[hidden]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(ligne.closest('[hidden]')).toBeNull()
+  })
+
+  // Android ne connaît pas l'extension .gpx : filtré par type, le sélecteur grisait tous ces fichiers.
+  it('laisse choisir n’importe quel fichier sur Android, un GPX sur iPhone', () => {
+    const { container, unmount } = render(ecran([]))
+    expect(container.querySelector('input[type="file"]').accept).toContain('.gpx')
+    unmount()
+    window.Capacitor = { getPlatform: () => 'android' }
+    expect(render(ecran([])).container.querySelector('input[type="file"]').accept).toBe('')
+  })
+})
+
+/** Retrouver son parcours parmi beaucoup : le dernier gardé, le plus proche, la distance, le nom. */
+describe('le tri des favoris', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(cleanup)
+  // Dans l'ordre de la liste : le dernier gardé d'abord.
+  const saved = [
+    { id: 'c', name: 'Le tour du lac', distance_m: 12000, ascent_m: 40, geometry: [[7.3, 47.9], [7.31, 47.9]] },
+    { id: 'a', name: 'Écluse', distance_m: 5000, ascent_m: 10, geometry: [[7.21, 47.9], [7.22, 47.9]] },
+    { id: 'b', name: 'Boucle nord', distance_m: 8000, ascent_m: 90, geometry: [[7.2, 47.9], [7.2, 47.91]] },
+  ]
+  const ecran = (plus) => render(<Library saved={saved} history={[]} initialView="saved" here={[7.2, 47.9]} {...plus} />)
+  const noms = (container) => [...container.querySelectorAll('.fav__name')].map((e) => e.textContent)
+  const trier = (mot) => fireEvent.click(screen.getByRole('radio', { name: mot }))
+
+  it('range par date, proximité, distance ou nom', () => {
+    const { container } = ecran()
+    expect(noms(container)).toEqual(['Le tour du lac', 'Écluse', 'Boucle nord'])
+    trier('Distance')
+    expect(noms(container)).toEqual(['Écluse', 'Boucle nord', 'Le tour du lac'])
+    trier('Nom')
+    expect(noms(container)).toEqual(['Boucle nord', 'Écluse', 'Le tour du lac'])
+    expect(container.textContent).not.toContain('d’ici')
+    trier('Proches')
+    expect(noms(container)).toEqual(['Boucle nord', 'Écluse', 'Le tour du lac'])
+    // L'ordre se lit : chaque vignette dit à combien se trouve son départ.
+    expect([...container.querySelectorAll('.fav')].map((e) => e.textContent.match(/à (.+) d’ici/)[1])).toEqual(['0 m', '750 m', '7,5 km'])
+    trier('Récents')
+    expect(noms(container)).toEqual(['Le tour du lac', 'Écluse', 'Boucle nord'])
+  })
+
+  it('retient le tri choisi, d’une visite à l’autre', () => {
+    ecran()
+    trier('Distance')
+    cleanup()
+    const { container } = ecran()
+    expect(screen.getByRole('radio', { name: 'Distance' }).getAttribute('aria-checked')).toBe('true')
+    expect(noms(container)[0]).toBe('Écluse')
+  })
+
+  it('n’offre pas « Proches » sans savoir où l’on est, ni de tri pour un seul favori', () => {
+    save({ favoriteSort: 'near' })
+    const { container, unmount } = ecran({ here: null })
+    expect(screen.queryByRole('radio', { name: 'Proches' })).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Récents' }).getAttribute('aria-checked')).toBe('true')
+    expect(noms(container)[0]).toBe('Le tour du lac')
+    unmount()
+    ecran({ saved: saved.slice(0, 1) })
+    expect(screen.queryByRole('radiogroup')).toBeNull()
   })
 })
 

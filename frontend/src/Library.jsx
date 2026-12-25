@@ -8,17 +8,19 @@
  */
 
 import { oldGrade } from './regrade'
-import { locked } from './storage'
+import { load, locked, save } from './storage'
 import { useMemo, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 import { Mark } from './Logo.jsx'
-import { duration, km, pace } from './format'
+import { isAndroid } from './android'
+import { duration, haversine, km, pace } from './format'
 import * as offline from './offlineMaps'
 import { sketch } from './routeDraw'
 import OfflineControl from './OfflineControl.jsx'
 import { RenameField } from './RunDetail.jsx'
 import { Lace } from './Progress.jsx'
 import { LoopShape } from './RouteCards.jsx'
+import { metres } from './SafetyPanel.jsx'
 import { weeksOf } from './progress'
 import { capitalize, minutes } from './runFormat'
 import { monthChallenge, streaks } from './streaks'
@@ -27,7 +29,7 @@ import { paceLabel, unitLabel } from './units'
 
 import { t, tn, locale } from './i18n'
 import { routeName } from './stepText'
-export default function Library({ saved, history, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle, onOldRuns = null, onProgress = null, onReport = null }) {
+export default function Library({ saved, history, here = null, runs = true, initialView, onOpen, onOpenRun, onImport, importProgress, onExplore, onRename, onForget, profile, mapStyle, onOldRuns = null, onProgress = null, onReport = null }) {
   // S'ouvrir sur ce qui existe : un premier favori gardé avant toute sortie
   // tombait sinon sur « Aucune sortie enregistrée », et semblait perdu. Un avis
   // qui y mène (« 40 favoris, c'est le plafond ») ouvre là où il le dit.
@@ -58,7 +60,19 @@ export default function Library({ saved, history, runs = true, initialView, onOp
   )
   const paceS = (r) => (r.actual_duration_s > 0 && r.actual_distance_m >= 1000 ? r.actual_duration_s / r.actual_distance_m : Infinity)
   const sorted = sort === 'recent' ? shown : [...shown].sort(sort === 'long' ? (a, b) => (b.actual_distance_m || 0) - (a.actual_distance_m || 0) : (a, b) => paceS(a) - paceS(b))
-  const all = view === 'history' ? sorted : saved.filter(named)
+  // Les favoris ont leur propre tri, gardé d'une visite à l'autre : on en ouvre
+  // un, on revient, et la liste n'a pas bougé. « Récents » est leur ordre de garde.
+  const [favSort, setFavSort] = useState(() => load().favoriteSort ?? 'recent')
+  const away = (r) => (here && r.geometry?.length ? haversine(here, r.geometry[0]) : Infinity)
+  const favOrder = {
+    near: here && ((a, b) => away(a) - away(b)),
+    distance: (a, b) => a.distance_m - b.distance_m,
+    name: (a, b) => routeName(a.name).localeCompare(routeName(b.name), locale(), { numeric: true }),
+  }
+  const favBy = favOrder[favSort] ? favSort : 'recent'
+  const favs = saved.filter(named)
+  if (favBy !== 'recent') favs.sort(favOrder[favBy])
+  const all = view === 'history' ? sorted : favs
   // Soixante lignes d'abord : l'historique n'a pas de limite, et chacune
   // dessine sa vignette et interroge sa carte hors ligne. La suite vient au
   // bouton, en bas de liste.
@@ -80,14 +94,9 @@ export default function Library({ saved, history, runs = true, initialView, onOp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history, sport, month, words])
 
-  // Sans favori, chercher une boucle passe avant l'import, qui descend dessous.
-  // La même clé aux deux places : le premier fichier importé remplit la liste,
-  // et la ligne remonte sans perdre ce qu'elle affiche.
-  const importRow = view === 'saved' && onImport && <ImportRow key="import" onImport={onImport} progress={importProgress} />
   // Un filtre qui ne rend rien n'est pas un premier passage : des sorties existent.
   const filtered = view === 'history' ? history.length > 0 : saved.length > 0
-  // Peu de favoris : la liste d'abord, puis de quoi en garder d'autres. L'import
-  // passait devant et deux lignes laissaient les deux tiers de l'écran vides.
+  // Peu de favoris : la liste d'abord, puis de quoi en garder d'autres.
   const few = view === 'saved' && saved.length > 0 && saved.length < FEW
 
   return (
@@ -147,6 +156,32 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       )}
 
+      {/* En tête, et non au bout de la liste : avec beaucoup de favoris, il fallait
+          l'y chercher. Caché pendant une recherche, où le clavier prend la place,
+          mais jamais démonté : un import en cours garde ce qu'il affiche. */}
+      {view === 'saved' && onImport && (
+        <div hidden={finding}>
+          <ImportRow onImport={onImport} progress={importProgress} />
+        </div>
+      )}
+      {view === 'saved' && saved.length > 1 && (
+        <div className="seg" role="radiogroup" aria-label={t('Trier')}>
+          {[['recent', t('Récents')], ['near', t('Proches')], ['distance', t('Distance')], ['name', t('Nom')]]
+            .filter(([key]) => key !== 'near' || here)
+            .map(([key, label]) => (
+              <button
+                key={key}
+                role="radio"
+                aria-checked={favBy === key}
+                onClick={() => {
+                  setFavSort(key)
+                  save({ favoriteSort: key })
+                }}
+              >{label}</button>
+            ))}
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <div className={`empty ${filtered ? '' : 'empty--first'}`}>
           {filtered ? (
@@ -186,7 +221,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         <>
           <div className={view === 'history' ? 'list list--runs' : 'favs'}>
             {rows.map((r, i) => view === 'saved' ? (
-              <Favorite key={offline.keyOf(r)} route={r} shared={shared.get(offline.keyOf(r)) > 1} mapStyle={mapStyle} onOpen={() => onOpen(r)} onRename={onRename} onForget={onForget} />
+              <Favorite key={offline.keyOf(r)} route={r} shared={shared.get(offline.keyOf(r)) > 1} away={favBy === 'near' ? away(r) : null} mapStyle={mapStyle} onOpen={() => onOpen(r)} onRename={onRename} onForget={onForget} />
             ) : (
               // Une clé qui suit la ligne, pas sa place : retirer une ligne
               // faisait sinon hériter la suivante de sa confirmation ouverte.
@@ -229,7 +264,6 @@ export default function Library({ saved, history, runs = true, initialView, onOp
         </div>
       )}
 
-      {importRow}
       {view === 'history' && onOldRuns && (
         <div className="import">
           <button className="btn" onClick={onOldRuns}>
@@ -243,7 +277,7 @@ export default function Library({ saved, history, runs = true, initialView, onOp
 
 const PAGE = 60
 // En dessous, la liste tient en haut de l'écran : la place restante invite à en garder d'autres.
-const FEW = 4
+const FEW = 3
 
 /**
  * Une ligne de la liste, qu'on glisse vers la gauche pour la renommer ou la
@@ -359,7 +393,7 @@ function Item({ route, dated = false, shared: partagee, mapStyle, onOpen, onRena
  * Un favori : son dessin d'abord, qu'on reconnaît mieux qu'un nom. Les trois
  * points ouvrent ses gestes ; un glissé ne se devine pas sur une vignette.
  */
-function Favorite({ route, shared, mapStyle, onOpen, onRename, onForget }) {
+function Favorite({ route, shared, away, mapStyle, onOpen, onRename, onForget }) {
   // `menu`, `naming`, `asking`, ou rien.
   const [mode, setMode] = useState(null)
   if (mode === 'asking') {
@@ -404,6 +438,7 @@ function Favorite({ route, shared, mapStyle, onOpen, onRename, onForget }) {
       ) : (
         <span className="fav__km">
           <b>{km(route.distance_m, 1)} {unitLabel()}</b>{' '}<i>+{Math.round(route.ascent_m || 0)}&nbsp;m</i>
+          {away !== null && <em>{t('à {v1} d’ici', { v1: metres(away) })}</em>}
           {oldGrade(route) && <em>{t('ancienne note')}</em>}
         </span>
       )}
@@ -480,21 +515,21 @@ function ImportRow({ onImport, progress = null }) {
   if (enCours) return <ImportProgress {...enCours} progress={progress} />
 
   return (
-    <div className="import">
+    <div className="import import--bare">
       <input
         ref={champ}
         type="file"
-        accept=".gpx,application/gpx+xml,application/xml,text/xml"
+        // Android ne connaît pas l'extension .gpx : filtré, il grisait tous ces fichiers.
+        accept={isAndroid() ? undefined : '.gpx,application/gpx+xml,application/xml,text/xml'}
         onChange={choisir}
         hidden
       />
-      <button className="btn" onClick={() => champ.current?.click()}>
-        <Icon name="fileImport" size={17} />{t('Importer un GPX')}</button>
-      {erreur ? (
-        <p className="muted small import__error">{erreur}</p>
-      ) : (
-        <p className="muted small">{t('Le tracé d\'un ami ou d\'une course : Lacet le note et le guide comme les siens.')}</p>
-      )}
+      <button className="tinted" onClick={() => champ.current?.click()}>
+        <Icon name="fileImport" size={26} />
+        <span><b>{t('Importer un GPX')}</b><small>{t('le tracé d’un ami ou d’une course')}</small></span>
+        <Icon name="chevronRight" size={19} />
+      </button>
+      {erreur && <p className="muted small import__error">{erreur}</p>}
     </div>
   )
 }
