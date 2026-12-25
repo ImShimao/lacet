@@ -12,8 +12,8 @@ pour le taper (`NumberSheet.jsx` : à peu près, pile, ou entre deux valeurs), o
 touche « kilomètres » pour choisir un temps, on glisse la règle. À côté, le temps
 et l'allure que ça donne, montée comprise ; les toucher règle son rythme
 (`PaceSheet.jsx`), sur une règle qui se glisse aussi : cinq secondes par cran, les
-minutes rondes écrites dessus. Sous chaque raccourci, un mot dit s'il est facile ou dur *pour
-toi*, dès trois sorties dans le mois. Le cercle bleu, sur la carte, montre
+minutes rondes écrites dessus. Les raccourcis ne disent que leur distance : si elle
+est dure *pour toi*, la boucle trouvée le dira. Le cercle bleu, sur la carte, montre
 jusqu'où ira la boucle, à peu près : sa longueur divisée par π. En haut, une
 barre dit d'où l'on part et si les rues sont prêtes sans réseau (`StartBar.jsx`).
 Quatre onglets : Boucle ; Séance ; Aller à…, avec ses trois trajets dessinés ;

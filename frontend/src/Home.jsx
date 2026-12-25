@@ -8,7 +8,6 @@
  */
 import { useState } from 'react'
 import { Ruler, Segmented } from './Controls.jsx'
-import { EFFORTS, LEARN_RUNS, effortFor, monthRuns } from './effort'
 import { RELIEFS, TERRAINS, expectedKm, expectedMinutes, formatDistance, formatKm, secondsPerKm } from './FiltersSheet.jsx'
 import { pace } from './format'
 import Frieze, { HillPic } from './Frieze.jsx'
@@ -32,12 +31,6 @@ export const QUICK = {
   run: { min: 1, max: 42, step: 0.5, major: 10 },
   bike: { min: 5, max: 200, step: 5, major: 5 },
   duration: { min: 10, max: 300, step: 5, major: 6 },
-}
-/** Ce que ces réglages demandent à cette personne : le mot d'`effortFor`, montée attendue comprise. */
-function effortWord(params, history) {
-  const flatKm = (expectedMinutes(params) * 60) / secondsPerKm(params)
-  const effort = effortFor({ distance_m: flatKm * 1000 }, history, params.sport)
-  return effort && EFFORTS[effort.level]
 }
 
 /**
@@ -68,11 +61,7 @@ function QuickLength({ params, history, learned, onQuickParams, compact = false 
   const rhythmLabel = speed ? speedLabel() : units() === 'mi' ? t('par mile') : t('par km')
   const other = duration ? [distance(Math.round(km * 10) / 10), t('{unit} environ', { unit: unitLabel() })] : [time, t('temps')]
 
-  const quick = presets(duration ? 'duration' : bike ? 'bike' : 'run').map((p) => {
-    const target = duration ? p : Math.round(toKm(p) * 1000) / 1000
-    return { p, target, word: effortWord({ ...params, mode: duration ? 'duration' : 'distance', [key]: target }, history) }
-  })
-  const runs = monthRuns(history, params.sport).length
+  const quick = presets(duration ? 'duration' : bike ? 'bike' : 'run').map((p) => ({ p, target: duration ? p : Math.round(toKm(p) * 1000) / 1000 }))
   const visible = !params.hiddenFilters?.includes('presets')
 
   return (
@@ -95,29 +84,20 @@ function QuickLength({ params, history, learned, onQuickParams, compact = false 
       </div>
       <Ruler value={value} cfg={cfg} label={duration ? t('Durée de la sortie') : t('Distance de la boucle')} text={duration ? shown : `${shown} ${unitLabel()}`} onSet={set} />
       {visible && !compact && (
-        <>
-          <div className="quick">
-            {quick.map(({ p, target, word }) => (
-              <button
-                key={p}
-                aria-pressed={!params.range_km && Math.abs(target - value) < 0.01}
-                onClick={() => {
-                  haptic('tickHaptic')
-                  set(target)
-                }}
-              >
-                <span>{duration ? minutes(p) : <>{String(p).replace('.', dec())}<small> {unitLabel()}</small></>}</span>
-                {word && <em>{t(word)}</em>}
-              </button>
-            ))}
-          </div>
-          {/* D'où viennent ces mots : sans la ligne, « facile » passe pour un avis général. */}
-          {runs >= LEARN_RUNS ? (
-            <p className="quick__who">{t('pour toi, d’après tes {n} sorties du mois', { n: runs })}</p>
-          ) : (
-            runs > 0 && <p className="quick__who">{tn('Encore {n} sortie pour savoir ce qui est facile pour toi', 'Encore {n} sorties pour savoir ce qui est facile pour toi', LEARN_RUNS - runs, { n: LEARN_RUNS - runs })}</p>
-          )}
-        </>
+        <div className="quick">
+          {quick.map(({ p, target }) => (
+            <button
+              key={p}
+              aria-pressed={!params.range_km && Math.abs(target - value) < 0.01}
+              onClick={() => {
+                haptic('tickHaptic')
+                set(target)
+              }}
+            >
+              <span>{duration ? minutes(p) : <>{String(p).replace('.', dec())}<small> {unitLabel()}</small></>}</span>
+            </button>
+          ))}
+        </div>
       )}
       {sheet === 'number' && (
         <NumberSheet params={params} onClose={() => setSheet(null)} onChange={(patch) => { onQuickParams(patch); setSheet(null) }} />

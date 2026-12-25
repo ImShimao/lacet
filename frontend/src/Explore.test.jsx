@@ -247,14 +247,13 @@ describe('l’accueil : la distance en grand', () => {
     expect(onQuickParams).toHaveBeenLastCalledWith({ mode: 'duration' })
   })
 
-  it('dit l’effort de chaque raccourci quand il connaît la personne, et rien avant', () => {
-    accueil({ history: [sortie(2)] })
-    expect(screen.getByText('Encore 2 sorties pour savoir ce qui est facile pour toi')).toBeInTheDocument()
-    expect(screen.queryByText('facile')).not.toBeInTheDocument()
-    cleanup()
-    accueil({ history: [2, 5, 9, 12].map((j) => sortie(j)) })
-    expect(screen.getByRole('button', { name: /^3 km ?facile/ })).toBeInTheDocument()
-    expect(screen.getByText('pour toi, d’après tes 4 sorties du mois')).toBeInTheDocument()
+  it('ne dit que la distance sur chaque raccourci, sans juger si elle est facile ou dure', () => {
+    for (const jours of [[2], [2, 5, 9, 12]]) {
+      accueil({ history: jours.map((j) => sortie(j)) })
+      expect(screen.getByRole('button', { name: '3 km' })).toBeInTheDocument()
+      expect(screen.queryByText(/facile|dur|pour toi/)).not.toBeInTheDocument()
+      cleanup()
+    }
   })
 
   it('compte sur le bouton les choix faits dans les filtres', () => {

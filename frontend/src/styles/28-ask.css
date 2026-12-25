@@ -294,7 +294,7 @@ button.num__unit::after {
 .quick {
   display: grid;
   grid-auto-flow: column;
-  /* À la mesure des mots : « sehr schwer » demande plus de place que « facile ». */
+  /* À la mesure de chacun : « 21,1 km » demande plus de place que « 5 km ». */
   grid-auto-columns: auto;
   gap: 8px;
   margin-top: 8px;
@@ -322,23 +322,16 @@ button.num__unit::after {
 .quick button[aria-pressed='true'] {
   background: var(--accent-mid);
 }
-.quick small,
-.quick em {
+.quick small {
   font-size: var(--t13);
-  font-style: normal;
   font-weight: 500;
   color: var(--text-2);
-}
-.quick__who,
-.home__say {
-  margin: 4px 0 0;
-  font-size: var(--t13);
-  color: var(--text-2);
-  text-align: center;
 }
 .home__say {
   margin: 12px 0;
   font-size: var(--t15);
+  color: var(--text-2);
+  text-align: center;
 }
 .looks {
   display: grid;
@@ -1714,7 +1707,6 @@ button.num__unit::after {
   }
 }
 @media (max-height: 600px) {
-  .quick__who,
   .takes svg {
     display: none;
   }
