@@ -38,21 +38,15 @@ def info_plist() -> None:
 
     # Les phrases qu'iOS affiche en demandant l'autorisation. Elles disent à
     # quoi sert la position, et pourquoi en arrière-plan : une demande muette
-    # est une demande qu'on refuse.
-    plist["NSLocationWhenInUseUsageDescription"] = (
-        "Lacet utilise ta position pour partir de là où tu es et suivre ta sortie."
-    )
-    plist["NSLocationAlwaysAndWhenInUseUsageDescription"] = (
-        "Pendant une sortie, Lacet continue de suivre ta position écran verrouillé, "
-        "pour la distance et le guidage vocal."
-    )
+    # est une demande qu'on refuse. Elles sont écrites dans les sept langues, sous
+    # `live-activity/App/xx.lproj` ; l'Info.plist porte l'anglais, que l'app parle
+    # aussi quand elle ne connaît pas la langue du téléphone.
+    #
+    # Sans celle du baromètre (`AltimeterPlugin.swift`), iOS ferme l'app à la
+    # première lecture au lieu de poser la question.
+    english = (OVERLAY / "live-activity/App/en.lproj/InfoPlist.strings").read_text(encoding="utf-8")
+    plist.update(re.findall(r'^"(NS\w+)" = "(.+)";$', english, re.M))
     plist["NSLocationAlwaysUsageDescription"] = plist["NSLocationAlwaysAndWhenInUseUsageDescription"]
-    # Le baromètre (`AltimeterPlugin.swift`) : sans cette phrase, iOS ferme
-    # l'app à la première lecture au lieu de poser la question.
-    plist["NSMotionUsageDescription"] = (
-        "Lacet mesure le dénivelé de tes sorties avec le baromètre du téléphone, "
-        "bien plus précis que l'altitude du GPS."
-    )
 
     # Ce qui fait l'intérêt de l'app native : le GPS et la voix continuent quand
     # le téléphone est dans la poche. Sans ces deux modes, iOS suspend l'app
@@ -83,7 +77,8 @@ def info_plist() -> None:
     # range dans ses favoris (`onOpenedUrl`, `native.js`). iOS ne connaît pas
     # le GPX : le type se déclare, sinon Lacet n'apparaît pas dans la liste.
     # Copié plutôt qu'ouvert sur place : le fichier reste lisible sans droits
-    # d'accès à négocier avec l'app qui l'a fourni.
+    # d'accès à négocier avec l'app qui l'a fourni. « Parcours GPX » sert de clé à
+    # sa traduction, dans `xx.lproj/InfoPlist.strings`.
     plist["UTImportedTypeDeclarations"] = [
         {
             "UTTypeIdentifier": "com.topografix.gpx",
@@ -167,7 +162,7 @@ def app_delegate() -> None:
 
 
 def live_activity() -> None:
-    """Pose les fichiers de l'activité en direct et branche son module.
+    """Pose les fichiers de l'activité en direct, les phrases d'iOS, et branche son module.
 
     Les fichiers vont où `add_live_activity.rb` les attend : ce script-là les
     inscrit ensuite dans le projet Xcode, qui ne se modifie pas à la main.
@@ -177,8 +172,7 @@ def live_activity() -> None:
     créer à la place du sien.
     """
     source = OVERLAY / "live-activity"
-    for swift in (source / "App").glob("*.swift"):
-        shutil.copy(swift, APP / swift.name)
+    shutil.copytree(source / "App", APP, dirs_exist_ok=True)
     shutil.copytree(source / "LacetWidgets", APP.parent / "LacetWidgets", dirs_exist_ok=True)
 
     scene = APP / "SceneDelegate.swift"

@@ -12,7 +12,7 @@
 # Les fichiers source ont déjà été copiés par `customize.py` :
 #   ios/App/App/{LacetRunAttributes,LiveActivityPlugin,AltimeterPlugin,VoicePlugin,CompassPlugin,PlacesPlugin,StorePlugin,PhonePlugin,AppIconPlugin,LacetBridgeViewController}.swift
 #   ios/App/LacetWidgets/{LacetWidgets,RunViews,ShortcutViews}.swift, Info.plist et xx.lproj/
-#   ios/App/App/PrivacyInfo.xcprivacy
+#   ios/App/App/PrivacyInfo.xcprivacy et xx.lproj/
 
 require 'xcodeproj'
 
@@ -28,6 +28,18 @@ if project.targets.any? { |t| t.name == 'LacetWidgets' }
   exit 0
 end
 
+# Un texte dans toutes ses langues, un dossier `xx.lproj` chacune : l'iPhone y prend la
+# sienne. Le français a son dossier lui aussi, sinon iOS ne le compterait pas parmi les
+# langues proposées et prendrait la suivante sur la liste.
+def add_translations(target, group, folder, file)
+  langs = Dir[File.join(folder, '*.lproj', file)].map { |f| File.basename(File.dirname(f), '.lproj') }.sort
+  abort("#{file} : aucune langue dans #{folder}.") if langs.empty?
+  words = group.new_variant_group(file)
+  langs.each { |lang| words.new_reference("#{lang}.lproj/#{file}").name = lang }
+  target.add_resources([words])
+  target.project.root_object.known_regions = (target.project.root_object.known_regions + langs).uniq
+end
+
 app_group = project.main_group.children.find { |g| g.isa == 'PBXGroup' && g.path == 'App' } or
   abort("Groupe « App » introuvable : le modèle de Capacitor a changé.")
 
@@ -40,6 +52,10 @@ shared = app_refs.first
 # Le manifeste de confidentialité, écrit par `customize.py` : une ressource de
 # l'app, sans quoi App Store Connect refuse l'envoi.
 app.add_resources([app_group.new_reference('PrivacyInfo.xcprivacy')])
+
+# La demande de position et les autres phrases d'iOS. C'est aussi à ces dossiers que
+# l'App Store reconnaît les langues de l'app.
+add_translations(app, app_group, File.join(File.dirname(project_path), 'App'), 'InfoPlist.strings')
 
 # Les logos au choix (`customize.py` les a posés dans le catalogue) : sans ce
 # réglage, Xcode les écarte, et iOS refuse une icône qu'il ne connaît pas.
@@ -75,14 +91,8 @@ group.new_reference('Info.plist')
 ext.add_file_references([*widget_refs, shared])
 
 # Les mots de la vignette : elle ne peut pas demander sa langue à l'app, elle suit
-# celle de l'iPhone. Le français a son dossier lui aussi, sinon iOS ne le compterait
-# pas parmi les langues proposées et prendrait la suivante sur la liste.
-langs = Dir[File.join(File.dirname(project_path), 'LacetWidgets/*.lproj')].map { |d| File.basename(d, '.lproj') }.sort
-abort('Langues de la vignette introuvables.') if langs.empty?
-words = group.new_variant_group('Localizable.strings')
-langs.each { |lang| words.new_reference("#{lang}.lproj/Localizable.strings").name = lang }
-ext.add_resources([words])
-project.root_object.known_regions = (project.root_object.known_regions + langs).uniq
+# celle de l'iPhone.
+add_translations(ext, group, File.join(File.dirname(project_path), 'LacetWidgets'), 'Localizable.strings')
 
 ext.build_configurations.each do |config|
   s = config.build_settings

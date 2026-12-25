@@ -188,6 +188,24 @@ describe('les genres de lieux', () => {
   })
 })
 
+describe('ce que l’iPhone dit lui-même', () => {
+  // La demande de position et le nom d'un GPX reçu s'affichent hors de l'app, sans ses
+  // dictionnaires : ils restaient en français dans les six autres langues.
+  const files = import.meta.glob('../ios-overlay/live-activity/App/*.lproj/InfoPlist.strings', { query: '?raw', import: 'default', eager: true })
+  const phrases = (code) => {
+    const source = files[`../ios-overlay/live-activity/App/${code}.lproj/InfoPlist.strings`] ?? ''
+    return Object.fromEntries([...source.matchAll(/^"(.+)" = "(.+)";$/gm)].map((m) => m.slice(1)))
+  }
+
+  it.each(Object.keys(DICTIONARIES))('s’écrit dans chaque langue de l’app : %s', (code) => {
+    const said = phrases(code)
+    expect(Object.keys(said).sort()).toEqual(['NSLocationAlwaysAndWhenInUseUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMotionUsageDescription', 'Parcours GPX'])
+    if (code === 'fr') return
+    const french = phrases('fr')
+    expect(Object.keys(said).filter((key) => said[key] === french[key])).toEqual([])
+  })
+})
+
 describe('les consignes du moteur, dites en anglais', () => {
   beforeEach(() => setLang('en'))
   afterEach(() => {

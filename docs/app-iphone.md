@@ -176,6 +176,12 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
   position ; elle ne tourne que tant que le point est affiché. Sans
   magnétomètre — ou sur une installation d'avant —, le point de course garde
   sa flèche dans le sens du tracé.
+- **L'iPhone demande la position dans sa langue**, le baromètre aussi. Ces
+  phrases-là, c'est iOS qui les affiche : une par langue, dans
+  `live-activity/App/xx.lproj/InfoPlist.strings`, en anglais ailleurs
+  (`customize.py`). Ce sont aussi ces dossiers qui disent à iOS et à l'App Store
+  quelles langues l'app parle. `i18n.test.js` exige toutes les phrases dans les
+  sept langues, et la compilation, qu'elles soient dans l'app.
 - **L'app se présente sous son nom.** Les serveurs Overpass, qui donnent les
   points d'eau et les rues hors des archives, refusent depuis
   l'automne 2026 tout ce qui se présente comme un navigateur : 406 chez

@@ -303,7 +303,7 @@ jobs:
       # verrouillage pourra s'afficher. Quatre conditions se vérifient ici, sur
       # le paquet réellement construit — chacune a déjà coûté une soirée à
       # chercher, téléphone en main, pourquoi l'écran restait noir.
-      - name: Vérifier l'activité en direct et les logos
+      - name: Vérifier l'activité en direct, les logos et les langues
         run: |
           python3 - "$RUNNER_TEMP/Lacet.xcarchive/Products/Applications/App.app" <<'PY'
           import plistlib, sys
@@ -343,12 +343,18 @@ jobs:
           if not wanted or missing:
               problems.append(f"logos au choix absents de l'app : {sorted(missing)}")
 
+          # La demande de position dans chaque langue : absente, iOS la poserait en anglais.
+          langs = sorted(p.parent.name for p in Path("ios-overlay/live-activity/App").glob("*.lproj/InfoPlist.strings"))
+          missing = [lang for lang in langs if not (app / lang / "InfoPlist.strings").is_file()]
+          if not langs or missing:
+              problems.append(f"langues absentes de l'app : {missing}")
+
           if problems:
               print("L'app compilée est incomplète :")
               for p in problems:
                   print(f"  - {p}")
               sys.exit(1)
-          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}")
+          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}, {len(langs)} langues")
           PY
 
       # TestFlight : l'archive signée part à App Store Connect, qui la traite

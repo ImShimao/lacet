@@ -253,12 +253,10 @@ avec des identifiants anonymes. Lacet lui-même ne collecte rien.
       relecteur lit « Les offres ne sont pas disponibles ».
 - [ ] Les pages de confidentialité répondent, en français et en anglais. Leur
       adresse est écrite ici **et** dans `Paywall.jsx`.
-- [ ] L'app compilée n'annonce que l'anglais, et l'iPhone demande la position et le
-      baromètre en français dans toutes les langues : donner à l'app un
-      `InfoPlist.strings` par langue, comme les vignettes ont déjà leurs mots
-      (`add_live_activity.rb`).
-      [L'App Store lit ses « Langues » dans l'app](https://developer.apple.com/forums/thread/836440),
-      pas dans cette fiche.
+- [ ] Sur un iPhone en anglais, la demande de position s'écrit en anglais, et la page
+      de l'app annonce les sept langues :
+      [l'App Store les lit dans l'app](https://developer.apple.com/forums/thread/836440),
+      pas dans cette fiche. La compilation vérifie déjà qu'elles y sont.
 - [ ] Refaire sur l'iPhone les six étapes des notes, depuis TestFlight, position
       refusée et écran verrouillé compris : la sortie simulée n'a encore tourné que
       sur un ordinateur. Depuis la France, chercher « Cupertino » mène au même bouton.

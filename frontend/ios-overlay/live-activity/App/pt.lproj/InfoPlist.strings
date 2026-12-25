@@ -1,0 +1,5 @@
+// Ce que l’iPhone dit lui-même, hors de l’app : ses demandes d’accès, et le nom d’un GPX reçu.
+"NSLocationWhenInUseUsageDescription" = "O Lacet usa a tua localização para partir de onde estás e seguir a tua saída.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Durante uma saída, o Lacet segue a tua localização mesmo com o ecrã bloqueado, para a distância e o guiamento por voz.";
+"NSMotionUsageDescription" = "O Lacet mede o desnível das tuas saídas com o barómetro do telemóvel, muito mais preciso do que a altitude do GPS.";
+"Parcours GPX" = "Percurso GPX";
