@@ -38,6 +38,7 @@
   align-items: center;
   justify-content: center;
   flex: none;
+  height: min(46vh, 440px);
   height: min(46cqh, 440px);
   padding: 16px;
   border-radius: var(--r);

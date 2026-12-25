@@ -421,6 +421,7 @@
    ligne « départ de la boucle », que l'onglet « Boucle » dit déjà. */
 @media (max-height: 600px) {
   .shell[data-sheet='peek'] .side:has(.panel--home) {
+    max-height: 80vh;
     max-height: 80cqh;
   }
   .shell[data-sheet='peek'] .panel.panel--home:not(.panel--results) {

@@ -66,6 +66,20 @@ describe('les bases', () => {
     expect(mixed).toEqual([])
   })
 
+  // iOS 15 ne connaît pas `cqh` et saute la ligne : sans hauteur, « Mon compte » et
+  // « Mes parcours » n'y défilaient plus.
+  it('donne à chaque hauteur en cqh son repli en vh, pour iOS 15', () => {
+    const alone = sheets.flatMap(([name, css]) =>
+      rules(css).flatMap(([selector, body]) => {
+        const lines = body.split(';').map((line) => line.trim())
+        return lines
+          .filter((line, i) => /^[a-z].*cqh/.test(line) && lines[i - 1] !== line.replaceAll('cqh', 'vh'))
+          .map((line) => `${name} ${selector} ${line}`)
+      }),
+    )
+    expect(alone).toEqual([])
+  })
+
   const dark = tokens((s) => s === ':root')
   const themes = { sombre: dark, clair: { ...dark, ...tokens((s) => s === ":root[data-theme='light']") } }
   for (const [name, theme] of Object.entries(themes)) {

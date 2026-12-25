@@ -68,6 +68,7 @@
 
 /* ── repliée ── */
 .shell[data-sheet='peek'] .side {
+  max-height: 78vh;
   max-height: 78cqh;
 }
 .shell[data-sheet='peek'] .side__head {
@@ -105,14 +106,17 @@
 /* La fiche laisse un tiers de l'écran à la carte ; dès qu'on la fait défiler,
    elle monte sous l'encoche. */
 .shell[data-sheet='full'] .side {
+  height: calc(100vh - clamp(152px, 56vh - 182px, 320px));
   height: calc(100cqh - clamp(152px, 56cqh - 182px, 320px));
   transition: height 0.28s var(--ease);
 }
 /* La comparaison laisse voir la barre qui la ferme, même sur un petit écran. */
 .shell[data-sheet='compare'] .side {
+  max-height: calc(100vh - 76px - env(safe-area-inset-top));
   max-height: calc(100cqh - 76px - env(safe-area-inset-top));
 }
 .shell[data-raised] .side {
+  height: calc(100vh - max(24px, env(safe-area-inset-top)));
   height: calc(100cqh - max(24px, env(safe-area-inset-top)));
 }
 .shell[data-raised] .stage__top--sheet {
@@ -178,6 +182,7 @@
    et elle coûtait les deux centimètres qui obligeaient à faire défiler pour
    voir la troisième sortie. */
 .shell[data-sheet='page'] .side {
+  height: 100vh;
   height: 100cqh;
   border-radius: 0;
   box-shadow: none;
@@ -188,6 +193,7 @@
   padding-inline: 4px;
 }
 .shell[data-sheet='live'] .side {
+  max-height: 64vh;
   max-height: 64cqh;
 }
 .shell[data-sheet='live'] .side__head {

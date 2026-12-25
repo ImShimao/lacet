@@ -280,7 +280,8 @@ body,
 /* L'app entière est un conteneur : sa mise en page se règle sur **sa** taille,
    pas sur celle de l'écran. D'ordinaire les deux se confondent ; téléphone
    couché, l'app garde son format portrait tourné d'un quart, et doit garder
-   la disposition qui va avec. */
+   la disposition qui va avec. iOS 15 ne connaît pas `cqh` : chaque hauteur s'écrit
+   d'abord en `vh`, qui y dit la même chose. */
 #root {
   /* La hauteur du corps, fixé plus bas sur tout l'écran : `100dvh`, ouvert
      depuis l'écran d'accueil, oubliait la barre d'état et laissait une bande
