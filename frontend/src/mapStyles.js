@@ -36,10 +36,15 @@ const OPENFREEMAP = 'https://tiles.openfreemap.org/styles'
  * portent pour chaque voie son genre (`subclass` cycleway), l'accès vélo
  * (`bicycle`) et le revêtement — de quoi les dessiner même sur une photo aérienne.
  *
- * Deux traits. **Réservé aux vélos** (piste, voie verte) : plein et franc.
- * **Vélos admis sur un chemin goudronné** : plus fin, plus pâle. Sans ce second
- * trait, un itinéraire cyclable s'arrêtait net là où il emprunte un chemin
- * partagé, et la piste semblait coupée (capture du 5 décembre, Guebwiller).
+ * Trois traits. **Piste à part** (piste, voie verte) : plein et franc, au milieu
+ * de sa voie. **Bande peinte** : fin, au bord de la rue qui la porte — au milieu,
+ * elle se prenait pour une piste. **Passage partagé** (chemin goudronné où les
+ * vélos sont admis, vélorue) : pâle ; sans lui, un itinéraire cyclable s'arrêtait
+ * net là où il emprunte un chemin partagé, et la piste semblait coupée (capture
+ * du 5 décembre, Guebwiller).
+ *
+ * Une rue piétonne ou un trottoir où les vélos sont seulement admis n'est rien de
+ * tout cela : le cœur de Nantes et de Strasbourg en était bleu d'un bout à l'autre.
  *
  * Les bandes peintes sur la chaussée (cycleway=lane), les voies de bus ouvertes
  * aux vélos et les vélorues ne sont pas dans ces tuiles : elles viennent des rues
@@ -58,12 +63,21 @@ export const CYCLE_LAYERS = [
 
 const PLANET = 'https://tiles.openfreemap.org/planet'
 
-const RESERVED = ['any', ['==', ['get', 'subclass'], 'cycleway'], ['==', ['get', 'bicycle'], 'designated']]
+const PATH = ['match', ['get', 'class'], ['path', 'track'], true, false]
+const NO_TRACK = ['match', ['get', 'subclass'], ['pedestrian', 'steps'], true, false]
+const DESIGNATED = ['==', ['get', 'bicycle'], 'designated']
+const RESERVED = ['any', ['==', ['get', 'subclass'], 'cycleway'], ['all', PATH, DESIGNATED, ['!', NO_TRACK]]]
 const ALLOWED = [
-  'all',
-  ['==', ['get', 'bicycle'], 'yes'],
-  ['match', ['get', 'class'], ['path', 'track'], true, false],
-  ['==', ['get', 'surface'], 'paved'],
+  'any',
+  ['all', ['!', PATH], DESIGNATED],
+  [
+    'all',
+    PATH,
+    ['!', NO_TRACK],
+    ['!=', ['get', 'subclass'], 'footway'],
+    ['==', ['get', 'bicycle'], 'yes'],
+    ['==', ['get', 'surface'], 'paved'],
+  ],
 ]
 // La largeur selon le zoom ; un chemin où les vélos sont admis, aux six dixièmes.
 // MapLibre veut le zoom tout en haut de l'expression : le genre se décide à
@@ -74,8 +88,10 @@ const byZoom = (stops) =>
 /** Le filtre du calque, en JavaScript : une voie que le calque dessine. */
 export const cycleShown = (p) =>
   p.subclass === 'cycleway' ||
-  p.bicycle === 'designated' ||
-  (p.bicycle === 'yes' && (p.class === 'path' || p.class === 'track') && p.surface === 'paved')
+  (p.subclass !== 'pedestrian' &&
+    p.subclass !== 'steps' &&
+    (p.bicycle === 'designated' ||
+      (p.bicycle === 'yes' && (p.class === 'path' || p.class === 'track') && p.subclass !== 'footway' && p.surface === 'paved')))
 
 // Une piste qui s'arrête pour reprendre un peu plus loin emprunte entre-temps une
 // rue, un passage piéton ou une passerelle, que les tuiles ne marquent pas
@@ -109,33 +125,48 @@ const GAP_M = 25
  * court. `features` : ce que rend `querySourceFeatures` (lon, lat). Rend des
  * lignes.
  *
- * Seuls les **bouts** de pistes comptent : une piste qui ne fait que croiser une
- * route, ou que longer un sentier, ne s'arrête pas là et n'a rien à raccorder.
+ * Seuls les **bouts en l'air** comptent : une piste qui ne fait que croiser une
+ * route, ou que longer un sentier, ne s'arrête pas là et n'a rien à raccorder ;
+ * une piste que continue une autre non plus. Les tuiles coupent chaque piste en
+ * morceaux : à chaque coupure, la rue d'à côté passait pour un raccord.
  */
 export function cycleLinks(features) {
   const lines = []
+  // Près d'un bord, deux tuiles voisines rendent chacune la même voie : gardée une
+  // fois, sinon chaque copie passerait pour la suite de l'autre.
+  const seen = new Set()
   for (const f of features) {
     const g = f.geometry
     const parts = g?.type === 'LineString' ? [g.coordinates] : g?.type === 'MultiLineString' ? g.coordinates : []
-    for (const coords of parts) if (coords.length > 1) lines.push({ p: f.properties ?? {}, coords })
+    for (const coords of parts) {
+      const key = String(coords)
+      if (coords.length < 2 || seen.has(key)) continue
+      seen.add(key)
+      lines.push({ p: f.properties ?? {}, coords, box: boxOf(coords) })
+    }
   }
+  const cycles = lines.filter((line) => cycleShown(line.p))
   const ends = []
-  lines.forEach((line, id) => {
-    if (cycleShown(line.p)) for (const pt of [line.coords[0], line.coords[line.coords.length - 1]]) ends.push({ pt, id })
-  })
+  for (const line of cycles) {
+    for (const pt of [line.coords[0], line.coords[line.coords.length - 1]]) {
+      if (!cycles.some((other) => other !== line && inBox(pt, other.box) && touchesLine(pt, other.coords))) ends.push({ pt, line })
+    }
+  }
   const links = []
-  for (const { p, coords } of lines) {
+  for (const { p, coords, box } of lines) {
     if (cycleShown(p) || NO_LINK.has(p.class) || p.subclass === 'steps' || p.access === 'no') continue
+    const around = ends.filter((end) => inBox(end.pt, box))
+    if (around.length < 2) continue
     // Chaque bout de piste posé sur la voie, repéré par sa distance depuis le début.
     const touches = []
     let along = 0
     for (let i = 1; i < coords.length; i += 1) {
       const [a, b] = [coords[i - 1], coords[i]]
       const length = metresBetween(a, b)
-      for (const end of ends) {
+      for (const end of around) {
         const t = project(end.pt, a, b)
         const at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-        if (metresBetween(at, end.pt) <= TOUCH_M) touches.push({ along: along + t * length, at, id: end.id, index: i, end })
+        if (metresBetween(at, end.pt) <= TOUCH_M) touches.push({ along: along + t * length, at, index: i, end })
       }
       along += length
     }
@@ -143,22 +174,19 @@ export function cycleLinks(features) {
     for (let k = 1; k < touches.length; k += 1) {
       const [from, to] = [touches[k - 1], touches[k]]
       const gap = to.along - from.along
-      if (from.id === to.id || gap < 2 || gap > LINK_M) continue
+      if (from.end.line === to.end.line || gap < 2 || gap > LINK_M) continue
       links.push([from.at, ...coords.slice(from.index, to.index), to.at])
       from.end.linked = to.end.linked = true
     }
   }
-  // Les bouts en l'air : ni posés sur une autre piste, ni raccordés par une voie.
-  const cycles = lines.map((line, id) => ({ ...line, id })).filter((line) => cycleShown(line.p))
-  const dangling = ends.filter(
-    (end) => !end.linked && !cycles.some((line) => line.id !== end.id && touchesLine(end.pt, line.coords)),
-  )
+  // Ceux qu'aucune voie n'a raccordés.
+  const dangling = ends.filter((end) => !end.linked)
   const used = new Set()
   for (const end of dangling) {
     if (used.has(end)) continue
     let best = null
     for (const other of dangling) {
-      if (other === end || other.id === end.id || used.has(other)) continue
+      if (other === end || other.line === end.line || used.has(other)) continue
       const d = metresBetween(end.pt, other.pt)
       if (d <= GAP_M && (!best || d < best.d)) best = { other, d }
     }
@@ -168,6 +196,18 @@ export function cycleLinks(features) {
   }
   return links
 }
+
+/**
+ * Le cadre d'une ligne, élargi de plus de `TOUCH_M`. Écarter d'un coup d'œil ce qui
+ * est ailleurs : mesurer chaque bout à toutes les rues de l'écran figeait la carte
+ * cinq secondes à Strasbourg.
+ */
+function boxOf(coords) {
+  const [xs, ys] = [coords.map((c) => c[0]), coords.map((c) => c[1])]
+  const m = 0.0003
+  return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]
+}
+const inBox = (pt, box) => pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3]
 
 /** Le point est-il sur la ligne, à `TOUCH_M` près ? */
 function touchesLine(pt, coords) {
@@ -212,8 +252,12 @@ export function setEngineCycles(m, features) {
   m.getSource(CYCLE_OSM)?.setData({ type: 'FeatureCollection', features })
 }
 
-export function addCycleLayer(m, visible) {
+export function addCycleLayer(m, visible, dark = false) {
   if (m.getLayer(CYCLE_LAYER)) return
+  // Le bleu des cartes vélo (CyclOSM) — le vert est celui de la note « sûre » —,
+  // plus clair sur un fond sombre, et bordé pour se détacher d'une route, d'un toit
+  // ou d'une photo.
+  const [ink, edge] = dark ? ['#6b9ff2', '#0a0d11'] : ['#2f6fd6', '#ffffff']
   // Les fonds d'OpenFreeMap lisent déjà ces tuiles : on reprend leur source, sans
   // les télécharger deux fois. C'est aussi la même adresse que celle des cartes
   // gardées hors ligne : les pistes s'y dessinent sans réseau.
@@ -237,14 +281,17 @@ export function addCycleLayer(m, visible) {
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: visible ? 'visible' : 'none' },
   }
   // Sous les noms de rues du fond, et sous tout ce que l'app ajoute ensuite : la
-  // piste ne doit ni barrer un libellé, ni passer sur le tracé.
-  const labels = m.getStyle()?.layers?.find((layer) => layer.type === 'symbol')?.id
-  // Un liseré clair : le bleu se détache sur une route, un toit ou une photo.
+  // piste ne doit ni barrer un libellé, ni passer sur le tracé. Mais au-dessus des
+  // rues : la carte « Nuit » nomme l'eau avant de les tracer, et les pistes, posées
+  // sous ce premier libellé, y disparaissaient sous la chaussée.
+  const layers = m.getStyle()?.layers ?? []
+  const roads = layers.findLastIndex((layer) => layer.type === 'line' && layer['source-layer'] === 'transportation')
+  const labels = layers.slice(roads + 1).find((layer) => layer.type === 'symbol')?.id
   m.addLayer({
     ...common,
     id: CYCLE_CASING,
     paint: {
-      'line-color': '#ffffff',
+      'line-color': edge,
       'line-opacity': ['*', 0.85, reserved],
       'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.6, 14, 4.6, 17, 7.5],
     },
@@ -256,24 +303,30 @@ export function addCycleLayer(m, visible) {
     ...link,
     id: `${CYCLE_LINKS}-casing`,
     paint: {
-      'line-color': '#ffffff',
+      'line-color': edge,
       'line-opacity': 0.5,
       'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.4, 17, 5],
     },
   }, labels)
   // Les rues du moteur : la piste comme celle du fond, qu'elle complète là où
-  // les tuiles l'ont coupée ; la bande peinte plus fine et plus pâle, comme un
-  // chemin partagé — elle est sur la chaussée, au milieu des voitures.
+  // les tuiles l'ont coupée ; la bande, ou la piste qui longe la chaussée, au bord
+  // de la rue ; le passage partagé plus pâle.
   if (!m.getSource(CYCLE_OSM)) m.addSource(CYCLE_OSM, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-  const lane = ['==', ['get', 'kind'], 1]
+  const side = ['get', 'side']
+  // `[piste à part, piste au bord d'une rue, bande peinte, passage partagé]`.
+  const each = ([track, beside, lane, shared]) =>
+    ['match', ['get', 'kind'], 2, ['case', ['==', side, 0], track, beside], 1, lane, shared]
   const osm = { type: 'line', source: CYCLE_OSM, minzoom: 13, layout: common.layout }
+  // Au bord de la chaussée, dont la largeur à l'écran suit à peu près ces paliers.
+  const offset = ['interpolate', ['linear'], ['zoom'], ...[[13, 1.6], [15, 2.8], [17, 5], [20, 12]].flatMap(([zoom, px]) => [zoom, ['*', side, px]])]
   m.addLayer({
     ...osm,
     id: `${CYCLE_OSM}-casing`,
     paint: {
-      'line-color': '#ffffff',
-      'line-opacity': ['case', lane, 0.5, 0.85],
-      'line-width': ['interpolate', ['linear'], ['zoom'], 13, ['case', lane, 2.4, 3.6], 17, ['case', lane, 5, 7.5]],
+      'line-color': edge,
+      'line-opacity': each([0.85, 0.85, 0.7, 0.5]),
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, each([3.6, 2.6, 2, 2.4]), 17, each([7.5, 5.6, 4, 5])],
+      'line-offset': offset,
     },
   }, labels)
   m.addLayer({
@@ -281,9 +334,8 @@ export function addCycleLayer(m, visible) {
     id: CYCLE_LAYER,
     paint: {
       // Un trait plein : les pointillés d'avant se lisaient comme une piste
-      // coupée, d'autant que leur motif repart à chaque bord de tuile. Le bleu
-      // des cartes vélo (CyclOSM) : le vert est celui de la note « sûre ».
-      'line-color': '#2f6fd6',
+      // coupée, d'autant que leur motif repart à chaque bord de tuile.
+      'line-color': ink,
       'line-opacity': ['case', RESERVED, 0.95, 0.65],
       'line-width': byZoom([[11, 1.4], [14, 2.6], [17, 4.5]]),
     },
@@ -292,7 +344,7 @@ export function addCycleLayer(m, visible) {
     ...link,
     id: CYCLE_LINKS,
     paint: {
-      'line-color': '#2f6fd6',
+      'line-color': ink,
       'line-opacity': 0.65,
       'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1.4, 17, 2.7],
     },
@@ -301,9 +353,10 @@ export function addCycleLayer(m, visible) {
     ...osm,
     id: CYCLE_OSM,
     paint: {
-      'line-color': '#2f6fd6',
-      'line-opacity': ['case', lane, 0.7, 0.95],
-      'line-width': ['interpolate', ['linear'], ['zoom'], 13, ['case', lane, 1.4, 2.2], 17, ['case', lane, 2.7, 4.5]],
+      'line-color': ink,
+      'line-opacity': each([0.95, 0.95, 0.95, 0.6]),
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, each([2.2, 1.6, 1, 1.4]), 17, each([4.5, 3.4, 2, 2.7])],
+      'line-offset': offset,
     },
   }, labels)
 }

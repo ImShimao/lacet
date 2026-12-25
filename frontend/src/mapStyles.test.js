@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CYCLE_LINKS, addCycleLayer, cycleLinks, frenchLabels, refreshCycleLinks } from './mapStyles'
+import { CYCLE_LINKS, addCycleLayer, cycleLinks, cycleShown, frenchLabels, refreshCycleLinks } from './mapStyles'
 
 describe('frenchLabels', () => {
   const FR = ['coalesce', ['get', 'name:fr'], ['get', 'name']]
@@ -78,6 +78,61 @@ describe('le calque des pistes cyclables', () => {
     // Un trait plein : les pointillés passaient pour une piste coupée.
     expect(m.layers[3].paint['line-dasharray']).toBeUndefined()
   })
+
+  it('se borde de sombre sur un fond sombre : un liseré clair y effaçait le trait fin des bandes', () => {
+    const borders = (dark) => {
+      const m = fakeMap()
+      addCycleLayer(m, true, dark)
+      return new Set(m.layers.filter((l) => l.id.endsWith('casing')).map((l) => l.paint['line-color']))
+    }
+    expect([...borders(false)]).toEqual(['#ffffff'])
+    expect([...borders(true)]).toEqual(['#0a0d11'])
+  })
+
+  it('passe au-dessus des rues, même quand le fond range un libellé dessous', () => {
+    // La carte « Nuit » nomme l'eau avant de tracer ses rues : glissées sous ce
+    // premier libellé, les pistes disparaissaient sous la chaussée.
+    const m = fakeMap()
+    m.getStyle = () => ({
+      layers: [
+        { id: 'water_name', type: 'symbol' },
+        { id: 'highway_minor', type: 'line', 'source-layer': 'transportation' },
+        { id: 'boundary', type: 'line', 'source-layer': 'boundary' },
+        { id: 'highway_name', type: 'symbol' },
+        { id: 'route-line', type: 'line' },
+      ],
+    })
+    addCycleLayer(m, true)
+    for (const layer of m.layers) expect(layer.before, layer.id).toBe('highway_name')
+  })
+})
+
+describe('ce que le fond montre comme piste', () => {
+  // Les vieilles villes de Nantes et de Strasbourg étaient bleues d'un bout à
+  // l'autre : leurs rues piétonnes, où un vélo est seulement toléré.
+  const CASES = [
+    [true, 'une piste', { class: 'path', subclass: 'cycleway' }],
+    [true, 'une voie verte', { class: 'path', subclass: 'path', bicycle: 'designated' }],
+    [true, 'un trottoir partagé, signalé aux vélos', { class: 'path', subclass: 'footway', bicycle: 'designated' }],
+    [true, 'un chemin goudronné ouvert aux vélos', { class: 'path', subclass: 'path', bicycle: 'yes', surface: 'paved' }],
+    [true, 'une petite route désignée pour les vélos', { class: 'service', bicycle: 'designated' }],
+    [false, 'une rue piétonne où les vélos sont admis', { class: 'path', subclass: 'pedestrian', bicycle: 'yes', surface: 'paved' }],
+    [false, 'une rue piétonne désignée', { class: 'path', subclass: 'pedestrian', bicycle: 'designated', surface: 'paved' }],
+    [false, 'un trottoir où les vélos sont admis', { class: 'path', subclass: 'footway', bicycle: 'yes', surface: 'paved' }],
+    [false, 'un escalier', { class: 'path', subclass: 'steps', bicycle: 'designated' }],
+    [false, 'un chemin de terre ouvert aux vélos', { class: 'track', bicycle: 'yes', surface: 'unpaved' }],
+    [false, 'une rue ordinaire', { class: 'minor' }],
+  ]
+
+  it.each(CASES)('%s : %s', async (shown, name, properties) => {
+    const { featureFilter } = await import('@maplibre/maplibre-gl-style-spec')
+    const layers = []
+    addCycleLayer({ getLayer: () => undefined, getSource: () => undefined, addSource: () => {}, getStyle: () => ({ layers: [] }), addLayer: (l) => layers.push(l) }, true)
+    const { filter } = featureFilter(layers.find((l) => l.id === 'cycleways').filter)
+    // Le filtre de la carte et sa copie en JavaScript (`cycleShown`) disent pareil.
+    expect(filter({ zoom: 15 }, { type: 2, properties })).toBe(shown)
+    expect(cycleShown(properties)).toBe(shown)
+  })
 })
 
 describe('le calque vélo, devant MapLibre', () => {
@@ -155,6 +210,25 @@ describe('les raccords entre deux pistes', () => {
     expect(cycleLinks([line(piste, [[7.285, 47.843], A]), line({ class: 'trunk' }, [A, C]), line(piste, [C, [7.29, 47.85]])])).toEqual([])
   })
 
+  it('ne raccorde pas deux pistes qui continuent chacune de leur côté', () => {
+    // Une piste coupée en deux par la tuile a deux « bouts » au même endroit :
+    // la rue d'à côté passait pour son raccord. Soixante-dix-sept à l'écran à Nantes.
+    expect(
+      cycleLinks([
+        line(piste, [[7.285, 47.843], A]),
+        line(piste, [A, [7.2861, 47.846]]),
+        line(route, [A, B, C]),
+        line(piste, [C, [7.288, 47.846]]),
+        line(piste, [[7.2871, 47.842], C]),
+      ]),
+    ).toEqual([])
+  })
+
+  it('garde le raccord d’une piste que deux tuiles voisines donnent chacune', () => {
+    const first = line(piste, [[7.285, 47.843], A])
+    expect(cycleLinks([first, first, line(route, [A, B, C]), line(piste, [C, [7.288, 47.846]])])).toEqual([[A, B, C]])
+  })
+
   it('ne raccorde rien à une piste qu’une route ne fait que croiser', () => {
     expect(cycleLinks([line(piste, [[7.2865, 47.843], B, [7.2865, 47.845]]), line(route, [A, B, C])])).toEqual([])
   })
@@ -190,5 +264,18 @@ describe('les raccords entre deux pistes', () => {
     expect(links).toHaveLength(1)
     expect(links[0][0][0]).toBeCloseTo(A[0], 6)
     expect(links[0][links[0].length - 1][0]).toBeCloseTo(C[0], 6)
+  })
+
+  it('ne fige pas la carte dans une ville dense', () => {
+    // Le calcul se refait à chaque arrêt de la carte. Chaque bout de piste y était
+    // mesuré à toutes les rues de l'écran : cinq secondes à Strasbourg.
+    const at = (i, j) => [7.7 + i * 0.0007, 48.55 + j * 0.0005]
+    const grid = Array.from({ length: 40 }, (_, i) => i)
+    const bent = ([x, y], dx, dy) => Array.from({ length: 12 }, (_, k) => [x + (dx * k) / 11, y + (dy * k) / 11 + (k % 2) * 1e-6])
+    const streets = grid.flatMap((i) => grid.map((j) => line(route, bent(at(i, j), 0.0007, 0))))
+    const pistes = grid.flatMap((i) => grid.filter((j) => (i + j) % 8 < 2).map((j) => line(piste, bent(at(i, j), 0, 0.0003))))
+    const before = performance.now()
+    expect(cycleLinks([...streets, ...pistes]).length).toBeGreaterThan(0)
+    expect(performance.now() - before).toBeLessThan(400)
   })
 })

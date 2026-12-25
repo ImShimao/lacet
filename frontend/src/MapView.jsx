@@ -197,7 +197,7 @@ export default function MapView({
     const setup = () => {
       if (!instance.getStyle() || instance.getSource('route')) return
       // Avant les couches de l'app : les pistes passent sous le tracé.
-      addCycleLayer(instance, cyclesRef.current)
+      addCycleLayer(instance, cyclesRef.current, styleByKey(currentStyle.current).contrast === 'dark')
       addLayers(instance)
       setRevision((n) => n + 1)
     }
@@ -1416,8 +1416,9 @@ function dockPadding(m) {
     if (w <= 0 || h <= 0) continue
 
     // Une bande qui traverse la carte longe forcément le bord perpendiculaire ;
-    // sinon, un élément plus large que haut se range en haut ou en bas.
-    const across = w >= map.width * 0.8 ? true : h >= map.height * 0.8 ? false : w >= h
+    // sinon, un élément plus large que haut se range en haut ou en bas ; un carré, comme
+    // quatre boutons sur deux colonnes, longe le côté.
+    const across = w >= map.width * 0.8 ? true : h >= map.height * 0.8 ? false : w > h
     const side = across
       ? r.top - map.top < map.bottom - r.bottom
         ? 'top'

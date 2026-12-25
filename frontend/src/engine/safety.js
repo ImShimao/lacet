@@ -303,28 +303,44 @@ export function hasCycleway(tags) {
   return false
 }
 
-// Les bandes peintes, et la voie de bus ouverte aux vélos : sur la chaussée.
-const CYCLE_LANES = new Set(['lane', 'opposite_lane', 'share_busway', 'yes'])
+// Les genres d'aménagement que la carte dessine : la bande peinte (ou la voie de
+// bus ouverte aux vélos), la piste à part, le passage partagé.
+const [LANE, TRACK, SHARED] = [1, 2, 3]
+const SIDE_KINDS = { lane: LANE, opposite_lane: LANE, share_busway: LANE, yes: LANE, track: TRACK, opposite_track: TRACK }
 
 /**
- * Le genre d'aménagement cyclable, pour la carte : 2 réservé aux vélos (piste,
- * voie verte, chemin désigné), 1 sur la chaussée (bande peinte, voie de bus,
- * vélorue), 0 aucun. Propre à l'app : le moteur Python n'en a pas besoin, la
- * note ne fait pas cette différence (`hasCycleway`).
+ * Les aménagements cyclables d'une voie, pour la carte, en un seul nombre : deux
+ * bits pour la voie entière, deux pour sa droite (dans le sens où OpenStreetMap la
+ * trace), deux pour sa gauche — `cycleFeatures` les relit. Propre à l'app : le
+ * moteur Python n'en a pas besoin, la note ne fait pas cette différence
+ * (`hasCycleway`).
+ *
+ * Une rue piétonne n'est jamais une piste, même ouverte aux vélos : on y roule au
+ * pas. Au cœur de Nantes et de Strasbourg, quarante kilomètres s'en dessinaient
+ * comme des pistes.
  */
 export function cycleKind(tags) {
-  if (tags.highway === 'cycleway') return 2
-  const path = has(BIKE_PATHS, tags.highway)
-  if (path && tags.bicycle === 'designated') return 2
-  const sides = [tags.cycleway, ...CYCLEWAY_SIDES.map((key) => tags[key])]
-  if (sides.some((v) => v === 'track' || v === 'opposite_track')) return 2
-  if (sides.some((v) => has(CYCLE_LANES, v))) return 1
-  if (tags.bicycle_road === 'yes' || tags.cyclestreet === 'yes') return 1
-  // Un chemin où les vélos sont seulement admis : le trait pâle, et goudronné
-  // seulement — la règle du fond (`cycleShown`). Sans elle, trottoirs, zone
-  // piétonne et chemins de terre de Guebwiller s'y dessinaient en pistes.
-  if (path && tags.bicycle === 'yes' && PAVED_SURFACES.has(tags.surface)) return 1
-  return 0
+  const { highway, bicycle } = tags
+  if (highway === 'cycleway') return TRACK
+  if (highway === 'pedestrian' || highway === 'steps') return 0
+  const path = has(BIKE_PATHS, highway)
+  if (path && bicycle === 'designated') return TRACK
+
+  const both = tags['cycleway:both'] ?? tags.cycleway
+  // En sens unique, `cycleway` ne dit qu'une bande : celle des voitures, à droite,
+  // ou celle du contresens (`opposite_…`), à gauche.
+  // shortcut: l'inverse là où l'on roule à gauche, le jour où l'app y aura des rues.
+  const oneway = tags.oneway === 'yes' && !tags['cycleway:both']
+  const against = String(both).startsWith('opposite')
+  const right = own(SIDE_KINDS, tags['cycleway:right'] ?? (oneway && against ? '' : both)) ?? 0
+  const left = own(SIDE_KINDS, tags['cycleway:left'] ?? (oneway && !against ? '' : both)) ?? 0
+  if (right || left) return (right << 2) | (left << 4)
+
+  // Partagés avec les voitures : une vélorue, une petite route désignée.
+  if (!path) return bicycle === 'designated' || tags.bicycle_road === 'yes' || tags.cyclestreet === 'yes' ? SHARED : 0
+  // Partagé avec les piétons : un chemin où les vélos sont admis, goudronné
+  // seulement — la règle du fond (`cycleShown`). Un trottoir reste un trottoir.
+  return highway !== 'footway' && bicycle === 'yes' && PAVED_SURFACES.has(tags.surface) ? SHARED : 0
 }
 
 function separationBike(tags, inBuiltup) {

@@ -89,7 +89,7 @@ export default function MapStyleSheet({ value, cycleways = false, onSave, onClos
         <ToggleRow
           icon="bike"
           label={t('Pistes cyclables')}
-          sub={t('Pistes en bleu franc, chemins goudronnés ouverts aux vélos en bleu pâle, sur tous les fonds.')}
+          sub={t('Trait épais : piste à part. Trait fin au bord d’une rue : bande peinte. Trait pâle : passage partagé.')}
           on={cycles}
           onChange={setCycles}
         />

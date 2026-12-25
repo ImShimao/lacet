@@ -11,9 +11,14 @@
 // Au-delà, la carte ralentit sans rien montrer de plus à ce zoom.
 const MAX_FEATURES = 6000
 
+// Où `cycleKind` range chaque côté de la rue : son décalage, et le côté qu'il dit
+// à la carte (1 à droite, -1 à gauche, 0 la voie entière).
+const SIDES = [[0, 0], [2, 1], [4, -1]]
+
 /**
  * Les arêtes cyclables de `graphs` qui ont au moins un point dans `bbox`
- * (`[ouest, sud, est, nord]`), en GeoJSON. `kind` : 2 réservé, 1 sur la chaussée.
+ * (`[ouest, sud, est, nord]`), en GeoJSON, un trait par aménagement. `kind` :
+ * 1 bande peinte, 2 piste à part, 3 passage partagé ; `side`, voir `SIDES`.
  * Une même voie présente dans deux graphes n'est rendue qu'une fois.
  */
 export function cycleFeatures(graphs, [west, south, east, north]) {
@@ -24,8 +29,7 @@ export function cycleFeatures(graphs, [west, south, east, north]) {
     if (!kinds) continue
     const coords = graph.coords
     for (let e = 0; e < kinds.length; e += 1) {
-      const kind = kinds[e]
-      if (!kind) continue
+      if (!kinds[e]) continue
       const start = graph.edgeCoordStart[e]
       const count = graph.edgeCoordCount[e]
       let inside = false
@@ -39,7 +43,10 @@ export function cycleFeatures(graphs, [west, south, east, north]) {
       const key = `${graph.edgeWayId[e]}:${line[0]}:${line[line.length - 1]}`
       if (seen.has(key)) continue
       seen.add(key)
-      features.push({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: line } })
+      for (const [shift, side] of SIDES) {
+        const kind = (kinds[e] >> shift) & 3
+        if (kind) features.push({ type: 'Feature', properties: { kind, side }, geometry: { type: 'LineString', coordinates: line } })
+      }
       if (features.length >= MAX_FEATURES) return features
     }
   }
