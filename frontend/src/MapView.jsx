@@ -878,9 +878,13 @@ export default function MapView({
     const before = m.getPadding()
     const pad = () => ({ top: 80, bottom: (hud.current?.offsetHeight ?? 0) + 40, left: 30, right: 30 })
     // L'orbite tourne : la boucle doit tenir dans le cadre sous tous les angles,
-    // d'où un cran de recul sur le zoom qui la fait tenir à plat.
+    // d'où un cran de recul sur le zoom qui la fait tenir à plat. MapLibre ajoute à
+    // la marge demandée celle que la carte a déjà : comptée deux fois, elle réduisait
+    // la boucle à un timbre-poste.
     const orbitZoom = () => {
-      const fit = m.cameraForBounds(bounds, { padding: pad() })?.zoom ?? 13
+      const set = m.getPadding()
+      const padding = Object.fromEntries(Object.entries(pad()).map(([side, px]) => [side, px - set[side]]))
+      const fit = m.cameraForBounds(bounds, { padding })?.zoom ?? 13
       return Math.max(10, fit - 0.6)
     }
     const VIEWS = {

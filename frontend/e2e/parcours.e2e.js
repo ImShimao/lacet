@@ -224,6 +224,35 @@ test("le survol 3D n'attend pas la puce graphique à chaque image", async ({ pag
   expect(await page.evaluate(() => window.reads)).toBe(before)
 })
 
+test.describe('en vue « Orbite »', () => {
+  // Un pixel par point : sans carte graphique, sur GitHub, le relief se calcule pixel à pixel.
+  test.use({ deviceScaleFactor: 1 })
+
+  test('la boucle remplit le cadre du survol', async ({ page }) => {
+    // La marge laissée au tableau comptait deux fois : la boucle y tenait dans un timbre-poste, large de 20 px.
+    test.slow()
+    await page.route(/elevation-tiles/, (route) => route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: FLAT_TILE }))
+    // Sans fond de carte : sur GitHub, sans carte graphique, chacune de ses images prend une seconde.
+    await page.route(/openfreemap\.org/, (route) => (route.request().url().includes('/styles/') ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } }) : route.abort()))
+    await openLoop(page)
+    await page.getByRole('button', { name: '3D Survol' }).click()
+    await page.getByRole('button', { name: 'Orbite' }).click()
+    await page.getByRole('button', { name: 'Pause' }).click()
+    const at = async (share) => {
+      await page.locator('[data-seek]').fill(String(share))
+      await page.waitForTimeout(300)
+      return (await page.locator('.flypin').boundingBox()).x
+    }
+    await expect(async () => {
+      // La caméra a pu tourner avant « Pause » : de deux diamètres en croix, l'un au moins traverse l'écran.
+      const [a, b, c, d] = [await at(0), await at(250), await at(500), await at(750)]
+      const width = Math.max(Math.abs(a - c), Math.abs(b - d))
+      expect(width).toBeGreaterThan(120)
+      expect(width).toBeLessThan(330)
+    }).toPass({ timeout: 40_000 })
+  })
+})
+
 test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
   // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
   await page.addInitScript(() => {
