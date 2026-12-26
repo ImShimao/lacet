@@ -193,6 +193,37 @@ test('le doigt qui monte depuis les vignettes ouvre aussi la fiche', async ({ pa
   await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
 })
 
+// Une tuile d'altitude, plate, à 500 m.
+const FLAT_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAAA1BMVEWB9AA3XWjUAAAAH0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAvg0hAAABYOSdlwAAAABJRU5ErkJggg==', 'base64')
+
+test("le survol 3D n'attend pas la puce graphique à chaque image", async ({ page }) => {
+  // MapLibre lui redemandait, image après image et pour chaque repère, si une colline le
+  // cachait : 12 images par seconde sur une tablette, contre 32 sans.
+  test.slow() // Le relief se dessine sans carte graphique, sur GitHub.
+  let tiles = 0
+  await page.route(/elevation-tiles/, (route) => {
+    tiles += 1
+    return route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: FLAT_TILE })
+  })
+  await page.addInitScript(() => {
+    window.reads = 0
+    const read = WebGL2RenderingContext.prototype.readPixels
+    WebGL2RenderingContext.prototype.readPixels = function (...args) {
+      window.reads += 1
+      return read.apply(this, args)
+    }
+  })
+  await openLoop(page)
+  await page.getByRole('button', { name: '3D Survol' }).click()
+  await expect(page.locator('.flypin')).toBeVisible()
+  // La caméra descend sur le départ, puis suit le point.
+  await expect(page.locator('[data-km]')).not.toHaveText('0,0', { timeout: 15_000 })
+  expect(tiles).toBeGreaterThan(0)
+  const before = await page.evaluate(() => window.reads)
+  await page.waitForTimeout(1500)
+  expect(await page.evaluate(() => window.reads)).toBe(before)
+})
+
 test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
   // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
   await page.addInitScript(() => {
