@@ -164,6 +164,8 @@ ont tout ; `store` seulement avec le droit d'accès `lacet` de RevenueCat. Ce qu
 reste à faire, par toi :
 1. Dans App Store Connect, un groupe d'abonnements « Lacet+ » avec deux
    produits : mensuel 2,99 €, annuel 19,99 € avec essai gratuit de 7 jours.
+   Un prix de lancement réduit ne s'annonce pas dans l'app : elle montre le prix
+   normal, et la fenêtre d'achat d'Apple la remise.
 2. Dans RevenueCat (fait le 11 décembre), le droit d'accès **`lacet`**
    (« Lacet Pro ») et une offre courante avec les deux formules
    (`$rc_monthly`, `$rc_annual`) — **sans** la formule « Lifetime » proposée
@@ -240,7 +242,7 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
   (Une variable de compilation ne marcherait pas : c'est le binaire testé qui
   part en vente.)
 - **La récompense des testeurs, au lancement** : des **codes d'offre** Apple
-  (jusqu'à 150 000 par trimestre, gérés dans App Store Connect, sans serveur).
+  (jusqu'à un million par trimestre, gérés dans App Store Connect, sans serveur).
   Deux formules au choix, à trancher avant le lancement :
   - *un an de Lacet+ offert* (code d'offre sur l'annuel) — recommandé : simple,
     généreux, et le testeur reste abonné ensuite s'il le veut ;

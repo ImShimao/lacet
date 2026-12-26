@@ -95,6 +95,19 @@ export function requirePlus(feature) {
 export const openPaywall = (feature = null) => set({ paywall: feature ?? 'plus' })
 export const closePaywall = () => set({ paywall: null })
 
+// RevenueCat ramène sept jours à « 1 WEEK » et douze mois à « 1 YEAR ».
+const IN_SMALLER = { WEEK: [7, 'DAY'], YEAR: [12, 'MONTH'] }
+
+/**
+ * L'essai gratuit d'une formule, `{ count, unit }`, ou rien. RevenueCat range sous le même
+ * nom un prix de lancement réduit : payant, il s'annonçait « 3 mois gratuits ».
+ */
+export function trialOf(intro) {
+  if (!intro || intro.price !== 0) return null
+  const [times, unit] = IN_SMALLER[intro.periodUnit] ?? [1, intro.periodUnit]
+  return { count: intro.periodNumberOfUnits * times, unit }
+}
+
 /** Les formules à vendre : `{ id, period, price, amount, trial, raw }`, l'annuelle d'abord. */
 export async function packages() {
   if (!canBuy(state.channel) || !API_KEY) return []
@@ -107,9 +120,7 @@ export async function packages() {
       period: p.packageType,
       price: p.product?.priceString ?? '',
       amount: p.product?.price ?? 0,
-      trial: p.product?.introPrice?.periodNumberOfUnits
-        ? { count: p.product.introPrice.periodNumberOfUnits, unit: p.product.introPrice.periodUnit }
-        : null,
+      trial: trialOf(p.product?.introPrice),
       raw: p,
     }))
     .sort((a, b) => (order[a.period] ?? 9) - (order[b.period] ?? 9))

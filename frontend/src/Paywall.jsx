@@ -57,7 +57,7 @@ const HEADLINES = {
 
 const PERIODS = { ANNUAL: 'par an', MONTHLY: 'par mois' }
 const NAMES = { ANNUAL: 'Annuel', MONTHLY: 'Mensuel' }
-const TRIAL_UNITS = { DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' }
+const TRIAL_UNITS = { DAY: 'jours', MONTH: 'mois' }
 
 async function openLink(url) {
   if (isNative()) return (await import('./native')).openExternal(url)
