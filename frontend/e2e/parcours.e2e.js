@@ -227,14 +227,16 @@ test("le survol 3D n'attend pas la puce graphique à chaque image", async ({ pag
 })
 
 test.describe('en vue « Orbite »', () => {
-  // Un pixel par point : sans carte graphique, sur GitHub, le relief se calcule pixel à pixel.
+  // Un pixel par point : sans carte graphique, sur GitHub, la carte se calcule pixel à pixel.
   test.use({ deviceScaleFactor: 1 })
 
   test('la boucle remplit le cadre du survol', async ({ page }) => {
     // La marge laissée au tableau comptait deux fois : la boucle y tenait dans un timbre-poste, large de 20 px.
     test.slow()
-    await page.route(/elevation-tiles/, (route) => route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: FLAT_TILE }))
-    // Sans fond de carte : sur GitHub, sans carte graphique, chacune de ses images prend une seconde.
+    // Ni relief ni fond de carte, qui ne changent rien au cadrage. Avec eux, quatre mesures
+    // dépassaient parfois quarante secondes sur GitHub : la version 1.1.87 y est restée bloquée.
+    // Une altitude qui manque, et l'app vole à plat.
+    await page.route(/elevation-tiles/, (route) => route.abort())
     await page.route(/openfreemap\.org/, (route) => (route.request().url().includes('/styles/') ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } }) : route.abort()))
     await openLoop(page)
     await page.getByRole('button', { name: '3D Survol' }).click()
