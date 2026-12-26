@@ -5,6 +5,7 @@ import useModal from './useModal'
 import { shareText } from './contact'
 import { paceBands } from './runTrace'
 import { drawRunCard, shareDataUrl, figuresOf, templatesFor } from './shareCard'
+import { withoutEnds } from './trail'
 
 import { t } from './i18n'
 import { routeName } from './stepText'

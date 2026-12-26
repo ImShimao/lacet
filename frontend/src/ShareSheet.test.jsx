@@ -5,6 +5,7 @@ import ShareSheet from './ShareSheet.jsx'
 import { figuresOf, templatesFor } from './shareCard'
 
 vi.mock('./contact', () => ({ shareText: vi.fn() }))
+vi.mock('./shareMap', () => ({ mapBehind: vi.fn().mockRejectedValue(new Error('pas de carte dans jsdom')) }))
 
 /**
  * La page de partage : les modèles offerts selon ce que la sortie a gardé, le
@@ -55,6 +56,18 @@ describe('ShareSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Partager' }))
     await waitFor(() => expect(shareText).toHaveBeenCalled())
     expect(shareText.mock.calls[0][0]).toBe('Boucle nord — 8,00 km · 6:00 /km · 48:00 · 48 m — avec Lacet')
+  })
+
+  it('demande la carte à poser derrière la trace, sans les deux cents mètres de la porte', async () => {
+    // De la 1.1.78 à la 1.1.86, un import oublié l'empêchait, et l'image partait sans carte :
+    // le `catch` prévu pour une panne de réseau avalait l'erreur.
+    const { mapBehind } = await import('./shareMap')
+    const track = Array.from({ length: 30 }, (_, i) => [7.2 + i * 0.001, 47.9])
+    render(<ShareSheet entry={{ ...complete, track }} mapStyle="dark" onClose={() => {}} />)
+    await waitFor(() => expect(mapBehind).toHaveBeenCalled())
+    const [line, style] = mapBehind.mock.calls[0]
+    expect(style).toBe('dark')
+    expect(line).toEqual(track.slice(3, -3))
   })
 
   it('se ferme d’Échap', () => {
