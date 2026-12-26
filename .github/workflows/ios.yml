@@ -343,18 +343,24 @@ jobs:
           if not wanted or missing:
               problems.append(f"logos au choix absents de l'app : {sorted(missing)}")
 
-          # La demande de position dans chaque langue : absente, iOS la poserait en anglais.
-          langs = sorted(p.parent.name for p in Path("ios-overlay/live-activity/App").glob("*.lproj/InfoPlist.strings"))
-          missing = [lang for lang in langs if not (app / lang / "InfoPlist.strings").is_file()]
-          if not langs or missing:
-              problems.append(f"langues absentes de l'app : {missing}")
+          # La demande de position et les vignettes, dans chaque langue : une traduction absente
+          # ne se voit qu'une fois l'app sur un téléphone réglé dans cette langue.
+          live = Path("ios-overlay/live-activity")
+          strings = [
+              built / p.relative_to(source)
+              for source, built in [(live / "App", app), (live / "LacetWidgets", app / "PlugIns/LacetWidgets.appex")]
+              for p in source.glob("*.lproj/*.strings")
+          ]
+          missing = [str(p.relative_to(app)) for p in strings if not p.is_file()]
+          if not strings or missing:
+              problems.append(f"traductions absentes de l'app : {missing}")
 
           if problems:
               print("L'app compilée est incomplète :")
               for p in problems:
                   print(f"  - {p}")
               sys.exit(1)
-          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}, {len(langs)} langues")
+          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}, {len(strings)} traductions")
           PY
 
       # TestFlight : l'archive signée part à App Store Connect, qui la traite
