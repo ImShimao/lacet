@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from 'vitest'
 import { loopLink } from './loopLink'
+import { shortcutOf } from './shortcut'
 
 /**
  * Ce qu'un ami lit en ouvrant une boucle reçue. « 5,0 km, 24 min » seul lui laissait
@@ -55,6 +56,20 @@ describe('la page d’une boucle reçue', () => {
 
   it('n’invente pas d’allure quand le lien ne dit pas le temps', async () => {
     expect(await figures('fr-FR', 'run', 5000, null)).toEqual(['5,0 km'])
+  })
+
+  // Sur un ordinateur, rien ne répond à « lacet:// » : le bouton n'y ferait rien.
+  it('ouvre la même boucle dans l’app, depuis un téléphone seulement', async () => {
+    const toApp = () => document.querySelector('a[href^="lacet:"]')
+    await figures('fr-FR', 'run', 5000, 1440, { hide: true })
+    expect(toApp()).toBeNull()
+    for (const phone of ['iPhone; CPU iPhone OS 26_1 like Mac OS X', 'Linux; Android 16; Pixel 9']) {
+      Object.defineProperty(navigator, 'userAgent', { value: `Mozilla/5.0 (${phone})`, configurable: true })
+      await figures('fr-FR', 'run', 5000, 1440, { hide: true })
+      expect(toApp().textContent).toBe('J’ai l’app : ouvrir dans Lacet')
+      expect(shortcutOf(toApp().getAttribute('href'))).toMatchObject({ kind: 'loop', sport: 'run', hidden: true, distanceM: 5000 })
+    }
+    delete navigator.userAgent
   })
 
   // Quatre chiffres sur la ligne passaient à deux sur presque tous les téléphones.

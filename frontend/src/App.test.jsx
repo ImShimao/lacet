@@ -11,11 +11,21 @@ const asked = []
 const map = {}
 const phone = { on: false, outsideZone: false }
 vi.mock('./platform', async (original) => ({ ...(await original()), isNative: () => phone.on }))
-vi.mock('./native', () => ({ watchPosition: () => () => {}, tickHaptic: () => {}, stopSpeechNative: () => {} }))
+vi.mock('./native', () => ({
+  watchPosition: (onFix) => {
+    phone.fix = onFix
+    return () => {}
+  },
+  tickHaptic: () => {},
+  pulseHaptic: () => {},
+  stopSpeechNative: () => {},
+  onOpenedUrl: (handlers) => Object.assign(phone, handlers),
+}))
 vi.mock('./api', async (original) => ({
   ...(await original()),
   generateLoops: async (request) => {
     asked.push(request)
+    await phone.searching
     if (phone.outsideZone) throw Object.assign(new Error('Hors de la zone'), { outsideZone: true })
     return { routes: [route('trouvée')], rejected: [], meta: { engine: 'local' } }
   },
@@ -25,7 +35,7 @@ vi.mock('./api', async (original) => ({
 vi.mock('./engine/client', () => {
   const idle = vi.fn(async () => null)
   const names = ['avoidOnDevice', 'clearEngineData', 'cyclewaysOnDevice', 'detourOnDevice', 'dropZoneOnDevice', 'keepZoneOnDevice', 'leastThroughOnDevice', 'matchOnDevice', 'planOnDevice', 'prefetchOnDevice', 'reliefHintOnDevice', 'reverseOnDevice', 'tryWishesOnDevice']
-  return Object.fromEntries(names.map((name) => [name, idle]))
+  return { ...Object.fromEntries(names.map((name) => [name, idle])), matchOnDevice: vi.fn(async () => null) }
 })
 vi.mock('./MapView.jsx', () => ({
   default: (props) => {
@@ -41,6 +51,7 @@ globalThis.ResizeObserver = class {
 }
 globalThis.CSS ??= { escape: String }
 Element.prototype.scrollTo ??= () => {}
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 
 const route = (id, more = {}) => ({
   id,
@@ -59,6 +70,7 @@ const route = (id, more = {}) => ({
 })
 
 const App = (await import('./App.jsx')).default
+const { matchOnDevice } = await import('./engine/client')
 
 /** L'app ouverte, avec ce que le téléphone a gardé. */
 const open = (stored = {}) => {
@@ -89,6 +101,8 @@ describe('l’app entière', () => {
     cleanup()
     localStorage.clear()
     Object.assign(phone, { on: false, outsideZone: false })
+    delete phone.onShortcut
+    delete phone.searching
   })
 
   // La demande d'après une séance repartait avec la séance : on demandait
@@ -180,6 +194,146 @@ describe('l’app entière', () => {
     phone.on = false
     expect(await screen.findByText('Sortie simulée', {}, { timeout: 6000 })).toBeTruthy()
   }, 10000)
+
+  // La page d'un lien, « J'ai l'app : ouvrir dans Lacet » (`loopPage.js`).
+  describe('la boucle d’un ami, ouverte depuis son lien', () => {
+    const LOOP = { kind: 'loop', grade: 'A', sport: 'bike', distanceM: 6500, durationS: 1500, hidden: true, line: route('x').geometry.slice(0, 3) }
+    /** L'app sur le téléphone, prête à recevoir un lien. */
+    const onPhone = async (stored) => {
+      phone.on = true
+      open(stored)
+      await waitFor(() => expect(phone.onShortcut).toBeTruthy())
+    }
+    const receive = (loop = LOOP) => act(async () => phone.onShortcut(loop))
+    const kept = () => JSON.parse(localStorage.getItem('lacet.v1')).favorites ?? []
+
+    beforeEach(() => {
+      matchOnDevice.mockReset()
+      matchOnDevice.mockImplementation(async ({ trace, name }) => ({ route: route('reconnue', { name, geometry: trace, imported: true, matched: true }) }))
+    })
+
+    it('s’affiche prête à partir, dans son sport, dit qu’il manque un bout, et reste dans « Mes parcours »', async () => {
+      await onPhone()
+      await receive()
+      expect(await screen.findByRole('heading', { name: 'Boucle d’un ami' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Démarrer' })).toBeTruthy()
+      expect(screen.getByText('Il manque un bout')).toBeTruthy()
+      expect(matchOnDevice.mock.calls[0][0]).toMatchObject({ sport: 'bike', trace: LOOP.line })
+      expect(JSON.parse(localStorage.getItem('lacet.v1')).params.sport).toBe('bike')
+      expect(kept()).toMatchObject([{ name: 'Boucle d’un ami', grade: 'A', hidden: true }])
+    })
+
+    it('entière, ne dit rien de tel', async () => {
+      await onPhone()
+      await receive({ ...LOOP, hidden: false })
+      expect(await screen.findByRole('heading', { name: 'Boucle d’un ami' })).toBeTruthy()
+      expect(screen.queryByText('Il manque un bout')).toBeNull()
+    })
+
+    // On retouche le lien pour retrouver la boucle : le nom qu'on lui a donné s'y perdait.
+    it('déjà gardée, se rouvre telle quelle, sous le nom qu’on lui a donné', async () => {
+      await onPhone()
+      await receive()
+      await screen.findByRole('heading', { name: 'Boucle d’un ami' })
+      const [first] = kept()
+      cleanup()
+      delete phone.onShortcut
+      await onPhone({ favorites: [{ ...first, name: 'Chez Léa' }] })
+      await receive()
+      expect(await screen.findByRole('heading', { name: 'Chez Léa' })).toBeTruthy()
+      expect(matchOnDevice).toHaveBeenCalledTimes(1)
+      expect(kept()).toHaveLength(1)
+    })
+
+    // L'app garde en mémoire l'écran qu'on a quitté : la boucle s'ouvrait derrière, sans se montrer.
+    it.each([
+      ['les filtres', () => tap('Mixte')],
+      ['la recherche d’un lieu', () => tap(/^Rue Royale/)],
+      ['un lieu touché sur la carte', () => act(() => map.onSpot({ lat: 45.905, lon: 6.131, label: 'Le lac' }))],
+    ])('prend la place de ce qui était resté ouvert : %s', async (_, leave) => {
+      await onPhone()
+      leave()
+      await receive()
+      expect(await screen.findByRole('button', { name: 'Démarrer' })).toBeTruthy()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.queryByRole('combobox')).toBeNull()
+    })
+
+    it('ouverte pendant une recherche, ne cède pas la place à ses boucles', async () => {
+      let answer
+      phone.searching = new Promise((done) => {
+        answer = done
+      })
+      await onPhone()
+      tap('Trouver ma boucle')
+      await receive()
+      expect(await screen.findByRole('heading', { name: 'Boucle d’un ami' })).toBeTruthy()
+      await act(async () => answer())
+      expect(screen.getByRole('heading', { name: 'Boucle d’un ami' })).toBeTruthy()
+    })
+
+    // L'app s'ouvre par le lien, la boucle s'affiche, le GPS répond : la carte partait à Lyon.
+    it('ouverte avant que le GPS réponde, garde la carte sur elle', async () => {
+      await onPhone({ locate: true, recentPlaces: [] })
+      await receive()
+      await screen.findByRole('heading', { name: 'Boucle d’un ami' })
+      await act(async () => phone.fix({ coords: { latitude: 45.7578, longitude: 4.832, accuracy: 8 } }))
+      expect(map.start).toMatchObject({ lat: 45.7578 })
+      expect(map.focus).toBeNull()
+    })
+
+    // Un GPX ouvert depuis une autre app entre par la même porte.
+    describe.each([
+      ['Boucle d’un ami', () => phone.onShortcut(LOOP)],
+      ['Tour du lac', () => phone.onFile({ name: 'x.gpx', text: async () => `<gpx><trk><name>Tour du lac</name><trkseg>${LOOP.line.map(([lon, lat]) => `<trkpt lat="${lat}" lon="${lon}"/>`).join('')}</trkseg></trk></gpx>` })],
+    ])('« %s » attend son tour', (name, send) => {
+      const opened = () => screen.queryByRole('heading', { name })
+      const arrive = () =>
+        act(async () => {
+          send()
+          await new Promise((done) => setTimeout(done, 200))
+        })
+
+      // La voix suivait une boucle, et la sortie passait sur une autre.
+      it('reçu pendant une sortie : qu’elle soit finie', async () => {
+        await onPhone({ favorites: [route('courue')] })
+        tap('Mes parcours')
+        fireEvent.click(await screen.findByRole('button', { name: 'Boucle courue' }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Démarrer' }))
+        phone.on = false
+        fireEvent.click(await screen.findByRole('button', { name: 'Mettre en pause' }, { timeout: 6000 }))
+        await arrive()
+        expect(matchOnDevice).not.toHaveBeenCalled()
+        expect(map.navigate).toBe(true)
+        fireEvent.click(await screen.findByRole('button', { name: /^Terminer/ }))
+        await waitFor(() => expect(opened()).toBeTruthy())
+      }, 10000)
+
+      it('reçu devant une sortie interrompue : qu’elle soit rangée, et son bilan lu', async () => {
+        localStorage.setItem('lacet.run.v1', JSON.stringify({ covered: 3000, elapsed: 1000, trail: LOOP.line, route: route('courue'), sport: 'run', at: Date.now() - 60_000 }))
+        await onPhone()
+        await arrive()
+        tap('Enregistrer')
+        fireEvent.click(await screen.findByRole('button', { name: 'Terminer' }))
+        await waitFor(() => expect(opened()).toBeTruthy())
+        expect(matchOnDevice).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    // Installée à cause du lien, l'app s'ouvre sur son accueil : la boucle s'y perdait.
+    it('reçue pendant l’accueil de l’app, attend qu’il soit fini', async () => {
+      phone.on = true
+      localStorage.setItem('lacet.visite', 'oui')
+      render(<App />)
+      await waitFor(() => expect(phone.onShortcut).toBeTruthy())
+      await receive()
+      expect(matchOnDevice).not.toHaveBeenCalled()
+      vi.setSystemTime(Date.now() + 5 * 60_000)
+      tap('Commencer')
+      tap('Sur la carte')
+      expect(await screen.findByRole('heading', { name: 'Boucle d’un ami' })).toBeTruthy()
+    })
+  })
 
   // Des boucles à l'écran, les filtres mènent aux zones.
   it('une zone changée refait les boucles, sans chasser de la page des zones', async () => {

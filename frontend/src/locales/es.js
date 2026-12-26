@@ -1917,4 +1917,8 @@ export default {
   "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Para el mapa y el tiempo: la zona alrededor de la salida. Para el nombre de una calle: tu salida, un punto que tocas o tu posición si tocas SOS. Para una búsqueda: tu texto y tu posición.",
   "S'abonner ou offrir un café": "Suscribirte o invitar a un café",
   "Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.": "Cobra Apple: Lacet nunca ve tu tarjeta bancaria. Cada vez que abres la app, RevenueCat comprueba si tienes una suscripción, con un identificador anónimo, sin tu nombre.",
+  "Boucle d’un ami": "Circuito de un amigo",
+  "Il manque un bout": "Falta un trozo",
+  "départ et arrivée cachés : demande à ton ami un lien complet": "salida y llegada ocultas: pídele a tu amigo un enlace completo",
+  "Ouverture du parcours": "Abriendo el recorrido",
 }

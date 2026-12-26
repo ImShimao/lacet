@@ -214,6 +214,13 @@ Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.htm
 requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
 `/packs/`, dont l'app installée se sert.
 
+**Prêt, pas encore en ligne** : le bouton « J'ai l'app : ouvrir dans Lacet » de
+`/boucle.html`. Le prochain déploiement le publie, quel qu'en soit le motif : attendre que
+la version qui sait lire `lacet://loop` soit installée et essayée. Sans l'app, le toucher
+donne une erreur de Safari, qu'une page ne peut ni prévoir ni cacher : d'où « J'ai l'app ».
+Le jour de l'App Store, un lien universel la remplace (compte payant, fichier
+`apple-app-site-association`) : l'app s'ouvre si on l'a, sinon sa page de l'App Store.
+
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
 L'adresse d'assistance à déclarer dans App Store Connect est

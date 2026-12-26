@@ -61,7 +61,7 @@ export default function Explore({
       <div className="panel panel--wait">
         {/* Hors des archives, l'écran annonce lui-même jusqu'à une minute
             d'attente : il faut pouvoir en sortir sans fermer l'app. */}
-        <SearchProgress progress={progress} title={journey ? 'Recherche de ton trajet' : workout ? 'Recherche du bon chemin' : 'Recherche des boucles'} onCancel={onCancel} />
+        <SearchProgress progress={progress} title={busy === 'work' ? 'Ouverture du parcours' : journey ? 'Recherche de ton trajet' : workout ? 'Recherche du bon chemin' : 'Recherche des boucles'} onCancel={onCancel} />
       </div>
     )
   }

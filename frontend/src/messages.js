@@ -63,7 +63,7 @@ export function resultMessages({ meta, params, routes, selected, snapped = null,
   const say = (key, icon, title, sub, more = {}) => list.push({ key, icon, title, sub, ...more })
   const again = { action: t('Relancer'), onAct: onSearch }
 
-  if (freshImport) say('import', 'check', t('Parcours importé'), selected.matched ? t('noté et analysé') : t('sans note : il ne suit aucune rue connue'))
+  if (freshImport && !selected.hidden) say('import', 'check', t('Parcours importé'), selected.matched ? t('noté et analysé') : t('sans note : il ne suit aucune rue connue'))
   if (meta.salvaged) say('grade', 'warning', ...(SALVAGED[meta.salvaged] ?? SALVAGED.default).map((s) => t(s)), { warn: true })
   else if (meta.relaxed) say('grade', 'warning', t('Aucune à ta note'), t('voici les meilleures d’ici : à toi de juger'), { warn: true })
 
@@ -72,6 +72,9 @@ export function resultMessages({ meta, params, routes, selected, snapped = null,
   const [lon, lat] = selected.geometry?.[0] ?? []
   const dusk = lat != null && selected.duration_s ? nightfall(lat, lon, selected.duration_s, now) : null
   if (dusk) say('night', 'moon', t('Nuit à {v}', { v: clockTime(dusk) }), t('retour à {v} : prends une lampe', { v: clockTime(now + selected.duration_s * 1000) }), { warn: true })
+
+  // La boucle d'un ami qui cache son départ (`loopLink.js`) : lui seul peut rendre le bout.
+  if (selected.hidden) say('hidden', 'lock', t('Il manque un bout'), t('départ et arrivée cachés : demande à ton ami un lien complet'))
 
   if (meta.heading_missed) say('side', 'compass', t('Rien de ce côté'), t('voici les autres directions'))
   // Une bordure de la zone n'est pas arrivée à temps : on a cherché avec le

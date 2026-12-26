@@ -84,6 +84,10 @@ describe('slim', () => {
     expect(slim({ ...routeComplete, destination, roundtrip: true })).toMatchObject({ destination, roundtrip: true })
   })
 
+  it('garde qu’un ami a caché son départ : rouverte, sa boucle semblerait entière', () => {
+    expect(slim({ ...routeComplete, hidden: true }).hidden).toBe(true)
+  })
+
   it('garde de quoi présenter la boucle', () => {
     const s = slim(routeComplete)
     expect(s).toMatchObject({ direction: 'nord', shape: 4, grade: 'A' })

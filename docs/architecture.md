@@ -99,3 +99,10 @@ mètres, sauf demande contraire. `boucle.html` le lit : c'est une page du site, 
 par `vite.boucle.config.js`, avec les fonds de carte de l'app et ses propres mots dans
 les sept langues. « À un ami » ne se propose que si cette page répond. Changer le format d'un lien, c'est casser ceux déjà envoyés : on
 ajoute un numéro de version, on ne touche pas au `1`.
+
+Sur un téléphone, la page propose aussi « J'ai l'app : ouvrir dans Lacet » :
+`lacet://loop?…` porte la même écriture, lue par `shortcut.js`. La boucle entre alors comme
+un GPX reçu (`bringIn`, `App.jsx`) : les rues se reconnaissent sur le téléphone, qui la note
+lui-même, dans le sport du lien. Départ caché, elle garde `hidden` : la fiche dit « Il
+manque un bout », et la renvoyer ne la fait pas passer pour entière. Lien ou GPX, ce qui
+arrive pendant une sortie attend qu'elle soit finie et son bilan refermé.

@@ -78,6 +78,7 @@ restriction**, et « Démarrage automatique » activé.
 | Dénivelé | `Climb.java`, copie du calcul Swift ; sans baromètre, l'altitude du GPS |
 | Bouton retour | Referme une chose à la fois (`goBack`, `App.jsx`) ; pendant une sortie, il ne l'arrête jamais |
 | GPX reçu | « Ouvrir avec Lacet », adresses `content://` |
+| Boucle d'un ami | `lacet://`, depuis la page de son lien |
 | Lacet+ | Tout est débloqué : ni Play Store, ni achats |
 
 Pas encore là : le Play Store et les achats, le widget d'accueil, le logo au choix sur

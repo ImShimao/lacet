@@ -38,7 +38,7 @@ export default function useDodge({ selected, request, swap, fail }) {
       swap(old.id, {
         ...route,
         ...(old.destination && { destination: old.destination, roundtrip: old.roundtrip }),
-        ...(old.imported && { imported: true, matched: true }),
+        ...(old.imported && { imported: true, matched: true, hidden: old.hidden }),
         avoided: [...(old.avoided ?? []), line],
         dodged: [...(old.dodged ?? []), { name: passage.name, line }],
       })

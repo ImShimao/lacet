@@ -39,6 +39,13 @@ describe('contourner un passage depuis la fiche', () => {
     expect(swap).toHaveBeenLastCalledWith('r100-5100', old)
   })
 
+  it('la boucle d’un ami reste sans son départ', async () => {
+    avoid.mockResolvedValue({ route: { id: 'r100-5100', geometry: old.geometry } })
+    const { result, swap } = mount({ ...old, imported: true, hidden: true })
+    await act(() => result.current.dodge(passage))
+    expect(swap.mock.calls[0][1]).toMatchObject({ imported: true, hidden: true })
+  })
+
   it('sans chemin plus calme, ne touche à rien et le retient', async () => {
     avoid.mockResolvedValue({ route: null })
     const { result, swap } = mount()

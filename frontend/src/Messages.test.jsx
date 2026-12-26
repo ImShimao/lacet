@@ -65,6 +65,17 @@ describe('ce que disent les boucles trouvées', () => {
     expect(message.sub).toMatch(/lampe/)
   })
 
+  // Le départ d'un ami : seul un nouveau lien le rend. Tant qu'il manque, ça se lit, même
+  // sur un favori rouvert ; seule la nuit, qu'il faut savoir avant de partir, passe avant.
+  it('le bout qui manque à la boucle d’un ami, chaque fois qu’on la regarde', () => {
+    const routes = [boucle({ imported: true, matched: true, hidden: true, duration_s: 5400 })]
+    const [message] = lire({ routes, searched: false, all: false })
+    expect(message).toMatchObject({ icon: 'lock', title: 'Il manque un bout' })
+    expect(message.sub).toMatch(/lien complet/)
+    expect(cles({ routes, searched: false, freshImport: true })).toEqual(['hidden'])
+    expect(cles({ routes, searched: false, now: Date.parse('2026-12-23T15:30:00Z') })).toEqual(['night', 'hidden'])
+  })
+
   it('la boucle déjà courue, son jour et son temps', () => {
     const run = { ranAt: Date.parse('2026-12-12T09:00:00Z'), actual_duration_s: 5280 }
     expect(lire({ known: { run, share: 1 } })[0]).toMatchObject({ title: 'Déjà courue', sub: 'le 12 décembre, en 1 h 28' })

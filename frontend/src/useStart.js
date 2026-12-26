@@ -18,9 +18,11 @@ export const PARIS = { lat: 48.8566, lon: 2.3522 }
  * `onMoved` : le départ vient de bouger, et les boucles proposées ne répondent
  * plus à la question posée. `ask` : demander la position dès le lancement — faux à
  * la première ouverture, et pour qui a préféré une adresse : l'iPhone ne pose sa
- * question qu'une fois, autant qu'elle arrive au bon moment.
+ * question qu'une fois, autant qu'elle arrive au bon moment. `still` : un parcours
+ * est à l'écran ; la position qui arrive d'elle-même pose le départ sans bouger la
+ * carte. Une boucle ouverte par un lien s'affichait, puis la carte partait chez soi.
  */
-export default function useStart(geo, { onMoved, ask = true }) {
+export default function useStart(geo, { onMoved, ask = true, still = false }) {
   const [start, setStart] = useState(null)
   // `applyStart` ne dépend de rien pour rester stable d'un rendu à l'autre ;
   // elle a pourtant besoin du départ courant, et le lit donc ici.
@@ -85,7 +87,7 @@ export default function useStart(geo, { onMoved, ask = true }) {
   /** Repart du dernier départ choisi. Rend `false` s'il n'y en a pas. */
   const lastStart = () => {
     const last = recentPlaces()[0]
-    if (last) applyStart(placeOf(last), last.label, true)
+    if (last) applyStart(placeOf(last), last.label, !still)
     return Boolean(last)
   }
 
@@ -100,7 +102,7 @@ export default function useStart(geo, { onMoved, ask = true }) {
 
   useEffect(() => {
     if (geo.status === 'ready' && geo.position && !start) {
-      applyStart({ lat: geo.position[1], lon: geo.position[0] }, undefined, true)
+      applyStart({ lat: geo.position[1], lon: geo.position[0] }, undefined, !still)
     }
     if ((geo.status === 'denied' || geo.status === 'error') && !start) {
       // Sans position, le dernier départ choisi vaut mieux que Paris : c'est
@@ -109,7 +111,7 @@ export default function useStart(geo, { onMoved, ask = true }) {
       // ouverture, quand il n'y a encore rien à se rappeler.
       // Et pas d'invention pour qui on vient de refuser : la première ouverture
       // lui propose une adresse ou la carte.
-      if (!lastStart() && ask) applyStart(PARIS, t('Paris'), true)
+      if (!lastStart() && ask) applyStart(PARIS, t('Paris'), !still)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo.status, geo.position])

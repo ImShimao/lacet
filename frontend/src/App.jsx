@@ -7,7 +7,7 @@ import FreeSpace from './FreeSpace.jsx'
 import MiloSheet from './MiloSheet.jsx'
 import { phraseOf } from './milo'
 import OldRuns from './OldRuns.jsx'
-import FiltersSheet, { DEFAULTS, SPORTS, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
+import FiltersSheet, { DEFAULTS, SPORTS, asSport, directionOf, estimateKm, expectedKm, followsRuns, secondsPerKm } from './FiltersSheet.jsx'
 import SearchBar from './SearchBar.jsx'
 import StartBar from './StartBar.jsx'
 import { SidePanel, SpotPanel, StopsPanel } from './MapPanels.jsx'
@@ -186,6 +186,7 @@ export default function App() {
   const { start, startLabel, placing, setPlacing, focus, applyStart, ...here } = useStart(geo, {
     onMoved: () => found.forget(),
     ask: !first.current && stored.locate !== false,
+    still: Boolean(found.result),
   })
   // Une fois posé, on montre l'accueil entier : c'est la première fois qu'on le voit.
   useEffect(() => {
@@ -734,16 +735,33 @@ export default function App() {
   // décrit comme une boucle de Lacet : note, types de voie, revêtement,
   // traversées, dénivelé, consignes — voir `matchedRoute`, `engine/service.js`.
   const importGpx = async (file, onTrace) => {
-    const { parseGpx, toRoute } = await import('./engine/gpxImport')
-    const lu = parseGpx(await file.text(), { name: file.name.replace(/\.gpx$/i, '') })
+    const { parseGpx } = await import('./engine/gpxImport')
+    await bringIn(parseGpx(await file.text(), { name: file.name.replace(/\.gpx$/i, '') }), { onTrace })
+  }
+
+  // La boucle d'un ami, ouverte depuis son lien (`loopPage.js`) : elle entre comme un
+  // fichier, dans son sport à lui. Déjà gardée, elle se rouvre telle quelle : on
+  // retouche le lien pour la retrouver, et le nom qu'on lui a donné s'y perdait.
+  const openLoop = async ({ sport, hidden, line }) => {
+    const asked = { ...params, ...asSport(params, sport) }
+    changeParams(asked)
+    const { toRoute } = await import('./engine/gpxImport')
+    const { id } = toRoute({ coords: line })
+    const mine = saved.find((r) => r.id === id && r.grade)
+    if (mine) return openRoute(await whole(mine))
+    await bringIn({ name: t('Boucle d’un ami'), coords: line }, { asked, hidden })
+  }
+
+  const bringIn = async (lu, { onTrace, asked = params, hidden }) => {
+    const { toRoute } = await import('./engine/gpxImport')
     // Le dessin du fichier, tout de suite : l'écran d'attente le trace pendant
     // que les rues se reconnaissent.
     onTrace?.(lu.coords, lu.name)
     const traced = Date.now()
-    const brut = toRoute(lu, {
-      sport: params.sport,
-      secondsPerKm: secondsPerKm(params),
-    })
+    const brut = {
+      ...toRoute(lu, { sport: asked.sport, secondsPerKm: secondsPerKm(asked) }),
+      hidden,
+    }
 
     // **Reconnaître les rues.** Un fichier ne donne que des points ; accroché au
     // réseau, il rend un parcours comme les autres — noms de rues, traversées,
@@ -753,8 +771,8 @@ export default function App() {
     let route = brut
     await found.working(async (etape) => {
       try {
-        const out = await matchOnDevice({ trace: lu.coords, sport: params.sport, name: brut.name, secondsPerKm: secondsPerKm(params) }, etape)
-        if (out?.route) route = { ...out.route, id: brut.id }
+        const out = await matchOnDevice({ trace: lu.coords, sport: asked.sport, name: brut.name, secondsPerKm: secondsPerKm(asked) }, etape)
+        if (out?.route) route = { ...out.route, id: brut.id, hidden }
       } catch {
         /* pas de réseau, ou rues introuvables : le tracé brut fera l'affaire */
       }
@@ -811,14 +829,13 @@ export default function App() {
 
   // Un GPX ouvert avec Lacet depuis une autre app — une boucle qu'un ami a
   // partagée — entre comme s'il venait du champ « Importer un GPX ».
-  const importRef = useRef(importGpx)
-  importRef.current = importGpx
+  const unread = (err) => found.fail(err?.message || t('Ce fichier n\'a pas pu être lu.'))
   useEffect(() => {
     if (!isNative()) return
     import('./native').then((n) =>
       n.onOpenedUrl({
-        onFile: (file) => importRef.current(file),
-        onError: (err) => found.fail(err?.message || t('Ce fichier n\'a pas pu être lu.')),
+        onFile: (file) => setShortcut({ kind: 'file', file, at: Date.now() }),
+        onError: unread,
         onShortcut: (asked) => setShortcut({ ...asked, at: Date.now() }),
       }),
     )
@@ -827,22 +844,40 @@ export default function App() {
 
   // La vignette d'écran d'accueil : « 10 km » cherche, « Libre » part. L'app
   // qu'elle vient d'ouvrir n'a pas encore de départ : la recherche l'attend un peu.
-  // Une sortie en cours, ou interrompue et pas encore rangée, passe avant.
+  // Une sortie en cours, ou interrompue et pas encore rangée, passe avant. La
+  // vignette s'oublie alors ; un parcours reçu, lien ou GPX, attend qu'elle soit
+  // finie et son bilan refermé : il remplaçait celui qu'on suivait.
   const [shortcut, setShortcut] = useState(null)
   useEffect(() => {
     if (!shortcut) return
-    const late = Date.now() - shortcut.at > SHORTCUT_WAIT_MS
-    if (late || running || starting || pending || !welcomed) return setShortcut(null)
+    const taken = running || starting || pending || !welcomed
+    if (['loop', 'file'].includes(shortcut.kind)) {
+      if (taken && !shortcut.waited) return setShortcut({ ...shortcut, waited: true })
+      if (taken || (shortcut.waited && summary)) return
+    } else if (taken || Date.now() - shortcut.at > SHORTCUT_WAIT_MS) return setShortcut(null)
     if (shortcut.kind === 'search' && !start) return
     setShortcut(null)
+    // L'app garde en mémoire l'écran qu'on a quitté : une feuille, un panneau ou la
+    // réponse d'une recherche cacheraient ce qui arrive.
+    document.querySelectorAll('[data-modal]').forEach((sheet) => sheet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    found.cancel?.()
+    setFinding(null)
+    setSpot(null)
+    setSiding(false)
+    setStagesOpen(false)
+    setZoneDraft(null)
+    setPlacing(false)
+    setPlacingDest(false)
     setViewing(null)
     run.closeSummary()
     setTab('explore')
     if (shortcut.kind === 'free') return void beginRun('free')
+    if (shortcut.kind === 'loop') return void openLoop(shortcut)
+    if (shortcut.kind === 'file') return void importGpx(shortcut.file).catch(unread)
     chooseGoal('loop')
     search({ ...params, mode: 'distance', distance_km: shortcut.km, range_km: null, precise: false }, { trip: false, to: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shortcut, start, running, starting, pending, welcomed])
+  }, [shortcut, start, running, starting, pending, welcomed, summary])
 
   // Le bouton retour d'Android : il défait une chose à la fois, de la plus
   // récente à la plus ancienne. Rend faux quand il ne reste que l'accueil.

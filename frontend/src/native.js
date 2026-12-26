@@ -364,10 +364,10 @@ export const vaultDisk = {
  * l'importer deux fois. Android prête le fichier sous une adresse `content://`,
  * dont la fin n'est souvent qu'un numéro : il prend alors un nom neutre.
  *
- * `onShortcut` : la vignette d'écran d'accueil vient d'être touchée
- * (`shortcut.js`). Par la même écoute que les fichiers : l'adresse qui a lancé
- * l'app n'est rendue qu'au premier qui écoute. Et par elle seule : relue dans
- * `getLaunchUrl`, elle lancerait deux recherches.
+ * `onShortcut` : la vignette d'écran d'accueil vient d'être touchée, ou le bouton
+ * « ouvrir dans Lacet » d'un lien (`shortcut.js`). Par la même écoute que les
+ * fichiers : l'adresse qui a lancé l'app n'est rendue qu'au premier qui écoute. Et
+ * par elle seule : relue dans `getLaunchUrl`, elle lancerait deux recherches.
  */
 export function onOpenedUrl({ onFile: handler, onShortcut, onError }) {
   const seen = new Set()

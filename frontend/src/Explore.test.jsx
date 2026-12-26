@@ -172,6 +172,12 @@ describe('pendant la recherche', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
+  // Un fichier ou un lien ouvert depuis une autre app : on n'a rien cherché.
+  it('dit qu’elle ouvre un parcours, pas qu’elle en cherche', () => {
+    afficher({ busy: 'work', result: null, onCancel: null })
+    expect(screen.getByRole('status')).toHaveTextContent('Ouverture du parcours')
+  })
+
   it('ne propose rien quand l’attente ne s’abandonne pas', () => {
     afficher({ busy: 'work', result: null, onCancel: null })
     expect(screen.queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument()

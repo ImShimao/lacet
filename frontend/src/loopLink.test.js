@@ -31,6 +31,10 @@ describe('la boucle dans un lien', () => {
     expect(link).not.toMatch(/rue|chez/i)
   })
 
+  it('renvoyée à un autre, dit encore que son départ est caché', () => {
+    expect(readLoop(hash(loopLink({ ...route, hidden: true }, { sport: 'run', hide: false }))).hidden).toBe(true)
+  })
+
   it('garde tout après le « # », en lettres qu’aucune messagerie ne coupe', () => {
     const link = loopLink(route, { sport: 'bike', hide: false })
     expect(link).toMatch(/^https:\/\/[a-z.]+\/boucle\.html#[A-Za-z0-9._-]+$/)

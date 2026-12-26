@@ -34,7 +34,14 @@ h1 { font-size: 24px; letter-spacing: -0.03em; line-height: 1.2; }
 .A { background: #2ed38a; } .B { background: #ffd426; } .C { background: #ff5c57; }
 p { color: var(--text-2); font-size: 15px; }
 .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; padding: 8px 16px; border: 0; border-radius: 18px; background: var(--blue); color: #fff; font: 600 17px/1.2 Inter, system-ui, sans-serif; text-align: center; cursor: pointer; }
+.go--second { margin-top: 10px; background: var(--raised); color: var(--text); text-decoration: none; }
 .more { display: flex; align-items: center; justify-content: center; min-height: 48px; color: var(--link); font-weight: 600; text-decoration: none; text-align: center; }
+/* Un iPhone SE dans Safari : avec deux boutons, il ne restait qu'un timbre à la boucle. */
+@media (max-height: 600px) {
+  main { padding-top: 16px; }
+  .go { min-height: 48px; margin-top: 12px; }
+  .go--second { margin-top: 8px; }
+}
 @media (max-width: 350px) {
   .figures { gap: 8px; }
   .figures .big b { font-size: 36px; }

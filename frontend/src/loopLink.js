@@ -74,7 +74,7 @@ export function loopLink(route, { sport = 'run', hide = true } = {}) {
   const full = kept?.line ?? route.geometry
   let line = simplify(full, 4)
   for (let m = 8; line.length > MAX_POINTS && m < 200; m *= 2) line = simplify(full, m)
-  const head = [1, route.safety?.grade ?? route.grade ?? '', sport === 'bike' ? 'b' : 'r', Math.round(route.distance_m), route.duration_s ? Math.round(route.duration_s) : '', kept ? 1 : 0]
+  const head = [1, route.safety?.grade ?? route.grade ?? '', sport === 'bike' ? 'b' : 'r', Math.round(route.distance_m), route.duration_s ? Math.round(route.duration_s) : '', kept || route.hidden ? 1 : 0]
   return `${PAGE}#${head.join('.')}.${pack(line)}`
 }
 

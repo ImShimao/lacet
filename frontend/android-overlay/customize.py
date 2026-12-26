@@ -40,7 +40,8 @@ PERMISSIONS = [
 
 # Un GPX reçu s'ouvre avec Lacet (`onOpenedUrl`, `native.js`). Android le donne
 # sous son vrai type, ou comme un fichier quelconque dont seul le nom parle.
-GPX_FILTERS = """
+# `lacet://` : la boucle d'un ami, depuis la page de son lien (`loopPage.js`).
+OPENED = """
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,6 +54,12 @@ GPX_FILTERS = """
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\\\.gpx" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lacet" />
             </intent-filter>
 """
 
@@ -156,7 +163,7 @@ def manifest() -> None:
     text = replace_once(
         text, 'android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="portrait"', path.name
     )
-    text = replace_once(text, "        </activity>", GPX_FILTERS + "        </activity>\n" + KEEP_PORTRAIT, path.name)
+    text = replace_once(text, "        </activity>", OPENED + "        </activity>\n" + KEEP_PORTRAIT, path.name)
     permissions = "".join(f'    <uses-permission android:name="android.permission.{name}" />\n' for name in PERMISSIONS)
     # Le GPS reste facultatif : une tablette sans GPS installe l'app et trace ses boucles.
     # `tools:replace` : le module GPS l'exige, et sa réponse l'emporterait.

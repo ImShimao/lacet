@@ -12,20 +12,20 @@ import { loadOptions, styleByKey } from './mapStyles'
 import './loopPage.css'
 
 // Titre, à pied, à vélo, sous l'allure (en km, en miles), bouton, le site, à côté de
-// la note, départ caché, lien coupé : son titre et quoi faire.
+// la note, départ caché, lien coupé : son titre et quoi faire ; pour qui a l'app.
 const WORDS = {
-  fr: ['Un parcours pour toi', 'en courant', 'à vélo', 'par km', 'par mile', 'Télécharger pour ma montre', 'Découvrir Lacet', 'Sécurité estimée d’après la carte.', 'Le départ exact est caché.', 'Ce lien est incomplet', 'Demande à la personne de te le renvoyer.'],
-  en: ['A route for you', 'running', 'cycling', 'per km', 'per mile', 'Download for my watch', 'Discover Lacet', 'Safety estimated from the map.', 'The exact start is hidden.', 'This link is incomplete', 'Ask the person to send it again.'],
-  de: ['Eine Strecke für dich', 'laufend', 'mit dem Rad', 'pro km', 'pro Meile', 'Für meine Uhr laden', 'Lacet entdecken', 'Sicherheit anhand der Karte geschätzt.', 'Der genaue Start ist verborgen.', 'Dieser Link ist unvollständig', 'Bitte die Person, ihn noch einmal zu schicken.'],
-  es: ['Un recorrido para ti', 'corriendo', 'en bici', 'por km', 'por milla', 'Descargar para mi reloj', 'Descubrir Lacet', 'Seguridad estimada según el mapa.', 'La salida exacta está oculta.', 'Este enlace está incompleto', 'Pide a la persona que te lo envíe otra vez.'],
-  it: ['Un percorso per te', 'di corsa', 'in bici', 'al km', 'per miglio', 'Scarica per il mio orologio', 'Scopri Lacet', 'Sicurezza stimata in base alla mappa.', 'La partenza esatta è nascosta.', 'Questo link è incompleto', 'Chiedi alla persona di inviartelo di nuovo.'],
-  pt: ['Um percurso para ti', 'a correr', 'de bicicleta', 'por km', 'por milha', 'Transferir para o meu relógio', 'Descobrir a Lacet', 'Segurança estimada com base no mapa.', 'A partida exata está escondida.', 'Esta ligação está incompleta', 'Pede à pessoa que a envie outra vez.'],
-  nl: ['Een route voor jou', 'hardlopend', 'met de fiets', 'per km', 'per mijl', 'Downloaden voor mijn horloge', 'Ontdek Lacet', 'Veiligheid geschat op basis van de kaart.', 'Het precieze startpunt is verborgen.', 'Deze link is onvolledig', 'Vraag de persoon om hem opnieuw te sturen.'],
+  fr: ['Un parcours pour toi', 'en courant', 'à vélo', 'par km', 'par mile', 'Télécharger pour ma montre', 'Découvrir Lacet', 'Sécurité estimée d’après la carte.', 'Le départ exact est caché.', 'Ce lien est incomplet', 'Demande à la personne de te le renvoyer.', 'J’ai l’app : ouvrir dans Lacet'],
+  en: ['A route for you', 'running', 'cycling', 'per km', 'per mile', 'Download for my watch', 'Discover Lacet', 'Safety estimated from the map.', 'The exact start is hidden.', 'This link is incomplete', 'Ask the person to send it again.', 'I have the app: open in Lacet'],
+  de: ['Eine Strecke für dich', 'laufend', 'mit dem Rad', 'pro km', 'pro Meile', 'Für meine Uhr laden', 'Lacet entdecken', 'Sicherheit anhand der Karte geschätzt.', 'Der genaue Start ist verborgen.', 'Dieser Link ist unvollständig', 'Bitte die Person, ihn noch einmal zu schicken.', 'Ich habe die App: in Lacet öffnen'],
+  es: ['Un recorrido para ti', 'corriendo', 'en bici', 'por km', 'por milla', 'Descargar para mi reloj', 'Descubrir Lacet', 'Seguridad estimada según el mapa.', 'La salida exacta está oculta.', 'Este enlace está incompleto', 'Pide a la persona que te lo envíe otra vez.', 'Tengo la app: abrir en Lacet'],
+  it: ['Un percorso per te', 'di corsa', 'in bici', 'al km', 'per miglio', 'Scarica per il mio orologio', 'Scopri Lacet', 'Sicurezza stimata in base alla mappa.', 'La partenza esatta è nascosta.', 'Questo link è incompleto', 'Chiedi alla persona di inviartelo di nuovo.', 'Ho l’app: apri in Lacet'],
+  pt: ['Um percurso para ti', 'a correr', 'de bicicleta', 'por km', 'por milha', 'Transferir para o meu relógio', 'Descobrir a Lacet', 'Segurança estimada com base no mapa.', 'A partida exata está escondida.', 'Esta ligação está incompleta', 'Pede à pessoa que a envie outra vez.', 'Tenho a app: abrir na Lacet'],
+  nl: ['Een route voor jou', 'hardlopend', 'met de fiets', 'per km', 'per mijl', 'Downloaden voor mijn horloge', 'Ontdek Lacet', 'Veiligheid geschat op basis van de kaart.', 'Het precieze startpunt is verborgen.', 'Deze link is onvolledig', 'Vraag de persoon om hem opnieuw te sturen.', 'Ik heb de app: openen in Lacet'],
 }
 
 const locale = navigator.languages?.find((l) => WORDS[l.slice(0, 2)]) ?? 'en'
 const lang = locale.slice(0, 2)
-const [title, running, cycling, perKm, perMile, download, discover, estimate, hiddenStart, broken, askAgain] = WORDS[lang]
+const [title, running, cycling, perKm, perMile, download, discover, estimate, hiddenStart, broken, askAgain, haveApp] = WORDS[lang]
 const miles = /-(US|GB)$/i.test(locale)
 const oneDecimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -59,6 +59,14 @@ function more() {
   return link
 }
 
+/** Sur un téléphone, la même boucle dans l'app (`shortcut.js`) ; ailleurs, rien ne répond à cette adresse. */
+function toApp() {
+  if (!/iPhone|Android/.test(navigator.userAgent)) return []
+  const link = el('a', 'go go--second', haveApp)
+  link.href = `lacet://loop?${location.hash.slice(1)}`
+  return [link]
+}
+
 function draw(loop) {
   const far = loop.distanceM / (miles ? 1609.344 : 1000)
   const bike = loop.sport === 'bike'
@@ -74,7 +82,7 @@ function draw(loop) {
   button.onclick = () => save(loop)
   const notes = [loop.grade && estimate, loop.hidden && hiddenStart].filter(Boolean).join('\n')
   const note = el('p', 'note', ...(loop.grade ? [el('b', `grade ${loop.grade}`, loop.grade)] : []), el('span', '', notes))
-  document.getElementById('panel').replaceChildren(el('h1', '', title), figures, ...(notes ? [note] : []), button, more())
+  document.getElementById('panel').replaceChildren(el('h1', '', title), figures, ...(notes ? [note] : []), button, ...toApp(), more())
 }
 
 let map = null
@@ -86,7 +94,7 @@ function show(loop) {
   map = new maplibregl.Map({
     container: 'map',
     bounds: line.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(line[0], line[0])),
-    fitBoundsOptions: { padding: { top: 76, bottom: 62, left: 32, right: 32 }, maxZoom: 16 },
+    fitBoundsOptions: { padding: { top: 68, bottom: 46, left: 40, right: 40 }, maxZoom: 16 },
     attributionControl: false,
   })
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')

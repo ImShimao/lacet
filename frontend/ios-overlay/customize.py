@@ -68,8 +68,9 @@ def info_plist() -> None:
     # Voir `live_activity()`.
     plist["NSSupportsLiveActivities"] = True
 
-    # `lacet://` : l'adresse que la vignette d'écran d'accueil ouvre. Sans ce
-    # schéma déclaré, toucher le widget n'ouvre rien du tout.
+    # `lacet://` : l'adresse qu'ouvrent la vignette d'écran d'accueil et la page
+    # du lien d'un ami (`loopPage.js`). Sans ce schéma déclaré, les toucher
+    # n'ouvre rien du tout.
     plist["CFBundleURLTypes"] = [
         {"CFBundleURLName": "fr.lacet.app", "CFBundleURLSchemes": ["lacet"]}
     ]

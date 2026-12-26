@@ -153,7 +153,8 @@ depuis la galerie de l'écran d'accueil. S'il s'affiche, l'extension tourne.
   voix parle déjà.
 - **La vignette d'écran d'accueil lance la recherche.** La petite, une distance ;
   la moyenne, trois et « Libre ». Elle ouvre `lacet://search?d=10&u=km` ou
-  `lacet://free`, que l'app lit (`shortcut.js`). Elle ne peut lire ni l'accent, ni
+  `lacet://free`, que l'app lit (`shortcut.js`), comme `lacet://loop?…`, la boucle
+  d'un ami depuis la page de son lien. Elle ne peut lire ni l'accent, ni
   les unités, ni la langue de l'app (il faudrait un « app group ») : elle suit
   l'iPhone, et le reste se règle sur elle, par un appui long › **Modifier le
   widget** : distances, couleur, thème, à partir d'iOS 17.

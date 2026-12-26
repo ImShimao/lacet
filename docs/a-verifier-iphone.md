@@ -157,3 +157,6 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
   (la ligne n'apparaît qu'une fois la page des liens en ligne sur le site)
 - le lien ouvert sur trois téléphones : la carte, la note, le fichier pour la montre
 - départ caché : le trait s'arrête à 200 m de la porte
+- « J'ai l'app : ouvrir dans Lacet » : app fermée, puis app ouverte sur un autre écran ;
+  la boucle s'affiche, prête à partir, et « Il manque un bout » si le départ est caché
+- le même lien pendant une sortie : elle continue, la boucle s'ouvre une fois le bilan refermé
