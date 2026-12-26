@@ -1,0 +1,72 @@
+{
+  "name": "Lacet",
+  "identifier": "fr.lacet.source",
+  "subtitle": "Les compilations de Lacet",
+  "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=07ec8e58",
+  "tintColor": "2563EB",
+  "apps": [
+    {
+      "name": "Lacet",
+      "bundleIdentifier": "fr.lacet.app",
+      "developerName": "Shimao",
+      "subtitle": "Des boucles de course depuis ta porte",
+      "localizedDescription": "Des boucles de course et de vélo depuis ta porte, qui évitent les routes rapides sans trottoir. Jusqu'à vingt propositions notées A, B ou C, guidage vocal tour par tour, écran de verrouillage, recalcul si tu t'en écartes, et tout qui se calcule sur le téléphone — sans compte ni serveur.",
+      "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=07ec8e58",
+      "tintColor": "2563EB",
+      "screenshotURLs": [],
+      "permissions": [
+        {
+          "type": "background-audio",
+          "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+        },
+        {
+          "type": "camera",
+          "usageDescription": "Lacet opens the camera only when you take a photo, for your profile or to share a run."
+        },
+        {
+          "type": "location",
+          "usageDescription": "During a run, Lacet keeps following your location with the screen locked, for the distance and the voice guidance."
+        },
+        {
+          "type": "motion",
+          "usageDescription": "Lacet measures the elevation of your runs with the phone’s barometer, much more accurate than GPS altitude."
+        }
+      ],
+      "version": "1.1.87",
+      "buildVersion": "239",
+      "versionDate": "2026-12-26T15:40:11.540285+00:00",
+      "versionDescription": "• Sur un petit iPhone, l'image à partager se voit entière dès l'ouverture\n• Une sortie se partage avec la carte, sans elle ou sur ta photo ; « Lacet » s'y lit toujours, et iOS 15 ne bloque plus ces images\n• Dans le survol, « Orbite » montre la boucle en grand, au lieu d'un timbre-poste au milieu de la carte",
+      "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.87/Lacet.ipa",
+      "size": 5288014,
+      "versions": [
+        {
+          "version": "1.1.87",
+          "buildVersion": "239",
+          "date": "2026-12-26T15:40:11.540285+00:00",
+          "localizedDescription": "• Sur un petit iPhone, l'image à partager se voit entière dès l'ouverture\n• Une sortie se partage avec la carte, sans elle ou sur ta photo ; « Lacet » s'y lit toujours, et iOS 15 ne bloque plus ces images\n• Dans le survol, « Orbite » montre la boucle en grand, au lieu d'un timbre-poste au milieu de la carte",
+          "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.87/Lacet.ipa",
+          "size": 5288014,
+          "permissions": [
+            {
+              "type": "background-audio",
+              "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+            },
+            {
+              "type": "camera",
+              "usageDescription": "Lacet opens the camera only when you take a photo, for your profile or to share a run."
+            },
+            {
+              "type": "location",
+              "usageDescription": "During a run, Lacet keeps following your location with the screen locked, for the distance and the voice guidance."
+            },
+            {
+              "type": "motion",
+              "usageDescription": "Lacet measures the elevation of your runs with the phone’s barometer, much more accurate than GPS altitude."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "news": []
+}
