@@ -2,4 +2,6 @@
 "NSLocationWhenInUseUsageDescription" = "Lacet gebruikt je locatie om te starten waar je bent en je run te volgen.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Tijdens een run blijft Lacet je locatie volgen, ook met vergrendeld scherm, voor de afstand en de gesproken navigatie.";
 "NSMotionUsageDescription" = "Lacet meet het hoogteverschil van je runs met de barometer van de telefoon, veel nauwkeuriger dan de gps-hoogte.";
+"NSPhotoLibraryAddUsageDescription" = "Lacet voegt de afbeelding die je wilt bewaren toe aan je foto’s.";
+"NSCameraUsageDescription" = "Lacet opent de camera alleen wanneer je een foto voor je profiel maakt.";
 "Parcours GPX" = "GPX-route";

@@ -306,7 +306,7 @@ jobs:
       - name: Vérifier l'activité en direct, les logos et les langues
         run: |
           python3 - "$RUNNER_TEMP/Lacet.xcarchive/Products/Applications/App.app" <<'PY'
-          import plistlib, sys
+          import plistlib, re, sys
           from pathlib import Path
 
           app = Path(sys.argv[1])
@@ -355,12 +355,18 @@ jobs:
           if not strings or missing:
               problems.append(f"traductions absentes de l'app : {missing}")
 
+          # Une demande d'accès sans sa phrase : iOS ferme l'app au lieu de la poser.
+          asked = re.findall(r'^"(NS\w+)"', (live / "App/en.lproj/InfoPlist.strings").read_text(encoding="utf-8"), re.M)
+          missing = [key for key in asked if not host.get(key)]
+          if not asked or missing:
+              problems.append(f"phrases absentes de l'Info.plist : {missing}")
+
           if problems:
               print("L'app compilée est incomplète :")
               for p in problems:
                   print(f"  - {p}")
               sys.exit(1)
-          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}, {len(strings)} traductions")
+          print(f"Activité en direct vérifiée : {host_id} → {widget_id}, version {host.get('CFBundleVersion')}, {len(strings)} traductions, {len(asked)} demandes d'accès")
           PY
 
       # TestFlight : l'archive signée part à App Store Connect, qui la traite

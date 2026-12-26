@@ -190,7 +190,9 @@ describe('les genres de lieux', () => {
 
 describe('ce que l’iPhone dit lui-même', () => {
   // La demande de position et le nom d'un GPX reçu s'affichent hors de l'app, sans ses
-  // dictionnaires : ils restaient en français dans les six autres langues.
+  // dictionnaires : ils restaient en français dans les six autres langues. Sans les
+  // phrases des photos et de l'appareil photo, iOS peut fermer l'app sur « Enregistrer
+  // l'image » et sur « Prendre une photo », que le choix de la photo de profil propose.
   const files = import.meta.glob('../ios-overlay/live-activity/App/*.lproj/InfoPlist.strings', { query: '?raw', import: 'default', eager: true })
   const phrases = (code) => {
     const source = files[`../ios-overlay/live-activity/App/${code}.lproj/InfoPlist.strings`] ?? ''
@@ -199,7 +201,7 @@ describe('ce que l’iPhone dit lui-même', () => {
 
   it.each(Object.keys(DICTIONARIES))('s’écrit dans chaque langue de l’app : %s', (code) => {
     const said = phrases(code)
-    expect(Object.keys(said).sort()).toEqual(['NSLocationAlwaysAndWhenInUseUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMotionUsageDescription', 'Parcours GPX'])
+    expect(Object.keys(said).sort()).toEqual(['NSCameraUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'Parcours GPX'])
     if (code === 'fr') return
     const french = phrases('fr')
     expect(Object.keys(said).filter((key) => said[key] === french[key])).toEqual([])

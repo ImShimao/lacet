@@ -2,4 +2,6 @@
 "NSLocationWhenInUseUsageDescription" = "Lacet usa la tua posizione per partire da dove sei e seguire la tua uscita.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Durante un’uscita, Lacet segue la tua posizione anche a schermo bloccato, per la distanza e la guida vocale.";
 "NSMotionUsageDescription" = "Lacet misura il dislivello delle tue uscite con il barometro del telefono, molto più preciso dell’altitudine del GPS.";
+"NSPhotoLibraryAddUsageDescription" = "Lacet aggiunge alle tue foto l’immagine che scegli di salvare.";
+"NSCameraUsageDescription" = "Lacet apre la fotocamera solo quando scatti una foto per il tuo profilo.";
 "Parcours GPX" = "Percorso GPX";
