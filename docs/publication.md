@@ -20,7 +20,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 
 | | Problème | Où | Correction |
 |---|---|---|---|
-| 🔴 | Aucun compte Apple Developer : l'IPA sort **non signée**, pour SideStore | `ios.yml` (`CODE_SIGNING_ALLOWED=NO`) | Compte payant, signature de l'app **et** de l'extension widget, envoi à TestFlight depuis le workflow |
+| 🔴 | Compte Apple Developer pris le 26 décembre 2026, en attente chez Apple : rien ne part encore à TestFlight | `ios.yml`, « Envoi à TestFlight » | Dès qu'il est actif, les cinq étapes de [TestFlight depuis GitHub](#testflight-depuis-github) |
 | ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
 | ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
 | 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; les [notes de relecture](fiche-appstore.md#notes-pour-le-relecteur) le disent pas à pas |
@@ -267,10 +267,10 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
       Connect, programme petites entreprises (15 %).
 - [ ] Statut fiscal en France : vendre suppose une activité déclarée
       (micro-entreprise, a priori).
-- [ ] Nom « Lacet » libre sur l'App Store (à vérifier en créant l'app),
-      identifiant `fr.lacet.app`.
-- [ ] Signature et TestFlight dans `ios.yml` : clé d'API App Store Connect,
-      certificat et profils (app + extension `LacetWidgets`) en secrets GitHub.
+- [ ] Nom « Lacet : boucles de course » libre sur l'App Store (à vérifier en
+      créant l'app), identifiant `fr.lacet.app`.
+- [ ] TestFlight dans `ios.yml` : clé d'API App Store Connect et Team ID en
+      secrets GitHub ; certificat et profils sont gérés par Apple.
 - [ ] `PrivacyInfo.xcprivacy` ; fiche « Confidentialité » : aucune donnée
       collectée par Lacet, achats via RevenueCat (identifiant anonyme, historique
       d'achat — leur documentation dit quoi cocher).
@@ -307,19 +307,24 @@ met à jour sans re-signer tous les sept jours.
 
 ## TestFlight depuis GitHub
 
-`ios.yml` signe et envoie chaque compilation à TestFlight dès que quatre secrets
-existent dans le dépôt (Settings → Secrets and variables → Actions). Sans eux,
-l'IPA reste sans signature, pour SideStore, comme avant.
+`ios.yml` signe une copie de chaque compilation de `main` et l'envoie à
+TestFlight dès que quatre secrets existent dans le dépôt (Settings → Secrets and
+variables → Actions). L'IPA de SideStore part avant, et n'est jamais signée :
+publique, elle porterait le nom du compte.
 
-1. Dans le compte développeur, rien à créer à la main : Xcode enregistre
-   `fr.lacet.app` et `fr.lacet.app.LacetWidgets`, le certificat et les profils
-   (« cloud signing »). Si `fr.lacet.app` est déjà pris par quelqu'un d'autre,
-   changer `appId` dans `frontend/capacitor.config.json`.
-2. Dans App Store Connect, créer l'app (Mes apps → +) avec l'identifiant
-   `fr.lacet.app`, nom « Lacet », langue principale français.
-3. Utilisateurs et accès → Intégrations → App Store Connect API → générer une
-   clé de rôle **Admin** (le cloud signing l'exige). Télécharger le `.p8`, une
-   seule fois possible.
+1. Sur developer.apple.com → Certificates, Identifiers & Profiles →
+   Identifiers → +, enregistrer deux « App ID » explicites, sans cocher de case :
+   `fr.lacet.app`, sans quoi App Store Connect ne propose pas l'app, et
+   `fr.lacet.app.widgets`, l'écran verrouillé. Xcode fait le reste au premier
+   envoi, certificat et profils (« cloud signing »). Si `fr.lacet.app` est déjà
+   pris par quelqu'un d'autre, changer `appId` dans
+   `frontend/capacitor.config.json`.
+2. Dans App Store Connect, accepter le contrat s'il le demande, puis créer l'app
+   (Apps → +) : identifiant `fr.lacet.app`, nom « Lacet : boucles de course »,
+   langue principale français.
+3. Utilisateurs et accès → Intégrations → App Store Connect API : demander
+   l'accès, puis générer une clé d'équipe de rôle **Admin** (le cloud signing
+   l'exige). Télécharger le `.p8`, une seule fois possible.
 4. Les secrets :
    - `ASC_KEY_ID` : l'identifiant de la clé ;
    - `ASC_ISSUER_ID` : l'« Issuer ID » affiché au-dessus de la liste ;

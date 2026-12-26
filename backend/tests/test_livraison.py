@@ -37,6 +37,14 @@ def test_hors_de_main_aucune_etape_ne_publie():
     assert sans_garde == []
 
 
+def test_l_ipa_publique_n_est_pas_signee_et_testflight_passe_en_dernier():
+    # Signée, l'IPA que tout le monde télécharge porterait le nom du compte Apple.
+    [compilation] = [etape for etape in _etapes() if "xcodebuild archive" in etape]
+    assert "CODE_SIGNING_ALLOWED=NO" in compilation
+    # Un refus d'Apple ne retient pas la version de SideStore.
+    assert "-exportArchive" in [etape for etape in _etapes() if PUBLIER.search(etape)][-1]
+
+
 def _ipa(chemin: Path, version: str, build: str) -> None:
     chemin.parent.mkdir(parents=True, exist_ok=True)
     infos = {"CFBundleIdentifier": "fr.lacet.app", "CFBundleShortVersionString": version, "CFBundleVersion": build}
