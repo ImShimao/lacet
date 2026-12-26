@@ -10,13 +10,12 @@
 // Mulhouse. Pas de compte, pas de clé, et pas de limite d'une requête par
 // seconde : la frappe n'attend plus.
 //
-// **Mapbox en renfort**, quand l'app a un token (le même que les fonds de
-// carte). Les deux premiers ne connaissent que ce qu'OpenStreetMap contient ;
-// un commerce ouvert cette année peut n'y être pas encore — le One Fitness de
-// Kingersheim, par exemple, n'y figure pas, alors que son adresse, elle, y est.
-// Mapbox tient sa propre base de commerces, plus fraîche sur ce point. Les deux
+// **Plans en renfort**, dans l'app iPhone (voir `fromApple`). Photon ne connaît
+// que ce qu'OpenStreetMap contient ; un commerce ouvert cette année peut n'y être
+// pas encore — le One Fitness de Kingersheim, par exemple, n'y figure pas, alors
+// que son adresse, elle, y est. Plans tient sa propre base de commerces. Les
 // listes sont fondues : à nom égal, le lieu n'apparaît qu'une fois, et c'est le
-// plus proche qui passe devant. Sans token, rien ne change.
+// plus proche qui passe devant. Hors de l'iPhone, rien ne change.
 //
 // **La Base Adresse Nationale, pour les adresses françaises**, interrogée en
 // même temps (géocodeur de l'IGN, sans clé). C'est la base officielle des
@@ -86,9 +85,6 @@ const PHOTON_URL = 'https://photon.komoot.io'
 // Trente kilomètres, du plus proche au plus loin : à la campagne, la plage ou
 // l'hôpital du coin sont au-delà de dix.
 const NEARBY_KM = 30
-const MAPBOX_URL = 'https://api.mapbox.com/search/searchbox/v1/forward'
-// `import.meta.env` n'existe pas partout (tests hors Vite) : on se garde.
-const MAPBOX_TOKEN = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_MAPBOX_TOKEN) || ''
 // L'ancienne adresse, api-adresse.data.gouv.fr, est reprise ici par l'IGN.
 const BAN_URL = 'https://data.geopf.fr/geocodage/search'
 // Mesuré le 5 décembre : « VV221, 68840 Pulversheim » rend Pulversheim à 0,65
@@ -395,13 +391,13 @@ function throttled(path, params, signal, fetchImpl = fetch, timeoutMs = CALL_TIM
  */
 export async function search(
   query,
-  { limit = 7, near = null, signal, fetchImpl = fetch, token = MAPBOX_TOKEN, timeoutMs = CALL_TIMEOUT_MS, apple = null } = {},
+  { limit = 7, near = null, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS, apple = null } = {},
 ) {
   const text = query.trim()
   if (text.length < 2) return []
   const point = asCoordinates(text)
   if (point) return [point]
-  const plus = await fromPlusCode(text, { near, signal, fetchImpl, token, timeoutMs })
+  const plus = await fromPlusCode(text, { near, signal, fetchImpl, timeoutMs })
   if (plus) return [plus]
   // « parc », « gare » : ceux d'à côté, comme dans Plans, et non ceux dont le
   // nom colle le mieux au mot. Sans réponse, on cherche le mot comme un nom.
@@ -445,16 +441,7 @@ export async function search(
         )
       : Promise.resolve(null),
     ask(asked, near),
-    token
-      ? attempt(
-          () =>
-            withDeadline(timeoutMs, signal, (inner) =>
-              mapbox(asked, { limit, near, signal: inner, fetchImpl, token }),
-            ),
-          signal,
-        )
-      : Promise.resolve(null),
-    attempt(() => withDeadline(timeoutMs, signal, (inner) => ban(asked, { limit, near, signal: inner, fetchImpl })), signal),
+    attempt(() => withDeadline(timeoutMs, signal, (inner) => ban(asked, { near, signal: inner, fetchImpl })), signal),
   ])
   if (signal?.aborted) throw new DOMException('annulé', 'AbortError')
 
@@ -501,7 +488,7 @@ export async function search(
   }
   const area = !results.length && locality(text)
   if (area) {
-    const wider = await search(area, { limit, near, signal, fetchImpl, token, timeoutMs, apple })
+    const wider = await search(area, { limit, near, signal, fetchImpl, timeoutMs, apple })
     // La commune d'abord : c'est elle qu'on a reconnue, ses rues ne sont que
     // des voisines de l'adresse cherchée.
     const town = (place) => (TOWN_KINDS.has(place.kind) ? 0 : 1)
@@ -872,13 +859,19 @@ function good(results, query) {
   // Un genre demandé attend un lieu de ce genre : « Gare de Merxheim » est aussi le
   // nom d'un parking. Sauf si c'est celui d'une ville : « Bar-le-Duc ».
   const wanted = kindAndRest(query)
-  if (!wanted || (isTown(best) && plain(best.short) === plain(query))) return similarity(query, best) >= GOOD_ENOUGH
+  if (!wanted || (isTown(best) && plain(best.short) === plain(query))) return matchOf(query, best) >= GOOD_ENOUGH
   return isWanted(wanted, best) && matchOf(query, best, wanted) >= 0.8
 }
 
-/** La ressemblance, où le genre tapé se lit aussi dans le genre du lieu : un « centre hospitalier » est un hôpital. */
-const matchOf = (query, place, wanted) =>
-  similarity(query, wanted && isWanted(wanted, place) ? { ...place, label: `${place.label ?? ''} ${wanted.typed}` } : place)
+/**
+ * La ressemblance, où le genre tapé se lit aussi dans le genre du lieu : un « centre
+ * hospitalier » est un hôpital. Et où une ville s'appelle par le début de son nom :
+ * dans « Aix-les-Bains », « les Bains » n'est pas de trop.
+ */
+function matchOf(query, place, wanted) {
+  if (isMajor(place) && `${plain(place.alias ?? place.short)} `.startsWith(`${plain(query)} `)) return 1
+  return similarity(query, wanted && isWanted(wanted, place) ? { ...place, label: `${place.label ?? ''} ${wanted.typed}` } : place)
+}
 
 /**
  * Rend `null` plutôt que d'échouer — sauf si la frappe a continué.
@@ -950,49 +943,6 @@ async function photon(path, params, tags = NOISE_FILTERS, { signal, fetchImpl, t
   }
 }
 
-async function mapbox(text, { limit, near, signal, fetchImpl, token }) {
-  const params = new URLSearchParams({
-    q: text.slice(0, 120),
-    access_token: token,
-    language: lang(),
-    limit: String(Math.min(10, limit)),
-  })
-  if (near) params.set('proximity', `${rounded(near.lon)},${rounded(near.lat)}`)
-  const response = await fetchImpl(`${serviceUrl('mapbox', MAPBOX_URL)}?${params}`, { signal })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const data = await response.json()
-  return (data.features ?? []).map(fromMapbox).filter(Boolean)
-}
-
-/** Un résultat de Mapbox, au format de l'app. */
-export function fromMapbox(feature) {
-  const p = feature?.properties ?? {}
-  // La position arrive deux fois, en géométrie GeoJSON et dans les propriétés.
-  const coords = feature?.geometry?.coordinates
-  const lon = Array.isArray(coords) ? coords[0] : p.coordinates?.longitude
-  const lat = Array.isArray(coords) ? coords[1] : p.coordinates?.latitude
-  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null
-
-  const short = p.name_preferred || p.name
-  if (!short) return null
-  const place = p.feature_type === 'place' || p.feature_type === 'locality' || p.feature_type === 'region' || p.feature_type === 'country'
-  // `place_formatted` est l'adresse sans le nom : « 83 Rue de Guebwiller,
-  // 68260 Kingersheim, France » — exactement ce qu'on veut en dessous.
-  const label = (p.place_formatted || p.full_address || '')
-    .split(', ')
-    .filter((part) => part && part !== short && part !== countryName('FR'))
-    .join(', ')
-  return {
-    short,
-    label,
-    kind: MAPBOX_KINDS[p.poi_category?.[0]] ?? (p.feature_type === 'address' ? 'Adresse' : place ? 'Ville' : null),
-    lat,
-    lon,
-    street: p.context?.street?.name || null,
-    group: `${fold(short)}|${place ? 'lieu' : 'poi'}`,
-  }
-}
-
 // Les catégories de Plans (`MKPOICategory…`), dans les mots de l'app.
 const APPLE_KINDS = {
   Bakery: 'Boulangerie', Cafe: 'Café', Restaurant: 'Restaurant', Nightlife: 'Bar',
@@ -1030,10 +980,11 @@ export function fromApple(item) {
   }
 }
 
-async function ban(text, { limit, near, signal, fetchImpl }) {
+async function ban(text, { near, signal, fetchImpl }) {
   // L'IGN refuse une question de moins de trois lettres.
   if (text.length < 3) return []
-  const params = new URLSearchParams({ q: text.slice(0, 200), limit: String(limit) })
+  // Les noms exacts d'abord : à sept réponses, « Villefranche » n'était que des lieux-dits.
+  const params = new URLSearchParams({ q: text.slice(0, 200), limit: '20' })
   if (near) {
     params.set('lat', rounded(near.lat))
     params.set('lon', rounded(near.lon))
@@ -1064,7 +1015,8 @@ export function fromBan(feature, query = null) {
   const place = {
     short: p.name,
     label,
-    kind: BAN_KINDS[p.type],
+    // « Commune » va de Paris au bourg de cent âmes : sous le seuil de l'Insee, un village.
+    kind: town && p.population < 2000 ? 'Village' : BAN_KINDS[p.type],
     lat,
     lon,
     street: p.street || (p.type === 'street' ? p.name : null),
@@ -1077,33 +1029,6 @@ export function fromBan(feature, query = null) {
   // aussi — « 1 Rue des Mineurs » répondait 0,52 à « 1 Qua des Entrepreneurs ».
   if (p.score < BAN_MIN_SCORE && similarity(query, place) < BAN_SAME_NUMBER_MATCH) return null
   return place
-}
-
-// Les catégories Mapbox qui reviennent dans une recherche de point de départ.
-const MAPBOX_KINDS = {
-  fitness_center: 'Salle de sport',
-  gym: 'Salle de sport',
-  sports_club: 'Club de sport',
-  stadium: 'Stade',
-  park: 'Parc',
-  trail: 'Sentier',
-  restaurant: 'Restaurant',
-  fast_food: 'Restauration rapide',
-  cafe: 'Café',
-  bakery: 'Boulangerie',
-  grocery: 'Supermarché',
-  supermarket: 'Supermarché',
-  shopping_mall: 'Centre commercial',
-  train_station: 'Gare',
-  bus_station: 'Gare routière',
-  parking_lot: 'Parking',
-  school: 'École',
-  university: 'Université',
-  hospital: 'Hôpital',
-  pharmacy: 'Pharmacie',
-  swimming_pool: 'Piscine',
-  lake: 'Lac',
-  mountain: 'Sommet',
 }
 
 async function nominatim(text, { limit, near, signal, fetchImpl = fetch, timeoutMs = CALL_TIMEOUT_MS }) {
@@ -1216,6 +1141,23 @@ const nearness = (metres) => 1 - 0.18 * (1 - Math.exp(-metres / 600_000))
 // Un lieu du genre qu'on a tapé, si, dans le coin (`ECHO_M`) : c'est un stade qu'on
 // veut, pas son métro — ni la salle de sport d'un autre pays.
 const PLACE_BONUS = 1.12
+// Une ville pèse plus : jusqu'à mille kilomètres (`FAR_M`), elle passe devant tout
+// village de plus de cinquante. « Charleville », c'est Charleville-Mézières, à 200 km
+// de Paris, et non les 262 habitants du village à 96 km.
+const TOWN_BONUS = 1.3
+
+/** Une ville du pays, ou n'importe quel lieu habité du coin : le village d'à côté la vaut. */
+const isMajor = (place) =>
+  place.kind === 'Ville'
+    ? !(place.distance_m > FAR_M)
+    : isTown(place) && place.distance_m != null && place.distance_m <= ECHO_M
+
+function bonusOf(place, wanted) {
+  if (isMajor(place)) return TOWN_BONUS
+  // Un hameau lointain n'y a pas droit : personne n'y pense en tapant « Chamonix ».
+  if (isTown(place) && place.kind !== 'Hameau') return PLACE_BONUS
+  return wanted && !(place.distance_m > ECHO_M) && isWanted(wanted, place) ? PLACE_BONUS : 1
+}
 // À nom égal, un lieu passe devant la rue qui porte son nom, sauf si c'est une rue
 // qu'on a tapée : « Machines de l'île » est aussi une rue de Nantes.
 const STREET_MALUS = 0.97
@@ -1242,12 +1184,10 @@ export function rankPlaces(places, near, query = null) {
   // « Bar-le-Duc » est une ville, pas un bar.
   const wanted = query && !places.some((p) => isTown(p) && plain(p.short) === plain(query)) && kindAndRest(query)
   const street = query && (houseNumber(query) || words(query).some((w) => STREET_TYPES.has(w)))
-  const scored = places.map((place, index) => ({
-    ...place,
-    distance_m: near ? metres(near, place) : null,
-    index,
-    match: query ? matchOf(query, place, wanted) : 0,
-  }))
+  const scored = places.map((found, index) => {
+    const place = { ...found, distance_m: near ? metres(near, found) : null, index }
+    return { ...place, match: query ? matchOf(query, place, wanted) : 0 }
+  })
   const groups = new Map()
   for (const place of scored) {
     const key = place.group ?? `${fold(place.short)}|`
@@ -1278,8 +1218,10 @@ export function rankPlaces(places, near, query = null) {
       // de la rep » rendait le 12 de Guebwiller, puis ceux de Drancy, Nîmes,
       // Toulouse et Brest. Deux Burger King à 13 et 20 km, eux, restent.
       // Sauf s'il ressemble mieux à ce qui a été tapé : « 12 rue de la république
-      // toulouse », tapé depuis l'Alsace, veut bien celui de Toulouse.
-      const echo = near && place.distance_m - members[0].distance_m > ECHO_M && place.match <= members[0].match
+      // toulouse », tapé depuis l'Alsace, veut bien celui de Toulouse. Et une ville
+      // n'est l'écho que d'une ville : un village de l'Aisne cachait Castres.
+      const nearest = members.find((other) => place.kind !== 'Ville' || other.kind === 'Ville')
+      const echo = near && place.distance_m - nearest.distance_m > ECHO_M && place.match <= nearest.match
       if (!twin && !echo) kept.push(place)
     }
   }
@@ -1302,7 +1244,7 @@ export function rankPlaces(places, near, query = null) {
         (place.distance_m == null ? 1 : nearness(place.distance_m)) *
         // Une commune, pas un territoire : « Pays Rhin-Vignoble-Grand Ballon »
         // passait devant le sommet du Grand Ballon.
-        (isTown(place) || (wanted && !(place.distance_m > ECHO_M) && isWanted(wanted, place)) ? PLACE_BONUS : 1) *
+        bonusOf(place, wanted) *
         (place.kind === 'Rue' && !street ? STREET_MALUS : 1) *
         (place.rough ? ROUGH_MALUS : 1)
     }

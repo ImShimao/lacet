@@ -10,9 +10,9 @@
 //     { "photon": false }                    coupé : l'app passe au suivant
 //     { "ign": "https://autre.exemple/…" }   remplacé, en https seulement
 //
-// Les noms : photon, mapbox, adresses, entreprises, nominatim, ign, aws, vent,
-// rues, rues-secours, overpass, overpass-secours. `mapbox` ne vise ici que la
-// recherche d'adresses, pas les fonds de carte.
+// Les noms : photon, adresses, entreprises, nominatim, ign, aws, vent, rues,
+// rues-secours, overpass, overpass-secours. Les fonds de carte n'en sont pas :
+// `ign` ne vise que les altitudes.
 //
 // **Il ne doit jamais rien casser.** Absent, illisible ou muet, tout marche comme
 // s'il n'existait pas ; et rien n'attend sa réponse.

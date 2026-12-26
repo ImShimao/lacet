@@ -10,7 +10,6 @@ import {
   titleCase,
   expandNicknames,
   fromBan,
-  fromMapbox,
   fromApple,
   locality,
   fromPhoton,
@@ -221,7 +220,7 @@ describe('la recherche', () => {
 describe('la langue des adresses', () => {
   afterEach(() => setLang('fr'))
 
-  /** Ce qui a été demandé, à un Photon et un Mapbox qui connaissent Munich. */
+  /** Ce qui a été demandé, à un Photon qui connaît Munich. */
   const listen = () => {
     const asked = []
     const fetchImpl = async (url) => {
@@ -239,9 +238,8 @@ describe('la langue des adresses', () => {
     async (langue, chezPhoton) => {
       setLang(langue)
       const { fetchImpl, languages } = listen()
-      await search('munich', { near: { lat: 48.1, lon: 11.5 }, fetchImpl, token: 'test' })
+      await search('munich', { near: { lat: 48.1, lon: 11.5 }, fetchImpl })
       expect(languages('photon', 'lang')).toEqual([chezPhoton])
-      expect(languages('mapbox', 'language')).toEqual([langue])
     },
   )
 
@@ -269,7 +267,6 @@ describe('la langue des adresses', () => {
   it('tait la France dans toutes les langues', () => {
     setLang('de')
     expect(fromPhoton(feature('Lyon', [4.83, 45.76], { osm_key: 'place', osm_value: 'city', state: 'Auvergne-Rhone-Alpen', country: 'Frankreich' })).label).toBe('Auvergne-Rhone-Alpen')
-    expect(fromMapbox(mapboxFeature('One Fitness Club', [7.315, 47.7888], { place_formatted: '83 Rue de Guebwiller, 68260 Kingersheim, Frankreich' })).label).toBe('83 Rue de Guebwiller, 68260 Kingersheim')
   })
 
   // OpenStreetMap traduit cette région-là mot à mot, et personne ne l'appelle ainsi.
@@ -299,60 +296,30 @@ describe('la langue des adresses', () => {
 })
 
 /**
- * Le renfort de Mapbox : ce qu'OpenStreetMap ne connaît pas encore.
+ * Le renfort d'Apple Plans : ce qu'OpenStreetMap ne connaît pas encore.
  *
  * Le One Fitness de Kingersheim a ouvert récemment et n'est pas dans
  * OpenStreetMap — celui de Colmar, plus loin, y est. Sans deuxième source, la
  * recherche répondait Colmar et rien d'autre.
  */
-const mapboxFeature = (name, [lon, lat], props = {}) => ({
-  type: 'Feature',
-  geometry: { type: 'Point', coordinates: [lon, lat] },
-  properties: {
-    name,
-    feature_type: 'poi',
-    poi_category: ['fitness_center'],
-    place_formatted: '83 Rue de Guebwiller, 68260 Kingersheim, France',
-    ...props,
-  },
-})
-
 describe('les deux sources', () => {
-  const serve = (photonFeatures, mapboxFeatures, { mapboxFails = false } = {}) => async (url) => {
-    if (String(url).includes('photon')) return { ok: true, json: async () => ({ features: photonFeatures }) }
-    if (mapboxFails) return { ok: false, status: 401, json: async () => ({}) }
-    return { ok: true, json: async () => ({ features: mapboxFeatures }) }
-  }
+  const photon = (list) => async (url) => ({ ok: true, json: async () => ({ features: String(url).includes('photon') ? list : [] }) })
+  const plans = (lon, lat) => async () => [{
+    name: 'One Fitness Club', street: 'Rue de Guebwiller', number: '83', postalCode: '68260', city: 'Kingersheim',
+    country: 'FR', category: 'MKPOICategoryFitnessCenter', address: false, lat, lon,
+  }]
 
   it('fond les deux listes et met le plus proche devant', async () => {
-    const fetchImpl = serve(
-      [feature('One Fitness Club', [7.3686, 48.1003], { osm_key: 'leisure', osm_value: 'fitness_centre', city: 'Colmar' })],
-      [mapboxFeature('One Fitness Club', [7.315, 47.7888])],
-    )
-    const results = await search('one fitness kingersheim', { near: GUEBWILLER, fetchImpl, token: 'test' })
+    const fetchImpl = photon([feature('One Fitness Club', [7.3686, 48.1003], { osm_key: 'leisure', osm_value: 'fitness_centre', city: 'Colmar' })])
+    const results = await search('one fitness kingersheim', { near: GUEBWILLER, fetchImpl, apple: plans(7.315, 47.7888) })
     expect(results.map((p) => Math.round(p.distance_m / 1000))).toEqual([16, 24])
     expect(results[0].label).toBe('83 Rue de Guebwiller, 68260 Kingersheim')
     expect(results[0].kind).toBe('Salle de sport')
   })
 
   it('ne montre pas deux fois le même lieu connu des deux côtés', async () => {
-    const fetchImpl = serve(
-      [feature('One Fitness Club', [7.315, 47.7888], { osm_key: 'leisure', osm_value: 'fitness_centre' })],
-      [mapboxFeature('One Fitness Club', [7.3151, 47.7889])],
-    )
-    expect(await search('one fitness', { near: GUEBWILLER, fetchImpl, token: 'test' })).toHaveLength(1)
-  })
-
-  it('un token refusé ne casse rien : Photon suffit', async () => {
-    const fetchImpl = serve([feature("McDonald's", [7.223, 47.9017])], [], { mapboxFails: true })
-    const results = await search('macdo', { near: GUEBWILLER, fetchImpl, token: 'périmé' })
-    expect(results.map((p) => p.short)).toEqual(["McDonald's"])
-  })
-
-  it('lit la position et le genre d’un résultat Mapbox', () => {
-    const place = fromMapbox(mapboxFeature('One Fitness Club', [7.315, 47.7888]))
-    expect([place.lon, place.lat]).toEqual([7.315, 47.7888])
-    expect(place.kind).toBe('Salle de sport')
+    const fetchImpl = photon([feature('One Fitness Club', [7.315, 47.7888], { osm_key: 'leisure', osm_value: 'fitness_centre' })])
+    expect(await search('one fitness', { near: GUEBWILLER, fetchImpl, apple: plans(7.3151, 47.7889) })).toHaveLength(1)
   })
 })
 
@@ -450,6 +417,72 @@ describe('le classement par ressemblance', () => {
       fromPhoton(feature('Paris', [2.348, 48.853], { osm_key: 'place', osm_value: 'city', state: 'Île-de-France' })),
     ]
     expect(rankPlaces(places, GUEBWILLER_LOIN, 'paris')[0].kind).toBe('Ville')
+  })
+})
+
+/**
+ * On appelle une ville par le début de son nom. Relevé le 26 décembre 2026 depuis
+ * Paris : « Chamonix » menait à un hameau, 22 km avant Chamonix-Mont-Blanc, et
+ * « Aix » à un hameau de Lorraine, sans Aix-en-Provence dans les trois premiers.
+ */
+describe('une ville appelée par le début de son nom', () => {
+  const PARIS = { lat: 48.86, lon: 2.35 }
+  const lieu = (nom, genre, at) => fromPhoton(feature(nom, at, { osm_key: 'place', osm_value: genre }))
+  const commune = (nom, population, at) =>
+    fromBan({ geometry: { coordinates: at }, properties: { type: 'municipality', name: nom, score: 0.8, population } })
+  const noms = (places, tapé, near = PARIS) => rankPlaces(places, near, tapé).map((p) => p.short)
+
+  it('passe devant le hameau ou le village lointain qui s’appelle juste ainsi', () => {
+    const chamonix = [lieu('Chamonix', 'hamlet', [6.612, 46.03]), lieu('Chamonix-Mont-Blanc', 'town', [6.87, 45.923])]
+    expect(noms(chamonix, 'chamonix')[0]).toBe('Chamonix-Mont-Blanc')
+    expect(noms(chamonix, 'chamonix', null)[0]).toBe('Chamonix-Mont-Blanc')
+    const charleville = [lieu('Charleville', 'village', [3.666, 48.814]), lieu('Charleville-Mézières', 'town', [4.721, 49.774])]
+    expect(noms(charleville, 'Charleville')[0]).toBe('Charleville-Mézières')
+  })
+
+  it('laisse devant le village d’à côté, même appelé par son début', () => {
+    const troyes = { lat: 48.297, lon: 4.074 }
+    expect(noms([commune('Aix-les-Bains', 32406, [5.91, 45.69]), lieu('Aix-en-Othe', 'village', [3.732, 48.223])], 'aix', troyes)[0]).toBe('Aix-en-Othe')
+    expect(noms([lieu('Bühl', 'town', [8.135, 48.695]), lieu('Buhl', 'village', [7.187, 47.929])], 'buhl', { lat: 48.08, lon: 7.36 })[0]).toBe('Buhl')
+  })
+
+  it('se reconnaît à sa population : la Base Adresse range tout sous « commune »', () => {
+    const aix = [commune('Aix', 352, [2.39, 45.613]), commune('Aix-en-Provence', 149695, [5.406, 43.541]), commune('Aix-les-Bains', 32406, [5.91, 45.69])]
+    expect(aix.map((p) => p.kind)).toEqual(['Village', 'Ville', 'Ville'])
+    expect(noms(aix, 'aix')).toEqual(['Aix-les-Bains', 'Aix-en-Provence', 'Aix'])
+    expect(commune('Sans compte', undefined, [2, 48]).kind).toBe('Ville')
+  })
+
+  it('n’est pas l’écho d’un village du même nom, plus proche', () => {
+    // Castres, dans l'Aisne, compte 246 habitants ; celle du Tarn, 42 505.
+    const castres = [lieu('Castres', 'village', [3.24, 49.806]), lieu('Castres', 'town', [2.24, 43.606])]
+    expect(noms(castres, 'castres')).toEqual(['Castres', 'Castres'])
+    expect(rankPlaces(castres, PARIS, 'castres')[0].kind).toBe('Ville')
+  })
+
+  it('se trouve même derrière une dizaine de lieux-dits du même nom', async () => {
+    // La Base Adresse rend d'abord les noms exacts : à sept réponses, « Villefranche »
+    // n'était que des lieux-dits et des rues.
+    const place = (type, name, at, more) => ({ geometry: { coordinates: at }, properties: { type, name, score: 0.85, ...more } })
+    const annuaire = [
+      ...Array.from({ length: 12 }, (_, i) => place('locality', 'Villefranche', [2 + i / 4, 47])),
+      place('municipality', 'Villefranche-sur-Saône', [4.719, 45.989], { population: 36172 }),
+    ]
+    const fetchImpl = async (url) => {
+      const { host, searchParams } = new URL(url)
+      return { ok: true, json: async () => ({ features: host === 'data.geopf.fr' ? annuaire.slice(0, searchParams.get('limit')) : [], results: [] }) }
+    }
+    expect((await search('villefranche', { near: PARIS, fetchImpl }))[0].short).toBe('Villefranche-sur-Saône')
+  })
+
+  it('suffit : la recherche ne pose pas deux questions de plus', async () => {
+    const asked = []
+    const fetchImpl = async (url) => {
+      asked.push(new URL(url).host)
+      return { ok: true, json: async () => ({ features: String(url).includes('photon') ? [feature('Aix-les-Bains', [5.91, 45.69], { osm_key: 'place', osm_value: 'town' })] : [], results: [] }) }
+    }
+    expect((await search('aix', { near: PARIS, fetchImpl }))[0].short).toBe('Aix-les-Bains')
+    expect(asked.sort()).toEqual(['data.geopf.fr', 'photon.komoot.io'])
   })
 })
 
@@ -825,13 +858,17 @@ describe('la position, chez les autres', () => {
       return { ok: true, json: async () => ({ features: [], results: [] }) }
     }
     const ici = { lat: 47.123456, lon: 7.654321 }
-    await search('parcs', { near: ici, fetchImpl, token: 'essai' })
-    await search('12 rue de la gare', { near: ici, fetchImpl, token: 'essai' })
+    await search('parcs', { near: ici, fetchImpl })
+    await search('12 rue de la gare', { near: ici, fetchImpl })
     expect(asked.some((u) => u.includes('47.12') && u.includes('7.65'))).toBe(true)
     for (const url of asked) {
       expect(url).not.toContain('47.123')
       expect(url).not.toContain('7.654')
     }
+    // Chacun est nommé dans la page « Confidentialité » : un service de plus se dit là-bas.
+    expect([...new Set(asked.map((url) => new URL(url).host))].sort()).toEqual([
+      'data.geopf.fr', 'nominatim.openstreetmap.org', 'photon.komoot.io', 'recherche-entreprises.api.gouv.fr',
+    ])
   })
 })
 
