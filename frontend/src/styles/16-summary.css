@@ -38,8 +38,10 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  height: min(46vh, 440px);
-  height: min(46cqh, 440px);
+  /* 418 px : le titre, la phrase, les vignettes et les boutons. L'image prend ce qui
+     reste, entière dès l'ouverture sur un iPhone SE, où son haut se perdait. */
+  height: clamp(220px, 100vh - 418px, min(46vh, 440px));
+  height: clamp(220px, 100cqh - 418px, min(46cqh, 440px));
   padding: 16px;
   border-radius: var(--r);
   border: 1px solid var(--line);
@@ -66,7 +68,7 @@
   line-height: 1.45;
   color: var(--text-2);
 }
-/* Les modèles défilent de côté : cinq vignettes ne tiennent pas en largeur. */
+/* Les modèles défilent de côté : sept vignettes ne tiennent pas en largeur. */
 .sharesheet__strip {
   display: flex;
   /* Sur un petit écran la page défile : sans ça, les vignettes s'écrasaient. */

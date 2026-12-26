@@ -290,11 +290,13 @@ const SKY = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR
 test("une sortie se partage sans carte, ou sur une photo où tout se lit", async ({ page }) => {
   // Un iPhone resté en iOS 15 ne sait pas arrondir un rectangle : aucune image ne s'y faisait.
   await page.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect })
+  await page.setViewportSize({ width: 375, height: 667 })
   await openRun(page)
   await page.getByRole('button', { name: /^Partager la sortie/ }).first().click()
   const sheet = page.getByRole('dialog', { name: 'Partager la sortie' })
   await sheet.getByRole('radio', { name: 'Sans carte' }).click()
-  await expect(sheet.getByAltText('Aperçu : Sans carte')).toBeVisible()
+  // Sur un iPhone SE, le haut de l'image se perdait sous le titre.
+  await expect(sheet.getByAltText('Aperçu : Sans carte')).toBeInViewport({ ratio: 0.99 })
 
   const chooser = page.waitForEvent('filechooser')
   await sheet.getByRole('radio', { name: 'Photo' }).click()
