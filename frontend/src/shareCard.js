@@ -37,11 +37,11 @@ function painter(canvas, w = W, h = H) {
   const css = getComputedStyle(document.documentElement)
   const color = (name, fallback) => css.getPropertyValue(name).trim() || fallback
   const family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif'
-  const write = (words, x, y, size, fill, { weight = 600, align = 'left' } = {}) => {
+  const write = (words, x, y, size, fill, { weight = 600, align = 'left', wide } = {}) => {
     ctx.font = `${weight} ${size}px ${family}`
     ctx.fillStyle = fill
     ctx.textAlign = align
-    ctx.fillText(words, x, y)
+    ctx.fillText(words, x, y, wide)
   }
   return {
     ctx,
@@ -86,7 +86,7 @@ export function drawRunCard(canvas, entry, verdict = null, behind = null) {
     veil(740, 1000, 740, H - 740)
     if (points) {
       paintTrace(ctx, points, behind.paces, 15, route, PACES, true)
-      write([behind.credit, '© OpenMapTiles © OpenStreetMap'].filter(Boolean).join(' '), W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
+      write([behind.credit, '© OpenMapTiles © OpenStreetMap'].filter(Boolean).join(' '), W - 40, H - 28, 22, muted, { weight: 500, align: 'right', wide: W - 80 })
     } else drawTrace(ctx, entry, { x: 712, y: 610, w: 300, h: 300, width: 10, base: route, dot: text, shades: PACES, edge: true })
   } else {
     drawTrace(ctx, entry, { x: 80, y: 150, w: 920, h: 640, width: 14, base: route, dot: text, shades: PACES })

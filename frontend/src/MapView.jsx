@@ -7,8 +7,9 @@ import { cyclewaysOnDevice } from './engine/client'
 import { CYCLE_LAYERS, addCycleLayer, refreshCycleLinks, setEngineCycles, loadOptions, mapToken, styleByKey, traceColors } from './mapStyles'
 import { rememberCamera } from './camera'
 import { DEM } from './mapPaint'
+import { terrain } from './contours'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
-import { PHOTO_PROTOCOL, loadPhoto } from './photoTiles'
+import { PHOTO_PROTOCOL, creditPhotos, loadPhoto } from './photoTiles'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, labelSide, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
@@ -27,6 +28,9 @@ import { DIRECTIONS } from './FiltersSheet.jsx'
 // vers ce protocole ce qui est sur l'appareil. Voir `offlineMaps.js`.
 maplibregl.addProtocol(OFFLINE_PROTOCOL, loadOffline)
 maplibregl.addProtocol(PHOTO_PROTOCOL, loadPhoto)
+// Le relief de « Nature », partagé entre son ombrage et ses courbes de niveau.
+maplibregl.addProtocol('dem-shared', async (...request) => (await terrain()).sharedDemProtocol(...request))
+maplibregl.addProtocol('dem-contour', async (...request) => (await terrain()).contourProtocol(...request))
 
 // La carte en course, comme un GPS de voiture : inclinée, assez proche pour
 // lire le prochain carrefour, et le coureur placé bas dans la partie visible
@@ -260,6 +264,7 @@ export default function MapView({
         { once: true },
       )
     }
+    instance.on('idle', () => creditPhotos(instance))
     instance.on('load', collapseAttribution)
     instance.on('styledata', collapseAttribution)
     instance.on('idle', collapseAttribution)

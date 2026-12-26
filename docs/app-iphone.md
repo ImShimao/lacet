@@ -241,18 +241,31 @@ Rues, Clair et Papier. Fjord, Forêt, Rues et Papier partent du même style « L
 repeint par `mapPaint.js` ; Nuit repeint le style « Dark ». Nuit et Forêt ajoutent le relief ombré, absent hors ligne.
 Avec Satellite et Nature, cela fait huit fonds, deux rangées pleines. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
 
-**Satellite** et **Nature** partent eux aussi de « Liberty », et y ajoutent les données de
-l'IGN, libres (Licence Ouverte 2.0) et sans clé. Mapbox en est parti le 26 décembre 2026.
+**Satellite** et **Nature** partent eux aussi de « Liberty », et y ajoutent des données
+ouvertes et sans clé, dans les treize pays. Mapbox en est parti le 26 décembre 2026.
 
-- **Satellite** (`layPhotos`) glisse les photos de la BD ORTHO entre les rues dessinées et
-  leurs noms. Elles couvrent la France et l'outre-mer. Au-delà, l'IGN rend une image d'un
-  blanc pur, ou rien : `photoTiles.js` efface ce blanc, et la carte sombre dessinée dessous
-  prend la suite. Sa couche générale (`ORTHOIMAGERY.ORTHOPHOTOS`) montre aussi le reste du
-  monde, vu de loin, mais sans en dire ni l'auteur ni la licence : elle ne sert pas.
-  Une sortie en télécharge environ 2 Mo par kilomètre (mesuré à Annecy, sortie simulée).
-- **Nature** (`layNature`) ajoute le relief ombré et les sommets, partout, puis, en France,
-  les courbes de niveau, les sentiers et le nom des bois, lus dans les tuiles vectorielles de
-  « Plan IGN ». La carte de l'IGN toute faite s'arrête net à la frontière ; celle-ci continue.
+- **Satellite** (`layPhotos`) glisse deux couches entre les rues dessinées et leurs noms. De
+  loin, jusqu'au zoom 14, les images de satellite assemblées par Mapterhorn. De près, dès le
+  zoom 12, la photo aérienne que publie chaque pays : `photoServices.js` dit à qui la
+  demander et où, `photoTiles.js` la charge. Passé sa frontière, un service rend du vide,
+  blanc ou noir : il est effacé, la photo du voisin bouche le trou et, sans elle, la carte
+  sombre dessinée dessous se montre.
+  - La même photo se charge aussi en seize fois moins d'images, sous la plus nette : elle
+    arrive la première. Sans elle, le survol 3D montrait la carte dessinée par carrés.
+  - Le « i » de la carte et l'image partagée ne citent que les services dont une photo
+    s'est montrée ; la page « Sources » les cite tous, avec leur licence.
+  - **Sans photo nette** : Andorre, Madère et les Açores (personne n'y en publie d'assez fine), le
+    Schleswig-Holstein (Kiel, Lübeck : son service refuse les demandes d'une app) et le
+    Luxembourg (le sien ne répondait pas le 26 décembre 2026 ; une entrée à ajouter à la table
+    quand il reviendra).
+  - Un service qui change d'adresse rend sa région à la carte dessinée, jusqu'à la version
+    suivante de l'app. Un service muet est laissé une minute, puis redemandé.
+  - Le Mecklembourg-Poméranie écrit son nom en tout petit sur chacune de ses images.
+  - Une sortie en télécharge environ 2 Mo par kilomètre (mesuré à Annecy, sortie simulée).
+- **Nature** (`layNature`) ajoute partout le relief ombré, les courbes de niveau et les
+  sommets. Le relief vient de Mapterhorn, qui réunit les meilleurs relevés de chaque pays ; le
+  téléphone y trace lui-même les courbes (`contours.js`, bibliothèque `maplibre-contour`). En
+  France, les tuiles vectorielles de « Plan IGN » ajoutent des sentiers et le nom des bois.
 
 ## Apple Santé et Strava
 

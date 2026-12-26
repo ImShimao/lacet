@@ -4,9 +4,16 @@
 import maplibregl from 'maplibre-gl'
 import { loadOptions, styleByKey } from './mapStyles'
 import { offlineRequest } from './offlineMaps'
+import { shownCredits } from './photoTiles'
 
 const SCALE = 3
 const WAIT_MS = 9000
+
+/** Qui citer en plus d'OpenStreetMap, `has` disant quelles sources a la carte : le relief, l'IGN, et les pays dont une photo s'y voit. */
+export function creditOf(has) {
+  const names = [(has('far') || has('contours')) && 'Mapterhorn', has('ign') && 'IGN', ...(has('photos') ? shownCredits : [])].filter(Boolean)
+  return names.length ? `© ${names.join(' · ')}` : ''
+}
 
 /**
  * La carte autour de `line`, en `w` × `h` pixels : l'image, la trace en pixels de
@@ -14,6 +21,9 @@ const WAIT_MS = 9000
  */
 export async function mapBehind(line, styleKey, w, h, padding) {
   const entry = styleByKey(styleKey)
+  // L'image ne cite que ses photos à elle ; la carte de l'écran retrouve les siennes ensuite.
+  const before = [...shownCredits]
+  shownCredits.clear()
   const host = document.createElement('div')
   host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w / SCALE}px;height:${h / SCALE}px`
   document.body.append(host)
@@ -36,11 +46,12 @@ export async function mapBehind(line, styleKey, w, h, padding) {
           const { x, y } = map.project(c)
           return [x * SCALE, y * SCALE]
         })
-        resolve({ image, points, dark: entry.contrast === 'dark', credit: ['ign', 'photos'].some((id) => map.getSource(id)) && '© IGN' })
+        resolve({ image, points, dark: entry.contrast === 'dark', credit: creditOf((id) => map.getSource(id)) })
       })
     })
   } finally {
     map?.remove()
     host.remove()
+    for (const name of before) shownCredits.add(name)
   }
 }

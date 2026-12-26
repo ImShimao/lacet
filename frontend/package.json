@@ -25,6 +25,7 @@
     "@capacitor/status-bar": "^8.0.3",
     "@fontsource-variable/inter": "^5.2.8",
     "@revenuecat/purchases-capacitor": "^15.2.0",
+    "maplibre-contour": "^0.2.0",
     "maplibre-gl": "^5.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

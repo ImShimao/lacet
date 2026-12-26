@@ -1,7 +1,7 @@
 // Fonds de carte disponibles. Tous partent d'OpenFreeMap (usage commercial autorisé,
-// sans quota), repeints par `mapPaint.js` ; « Satellite » et « Nature » y ajoutent les
-// photos et le relief de l'IGN (Licence Ouverte : usage commercial compris). Aucun ne
-// demande de clé.
+// sans quota), repeints par `mapPaint.js` ; « Satellite » y ajoute les photos aériennes que
+// publie chaque pays, « Nature » le relief de Mapterhorn : des données ouvertes, usage
+// commercial compris. Aucun ne demande de clé.
 //
 // CARTO (clé obligatoire en usage commercial), Esri (compte ArcGIS) et les
 // tuiles d'openstreetmap.org (réservées à un usage léger) ont été retirés avant
@@ -480,7 +480,7 @@ export const MAP_STYLES = [
     label: 'Satellite',
     swatch: '#3d4a35',
     contrast: 'dark',
-    description: 'Photo aérienne avec le nom des rues : les parcs, les chemins de terre. En France seulement.',
+    description: 'Photo aérienne avec le nom des rues : les parcs, les chemins de terre. Nette presque partout.',
     style: `${OPENFREEMAP}/liberty`,
     transform: (style) => layPhotos(paintMap(frenchLabels(style), 'photo')),
     offline: 'topo',
@@ -518,7 +518,7 @@ export const MAP_STYLES = [
     label: 'Nature',
     swatch: '#d7e2c6',
     contrast: 'light',
-    description: 'Relief ombré, sentiers et sommets. En France, aussi les courbes de niveau et le nom des bois.',
+    description: 'Relief ombré, courbes de niveau, sentiers et sommets. En France, aussi le nom des bois.',
     style: `${OPENFREEMAP}/liberty`,
     transform: (style) => layNature(paintMap(frenchLabels(style), 'nature')),
   },

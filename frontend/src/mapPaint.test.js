@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
+import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { paintMap, paintNight, shadeRelief } from './mapPaint'
 import { MAP_STYLES, offlineStyleFor, styleByKey } from './mapStyles'
+import { PHOTO_SERVICES } from './photoServices'
 
 /** Les fonds repeints : un style que MapLibre refuserait laisse une carte vide. */
 
@@ -104,17 +105,56 @@ describe('« Satellite » et « Nature »', () => {
     for (const { style, transform } of MAP_STYLES) expect(JSON.stringify([style, transform(LIBERTY)])).not.toMatch(/mapbox|token/i)
   })
 
-  it('les photos couvrent les rues dessinées, jamais leurs noms', () => {
+  it('les photos couvrent les rues dessinées, jamais leurs noms : celles des pays par-dessus la vue de loin', () => {
     const all = ids('satellite')
-    expect(all.indexOf('photos')).toBeGreaterThan(all.indexOf('road_minor'))
-    expect(all.indexOf('photos')).toBeLessThan(all.indexOf('highway-name-minor'))
+    const order = ['road_minor', 'far', 'photos', 'highway-name-minor'].map((id) => all.indexOf(id))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(order[0]).toBeGreaterThanOrEqual(0)
   })
 
-  it('les photos viennent toutes de la BD ORTHO, sous Licence Ouverte', () => {
-    // La couche générale de l'IGN y mêle, vues de loin, des images du monde entier dont
-    // sa fiche ne dit ni l'auteur ni la licence.
-    const photos = Object.values(drawn('satellite').sources).filter((source) => source.type === 'raster').flatMap((source) => source.tiles)
-    expect(photos.map((url) => new URL(url.split('photo-ign://')[1]).searchParams.get('LAYER'))).toEqual(['HR.ORTHOIMAGERY.ORTHOPHOTOS'])
+  it('en survol, la photo la plus légère arrive la première, sous la plus nette', () => {
+    const { sources, layers } = drawn('satellite')
+    const order = ['far', 'photos-under', 'photos'].map((id) => layers.findIndex((l) => l.id === id))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(order).not.toContain(-1)
+    // Seize fois moins d'images pour le même écran, demandées au même chargeur.
+    expect((sources['photos-under'].tileSize / sources.photos.tileSize) ** 2).toBe(16)
+    expect(sources['photos-under'].tiles).toEqual(sources.photos.tiles)
+    // Le survol vole au zoom 14,8 : le dessous y est, et la vue de loin n'y est plus.
+    expect(Math.log2(512 / sources['photos-under'].tileSize) + 14.8).toBeGreaterThan(sources['photos-under'].minzoom)
+  })
+
+  it('la vue de loin ne s’arrête qu’une fois les photos des pays affichées', () => {
+    const [far, photos] = ['far', 'photos'].map((id) => drawn('satellite').layers.find((l) => l.id === id))
+    expect(photos.minzoom).toBeLessThan(far.maxzoom)
+    // De près, là où un pays n'a pas de photo nette, la carte dessinée se lit mieux qu'une tache floue.
+    expect(far.maxzoom).toBe(14)
+  })
+
+  it('le « i » de la carte cite chaque pays dont elle peut montrer la photo', () => {
+    const { attribution } = drawn('satellite').sources.photos
+    for (const { credit } of PHOTO_SERVICES) expect(attribution.split(' · ').filter((name) => name.replace('© ', '') === credit)).toHaveLength(1)
+  })
+
+  it('les courbes de niveau ne s’arrêtent plus à la frontière : le téléphone les trace, d’après le relief', () => {
+    const { layers, sources } = drawn('mapbox-outdoors')
+    // Il ne reste à l'IGN que ce qu'il est seul à savoir : ses sentiers et le nom des bois.
+    expect(layers.filter((l) => l.source === 'ign').map((l) => l.id)).toEqual(['trails', 'woods'])
+    for (const id of ['relief', 'contours', 'altitudes']) {
+      const [tiles] = sources[layers.find((l) => l.id === id).source].tiles
+      expect(tiles).toMatch(/^dem-(shared|contour):/)
+    }
+  })
+
+  it('aucune courbe au ras de la mer, et une sur cinq porte son altitude', () => {
+    const [lines, names] = ['contours', 'altitudes'].map((id) => {
+      const { filter } = featureFilter(drawn('mapbox-outdoors').layers.find((l) => l.id === id).filter)
+      return (properties) => filter({ zoom: 14 }, { type: 2, properties })
+    })
+    expect([-20, 0, 20, 100].map((ele) => lines({ ele, level: 0 }))).toEqual([false, false, true, true])
+    expect(names({ ele: 100, level: 1 })).toBe(true)
+    expect(names({ ele: 120, level: 0 })).toBe(false)
+    expect(names({ ele: 0, level: 1 })).toBe(false)
   })
 
   it('les courbes de niveau et les sentiers de l’IGN passent sous les rues, au-dessus de l’ombrage', () => {

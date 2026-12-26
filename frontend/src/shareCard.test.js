@@ -72,7 +72,9 @@ describe('ce qui passe derrière la trace', () => {
   it('crédite aussi l’IGN quand le fond montre ses photos ou son relief', () => {
     const { canvas, calls } = canevas()
     drawRunCard(canvas, sortie, null, { image: { width: 1080, height: 1350 }, points: [[0, 0], [9, 9]], paces: null, dark: true, credit: '© IGN' })
-    expect(said(calls)).toContain('© IGN © OpenMapTiles © OpenStreetMap')
+    const { args } = calls.find((c) => c.args[0] === '© IGN © OpenMapTiles © OpenStreetMap')
+    // Aux frontières allemandes, les noms sont longs : ils se resserrent au lieu de sortir de l'image.
+    expect(args[3]).toBe(1000)
   })
 
   it('pose une photo sans la déformer, centrée, et ne la crédite pas aux cartes', () => {

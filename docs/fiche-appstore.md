@@ -77,7 +77,7 @@ LACET+ (ABONNEMENT FACULTATIF)
 • Aller d'un point A à un point B, passer par un lieu choisi, contourner une zone
 • Cartes hors ligne de zones entières
 • Survol 3D, et boucles comparées côte à côte
-• Fonds de carte Satellite (en France) et Nature
+• Fonds de carte Satellite et Nature
 • Douze logos au choix pour l'app
 La note A, B, C, le guidage à la voix et le SMS à un proche restent gratuits.
 
@@ -167,7 +167,7 @@ LACET+ (OPTIONAL SUBSCRIPTION)
 • Go from A to B, pass through a place you pick, steer around an area
 • Offline maps of whole areas
 • 3D flyover, and loops compared side by side
-• Satellite (in France) and Nature map styles
+• Satellite and Nature map styles
 • Twelve logos to choose from for the app
 The A, B, C grade, voice guidance and the text message to a contact stay free.
 

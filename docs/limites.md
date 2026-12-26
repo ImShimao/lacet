@@ -100,10 +100,12 @@ payer tant que l'app reste petite.
 
 | Service | Sert à | Vente autorisée ? | Coût | État |
 |---|---|---|---|---|
-| OpenFreeMap | Les huit fonds : à lui seul, ou sous les données de l'IGN | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
+| OpenFreeMap | Les huit fonds : à lui seul, ou sous les photos et le relief | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
 | OpenTopoMap | Ancien fond Nature | Oui (CC-BY-SA), usage léger | 0 € | **Retiré** le 12 décembre 2026 |
-| IGN (photos BD ORTHO, Plan IGN) | Photos de Satellite, courbes et sentiers de Nature, en France | Oui : Licence Ouverte 2.0, aucune limite de débit annoncée pour les tuiles ([conditions](https://cartes.gouv.fr/cgu), lues le 26 décembre 2026). Le service peut changer ou s'arrêter sans dédommagement | 0 € | En service depuis le 26 décembre 2026 |
-| Mapbox | Anciens fonds Satellite et Nature, recherche de secours | Oui, avec une clé | 0 € jusqu'à 200 000 tuiles image et 50 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | **Retiré** le 26 décembre 2026 : l'IGN à la place |
+| IGN (photos BD ORTHO, Plan IGN) | Photos de Satellite, sentiers et bois de Nature, en France | Oui : Licence Ouverte 2.0, aucune limite de débit annoncée pour les tuiles ([conditions](https://cartes.gouv.fr/cgu), lues le 26 décembre 2026). Le service peut changer ou s'arrêter sans dédommagement | 0 € | En service depuis le 26 décembre 2026 |
+| Mapbox | Anciens fonds Satellite et Nature, recherche de secours | Oui, avec une clé | 0 € jusqu'à 200 000 tuiles image et 50 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | **Retiré** le 26 décembre 2026 : des données ouvertes à la place |
+| Photos des autres pays (22 services publics, `photoServices.js`) | Photos de Satellite hors de France | Oui : données ouvertes, à condition de citer chacun (page « Sources »). La Suisse demande qu'on lui écrive au-delà d'environ 20 000 personnes par jour. En Italie, les photos sont sous CC BY 4.0, mais rien ne dit si une app peut se servir de leur serveur | 0 € | En service depuis le 26 décembre 2026 |
+| Mapterhorn | Relief et courbes de Nature, vues de loin de Satellite | Oui, sans limite de débit, copie et hors ligne permis, à condition de renvoyer à [ses sources](https://mapterhorn.com/attribution) | 0 € | En service depuis le 26 décembre 2026 |
 | CARTO, Esri, openstreetmap.org | Anciens fonds | Non sans clé ni compte | — | **Retirés** |
 | IGN (altitude, France) | D+ | Oui, 5 requêtes/s par appareil | 0 € | Gardé |
 | AWS Terrain Tiles | Relief 3D, ombres du fond Forêt, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
@@ -164,7 +166,7 @@ Décidée, mais pas maintenant. À faire dans cet ordre le jour où on la lance 
   (`explain.js`). Les miles existent aussi (« Mon compte › Langue et unités »).
 - **Fonds de carte vendables** : CARTO, Esri et openstreetmap.org retirés ;
   Nuit, Clair et Plan passent sur OpenFreeMap. Satellite et Nature, un temps chez
-  Mapbox, prennent les photos et les données de l'IGN depuis le 26 décembre 2026.
+  Mapbox, vivent de données ouvertes depuis le 26 décembre 2026.
 
 - **Valhalla public en calcul de secours** : retiré (`remote.js` supprimé).
   Sans rues, l'app le dit au lieu de proposer un tracé non noté.
@@ -193,5 +195,5 @@ _(rien pour l'instant)_
 ---
 
 Données cartographiques © contributeurs OpenStreetMap (ODbL) ·
-Fonds de carte © OpenFreeMap, © OpenMapTiles, © IGN · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
+Fonds de carte © OpenFreeMap, © OpenMapTiles, © Mapterhorn, © IGN · Photos aériennes : `photoServices.js` · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
 OpenTopoData dans le moteur de référence

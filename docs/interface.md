@@ -125,8 +125,8 @@ d'exposition ne sert à rien tant qu'on ignore *où*. En la parcourant du
 doigt, le point correspondant s'allume sur la carte.
 
 **Fonds de carte** — huit styles, sans clé d'API : Nuit (sombre, avec les
-bois et le relief), Fjord, Forêt, Satellite, Rues, Clair, Papier et Nature. Les photos
-de Satellite et les courbes de Nature viennent de l'IGN, en France
+bois et le relief), Fjord, Forêt, Satellite, Rues, Clair, Papier et Nature. Satellite
+montre les photos aériennes que publie chaque pays ; le téléphone trace les courbes de Nature
 ([le détail](app-iphone.md#les-fonds-de-carte)). Le bouton « calques » de la colonne de droite
 ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque
 **Pistes cyclables**, en trois traits : épais pour une piste à part (piste, voie

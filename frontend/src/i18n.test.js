@@ -12,6 +12,8 @@ const { DICTIONARIES, dec, lang, languageChoice, locale, onLang, setLang, startL
 const { load, wipe } = await import('./storage')
 const { stepText, routeName, engineText } = await import('./stepText')
 const { distanceWords } = await import('./guidance')
+const { MAP_STYLES } = await import('./mapStyles')
+const { GAINS } = await import('./Paywall.jsx')
 
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
 
@@ -173,6 +175,11 @@ describe('les phrases des écrans', () => {
   it('ont toutes leur traduction', () => {
     expect(phrases.length).toBeGreaterThan(1000)
     expect(phrases.filter(([, phrase]) => !(phrase in DICTIONARIES.en))).toEqual([])
+  })
+
+  it('celles rangées dans un tableau aussi : la recherche ci-dessus ne les voit pas', () => {
+    const listed = [...MAP_STYLES.flatMap(({ label, description }) => [label, description]), ...GAINS.flatMap(([, name, detail]) => [name, detail])]
+    expect(listed.filter((phrase) => !(phrase in DICTIONARIES.en))).toEqual([])
   })
 })
 

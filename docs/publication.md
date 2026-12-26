@@ -126,7 +126,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 | Guidage vocal écran verrouillé, activité en direct | Cartes hors ligne (« Télécharger une zone ») |
 | Recalcul hors parcours | |
 | SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
-| Historique, bilan, export GPX | Fonds Satellite (en France) et Nature, météo et vent pris en compte |
+| Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
 | | Défis, séries, records détaillés, trace coloriée par allure |
 | | Douze logos pour l'app et son ouverture |
 | | Séances : courir et marcher, vite et doucement, en côte, écrites comme on les dirait |

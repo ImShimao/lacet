@@ -33,7 +33,7 @@ const ISLANDS = [
 ]
 
 /** Le point (lon, lat) est-il dans le polygone ? Rayon lancé vers l'est. */
-function inside(lon, lat, ring) {
+export function inside(lon, lat, ring) {
   let hit = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i]

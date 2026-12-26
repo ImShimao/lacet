@@ -66,11 +66,12 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
    Dans « Mon compte › Apparence », choisir un autre logo : iOS l'annonce, l'icône change sur l'écran d'accueil, et
    l'ouverture suivante prend ses couleurs.
 3. « Mon compte › Apparence » : les huit fonds apparaissent en vignettes sur l'endroit affiché.
-4. « Satellite », en France : les photos sont nettes, avec le nom des rues, et suivent le doigt sans à-coup. À la
-   frontière (Bâle, Kehl), la photo laisse la place à une carte sombre, sans bord blanc.
-5. « Nature », en forêt : courbes de niveau avec leur altitude, sentiers en pointillé, nom des bois. Pendant une
-   sortie, la carte qui tourne reste fluide sur ces deux fonds.
-6. Après une sortie sur « Satellite », « Partager » : l'image « Carte » montre la photo, et « © IGN » en bas.
+4. « Satellite » : les photos sont nettes, avec le nom des rues, et suivent le doigt sans à-coup. À la frontière
+   (Bâle, Kehl), la photo du pays voisin prend la suite : sa couleur change un peu, sans bord blanc ni trou.
+5. « Nature », en montagne : courbes de niveau avec leur altitude, en France comme en Suisse ou en Allemagne. En
+   France, aussi des sentiers en pointillé et le nom des bois. Pendant une sortie, la carte qui tourne reste fluide
+   sur ces deux fonds.
+6. Après une sortie sur « Satellite », « Partager » : l'image « Carte » montre la photo, et « © Mapterhorn · IGN » en bas.
 
 ## Hors de l'app
 

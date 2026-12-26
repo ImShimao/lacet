@@ -268,10 +268,10 @@ Le détail : [Comment c'est fait](docs/architecture.md),
 * **Une carte hors ligne pèse lourd en ville** : une quinzaine de mégaoctets pour
   une boucle de 10 km en plein centre, contre un ou deux à la campagne. Un
   plafond de 40 Mo par parcours empêche que ça dérape.
-* **« Satellite » s'arrête à la frontière** : ses photos aériennes sont celles de
-  l'IGN, qui couvrent la France et l'outre-mer. Ailleurs, une carte sombre prend la suite.
-  Aucun fond ne demande de clé ; le détail par service est dans
-  [limites.md](docs/limites.md).
+* **« Satellite » n'est pas nette partout** : elle montre les photos aériennes que publie
+  chaque pays. En Andorre, à Madère, aux Açores, au Luxembourg et dans le Schleswig-Holstein,
+  une carte sombre prend la suite de près. Aucun fond ne demande de clé ; le détail par
+  service est dans [limites.md](docs/limites.md).
 * **L'aperçu dans un navigateur n'a ni GPS, ni voix, ni baromètre**, ni écran de
   verrouillage : ils n'existent que dans l'app installée.
 
@@ -385,7 +385,8 @@ Code lisible, pas réutilisable : [tous droits réservés](LICENSE) · Fait avec
 
 <sub>Rues © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL),
 servies par Overpass et [lacet-data](https://github.com/ImShimao/lacet-data) ·
-fonds de carte © OpenFreeMap, © OpenMapTiles, © IGN · altitudes IGN RGE ALTI
+fonds de carte © OpenFreeMap, © OpenMapTiles, © Mapterhorn, © IGN · photos aériennes des
+[services publics de chaque pays](frontend/src/photoServices.js) · altitudes IGN RGE ALTI
 · relief Mapzen / Copernicus EU-DEM · recherche de lieux Photon
 (Komoot) et Nominatim · météo MET Norway</sub>
 

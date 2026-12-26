@@ -43,7 +43,8 @@ dépôt, dont l'adresse s'ajoute à `SOURCES` (voir `engine/archive.js`).
 
 Aucune clé d'API n'est nécessaire. Données © OpenStreetMap (Overpass et les
 archives de `lacet-data`), altitude IGN puis tuiles AWS — OpenTopoData côté
-serveur, qui n'envoie pas d'en-têtes CORS —, vent Open-Meteo, fonds de carte OpenFreeMap et IGN, recherche de lieux Photon (Komoot) et
+serveur, qui n'envoie pas d'en-têtes CORS —, vent Open-Meteo, fonds de carte OpenFreeMap, relief Mapterhorn et photos
+aériennes de chaque pays, recherche de lieux Photon (Komoot) et
 Nominatim — plus, en France, la Base Adresse Nationale et le répertoire Sirene, et Plans
 d'Apple sur l'iPhone : OpenStreetMap ignore les enseignes ouvertes trop récemment.
 

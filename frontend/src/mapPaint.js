@@ -10,6 +10,8 @@
  * les rues, les chemins, le vert et l'eau ; le reste se tait.
  */
 
+import { CONTOUR_TILES, SHADE_TILES } from './contours'
+import { PHOTO_CREDITS } from './photoServices'
 import { PHOTO_PROTOCOL } from './photoTiles'
 
 const PALETTES = {
@@ -216,7 +218,7 @@ export function paintMap(style, name) {
   return { ...style, layers }
 }
 
-// Le relief du survol, de « Forêt », « Nuit » et « Nature » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
+// Le relief du survol, de « Forêt » et de « Nuit » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
 // Au-delà du zoom 12, elles n'apportent rien en France (mesuré le 19 octobre
 // 2026 : les zooms 13 et 14 ne font qu'agrandir les mêmes données).
 export const DEM = {
@@ -228,6 +230,9 @@ export const DEM = {
   attribution: 'Relief : Mapzen / Copernicus EU-DEM',
 }
 
+// Ses sources (l'IGN, swisstopo, Copernicus…) demandent à être citées : sa page les nomme toutes.
+const MAPTERHORN = '<a href="https://mapterhorn.com/attribution" target="_blank">© Mapterhorn</a>'
+
 const FOREST_SHADE = {
   'hillshade-exaggeration': 0.5,
   'hillshade-shadow-color': '#0c1a13',
@@ -236,34 +241,41 @@ const FOREST_SHADE = {
 }
 
 /** Le relief ombré sous les routes, pour « Forêt », « Nuit » et « Nature ». */
-export function shadeRelief(style, paint = FOREST_SHADE) {
+export function shadeRelief(style, paint = FOREST_SHADE, relief = DEM) {
   const at = style.layers.findIndex((layer) => ROAD.test(layer.id))
   return {
     ...style,
-    sources: { ...style.sources, relief: DEM },
+    sources: { ...style.sources, relief },
     layers: [...style.layers.slice(0, at), { id: 'relief', type: 'hillshade', source: 'relief', paint }, ...style.layers.slice(at)],
   }
 }
 
-// La BD ORTHO, sous Licence Ouverte. La couche générale (`ORTHOIMAGERY.ORTHOPHOTOS`) y mêle,
-// vues de loin, des images du monde entier dont l'IGN ne dit ni l'auteur ni la licence.
-const PHOTOS =
-  'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=HR.ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg'
-
 /**
- * « Satellite » : les photos de l'IGN entre la carte dessinée et ses noms. Elles
- * s'arrêtent à la France, outre-mer compris : ailleurs, la carte dessinée se montre.
+ * « Satellite » : les photos entre la carte dessinée et ses noms. De loin, celles des
+ * satellites européens, d'un seul tenant et d'une seule couleur (`far`) ; de près, celle que
+ * publie chaque pays (`photoTiles.js`). Là où il n'y en a pas, la carte dessinée se montre.
  */
 export function layPhotos(style) {
   const at = style.layers.findIndex((layer) => layer.layout?.['text-field'])
+  const photos = { type: 'raster', tiles: [`${PHOTO_PROTOCOL}://{z}/{x}/{y}`], minzoom: 14, maxzoom: 19 }
   return {
     ...style,
     sources: {
       ...style.sources,
-      // 128 : à 256, l'image bave sur un écran de téléphone.
-      photos: { type: 'raster', tiles: [`${PHOTO_PROTOCOL}://${PHOTOS}`], tileSize: 128, minzoom: 6, maxzoom: 19, attribution: '© IGN' },
+      far: { type: 'raster', tiles: ['https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp'], tileSize: 256, maxzoom: 13, attribution: MAPTERHORN },
+      // La même photo en seize fois moins d'images, donc là la première. Sans elle, le survol montrait la
+      // carte dessinée par carrés, là où la photo tardait : 3,7 % de l'écran en 4G simulée, 0,4 % avec.
+      'photos-under': { ...photos, tileSize: 512 },
+      // 128 : à 256, l'image bave sur un écran de téléphone. `creditPhotos` réduit ces noms à ceux qu'on voit.
+      photos: { ...photos, tileSize: 128, attribution: `© ${PHOTO_CREDITS.join(' · ')}` },
     },
-    layers: [...style.layers.slice(0, at), { id: 'photos', type: 'raster', source: 'photos' }, ...style.layers.slice(at)],
+    layers: [
+      ...style.layers.slice(0, at),
+      { id: 'far', type: 'raster', source: 'far', maxzoom: 14 },
+      { id: 'photos-under', type: 'raster', source: 'photos-under', minzoom: 13 },
+      { id: 'photos', type: 'raster', source: 'photos', minzoom: 12 },
+      ...style.layers.slice(at),
+    ],
   }
 }
 
@@ -276,17 +288,25 @@ const NATURE_SHADE = {
 // Un trottoir n'est pas un sentier : du même brun, ils couvraient les rues du centre de Strasbourg.
 const NATURE_PATHS = ['match', ['get', 'subclass'], ['footway', 'pedestrian', 'steps', 'cycleway'], '#c4937a', PALETTES.nature.path]
 // Une courbe de niveau sur cinq, plus épaisse, porte son altitude.
-const BOLD = ['in', 'MAITRESSE', ['get', 'symbo']]
+const BOLD = ['==', ['get', 'level'], 1]
+// Les vagues sont dans ces altitudes aussi : au large de Nice, elles faisaient des centaines de courbes à zéro.
+const ON_LAND = ['>', ['get', 'ele'], 0]
 const label = (color) => ({ 'text-color': color, 'text-halo-color': '#f8f6ea', 'text-halo-width': 1.5 })
 
 /**
- * « Nature » : le relief ombré, les sommets et les chemins, visibles de plus loin.
- * En France, les tuiles vectorielles de l'IGN ajoutent les courbes de niveau, ses
- * sentiers (en pointillés : OpenStreetMap ne les a pas tous) et le nom des bois.
- * Sa carte entière s'arrête net à la frontière ; celle-ci continue.
+ * « Nature » : le relief ombré, ses courbes de niveau, les sommets et les chemins, visibles
+ * de plus loin. En France, les tuiles vectorielles de l'IGN ajoutent ses sentiers (en
+ * pointillés : OpenStreetMap ne les a pas tous) et le nom des bois.
  */
 export function layNature(style) {
-  const shaded = shadeRelief(style, NATURE_SHADE)
+  const shaded = shadeRelief(style, NATURE_SHADE, {
+    type: 'raster-dem',
+    tiles: [SHADE_TILES],
+    encoding: 'terrarium',
+    tileSize: 512,
+    maxzoom: 13,
+    attribution: MAPTERHORN,
+  })
   const layers = shaded.layers.map((layer) => {
     if (/path_pedestrian$/.test(layer.id)) return { ...layer, minzoom: 12, paint: { ...layer.paint, 'line-color': NATURE_PATHS } }
     return layer.id.endsWith('path_pedestrian_edge') ? { ...layer, minzoom: 12 } : layer
@@ -298,18 +318,24 @@ export function layNature(style) {
     ...shaded,
     sources: {
       ...shaded.sources,
-      // Dès le zoom 13, courbes et sentiers y sont tous : au-delà, les mêmes en plus de tuiles.
+      contours: { type: 'vector', tiles: [CONTOUR_TILES], minzoom: 11, maxzoom: 14 },
+      // Dès le zoom 13, les sentiers y sont tous : au-delà, les mêmes en plus de tuiles.
       ign: { type: 'vector', tiles: ['https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf'], minzoom: 12, maxzoom: 13, attribution: '© IGN' },
     },
     layers: [
       ...layers.slice(0, under),
-      ign('contours', 'line', 'oro_courbe', {
+      {
+        id: 'contours',
+        type: 'line',
+        source: 'contours',
+        'source-layer': 'contours',
+        filter: ON_LAND,
         paint: {
-          'line-color': ['case', ['in', 'GLACIER', ['get', 'symbo']], '#7fa8c9', '#a67c4e'],
+          'line-color': '#a67c4e',
           'line-width': ['case', BOLD, 1.2, 0.6],
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.35, 14, 0.6],
         },
-      }),
+      },
       ign('trails', 'line', 'routier_chemin', {
         filter: ['in', ['get', 'symbo'], ['literal', ['CHEMIN', 'SENTIER']]],
         paint: {
@@ -320,12 +346,16 @@ export function layNature(style) {
         },
       }),
       ...layers.slice(under, names),
-      ign('altitudes', 'symbol', 'oro_courbe', {
+      {
+        id: 'altitudes',
+        type: 'symbol',
+        source: 'contours',
+        'source-layer': 'contours',
         minzoom: 13,
-        filter: BOLD,
-        layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['get', 'texte'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
+        filter: ['all', BOLD, ON_LAND],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['to-string', ['get', 'ele']], 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
         paint: label('#84592b'),
-      }),
+      },
       ign('woods', 'symbol', 'toponyme_ocs_ponc', {
         minzoom: 13,
         filter: ['in', ['get', 'symbo'], ['literal', ['BOIS', 'LIEU-DIT_NON_HABITE']]],

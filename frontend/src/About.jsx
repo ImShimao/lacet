@@ -7,6 +7,7 @@ import { isAndroid } from './android'
 import { TERMS_URL, sitePage } from './Paywall.jsx'
 import { Go } from './AccountParts.jsx'
 import { canBuy, usePlus } from './plus'
+import { PHOTO_SERVICES } from './photoServices'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
@@ -219,7 +220,9 @@ async function openLink(url) {
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */
 const SOURCES = [
   ['Rues et chemins', '© contributeurs OpenStreetMap (ODbL)'],
-  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles ; en France, photos aériennes et Plan IGN © IGN (Licence Ouverte)'],
+  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles ; relief et vues de loin © Mapterhorn (mapterhorn.com/attribution) ; en France, Plan IGN © IGN (Licence Ouverte)'],
+  ['Photos aériennes', [...new Set(PHOTO_SERVICES.map(({ credit, licence }) => `${credit} (${licence})`))].join(', ')],
+  ['Licences des photos', 'creativecommons.org/licenses/by/4.0 et govdata.de/dl-de/by-2-0 ; aux frontières, Lacet assemble les photos de deux pays'],
   ['Altitudes', 'IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne'],
   ['Recherche de lieux', 'Photon (Komoot) et Nominatim ; en France, Base Adresse Nationale et répertoire Sirene (Insee)'],
   ['Vent', 'MET Norway (CC BY 4.0)'],

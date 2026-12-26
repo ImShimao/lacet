@@ -264,7 +264,7 @@ export const tilesFor = (geometry, template) => planTiles(geometry, template).ur
  *
  * Le style est tantôt une URL, tantôt un objet. Et il peut empiler plusieurs
  * couches : n'en garder qu'une donnerait hors ligne une carte à moitié vide. Ce
- * que `transform` ajoute (relief ombré, courbes de l'IGN) n'en fait pas partie,
+ * que `transform` ajoute (relief ombré, courbes de niveau, photos) n'en fait pas partie,
  * et manque donc hors ligne.
  */
 async function describeStyle(source) {
