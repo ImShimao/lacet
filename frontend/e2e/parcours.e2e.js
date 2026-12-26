@@ -178,6 +178,21 @@ test('tirée vers le haut, la petite fiche ne laisse pas voir la carte sous elle
   await expect(page.locator('.shell')).toHaveAttribute('data-dragging')
 })
 
+test('le doigt qui monte depuis les vignettes ouvre aussi la fiche', async ({ page, context }) => {
+  // Vu sur un vrai écran le 26 décembre 2026 : la rangée défile de côté, et le système
+  // prenait pour lui le doigt qui montait. La fiche ne suivait pas.
+  await openLoop(page)
+  await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+  const card = await page.locator('.rcard').first().boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const touch = (type, up) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: card.x + 40, y: card.y + 30 - up }] })
+  await touch('touchStart', 0)
+  for (const up of [10, 30, 60, 100, 150]) await touch('touchMove', up)
+  await touch('touchEnd')
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
+})
+
 test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
   // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
   await page.addInitScript(() => {

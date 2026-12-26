@@ -98,6 +98,9 @@
   mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  /* Une rangée qui défile oublie le `pan-x` de son panneau : redit ici, le doigt qui
+     monte depuis une vignette ouvre la fiche au lieu d'être pris pour un défilement. */
+  touch-action: pan-x;
   scrollbar-width: none;
 }
 .cards::-webkit-scrollbar {
