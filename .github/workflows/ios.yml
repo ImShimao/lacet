@@ -20,6 +20,16 @@ name: App iPhone (IPA)
 
 on:
   workflow_dispatch:
+    inputs:
+      # Le 26 décembre 2026, GitHub n'avait plus de Mac à puce Apple : un quart
+      # d'heure d'attente, puis l'abandon, deux fois de suite, pour une version
+      # prête. Les Mac à puce Intel ont le même Xcode et leur propre file :
+      #     gh workflow run ios.yml -f mac=macos-26-intel
+      mac:
+        description: Le Mac qui compile
+        type: choice
+        default: macos-26
+        options: [macos-26, macos-26-intel]
   push:
     branches: [main]
     paths:
@@ -149,17 +159,20 @@ jobs:
     # SDK de deux versions en retard peut n'être jamais enregistrée par un iPhone
     # récent : l'app s'installe, l'extension est ignorée, et l'activité en direct
     # reste vide — constaté sur un iPhone sous iOS 27.
-    runs-on: macos-26
+    # Sur un envoi (`push`), il n'y a pas de choix : c'est le Mac habituel.
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     defaults:
       run:
         working-directory: frontend
 
     steps:
-      # Les trois derniers commits font le « Quoi de neuf » de la source SideStore.
+      # Les trois derniers commits **qui changent l'app** font le « Quoi de neuf » de
+      # la source SideStore. Avec trois commits en tout, une doc ou un essai corrigés
+      # y prenaient la place d'une nouveauté.
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 20
 
       # Le numéro calculé par le travail de publication : le même, une seule fois.
       - name: Numéro de version
