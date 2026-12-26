@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from 'vitest'
-import { figuresOf, templatesFor } from './shareCard'
+import { drawRunCard, figuresOf, templatesFor } from './shareCard'
 import { setUnits } from './units'
 
 /**
  * Ce que dit l'image partagée : les chiffres de la sortie, dans l'unité choisie,
- * et seulement les modèles qui ont de quoi se dessiner.
+ * et seulement les modèles qui ont de quoi se dessiner ; et ce qui passe derrière
+ * la trace, carte ou photo.
  */
 afterEach(() => setUnits('km'))
 
@@ -39,8 +40,41 @@ describe('les chiffres partagés', () => {
 
 describe('les modèles d’image', () => {
   it('ne proposent la trace et les kilomètres que s’il y en a', () => {
-    expect(templatesFor(course).map((t) => t.key)).toEqual(['card', 'figures', 'band'])
+    expect(templatesFor(course).map((t) => t.key)).toEqual(['plain', 'photo', 'figures', 'band'])
     const complete = { ...course, track: [[7, 47], [7.01, 47.01]], splits: [{ km: 1 }, { km: 2 }] }
-    expect(templatesFor(complete).map((t) => t.key)).toEqual(['card', 'trace', 'figures', 'band', 'splits'])
+    expect(templatesFor(complete).map((t) => t.key)).toEqual(['card', 'plain', 'photo', 'trace', 'figures', 'band', 'splits'])
+  })
+})
+
+// jsdom ne connaît ni canevas ni tracés : celui-ci note chaque appel, et les réglages du moment.
+globalThis.Path2D ??= class {}
+function canevas() {
+  const calls = []
+  const answers = { measureText: { width: 100 }, createLinearGradient: { addColorStop() {} } }
+  const ctx = new Proxy({}, {
+    get: (set, name) => set[name] ?? ((...args) => (calls.push({ name, args, set: { ...set } }), answers[name])),
+    set: (set, name, value) => ((set[name] = value), true),
+  })
+  return { canvas: { getContext: () => ctx }, calls }
+}
+
+describe('ce qui passe derrière la trace', () => {
+  const sortie = { ...course, ranAt: '2026-12-26T09:00:00Z', name: 'Boucle du lac', track: [[7, 47], [7.01, 47.01], [7, 47.02]] }
+  const said = (calls) => calls.filter((c) => c.name === 'fillText').map((c) => c.args[0])
+
+  it('borde la trace d’angles ronds : vifs, ils piquaient la carte à chaque demi-tour', () => {
+    const { canvas, calls } = canevas()
+    drawRunCard(canvas, sortie, null, { image: { width: 1080, height: 1350 }, points: [[0, 0], [500, 0], [0, 9]], paces: null, dark: true })
+    expect(calls.find((c) => c.name === 'stroke').set.lineJoin).toBe('round')
+    expect(said(calls)).toContain('© OpenMapTiles © OpenStreetMap')
+  })
+
+  it('pose une photo sans la déformer, centrée, et ne la crédite pas aux cartes', () => {
+    const { canvas, calls } = canevas()
+    drawRunCard(canvas, sortie, null, { image: { naturalWidth: 4000, naturalHeight: 3000 }, dark: true })
+    expect(calls.find((c) => c.name === 'drawImage').args.slice(1)).toEqual([-360, 0, 1800, 1350])
+    expect(calls.some((c) => c.name === 'stroke')).toBe(true)
+    expect(said(calls)).toEqual(expect.arrayContaining(['Lacet', '10,00', 'Boucle du lac']))
+    expect(said(calls)).not.toContain('© OpenMapTiles © OpenStreetMap')
   })
 })

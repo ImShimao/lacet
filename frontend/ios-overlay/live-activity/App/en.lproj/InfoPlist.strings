@@ -3,5 +3,5 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "During a run, Lacet keeps following your location with the screen locked, for the distance and the voice guidance.";
 "NSMotionUsageDescription" = "Lacet measures the elevation of your runs with the phone’s barometer, much more accurate than GPS altitude.";
 "NSPhotoLibraryAddUsageDescription" = "Lacet adds the image you choose to save to your photos.";
-"NSCameraUsageDescription" = "Lacet opens the camera only when you take a photo for your profile.";
+"NSCameraUsageDescription" = "Lacet opens the camera only when you take a photo, for your profile or to share a run.";
 "Parcours GPX" = "GPX route";

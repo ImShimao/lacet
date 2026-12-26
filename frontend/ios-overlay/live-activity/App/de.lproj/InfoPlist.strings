@@ -3,5 +3,5 @@
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Während eines Laufs folgt Lacet deinem Standort auch bei gesperrtem Bildschirm, für Distanz und Sprachführung.";
 "NSMotionUsageDescription" = "Lacet misst die Höhenmeter deiner Läufe mit dem Barometer des Handys, viel genauer als mit der GPS-Höhe.";
 "NSPhotoLibraryAddUsageDescription" = "Lacet legt das Bild, das du sichern möchtest, in deinen Fotos ab.";
-"NSCameraUsageDescription" = "Lacet öffnet die Kamera nur, wenn du ein Foto für dein Profil aufnimmst.";
+"NSCameraUsageDescription" = "Lacet öffnet die Kamera nur, wenn du ein Foto aufnimmst, für dein Profil oder um einen Lauf zu teilen.";
 "Parcours GPX" = "GPX-Strecke";

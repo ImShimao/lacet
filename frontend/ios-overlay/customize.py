@@ -45,7 +45,7 @@ def info_plist() -> None:
     # Sans celle du baromètre (`AltimeterPlugin.swift`), iOS ferme l'app à la
     # première lecture au lieu de poser la question. De même pour les photos
     # (« Enregistrer l'image », au partage) et l'appareil photo, qu'iOS propose
-    # de lui-même là où l'on choisit sa photo de profil.
+    # de lui-même là où l'on choisit une photo, pour son profil ou sous une sortie.
     english = (OVERLAY / "live-activity/App/en.lproj/InfoPlist.strings").read_text(encoding="utf-8")
     plist.update(re.findall(r'^"(NS\w+)" = "(.+)";$', english, re.M))
     plist["NSLocationAlwaysUsageDescription"] = plist["NSLocationAlwaysAndWhenInUseUsageDescription"]

@@ -258,7 +258,7 @@ avec des identifiants anonymes. Lacet lui-même ne collecte rien.
       [l'App Store les lit dans l'app](https://developer.apple.com/forums/thread/836440),
       pas dans cette fiche. La compilation vérifie déjà qu'elles y sont.
 - [ ] Sur l'iPhone, partager une sortie puis « Enregistrer l'image », et choisir
-      « Prendre une photo » pour le profil : chaque fois, iOS demande l'accès.
+      « Prendre une photo » pour le profil ou pour l'image partagée : iOS demande l'accès.
 - [ ] Refaire sur l'iPhone les six étapes des notes, depuis TestFlight, position
       refusée et écran verrouillé compris : la sortie simulée n'a encore tourné que
       sur un ordinateur. Depuis la France, chercher « Cupertino » mène au même bouton.

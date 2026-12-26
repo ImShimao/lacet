@@ -8,10 +8,15 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 ## 1. Partage en image
 
 1. Termine une sortie courte, puis ouvre son bilan et touche « Partager ».
-2. **Attendu** : la feuille de partage iOS s'ouvre avec une image (la carte de la sortie).
-3. Si l'image échoue, le texte doit partir à sa place. Provoque l'échec en coupant le réseau si besoin.
-4. Touche « Copier » puis colle dans Notes : l'image doit être nette, et son fond transparent.
-5. Dans une story (Instagram ou Snapchat) : le fond transparent doit rester.
+2. **Attendu** : « Carte », « Sans carte », « Photo », puis les quatre autocollants. « Partager » ouvre la
+   feuille d'iOS avec l'image choisie.
+3. « Photo » : iOS propose la photothèque et l'appareil photo. Essaie les deux, une photo prise debout et une
+   prise en largeur : la photo est droite, « Lacet » et les chiffres se lisent.
+4. « Changer de photo » en remet une autre. Fermer le choix sans rien prendre ne change rien.
+5. En mode avion : « Carte » disparaît, « Sans carte » prend sa place, et une phrase le dit.
+6. Si l'image échoue, le texte doit partir à sa place.
+7. Sur « Trace », touche « Copier » puis colle dans Notes : l'image doit être nette, et son fond transparent.
+8. Dans une story (Instagram ou Snapchat) : le fond transparent doit rester.
 
 ## 2. Profil d'altitude et baromètre
 

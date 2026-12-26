@@ -265,10 +265,13 @@ y est en cinq bleus, du plus clair, rapide, au plus foncé : le jaune et le roug
 restent aux passages à surveiller. Une vieille sortie sans trace garde ses
 chiffres, et ne montre rien de ce qui lui manque.
 
-**Partager** (`ShareSheet.jsx`, `shareCard.js`) : cinq images. Le fond de carte de la
-première (`shareMap.js`) vient d'une carte dessinée hors de l'écran ; sans réseau, la
-trace part seule. La trace posée sur la carte s'arrête à 200 m du départ et de
-l'arrivée : une boucle part de chez soi.
+**Partager** (`ShareSheet.jsx`, `shareCard.js`) : trois images entières, « Carte », « Sans
+carte » et « Photo », puis quatre autocollants à fond transparent. Le fond de carte de la
+première (`shareMap.js`) vient d'une carte dessinée hors de l'écran ; sans réseau, sa
+vignette disparaît, une phrase le dit et « Sans carte » prend sa place. La trace posée
+sur la carte s'arrête à 200 m du départ et de l'arrivée : une boucle part de chez soi.
+La photo, prise ou choisie sur le téléphone, est recadrée en son centre et ne s'enregistre
+nulle part ; un voile sombre, en haut et en bas, laisse lire le logo et les chiffres.
 
 **Un appui long sur la carte** nomme le lieu et propose quatre choses : partir
 d'ici, passer par là, y aller, éviter ce coin (`MapPanels.jsx`). « Passer par là »

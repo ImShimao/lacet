@@ -99,6 +99,8 @@ test("au bas de la fiche d'une boucle, le retour est toujours là", async ({ pag
   // Descendue, la fiche passe par-dessus les boutons de la carte.
   await sheetBody(page).evaluate((el) => el.scrollTo(0, el.scrollHeight))
   await expect(page.locator('.shell')).toHaveAttribute('data-raised', 'true')
+  // Elle finit de monter : manqué en route, le bouton serait cherché en défilant, et la fiche redescendrait.
+  await page.locator('.side').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => {}))
   await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
   await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
 })
@@ -253,8 +255,8 @@ test.describe('en vue « Orbite »', () => {
   })
 })
 
-test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
-  // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
+/** Une sortie enregistrée, ouverte depuis « Mes parcours ». */
+async function openRun(page) {
   await page.addInitScript(() => {
     const track = Array.from({ length: 60 }, (_, i) => [6.129 + Math.cos(i / 9) * 0.01, 45.899 + Math.sin(i / 9) * 0.01])
     localStorage.setItem('lacet.v1', JSON.stringify({ history: [{ ranAt: new Date().toISOString(), name: 'Boucle du lac', sport: 'run', actual_distance_m: 9000, actual_duration_s: 3500, track }] }))
@@ -268,6 +270,11 @@ test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
   await routes.click()
   await page.getByRole('button', { name: /Boucle du lac/ }).first().click()
   await expect(page.locator('.rundet')).toBeVisible()
+}
+
+test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
+  // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
+  await openRun(page)
   // Du rouge derrière la fiche : ce qui dépasse de l'arrondi le cache.
   await page.addStyleTag({ content: '.stage { background: red } .map { visibility: hidden }' })
   await page.waitForTimeout(400)
@@ -275,6 +282,35 @@ test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
   const corner = await page.screenshot({ clip: { x: head.x, y: head.y + 1, width: 2, height: 1 } })
   const surface = await page.locator('.side').evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(await coloursIn(page, corner)).not.toContain(surface)
+})
+
+// Un ciel tout blanc : la photo sur laquelle des mots blancs se lisent le moins.
+const SKY = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4//8/AAX+Av4zEpUUAAAAAElFTkSuQmCC', 'base64')
+
+test("une sortie se partage sans carte, ou sur une photo où tout se lit", async ({ page }) => {
+  // Un iPhone resté en iOS 15 ne sait pas arrondir un rectangle : aucune image ne s'y faisait.
+  await page.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect })
+  await openRun(page)
+  await page.getByRole('button', { name: /^Partager la sortie/ }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Partager la sortie' })
+  await sheet.getByRole('radio', { name: 'Sans carte' }).click()
+  await expect(sheet.getByAltText('Aperçu : Sans carte')).toBeVisible()
+
+  const chooser = page.waitForEvent('filechooser')
+  await sheet.getByRole('radio', { name: 'Photo' }).click()
+  await (await chooser).setFiles({ name: 'ciel.png', mimeType: 'image/png', buffer: SKY })
+  const image = sheet.getByAltText('Aperçu : Photo')
+  await expect(image).toBeVisible()
+  const grey = await image.evaluate((img) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight }).getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const at = (x, y) => Math.max(...ctx.getImageData(x, y, 1, 1).data.slice(0, 3))
+    return { sky: at(540, 500), besideLogo: at(320, 98), besideFigures: at(900, 1130) }
+  })
+  expect(grey.sky).toBe(255)
+  // Du blanc sur un gris de 118 au plus : 4,5 pour 1.
+  expect(grey.besideLogo).toBeLessThan(118)
+  expect(grey.besideFigures).toBeLessThan(118)
 })
 
 test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {

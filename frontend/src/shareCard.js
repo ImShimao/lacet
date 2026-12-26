@@ -23,6 +23,8 @@ const H = 1350
 // carte de nuit. Vert, jaune et rouge disent autre chose dans l'app.
 const BLUE = '#4c87ff'
 const PACES = ['#dbe7ff', '#a4c1ff', BLUE, '#3768cf', '#2a4f9e']
+// Le bord de la trace, qui la détache d'une carte ou d'une photo.
+const EDGE = '#0a0d11'
 
 /**
  * Le canevas au format voulu (la carte par défaut), ses couleurs (celles de
@@ -54,34 +56,45 @@ function painter(canvas, w = W, h = H) {
 }
 
 /**
- * La carte de la sortie : la trace en grand, la distance, trois chiffres. `map`
- * est le fond de carte et la trace qui s'y pose (`shareMap.js`) ; sans lui, la
- * trace est dessinée seule. `verdict` : la phrase de l'arrivée, s'il y en a une.
+ * La carte de la sortie : la trace en grand, la distance, trois chiffres.
+ * `behind` est ce qui passe derrière : un fond de carte et la trace qui s'y pose
+ * (`shareMap.js`), ou une photo, sans `points`, où la trace se fait petite pour la
+ * laisser voir. Sans lui, la trace est dessinée seule. `verdict` : la phrase de
+ * l'arrivée, s'il y en a une.
  */
-export function drawRunCard(canvas, entry, verdict = null, map = null) {
+export function drawRunCard(canvas, entry, verdict = null, behind = null) {
   const p = painter(canvas)
   const { ctx, write, route } = p
-  const [bg, text, muted] = map ? (map.dark ? ['#0e1216', '#ffffff', '#c8d0d9'] : ['#ffffff', '#0e1216', '#45515e']) : [p.bg, p.text, p.muted]
+  const [bg, text, muted] = behind ? (behind.dark ? ['#0e1216', '#ffffff', '#c8d0d9'] : ['#ffffff', '#0e1216', '#45515e']) : [p.bg, p.text, p.muted]
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  if (map) {
-    ctx.drawImage(map.image, 0, 0, W, H)
-    // Le seul fondu de l'image : sous les chiffres, des noms de rues.
-    const veil = ctx.createLinearGradient(0, 820, 0, 1010)
-    veil.addColorStop(0, `${bg}00`)
-    veil.addColorStop(1, `${bg}f2`)
-    ctx.fillStyle = veil
-    ctx.fillRect(0, 820, W, H - 820)
-    stroke(ctx, `M${map.points.map((q) => q.join(' ')).join('L')}`, 24, '#0a0d11')
-    paintTrace(ctx, map.points, map.paces, 15, route, PACES)
-    write('© OpenMapTiles © OpenStreetMap', W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
+  if (behind) {
+    // L'image couvre tout le cadre, centrée : une photo couchée perd ses côtés, jamais ses proportions.
+    const { image, points } = behind
+    const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height]
+    const scale = Math.max(W / w, H / h)
+    ctx.drawImage(image, (W - w * scale) / 2, (H - h * scale) / 2, w * scale, h * scale)
+    // Deux voiles, sous « Lacet » et sous les chiffres : il y passe des noms de rues, ou un ciel blanc.
+    // Ils montent en courbe : en ligne droite, une photo claire les montrait comme deux barres noires.
+    const veil = (clear, full, y, height) => {
+      const fade = ctx.createLinearGradient(0, clear, 0, full)
+      for (let s = 0; s <= 1; s += 0.125) fade.addColorStop(s, bg + Math.round(242 * s * s * (3 - 2 * s)).toString(16).padStart(2, '0'))
+      ctx.fillStyle = fade
+      ctx.fillRect(0, y, W, height)
+    }
+    veil(320, 40, 0, 320)
+    veil(740, 1000, 740, H - 740)
+    if (points) {
+      paintTrace(ctx, points, behind.paces, 15, route, PACES, true)
+      write('© OpenMapTiles © OpenStreetMap', W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
+    } else drawTrace(ctx, entry, { x: 712, y: 610, w: 300, h: 300, width: 10, base: route, dot: text, shades: PACES, edge: true })
   } else {
     drawTrace(ctx, entry, { x: 80, y: 150, w: 920, h: 640, width: 14, base: route, dot: text, shades: PACES })
   }
   mark(ctx, 64, 60, 76)
   write('Lacet', 160, 114, 50, text, { weight: 800 })
   const day = new Date(entry.ranAt).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
-  if (!map) write(day, W - 80, 110, 34, muted, { align: 'right' })
+  if (!behind) write(day, W - 80, 110, 34, muted, { align: 'right' })
 
   const distance = entry.actual_distance_m || 0
   const seconds = entry.actual_duration_s || 0
@@ -103,7 +116,7 @@ export function drawRunCard(canvas, entry, verdict = null, map = null) {
   })
 
   write(String(routeName(entry.name) || t('Sortie')).slice(0, 44), 80, 1256, 38, text)
-  if (verdict || map) write((verdict || day).slice(0, map ? 34 : 52), 80, 1308, 34, muted, { weight: 500 })
+  if (verdict || behind) write((verdict || day).slice(0, behind ? 34 : 52), 80, 1308, 34, muted, { weight: 500 })
   return canvas
 }
 
@@ -113,8 +126,7 @@ function mark(ctx, x, y, size) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 64, size / 64)
-  ctx.beginPath()
-  ctx.roundRect(0, 0, 64, 64, 15)
+  roundBox(ctx, 0, 0, 64, 64, 15)
   ctx.fillStyle = ink
   ctx.fill()
   ctx.clip()
@@ -133,6 +145,17 @@ function mark(ctx, x, y, size) {
   ctx.restore()
 }
 
+/** Le contour d'un rectangle aux coins ronds. `roundRect` n'existe pas en iOS 15 : aucune image ne s'y faisait. */
+function roundBox(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
 function stroke(ctx, d, width, color) {
   ctx.lineWidth = width
   ctx.strokeStyle = color
@@ -144,24 +167,31 @@ function stroke(ctx, d, width, color) {
  * tronçons par allure par-dessus quand la trace a ses heures, un point au départ.
  * Rien sans trace.
  */
-function drawTrace(ctx, entry, { x, y, w, h, width, base, dot, shades }) {
+function drawTrace(ctx, entry, { x, y, w, h, width, base, dot, shades, edge }) {
   const drawn = sketch(entry.track, w, h, width * 2)
   if (!drawn) return
   ctx.save()
   ctx.translate(x, y)
-  paintTrace(ctx, drawn.points, paceBands(entry.track, entry.track_t), width, base, shades)
+  paintTrace(ctx, drawn.points, paceBands(entry.track, entry.track_t), width, base, shades, edge)
   ctx.fillStyle = dot
   ctx.beginPath()
   ctx.arc(drawn.start[0], drawn.start[1], width * 1.15, 0, 2 * Math.PI)
   ctx.fill()
+  if (edge) {
+    ctx.lineWidth = width * 0.4
+    ctx.strokeStyle = EDGE
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
-/** Un trait de fond, puis chaque tronçon à la couleur de son allure. */
-function paintTrace(ctx, points, bands, width, base, shades) {
+/** Un trait de fond, puis chaque tronçon à la couleur de son allure ; sous eux, avec `edge`, un bord sombre. */
+function paintTrace(ctx, points, bands, width, base, shades, edge = false) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  stroke(ctx, `M${points.map((q) => q.join(' ')).join('L')}`, width, base)
+  const line = `M${points.map((q) => q.join(' ')).join('L')}`
+  if (edge) stroke(ctx, line, width * 1.6, EDGE)
+  stroke(ctx, line, width, base)
   for (const part of bands ? bandPaths(points, bands) : []) stroke(ctx, part.d, width, shades[part.band])
 }
 
@@ -229,8 +259,7 @@ function drawBandSticker(canvas, entry) {
   const S = 1080
   const { ctx, write } = sticker(canvas, S, 320)
   ctx.fillStyle = 'rgba(14, 18, 22, 0.92)'
-  ctx.beginPath()
-  ctx.roundRect(20, 20, S - 40, 280, 56)
+  roundBox(ctx, 20, 20, S - 40, 280, 56)
   ctx.fill()
   ctx.shadowColor = 'transparent'
   const left = entry.track?.length > 1 ? 330 : 80
@@ -261,8 +290,7 @@ function drawSplitsSticker(canvas, entry) {
     const high = 480 * (0.35 + 0.65 * ((hi - s.seconds) / (hi - lo || 1)))
     const x = 50 + i * step
     ctx.fillStyle = s.seconds === lo ? WHITE : BLUE
-    ctx.beginPath()
-    ctx.roundRect(x + step * 0.12, floor - high, step * 0.76, high, Math.min(18, step * 0.3))
+    roundBox(ctx, x + step * 0.12, floor - high, step * 0.76, high, Math.min(18, step * 0.3))
     ctx.fill()
     if (i === 0 || s.km % every === 0) write(String(s.km), x + step / 2, floor + 52, 36, SOFT, { align: 'center' })
     if (s.seconds === lo) best ??= [lapTime(s.seconds), Math.min(S - 110, Math.max(110, x + step / 2)), floor - high - 22]
@@ -273,15 +301,19 @@ function drawSplitsSticker(canvas, entry) {
 }
 
 /**
- * Les images qu'on peut partager pour cette sortie, la carte en premier : la
- * seule qui se lit seule, dans une conversation. Ce qui demande la trace ou les
- * temps au kilomètre n'est offert que si la sortie les a gardés.
+ * Les images qu'on peut partager pour cette sortie. Trois complètes d'abord, qui
+ * se lisent seules dans une conversation : avec la carte, sans elle, sur une
+ * photo. Puis les autocollants. Ce qui demande la trace ou les temps au kilomètre
+ * n'est offert que si la sortie les a gardés. Sans `draw`, l'image attend autre
+ * chose que la sortie : `ShareSheet.jsx` la fait quand la carte ou la photo est là.
  */
 export function templatesFor(entry) {
   const track = entry.track?.length > 1
   const splits = entry.splits?.length > 1
   return [
-    { key: 'card', label: t('Carte'), clear: false, hint: t('Une image complète, à envoyer telle quelle.'), draw: drawRunCard },
+    track && { key: 'card', label: t('Carte'), clear: false, hint: t('Les 200 premiers et derniers mètres sont cachés, pour ne pas montrer ta porte.') },
+    { key: 'plain', label: t('Sans carte'), clear: false, hint: t('Une image complète, à envoyer telle quelle.'), draw: drawRunCard },
+    { key: 'photo', label: t('Photo'), clear: false, hint: t('Ta photo en fond, avec tes chiffres. Elle reste sur ton téléphone.') },
     track && { key: 'trace', label: t('Trace'), clear: true, hint: t('Fond transparent : copie-la, puis colle-la sur une photo de ta story.'), draw: drawTraceSticker },
     { key: 'figures', label: t('Chiffres'), clear: true, hint: t('Fond transparent : tes chiffres, à poser sur une photo.'), draw: drawFiguresSticker },
     { key: 'band', label: t('Bandeau'), clear: true, hint: t('Fond transparent : une ligne à glisser en bas d’une photo.'), draw: drawBandSticker },

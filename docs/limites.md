@@ -81,6 +81,8 @@ Rien de ceci n'a pu être éprouvé hors du téléphone. La marche à suivre pou
   pas encore mesuré sur un iPhone.
 - **L'image partagée avec sa carte** (`shareMap.js`) : une seconde carte MapLibre, hors de
   l'écran, à essayer en mémoire et en temps sur le téléphone.
+- **L'image partagée sur une photo** (`ShareSheet.jsx`) : le choix d'iOS entre la
+  photothèque et l'appareil photo, et une photo de l'iPhone, en HEIC et en 48 mégapixels.
 
 ### À vérifier sur l'iPhone (version 1.1.13)
 

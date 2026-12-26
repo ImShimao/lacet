@@ -72,7 +72,8 @@ tes sorties d'avant, le relief, tes derniers passages sur le même chemin, un
 ressenti à noter, et le reste rangé en bas (parcours prévu, phrases de la voix,
 mesure). La sortie se partage en image, à l'arrivée comme plus tard depuis
 « Mes parcours » : ta trace sur la carte, sans ses 200 premiers et derniers mètres
-pour ne pas montrer ta porte, ou un autocollant à fond transparent (trace,
+pour ne pas montrer ta porte, la même image sans carte, ta photo en fond avec ta trace
+et tes chiffres, ou un autocollant à fond transparent (trace,
 chiffres, bandeau, allure au kilomètre) à copier puis coller sur une photo de
 story. Elle s'exporte aussi en GPX — chaque point à son
 heure et à son altitude — pour une montre, Garmin Connect ou le site de Strava. Et si l'app est fermée en plein effort, par iOS ou par une
