@@ -109,6 +109,8 @@
   height: calc(100vh - clamp(152px, 56vh - 182px, 320px));
   height: calc(100cqh - clamp(152px, 56cqh - 182px, 320px));
   transition: height 0.28s var(--ease);
+  /* L'en-tête d'une sortie, opaque pour rester lisible en défilant, dépassait de l'arrondi. */
+  overflow: hidden;
 }
 /* La comparaison laisse voir la barre qui la ferme, même sur un petit écran. */
 .shell[data-sheet='compare'] .side {

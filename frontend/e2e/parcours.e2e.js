@@ -82,6 +82,17 @@ async function openLoop(page) {
 }
 const sheetBody = (page) => page.locator('.side__body')
 
+/** Les couleurs d'une capture, sans doublon. */
+const coloursIn = (page, shot) => page.evaluate(async (png) => {
+  const image = new Image()
+  image.src = `data:image/png;base64,${png}`
+  await image.decode()
+  const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
+  ctx.drawImage(image, 0, 0)
+  const { data } = ctx.getImageData(0, 0, image.width, image.height)
+  return [...new Set(Array.from({ length: data.length / 4 }, (_, i) => `rgb(${data.slice(i * 4, i * 4 + 3).join(', ')})`))]
+}, shot.toString('base64'))
+
 test("au bas de la fiche d'une boucle, le retour est toujours là", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await openLoop(page)
@@ -161,19 +172,34 @@ test('tirée vers le haut, la petite fiche ne laisse pas voir la carte sous elle
   for (const theme of ['light', 'dark']) {
     await page.evaluate((name) => { document.documentElement.dataset.theme = name }, theme)
     const strip = await page.screenshot({ clip: { x: 0, y: 824, width: 390, height: 20 } })
-    const seen = await page.evaluate(async (png) => {
-      const image = new Image()
-      image.src = `data:image/png;base64,${png}`
-      await image.decode()
-      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
-      ctx.drawImage(image, 0, 0)
-      const { data } = ctx.getImageData(0, 0, image.width, image.height)
-      return [...new Set(Array.from({ length: data.length / 4 }, (_, i) => `rgb(${data.slice(i * 4, i * 4 + 3).join(', ')})`))]
-    }, strip.toString('base64'))
-    expect(seen).toEqual([await page.locator('.side').evaluate((el) => getComputedStyle(el).backgroundColor)])
+    expect(await coloursIn(page, strip)).toEqual([await page.locator('.side').evaluate((el) => getComputedStyle(el).backgroundColor)])
   }
   // Toujours sous le doigt : lâchée, la fiche serait revenue en place toute seule.
   await expect(page.locator('.shell')).toHaveAttribute('data-dragging')
+})
+
+test("la fiche d'une sortie garde ses coins ronds", async ({ page }) => {
+  // Son en-tête, opaque pour rester lisible en défilant, dépassait de l'arrondi.
+  await page.addInitScript(() => {
+    const track = Array.from({ length: 60 }, (_, i) => [6.129 + Math.cos(i / 9) * 0.01, 45.899 + Math.sin(i / 9) * 0.01])
+    localStorage.setItem('lacet.v1', JSON.stringify({ history: [{ ranAt: new Date().toISOString(), name: 'Boucle du lac', sport: 'run', actual_distance_m: 9000, actual_duration_s: 3500, track }] }))
+  })
+  await page.goto('/')
+  const routes = page.getByRole('button', { name: 'Mes parcours', exact: true }).first()
+  await expect(routes).toBeVisible({ timeout: LAUNCH_MS })
+  // Les sorties ne se listent que dans l'app installée. Dit une fois l'écran là : en se
+  // chargeant, Capacitor efface ce qu'on aurait posé avant lui.
+  await page.evaluate(() => { window.Capacitor = { ...window.Capacitor, isNativePlatform: () => true } })
+  await routes.click()
+  await page.getByRole('button', { name: /Boucle du lac/ }).first().click()
+  await expect(page.locator('.rundet')).toBeVisible()
+  // Du rouge derrière la fiche : ce qui dépasse de l'arrondi le cache.
+  await page.addStyleTag({ content: '.stage { background: red } .map { visibility: hidden }' })
+  await page.waitForTimeout(400)
+  const head = await page.locator('.rundet__head').boundingBox()
+  const corner = await page.screenshot({ clip: { x: head.x, y: head.y + 1, width: 2, height: 1 } })
+  const surface = await page.locator('.side').evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await coloursIn(page, corner)).not.toContain(surface)
 })
 
 test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {
