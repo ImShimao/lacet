@@ -159,4 +159,6 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 - départ caché : le trait s'arrête à 200 m de la porte
 - « J'ai l'app : ouvrir dans Lacet » : app fermée, puis app ouverte sur un autre écran ;
   la boucle s'affiche, prête à partir, et « Il manque un bout » si le départ est caché
+  (vu depuis Brave le 26 décembre 2026 ; reste depuis Messages, WhatsApp et Instagram, qui
+  ouvrent le lien chacun à leur façon)
 - le même lien pendant une sortie : elle continue, la boucle s'ouvre une fois le bilan refermé

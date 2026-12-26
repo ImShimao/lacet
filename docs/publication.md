@@ -214,10 +214,11 @@ Après chaque déploiement, vérifier `/`, `/confidentialite.html`, `/boucle.htm
 requête `HEAD`), `/wind` (les quatre champs d'avant, plus `hours`) et un fichier de
 `/packs/`, dont l'app installée se sert.
 
-**Prêt, pas encore en ligne** : le bouton « J'ai l'app : ouvrir dans Lacet » de
-`/boucle.html`. Le prochain déploiement le publie, quel qu'en soit le motif : attendre que
-la version qui sait lire `lacet://loop` soit installée et essayée. Sans l'app, le toucher
-donne une erreur de Safari, qu'une page ne peut ni prévoir ni cacher : d'où « J'ai l'app ».
+**En ligne depuis le 26 décembre 2026** : le bouton « J'ai l'app : ouvrir dans Lacet » de
+`/boucle.html`, essayé le jour même sur un iPhone avec la 1.1.86, la première version qui
+sait lire `lacet://loop`. La dernière mise en ligne sans lui est
+`b2f35282-456d-4c32-b629-fab963fe6fff`. Sans l'app, le toucher donne une erreur de Safari,
+qu'une page ne peut ni prévoir ni cacher : d'où « J'ai l'app ».
 Le jour de l'App Store, un lien universel la remplace (compte payant, fichier
 `apple-app-site-association`) : l'app s'ouvre si on l'a, sinon sa page de l'App Store.
 
