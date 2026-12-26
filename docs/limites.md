@@ -103,7 +103,7 @@ payer tant que l'app reste petite.
 | OpenFreeMap | Les huit fonds : à lui seul, ou sous les données de l'IGN | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
 | OpenTopoMap | Ancien fond Nature | Oui (CC-BY-SA), usage léger | 0 € | **Retiré** le 12 décembre 2026 |
 | IGN (photos BD ORTHO, Plan IGN) | Photos de Satellite, courbes et sentiers de Nature, en France | Oui : Licence Ouverte 2.0, aucune limite de débit annoncée pour les tuiles ([conditions](https://cartes.gouv.fr/cgu), lues le 26 décembre 2026). Le service peut changer ou s'arrêter sans dédommagement | 0 € | En service depuis le 26 décembre 2026 |
-| Mapbox | Anciens fonds Satellite et Nature, recherche de secours | Oui, avec une clé | 0 € jusqu'à 200 000 tuiles image et 100 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | **Retiré** le 26 décembre 2026 : l'IGN à la place |
+| Mapbox | Anciens fonds Satellite et Nature, recherche de secours | Oui, avec une clé | 0 € jusqu'à 200 000 tuiles image et 50 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | **Retiré** le 26 décembre 2026 : l'IGN à la place |
 | CARTO, Esri, openstreetmap.org | Anciens fonds | Non sans clé ni compte | — | **Retirés** |
 | IGN (altitude, France) | D+ | Oui, 5 requêtes/s par appareil | 0 € | Gardé |
 | AWS Terrain Tiles | Relief 3D, ombres du fond Forêt, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
