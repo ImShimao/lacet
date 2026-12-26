@@ -19,8 +19,8 @@ import { t } from './i18n'
  * est souvent celui où l'on n'a plus de réseau pour la reconstituer.
  */
 export default function OfflineControl({ route, mapStyle }) {
-  // Certains fonds ne se gardent pas hors ligne (OpenStreetMap l'interdit) : on
-  // garde alors le fond par défaut, et la pastille le dit.
+  // « Satellite » ne se garde pas hors ligne, ses photos pèsent trop : on garde
+  // alors le fond qui le remplace, et la pastille le dit.
   const style = offlineStyleFor(mapStyle)
   const [entry, setEntry] = useState(() => ({
     stored: offline.isStored(route),

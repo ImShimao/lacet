@@ -238,14 +238,21 @@ les dix secondes.
 
 Six fonds gratuits et sans clé, tous d'OpenFreeMap : Nuit, Fjord, Forêt,
 Rues, Clair et Papier. Fjord, Forêt, Rues et Papier partent du même style « Liberty »,
-repeint par `mapPaint.js` ; Nuit repeint le style « Dark ». Nuit et Forêt ajoutent le relief ombré, absent hors ligne. Le
-satellite et Nature (Mapbox Outdoors, avec courbes de niveau) s'ajoutent avec un
-jeton Mapbox : huit fonds dans l'app, deux rangées pleines. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
+repeint par `mapPaint.js` ; Nuit repeint le style « Dark ». Nuit et Forêt ajoutent le relief ombré, absent hors ligne.
+Avec Satellite et Nature, cela fait huit fonds, deux rangées pleines. Chaque fond a son aperçu et une phrase qui dit à quoi il sert.
 
-Les fonds **Mapbox** (Satellite et Nature) s'ajoutent avec une clé
-publique Mapbox (`pk.…`, gratuite jusqu'à un large quota) : dans
-`frontend/.env` sous `VITE_MAPBOX_TOKEN=` pour le site, et en secret du dépôt
-GitHub du même nom pour l'app iPhone.
+**Satellite** et **Nature** partent eux aussi de « Liberty », et y ajoutent les données de
+l'IGN, libres (Licence Ouverte 2.0) et sans clé. Mapbox en est parti le 26 décembre 2026.
+
+- **Satellite** (`layPhotos`) glisse les photos de la BD ORTHO entre les rues dessinées et
+  leurs noms. Elles couvrent la France et l'outre-mer. Au-delà, l'IGN rend une image d'un
+  blanc pur, ou rien : `photoTiles.js` efface ce blanc, et la carte sombre dessinée dessous
+  prend la suite. Sa couche générale (`ORTHOIMAGERY.ORTHOPHOTOS`) montre aussi le reste du
+  monde, vu de loin, mais sans en dire ni l'auteur ni la licence : elle ne sert pas.
+  Une sortie en télécharge environ 2 Mo par kilomètre (mesuré à Annecy, sortie simulée).
+- **Nature** (`layNature`) ajoute le relief ombré et les sommets, partout, puis, en France,
+  les courbes de niveau, les sentiers et le nom des bois, lus dans les tuiles vectorielles de
+  « Plan IGN ». La carte de l'IGN toute faite s'arrête net à la frontière ; celle-ci continue.
 
 ## Apple Santé et Strava
 

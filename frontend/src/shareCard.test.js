@@ -69,6 +69,12 @@ describe('ce qui passe derrière la trace', () => {
     expect(said(calls)).toContain('© OpenMapTiles © OpenStreetMap')
   })
 
+  it('crédite aussi l’IGN quand le fond montre ses photos ou son relief', () => {
+    const { canvas, calls } = canevas()
+    drawRunCard(canvas, sortie, null, { image: { width: 1080, height: 1350 }, points: [[0, 0], [9, 9]], paces: null, dark: true, credit: '© IGN' })
+    expect(said(calls)).toContain('© IGN © OpenMapTiles © OpenStreetMap')
+  })
+
   it('pose une photo sans la déformer, centrée, et ne la crédite pas aux cartes', () => {
     const { canvas, calls } = canevas()
     drawRunCard(canvas, sortie, null, { image: { naturalWidth: 4000, naturalHeight: 3000 }, dark: true })

@@ -39,7 +39,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 | ✅ | (fait le 12 décembre) **Les rues sont servies par R2** : 1 225 fichiers, 4,9 Go, mêmes octets que GitHub, qui reste en secours. `r2.yml` les recopie le 3 de chaque mois ; après une zone fabriquée à la main, `gh workflow run r2.yml` | `.github/workflows/r2.yml`, `cloudflare/` | — |
 | ✅ | (fait le 11 décembre, `IMPLICIT_SPEED_KMH`) **La note de sécurité était calée sur la France** : seuls les codes `FR:urban/rural` sont compris. Or une route `DE:rural` roule à 100, une `ES:rural` ou `PT:rural` à 90, une `BE-WAL:rural` à 70 | `safety.js` l. 173 et 220, `risk.py` | Table des vitesses implicites des pays de la zone (une dizaine de codes), en Python **et** en JS, avec parité ; mesurer une ville et une campagne par pays |
 | ✅ | ~~Altitude hors de France demandée à Valhalla FOSSGIS~~ (fait le 11 décembre : tuiles AWS), dont l'usage commercial n'est écrit nulle part | `environment.js` | Tuiles d'altitude AWS, déjà utilisées pour le relief |
-| ✅ | Recherche d'adresse : sur l'iPhone, Plans d'Apple et Mapbox (jeton en secret GitHub) répondent déjà avec Photon | `geocode.js`, `api.js` | Rien à faire |
+| 🟠 | **La recherche de Plans d'Apple** : ses résultats sont prévus pour une carte d'Apple ([contrat développeur](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), annexe 6, § 2.4, lu le 26 décembre 2026), et Lacet a la sienne | `PlacesPlugin.swift`, `api.js`, `geocode.js` | À trancher avant l'envoi. Le plus simple : retirer Plans ; Photon, la Base Adresse et Sirene cherchent déjà |
 | ✅ | ~~122 Mo de rues d'Alsace dans l'IPA~~ (fait le 11 décembre) : inutile ailleurs, et ça alourdit le téléchargement | `public/region` | Ne plus les livrer : l'Alsace vient des archives comme le reste |
 | 🟢 | ~~Deux langues pour une zone qui en parle sept~~ (fait le 12 décembre dans l'app, puis sur le site) : la fiche, elle, n'est qu'en français et en anglais | `locales/`, [fiche](fiche-appstore.md) | L'anglais suffit au lancement ; allemand puis espagnol en premier ensuite |
 
@@ -126,7 +126,7 @@ qu'Apple regarde d'abord sur une app de sécurité.
 | Guidage vocal écran verrouillé, activité en direct | Cartes hors ligne (« Télécharger une zone ») |
 | Recalcul hors parcours | |
 | SOS, heure de retour, nuit qui tombe | Survol 3D, comparer deux propositions |
-| Historique, bilan, export GPX | Fonds Satellite et Nature, météo et vent pris en compte |
+| Historique, bilan, export GPX | Fonds Satellite (en France) et Nature, météo et vent pris en compte |
 | | Défis, séries, records détaillés, trace coloriée par allure |
 | | Douze logos pour l'app et son ouverture |
 | | Séances : courir et marcher, vite et doucement, en côte, écrites comme on les dirait |
@@ -291,7 +291,7 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
 | Phase | Contenu | Qui | Durée indicative |
 |---|---|---|---|
 | **0. Administratif** | Compte développeur, micro-entreprise, DSA, banque, R2 activé ✅ | Toi | 1 à 2 semaines (en parallèle) |
-| **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; Mapbox en recherche ; région Alsace hors de l'IPA | Moi | quelques jours |
+| **1. Bloquants techniques** | Retirer AltStore de l'app ; manifeste de confidentialité ; altitude AWS ; région Alsace hors de l'IPA | Moi | quelques jours |
 | **2. Zone** | Vitesses implicites des pays de la zone (Python + JS + parité) ; trois zones d'archives de plus, tout sur R2 ; message hors zone et « Essayer à Annecy » ; une ville et une campagne mesurées par pays ✅ ([résultat](securite.md#la-note-hors-de-france)) | Moi | 1 semaine environ |
 | **3. Lacet+** ✅ | RevenueCat, `requirePlus()`, page d'offre, Restaurer, Gérer, bêta débloquée par le reçu TestFlight | Moi (produits créés par toi dans App Store Connect) | quelques jours |
 | **4. TestFlight** (CI prête) | Signature dans `ios.yml`, bêta interne puis externe (jusqu'à 10 000 testeurs, lien public) ; campagne « À vérifier sur l'iPhone » | Toi + testeurs | 3 à 4 semaines |
@@ -331,7 +331,8 @@ l'IPA reste sans signature, pour SideStore, comme avant.
 |---|---|
 | Apple Developer | 99 $/an |
 | R2 (archives de la zone, 4,9 Go) | 0 € : 10 Go, 10 millions de lectures par mois et la sortie sont gratuits ; au-delà, 0,0185 $ par Go et par mois à partir du 15 mars 2027 |
-| RevenueCat, Cloudflare Workers, Mapbox | 0 € aux volumes d'un lancement |
+| RevenueCat, Cloudflare Workers | 0 € aux volumes d'un lancement |
+| Cartes (OpenFreeMap, IGN) | 0 €, sans clé et sans quota annoncé |
 | Domiciliation (facultatif, pour le DSA) | ≈ 10 à 25 €/mois |
 
 Rentable dès une dizaine d'abonnés annuels.

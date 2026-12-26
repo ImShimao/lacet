@@ -3,12 +3,14 @@
  * hors ligne, et nettes à tous les zooms. « Nuit » repeint le style « Dark »
  * d'OpenFreeMap (`paintNight`).
  *
- * « Fjord », « Rues », « Forêt » et « Papier » partent du style « Liberty », qu'on
+ * Les autres, sauf « Clair », partent du style « Liberty », qu'on
  * repeint une fois téléchargé. Tel quel, il cernait les rues d'orange, hachurait
  * les bâtiments et posait un arrêt de bus à chaque coin : le tracé s'y perdait
  * (capture du 12 décembre 2026, l'île Saint-Louis). Une carte pour courir montre
  * les rues, les chemins, le vert et l'eau ; le reste se tait.
  */
+
+import { PHOTO_PROTOCOL } from './photoTiles'
 
 const PALETTES = {
   fiord: {
@@ -85,6 +87,44 @@ const PALETTES = {
     halo: '#f9f1df',
     waterText: '#2c605e',
   },
+  nature: {
+    land: '#f4f2e7',
+    industry: '#eae6e6',
+    school: '#f2e6cf',
+    wood: '#c9e2b4',
+    grass: '#dcebc4',
+    water: '#9bcfea',
+    sand: '#f1e7c6',
+    building: '#ddd4c5',
+    road: '#ffffff',
+    major: '#fbdf9b',
+    casing: '#c3b698',
+    path: '#9c4a1f',
+    pathEdge: '#fdfaf0',
+    rail: '#b3aca0',
+    text: '#2b3326',
+    halo: '#fbfaf3',
+    waterText: '#1d6c9a',
+  },
+  // Sous les photos : ce qu'on voit là où il n'y en a pas, dans leurs teintes.
+  photo: {
+    land: '#38412f',
+    industry: '#434640',
+    school: '#474736',
+    wood: '#25361f',
+    grass: '#3c4b2c',
+    water: '#1a2b3c',
+    sand: '#5c573f',
+    building: '#4a4d43',
+    road: '#757a6d',
+    major: '#9a9c8c',
+    casing: '#252a20',
+    path: '#cdb98c',
+    rail: '#5a5e53',
+    text: '#ffffff',
+    halo: 'rgba(8, 14, 10, 0.85)',
+    waterText: '#d5f0ff',
+  },
 }
 
 // Ce qui n'aide pas à courir : les commerces et arrêts de bus, les murs en
@@ -126,7 +166,7 @@ const pathEdge = (layer, color) => ({
   paint: { 'line-color': color, 'line-width': ['interpolate', ['exponential', 1.3], ['zoom'], 13, 1.6, 16, 4, 20, 14] },
 })
 
-/** Le style « Liberty » repeint avec la palette `fiord`, `streets`, `forest` ou `paper`. Rend une copie. */
+/** Le style « Liberty » repeint avec une des palettes. Rend une copie. */
 export function paintMap(style, name) {
   const p = PALETTES[name]
   const layers = []
@@ -176,7 +216,7 @@ export function paintMap(style, name) {
   return { ...style, layers }
 }
 
-// Le relief du survol, de « Forêt » et de « Nuit » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
+// Le relief du survol, de « Forêt », « Nuit » et « Nature » : les Terrain Tiles d'AWS (Mapzen), libres et sans clé.
 // Au-delà du zoom 12, elles n'apportent rien en France (mesuré le 19 octobre
 // 2026 : les zooms 13 et 14 ne font qu'agrandir les mêmes données).
 export const DEM = {
@@ -195,13 +235,120 @@ const FOREST_SHADE = {
   'hillshade-accent-color': '#14261c',
 }
 
-/** Le relief ombré sous les routes, pour « Forêt » et « Nuit ». */
+/** Le relief ombré sous les routes, pour « Forêt », « Nuit » et « Nature ». */
 export function shadeRelief(style, paint = FOREST_SHADE) {
   const at = style.layers.findIndex((layer) => ROAD.test(layer.id))
   return {
     ...style,
     sources: { ...style.sources, relief: DEM },
     layers: [...style.layers.slice(0, at), { id: 'relief', type: 'hillshade', source: 'relief', paint }, ...style.layers.slice(at)],
+  }
+}
+
+// La BD ORTHO, sous Licence Ouverte. La couche générale (`ORTHOIMAGERY.ORTHOPHOTOS`) y mêle,
+// vues de loin, des images du monde entier dont l'IGN ne dit ni l'auteur ni la licence.
+const PHOTOS =
+  'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=HR.ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg'
+
+/**
+ * « Satellite » : les photos de l'IGN entre la carte dessinée et ses noms. Elles
+ * s'arrêtent à la France, outre-mer compris : ailleurs, la carte dessinée se montre.
+ */
+export function layPhotos(style) {
+  const at = style.layers.findIndex((layer) => layer.layout?.['text-field'])
+  return {
+    ...style,
+    sources: {
+      ...style.sources,
+      // 128 : à 256, l'image bave sur un écran de téléphone.
+      photos: { type: 'raster', tiles: [`${PHOTO_PROTOCOL}://${PHOTOS}`], tileSize: 128, minzoom: 6, maxzoom: 19, attribution: '© IGN' },
+    },
+    layers: [...style.layers.slice(0, at), { id: 'photos', type: 'raster', source: 'photos' }, ...style.layers.slice(at)],
+  }
+}
+
+const NATURE_SHADE = {
+  'hillshade-exaggeration': 0.38,
+  'hillshade-shadow-color': '#5f6b52',
+  'hillshade-highlight-color': '#ffffff',
+  'hillshade-accent-color': '#7c8468',
+}
+// Un trottoir n'est pas un sentier : du même brun, ils couvraient les rues du centre de Strasbourg.
+const NATURE_PATHS = ['match', ['get', 'subclass'], ['footway', 'pedestrian', 'steps', 'cycleway'], '#c4937a', PALETTES.nature.path]
+// Une courbe de niveau sur cinq, plus épaisse, porte son altitude.
+const BOLD = ['in', 'MAITRESSE', ['get', 'symbo']]
+const label = (color) => ({ 'text-color': color, 'text-halo-color': '#f8f6ea', 'text-halo-width': 1.5 })
+
+/**
+ * « Nature » : le relief ombré, les sommets et les chemins, visibles de plus loin.
+ * En France, les tuiles vectorielles de l'IGN ajoutent les courbes de niveau, ses
+ * sentiers (en pointillés : OpenStreetMap ne les a pas tous) et le nom des bois.
+ * Sa carte entière s'arrête net à la frontière ; celle-ci continue.
+ */
+export function layNature(style) {
+  const shaded = shadeRelief(style, NATURE_SHADE)
+  const layers = shaded.layers.map((layer) => {
+    if (/path_pedestrian$/.test(layer.id)) return { ...layer, minzoom: 12, paint: { ...layer.paint, 'line-color': NATURE_PATHS } }
+    return layer.id.endsWith('path_pedestrian_edge') ? { ...layer, minzoom: 12 } : layer
+  })
+  const under = layers.findIndex((layer) => layer.id === 'relief') + 1
+  const names = layers.findIndex((layer) => layer.layout?.['text-field'])
+  const ign = (id, type, sourceLayer, rest) => ({ id, type, source: 'ign', 'source-layer': sourceLayer, ...rest })
+  return {
+    ...shaded,
+    sources: {
+      ...shaded.sources,
+      // Dès le zoom 13, courbes et sentiers y sont tous : au-delà, les mêmes en plus de tuiles.
+      ign: { type: 'vector', tiles: ['https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf'], minzoom: 12, maxzoom: 13, attribution: '© IGN' },
+    },
+    layers: [
+      ...layers.slice(0, under),
+      ign('contours', 'line', 'oro_courbe', {
+        paint: {
+          'line-color': ['case', ['in', 'GLACIER', ['get', 'symbo']], '#7fa8c9', '#a67c4e'],
+          'line-width': ['case', BOLD, 1.2, 0.6],
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.35, 14, 0.6],
+        },
+      }),
+      ign('trails', 'line', 'routier_chemin', {
+        filter: ['in', ['get', 'symbo'], ['literal', ['CHEMIN', 'SENTIER']]],
+        paint: {
+          'line-color': '#9c4a1f',
+          'line-opacity': 0.75,
+          'line-dasharray': [3, 2],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.5, 15, 1.1, 18, 2.2],
+        },
+      }),
+      ...layers.slice(under, names),
+      ign('altitudes', 'symbol', 'oro_courbe', {
+        minzoom: 13,
+        filter: BOLD,
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 320, 'text-field': ['get', 'texte'], 'text-font': ['Noto Sans Regular'], 'text-size': 11 },
+        paint: label('#84592b'),
+      }),
+      ign('woods', 'symbol', 'toponyme_ocs_ponc', {
+        minzoom: 13,
+        filter: ['in', ['get', 'symbo'], ['literal', ['BOIS', 'LIEU-DIT_NON_HABITE']]],
+        layout: { 'text-field': ['get', 'texte'], 'text-font': ['Noto Sans Italic'], 'text-size': 11.5, 'text-max-width': 8 },
+        paint: label(['match', ['get', 'symbo'], 'BOIS', '#3d6b2c', '#4a4a3c']),
+      }),
+      {
+        id: 'peaks',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'mountain_peak',
+        minzoom: 11,
+        filter: ['all', ['has', 'name'], ['match', ['get', 'class'], ['peak', 'volcano', 'saddle'], true, false]],
+        layout: {
+          'text-field': ['concat', ['match', ['get', 'class'], 'saddle', '', '▲\n'], ['coalesce', ['get', 'name:fr'], ['get', 'name']], ['case', ['has', 'ele'], ['concat', '\n', ['get', 'ele'], ' m'], '']],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 11.5,
+          'text-max-width': 8,
+        },
+        paint: label('#6b3f1d'),
+      },
+      ...layers.slice(names),
+    ],
   }
 }
 

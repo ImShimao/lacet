@@ -2,7 +2,7 @@
 // l'écran, rendue une fois, recopiée, puis jetée.
 
 import maplibregl from 'maplibre-gl'
-import { loadOptions, offlineStyleFor } from './mapStyles'
+import { loadOptions, styleByKey } from './mapStyles'
 import { offlineRequest } from './offlineMaps'
 
 const SCALE = 3
@@ -10,10 +10,10 @@ const WAIT_MS = 9000
 
 /**
  * La carte autour de `line`, en `w` × `h` pixels : l'image, la trace en pixels de
- * l'image, et si le fond est sombre. Rejette sans réseau : l'image s'en passe.
+ * l'image, si le fond est sombre, et son crédit. Rejette sans réseau : l'image s'en passe.
  */
 export async function mapBehind(line, styleKey, w, h, padding) {
-  const entry = offlineStyleFor(styleKey)
+  const entry = styleByKey(styleKey)
   const host = document.createElement('div')
   host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w / SCALE}px;height:${h / SCALE}px`
   document.body.append(host)
@@ -36,7 +36,7 @@ export async function mapBehind(line, styleKey, w, h, padding) {
           const { x, y } = map.project(c)
           return [x * SCALE, y * SCALE]
         })
-        resolve({ image, points, dark: entry.contrast === 'dark' })
+        resolve({ image, points, dark: entry.contrast === 'dark', credit: ['ign', 'photos'].some((id) => map.getSource(id)) && '© IGN' })
       })
     })
   } finally {

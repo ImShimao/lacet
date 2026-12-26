@@ -37,7 +37,7 @@ export const GAINS = [
   ['offline', 'Hors ligne', 'zones entières'],
   ['flyover', 'Survol 3D', 'avant de partir'],
   ['compare', 'Comparer', 'côte à côte'],
-  ['styles', 'Satellite', 'et carte Nature'],
+  ['styles', 'Satellite', 'en France, et carte Nature'],
   ['logos', '12 logos', 'pour l’app'],
 ]
 

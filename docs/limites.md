@@ -100,9 +100,10 @@ payer tant que l'app reste petite.
 
 | Service | Sert à | Vente autorisée ? | Coût | État |
 |---|---|---|---|---|
-| OpenFreeMap | Fonds Nuit, Fjord, Forêt, Rues, Clair, Papier | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
-| OpenTopoMap | Ancien fond Nature | Oui (CC-BY-SA), usage léger | 0 € | **Retiré** le 12 décembre 2026 : Nature vient de Mapbox |
-| Mapbox (jeton) | Satellite, fonds Mapbox, recherche | Oui | 0 € jusqu'à 200 000 tuiles image et 100 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | Satellite seulement avec jeton |
+| OpenFreeMap | Les huit fonds : à lui seul, ou sous les données de l'IGN | Oui, sans quota | 0 € | Par défaut depuis le 23 novembre |
+| OpenTopoMap | Ancien fond Nature | Oui (CC-BY-SA), usage léger | 0 € | **Retiré** le 12 décembre 2026 |
+| IGN (photos BD ORTHO, Plan IGN) | Photos de Satellite, courbes et sentiers de Nature, en France | Oui : Licence Ouverte 2.0, aucune limite de débit annoncée pour les tuiles ([conditions](https://cartes.gouv.fr/cgu), lues le 26 décembre 2026). Le service peut changer ou s'arrêter sans dédommagement | 0 € | En service depuis le 26 décembre 2026 |
+| Mapbox | Anciens fonds Satellite et Nature, recherche de secours | Oui, avec une clé | 0 € jusqu'à 200 000 tuiles image et 100 000 recherches par mois, puis ~0,50 $ les 1 000 tuiles | **Retiré** le 26 décembre 2026 : l'IGN à la place |
 | CARTO, Esri, openstreetmap.org | Anciens fonds | Non sans clé ni compte | — | **Retirés** |
 | IGN (altitude, France) | D+ | Oui, 5 requêtes/s par appareil | 0 € | Gardé |
 | AWS Terrain Tiles | Relief 3D, ombres du fond Forêt, badge relief, altitude hors ligne | Données ouvertes | 0 € | Gardé |
@@ -110,14 +111,14 @@ payer tant que l'app reste petite.
 | Valhalla FOSSGIS | Altitude hors de France | Politique introuvable | — | **Retiré** : tuiles AWS à la place (11 décembre 2026) |
 | MET Norway (via relais Cloudflare) | Vent, température et pluie de l'heure (tenue conseillée) | Oui, avec un User-Agent identifié et le cache jusqu'à l'expiration | 0 € | **Fait** : le relais ne garde rien, il cache par kilomètre |
 | Open-Meteo | Vent | **Non** : gratuit seulement hors usage commercial | Forfait payant, prix non affiché | **Retiré** du code (reste dans le moteur Python de référence) |
-| Photon (Komoot) | Recherche d'adresse (position arrondie à 1 km) | Rien d'écrit, « usage raisonnable » | 0 € | OK en bêta ; Mapbox à la vente |
+| Photon (Komoot) | Recherche d'adresse (position arrondie à 1 km) | Rien d'écrit, « usage raisonnable » | 0 € | Gardé, sans garantie : en France, la Base Adresse et Sirene répondent aussi ; ailleurs, Nominatim en dernier recours |
+| Plans d'Apple (MapKit) | Recherche de lieux, sur l'iPhone | À trancher : ses résultats sont prévus pour une carte d'Apple ([contrat développeur](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), annexe 6, § 2.4, lu le 26 décembre 2026), et Lacet a la sienne | 0 € | **À trancher avant l'App Store** |
 | Nominatim | Recherche, dernier recours | Toléré : 1 requête/s, pas d'autocomplétion | 0 € | Appelé seulement quand Photon ne trouve rien |
 | Overpass public | Rues hors archives | Usage commercial : instance propre conseillée | 0 € | Secours seulement : les archives couvrent la France |
 | Cloudflare R2 | Archives de rues | Autorisé ; 10 Go et sortie gratuits, 4,9 Go occupés | 0 € | En service depuis le 12 décembre 2026 |
 | GitHub (lacet-data) | Archives de rues, en secours | Toléré, coupé si « usage excessif » | 0 € | Ne sert que si R2 ne répond pas |
 
-À faire avant de faire payer, dans l'ordre : l'altitude hors de France, le jeton Mapbox en secret GitHub.
-Rien de cela ne coûte d'argent au départ.
+À faire avant de faire payer : trancher pour Plans d'Apple. Le plus simple est de le retirer.
 
 - **Choix de la langue** : français, anglais, ou celle de l'iPhone (« Auto »).
 
@@ -162,7 +163,8 @@ Décidée, mais pas maintenant. À faire dans cet ordre le jour où on la lance 
   une fois (`fetchTerrainTiles`, `environment.js`). Seuils calés le 21 novembre
   (`explain.js`). Les miles existent aussi (« Mon compte › Langue et unités »).
 - **Fonds de carte vendables** : CARTO, Esri et openstreetmap.org retirés ;
-  Nuit, Clair et Plan passent sur OpenFreeMap, Satellite sur Mapbox (avec jeton).
+  Nuit, Clair et Plan passent sur OpenFreeMap. Satellite et Nature, un temps chez
+  Mapbox, prennent les photos et les données de l'IGN depuis le 26 décembre 2026.
 
 - **Valhalla public en calcul de secours** : retiré (`remote.js` supprimé).
   Sans rues, l'app le dit au lieu de proposer un tracé non noté.
@@ -191,5 +193,5 @@ _(rien pour l'instant)_
 ---
 
 Données cartographiques © contributeurs OpenStreetMap (ODbL) ·
-Fonds de carte © OpenFreeMap, © OpenMapTiles, © Mapbox · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
+Fonds de carte © OpenFreeMap, © OpenMapTiles, © IGN · Altitudes IGN RGE ALTI et AWS Terrain Tiles dans l'app,
 OpenTopoData dans le moteur de référence

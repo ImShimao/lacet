@@ -216,9 +216,8 @@ function tilePlan(geometry, layers = 1, { maxTiles = MAX_TILES, margin = MARGIN 
   if (!geometry?.length) return { levels: [], maxZoom: null }
   const bounds = boundsOf(geometry)
 
-  // Le plafond porte sur le téléchargement entier, pas sur une couche : le fond
-  // satellite en superpose deux (l'imagerie et les libellés), et compter
-  // séparément reviendrait à doubler la note en silence.
+  // Le plafond porte sur le téléchargement entier, pas sur une couche : un fond
+  // qui en superpose deux, comptées séparément, doublerait la note en silence.
   const budget = maxTiles / Math.max(1, layers)
 
   let top = TILE_ZOOM
@@ -263,11 +262,10 @@ export const tilesFor = (geometry, template) => planTiles(geometry, template).ur
  * changent avec le fond choisi, et un chemin figé se périmerait en silence — la
  * carte resterait vide hors ligne sans que rien ne le signale.
  *
- * Le style est tantôt une URL (les fonds CARTO), tantôt un objet décrit dans
- * `mapStyles.js` (Relief, Satellite). Et il peut empiler plusieurs couches :
- * le satellite superpose l'imagerie et les libellés, et n'en garder qu'une
- * donnerait hors ligne soit une photo muette, soit des noms flottant sur du
- * noir.
+ * Le style est tantôt une URL, tantôt un objet. Et il peut empiler plusieurs
+ * couches : n'en garder qu'une donnerait hors ligne une carte à moitié vide. Ce
+ * que `transform` ajoute (relief ombré, courbes de l'IGN) n'en fait pas partie,
+ * et manque donc hors ligne.
  */
 async function describeStyle(source) {
   const shared = []

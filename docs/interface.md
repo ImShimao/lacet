@@ -124,9 +124,10 @@ parce que les deux ne se lisent pas séparément : savoir qu'il y a 200 m
 d'exposition ne sert à rien tant qu'on ignore *où*. En la parcourant du
 doigt, le point correspondant s'allume sur la carte.
 
-**Fonds de carte** — six styles sans clé d'API : Nuit (sombre, avec les
-bois et le relief), Fjord, Forêt, Rues, Clair et Papier, plus Satellite et
-Nature (Mapbox) avec un jeton. Le bouton « calques » de la colonne de droite
+**Fonds de carte** — huit styles, sans clé d'API : Nuit (sombre, avec les
+bois et le relief), Fjord, Forêt, Satellite, Rues, Clair, Papier et Nature. Les photos
+de Satellite et les courbes de Nature viennent de l'IGN, en France
+([le détail](app-iphone.md#les-fonds-de-carte)). Le bouton « calques » de la colonne de droite
 ouvre ce choix, avec un aperçu qui se déplace et se zoome du doigt, et le calque
 **Pistes cyclables**, en trois traits : épais pour une piste à part (piste, voie
 verte), fin au bord de la rue pour une bande peinte ou une voie de bus ouverte aux
@@ -183,6 +184,9 @@ Les lieux s'écrivent dans la langue de l'app, pays compris. Photon n'en parle q
 trois, français, anglais et allemand : dans les autres, il garde les noms du pays,
 « Milano ». Et une ville tapée sous un autre de ses noms vient quand même en
 premier : « Köln » mène à Cologne, « Mulhouse » à « Mülhausen » en allemand.
+Une ville passe aussi devant les hameaux et les villages du même nom, à plus de
+cinquante kilomètres, et se reconnaît au début du sien : « Chamonix » mène à
+Chamonix-Mont-Blanc, « Aix » à Aix-les-Bains puis Aix-en-Provence.
 (`SearchBar.jsx`, `engine/geocode.js`)
 
 **La même barre comprend une demande écrite** : « 15 km vallonné sur chemins ».
@@ -464,22 +468,7 @@ Côté moteur Python, `backend/.env` (copie `.env.example`) :
 | `LACET_GRAPH_CACHE_NODES` | `320000` | Plafond du cache de graphes, en nœuds. À baisser sur un hébergeur étroit : c'est ce qui décide de la mémoire occupée. |
 | `LACET_GRAPH_CACHE_ENTRIES` | `4` | Nombre de zones gardées en mémoire, quel que soit leur poids. |
 
-Pour ajouter les fonds **Mapbox**, crée un compte gratuit sur mapbox.com, copie
-le jeton public par défaut (il commence par `pk.`) et crée `frontend/.env` :
-
-```
-VITE_MAPBOX_TOKEN=pk.ton_jeton
-```
-
-Relance `npm run dev` : deux fonds s'ajoutent au sélecteur — Nature,
-le style **Mapbox Outdoors** (sentiers, courbes de niveau, ombrage du relief : le plus
-utile pour courir hors des villes), et Satellite. Ils passent par les
-tuiles image de Mapbox (« Static Tiles »), prévues pour les bibliothèques
-tierces comme MapLibre ; la formule gratuite couvre largement un usage
-personnel. Leur feuille de style vectorielle, elle, désigne ses données par des
-adresses `mapbox://` que MapLibre ne sait pas lire.
-
-Sans jeton, le fond par défaut est **Nuit** (ou **Clair** en thème clair) : la
+Le fond par défaut est **Nuit** (ou **Clair** en thème clair) : la
 carte sombre d'OpenFreeMap, repeinte au chargement (`paintNight`, `mapPaint.js`) :
 fond éclairci, bois en vert, relief ombré, noms de rues en 13 px. Gratuit,
 mondial, sans clé. Tous ces

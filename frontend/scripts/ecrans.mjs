@@ -193,8 +193,6 @@ async function photograph(theme, colorScheme) {
         },
         { kept: { params: { count: 5, distance_km: 6 }, ...kept }, gps, interrupted },
       )
-    // Un fond payant n'est jamais demandé : ces photos ne comptent pas dans le quota.
-    await context.route(/mapbox\.com/, (route) => route.abort())
     await context.route('**/wind?*', (route) => route.fulfill({ json: WEATHER, headers: { 'Access-Control-Allow-Origin': '*' } }))
     const page = await context.newPage()
     // La place de l'îlot et de la barre du bas, qu'un navigateur ne réserve pas.

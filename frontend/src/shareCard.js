@@ -59,8 +59,8 @@ function painter(canvas, w = W, h = H) {
  * La carte de la sortie : la trace en grand, la distance, trois chiffres.
  * `behind` est ce qui passe derrière : un fond de carte et la trace qui s'y pose
  * (`shareMap.js`), ou une photo, sans `points`, où la trace se fait petite pour la
- * laisser voir. Sans lui, la trace est dessinée seule. `verdict` : la phrase de
- * l'arrivée, s'il y en a une.
+ * laisser voir. Sans lui, la trace est dessinée seule. `credit` : à qui sont les photos
+ * ou le relief du fond, s'il en a. `verdict` : la phrase de l'arrivée, s'il y en a une.
  */
 export function drawRunCard(canvas, entry, verdict = null, behind = null) {
   const p = painter(canvas)
@@ -86,7 +86,7 @@ export function drawRunCard(canvas, entry, verdict = null, behind = null) {
     veil(740, 1000, 740, H - 740)
     if (points) {
       paintTrace(ctx, points, behind.paces, 15, route, PACES, true)
-      write('© OpenMapTiles © OpenStreetMap', W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
+      write([behind.credit, '© OpenMapTiles © OpenStreetMap'].filter(Boolean).join(' '), W - 40, H - 28, 22, muted, { weight: 500, align: 'right' })
     } else drawTrace(ctx, entry, { x: 712, y: 610, w: 300, h: 300, width: 10, base: route, dot: text, shades: PACES, edge: true })
   } else {
     drawTrace(ctx, entry, { x: 80, y: 150, w: 920, h: 640, width: 14, base: route, dot: text, shades: PACES })

@@ -18,8 +18,8 @@ L'app ne demande **aucune clé d'API** pour l'essentiel. Elle va chercher elle-m
 | Rues (région livrée) | Compilation de l'IPA | Toute l'Alsace, lue sur place |
 | Altitude | IGN (France) | Ensuite Valhalla, puis Terrain Tiles hors ligne |
 | Vent | Open-Meteo | Sans clé |
-| Fond de carte | CARTO, OpenFreeMap, OpenTopoMap, Esri | Sans clé |
-| Commerces | Mapbox si un jeton est présent | OSM ignore les enseignes ouvertes trop récemment |
+| Fond de carte | OpenFreeMap ; photos et courbes de niveau de l'IGN, en France | Sans clé |
+| Commerces | Sirene en France, Plans d'Apple sur l'iPhone | OSM ignore les enseignes ouvertes trop récemment |
 | Lieux | Photon (Komoot), Nominatim | Recherche d'adresse |
 
 Attribution OpenStreetMap obligatoire (ODbL), à l'écran et dans les GPX. Mention « Mapzen » et Copernicus EU-DEM pour les tuiles d'altitude hors ligne. Ne rien retirer.

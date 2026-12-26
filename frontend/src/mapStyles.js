@@ -1,11 +1,12 @@
-// Fonds de carte disponibles. Ceux sans clé viennent d'OpenFreeMap (usage
-// commercial autorisé, sans quota) ; quatre sont repeints par `mapPaint.js`. Ceux de
-// Mapbox, satellite compris, s'ajoutent si VITE_MAPBOX_TOKEN est présent — dans
-// frontend/.env pour le site, en secret du dépôt GitHub pour l'app iPhone.
+// Fonds de carte disponibles. Tous partent d'OpenFreeMap (usage commercial autorisé,
+// sans quota), repeints par `mapPaint.js` ; « Satellite » et « Nature » y ajoutent les
+// photos et le relief de l'IGN (Licence Ouverte : usage commercial compris). Aucun ne
+// demande de clé.
 //
 // CARTO (clé obligatoire en usage commercial), Esri (compte ArcGIS) et les
 // tuiles d'openstreetmap.org (réservées à un usage léger) ont été retirés avant
-// la mise en vente : l'app les appelait sans clé ni accord.
+// la mise en vente : l'app les appelait sans clé ni accord. Mapbox l'a été le
+// 26 décembre 2026 : une clé, un quota, et un prix au-delà.
 //
 // `contrast` indique sur quel fond le tracé se détache : les couleurs du
 // parcours et des libellés s'y adaptent, sinon un tracé vert sur imagerie
@@ -17,14 +18,11 @@
 // `transform`, facultatif, retouche la feuille de style une fois téléchargée
 // et avant qu'elle ne s'affiche.
 //
-// `offline: false` : ce fond ne se garde pas hors ligne. C'est le cas des
-// tuiles de Mapbox, dont les conditions d'usage le réservent à leurs propres
-// kits — sans compter qu'une carte gardée consommerait d'un coup des centaines de tuiles du quota gratuit. Les cartes
-// hors ligne prennent alors le fond par défaut, et le disent.
+// `offline` : le fond gardé à sa place hors ligne. Les photos pèsent trop pour se
+// garder : « Satellite » garde « Forêt », et le dit. Les deux partent de la même
+// feuille : sans réseau, il se dessine sans ses photos au lieu de rester vide.
 
-import { paintMap, paintNight, shadeRelief } from './mapPaint'
-
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
+import { layNature, layPhotos, paintMap, paintNight, shadeRelief } from './mapPaint'
 
 // Les fonds d'OpenFreeMap : des cartes OpenStreetMap vectorielles, gratuites et
 // sans clé, usage commercial autorisé. Hors ligne, leur règle est d'au plus
@@ -267,7 +265,7 @@ export function addCycleLayer(m, visible, dark = false) {
     m.addSource(CYCLE_SOURCE, {
       type: 'vector',
       url: PLANET,
-      // Sur un fond d'une autre origine (Mapbox), la source se cite.
+      // Sur un fond d'une autre origine, la source se cite.
       attribution: '© OpenFreeMap © OpenMapTiles © contributeurs OpenStreetMap',
     })
   }
@@ -361,38 +359,6 @@ export function addCycleLayer(m, visible, dark = false) {
   }, labels)
 }
 
-/**
- * Les fonds Mapbox, en tuiles image.
- *
- * Pas leur feuille de style vectorielle : elle désigne ses données par des
- * adresses `mapbox://…` que seul le moteur de Mapbox sait résoudre, et
- * MapLibre s'arrêtait dessus — le fond restait noir. Mapbox fournit pour cet
- * usage le rendu de ses styles en images (« Static Tiles »), prévu pour les
- * bibliothèques tierces. En 512 px et double densité, le texte reste net sur
- * un écran de téléphone.
- *
- * `land` : la couleur sous les images. Sans réseau, la carte et sa vignette
- * restaient noires, comme cassées (capture du 12 décembre 2026).
- */
-const mapboxRaster = (id, land) => ({
-  version: 8,
-  sources: {
-    mapbox: {
-      type: 'raster',
-      tiles: [
-        `https://api.mapbox.com/styles/v1/mapbox/${id}/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`,
-      ],
-      tileSize: 512,
-      maxzoom: 22,
-      attribution: '© Mapbox © contributeurs OpenStreetMap',
-    },
-  },
-  layers: [
-    { id: 'land', type: 'background', paint: { 'background-color': land } },
-    { id: 'mapbox', type: 'raster', source: 'mapbox' },
-  ],
-})
-
 // --- les couleurs de la carte, lues dans les jetons de l'interface -----------
 
 /**
@@ -476,8 +442,8 @@ export function frenchLabels(style) {
 // Huit fonds dans l'app, deux rangées pleines de quatre dans le sélecteur : les
 // sombres, puis les clairs. Chacun a sa couleur dominante, pour se reconnaître à sa
 // vignette : deux fonds voisins ne sont pas un choix. Les clés, elles, ne changent
-// jamais : les réglages et les cartes gardées hors ligne les ont mémorisées.
-// `plus` : un fond Lacet+ (`plus.js`) ; ceux de Mapbox se paient à la tuile.
+// jamais : les réglages et les cartes gardées hors ligne les ont mémorisées — d'où
+// `mapbox-outdoors`, dont Mapbox est parti. `plus` : un fond Lacet+ (`plus.js`).
 export const MAP_STYLES = [
   {
     key: 'dark',
@@ -508,20 +474,17 @@ export const MAP_STYLES = [
     style: `${OPENFREEMAP}/liberty`,
     transform: (style) => shadeRelief(paintMap(frenchLabels(style), 'forest')),
   },
-  ...(MAPBOX_TOKEN
-    ? [
-        {
-          key: 'satellite',
-          plus: true,
-          label: 'Satellite',
-          swatch: '#3d4a35',
-          contrast: 'dark',
-          description: "Photo aérienne avec le nom des rues : pour voir l'ombre d'une allée, un parc, un chemin de terre.",
-          style: mapboxRaster('satellite-streets-v12', '#3d4a35'),
-          offline: false,
-        },
-      ]
-    : []),
+  {
+    key: 'satellite',
+    plus: true,
+    label: 'Satellite',
+    swatch: '#3d4a35',
+    contrast: 'dark',
+    description: 'Photo aérienne avec le nom des rues : les parcs, les chemins de terre. En France seulement.',
+    style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => layPhotos(paintMap(frenchLabels(style), 'photo')),
+    offline: 'topo',
+  },
   {
     key: 'streets',
     label: 'Rues',
@@ -545,24 +508,20 @@ export const MAP_STYLES = [
     label: 'Papier',
     swatch: '#f4e8cf',
     contrast: 'light',
-    description: "Une carte à l'ancienne, crème et terracotta : douce pour les yeux, les grands axes bien visibles.",
+    description: "À l'ancienne, crème et terracotta : douce pour les yeux, les grands axes bien visibles.",
     style: `${OPENFREEMAP}/liberty`,
     transform: (style) => paintMap(frenchLabels(style), 'paper'),
   },
-  ...(MAPBOX_TOKEN
-    ? [
-        {
-          key: 'mapbox-outdoors',
-          plus: true,
-          label: 'Nature',
-          swatch: '#d7e2c6',
-          contrast: 'light',
-          description: 'Relief ombré, sentiers de randonnée et courbes de niveau, par Mapbox.',
-          style: mapboxRaster('outdoors-v12', '#d7e2c6'),
-          offline: false,
-        },
-      ]
-    : []),
+  {
+    key: 'mapbox-outdoors',
+    plus: true,
+    label: 'Nature',
+    swatch: '#d7e2c6',
+    contrast: 'light',
+    description: 'Relief ombré, sentiers et sommets. En France, aussi les courbes de niveau et le nom des bois.',
+    style: `${OPENFREEMAP}/liberty`,
+    transform: (style) => layNature(paintMap(frenchLabels(style), 'nature')),
+  },
 ]
 
 export const DEFAULT_STYLE = 'dark'
@@ -579,9 +538,9 @@ export function loadOptions(entry) {
   return entry.transform ? { transformStyle: (_previous, next) => entry.transform(next) } : {}
 }
 
-/** Le fond à garder hors ligne quand on regarde celui-ci : lui-même s'il le
- *  permet, le fond par défaut sinon. */
+/** Le fond à garder hors ligne quand on regarde celui-ci : lui-même, ou celui qu'il
+ *  nomme à sa place. */
 export function offlineStyleFor(key) {
   const style = styleByKey(key)
-  return style.offline === false ? styleByKey(DEFAULT_STYLE) : style
+  return style.offline ? styleByKey(style.offline) : style
 }

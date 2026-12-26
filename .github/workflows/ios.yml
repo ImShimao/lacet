@@ -211,15 +211,11 @@ jobs:
           path: ${{ runner.temp }}/apercu
           retention-days: 7
 
-      # Les fonds Mapbox n'apparaissent que si le secret VITE_MAPBOX_TOKEN est
-      # défini dans le dépôt (Settings → Secrets and variables → Actions). Sans
-      # lui, la variable est vide et l'app propose ses fonds gratuits.
       # `VITE_BUILD` : le numéro de compilation et le commit, affichés dans
       # « Mon compte ». Sans eux, impossible de savoir, téléphone en main, si
       # l'app installée est bien la dernière — ce qui a déjà coûté une soirée.
       - name: App web
         env:
-          VITE_MAPBOX_TOKEN: ${{ secrets.VITE_MAPBOX_TOKEN }}
           # La clé publique iOS de RevenueCat : sans elle, Lacet+ ne se vend
           # pas, et seule l'app de l'App Store en a besoin (`plus.js`).
           VITE_REVENUECAT_KEY: ${{ secrets.VITE_REVENUECAT_KEY }}

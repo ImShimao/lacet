@@ -516,8 +516,9 @@ Trois choses ont été apprises en mesurant, et chacune a changé le code :
 **Le zoom 14 suffit — pour les fonds vectoriels.** La source OpenFreeMap
 s'arrête au zoom 14 : au-delà, le moteur agrandit la même tuile au lieu d'en
 demander d'autres. Garder du zoom 10 au zoom 14 donne donc, hors ligne, exactement
-ce qu'on voit en ligne. Nature et Satellite, des images plus fines, ne se gardent
-pas : hors ligne, la carte prend le fond Nuit, et « Mon compte » le dit.
+ce qu'on voit en ligne. Les photos de Satellite pèsent trop pour se garder : Forêt
+prend sa place, et la pastille le dit. Nuit, Forêt et Nature se gardent sans leur relief
+ombré, et Nature sans les courbes de l'IGN.
 
 **Peu de tuiles ne veut pas dire peu d'octets.** Une boucle de 10 km dans Paris
 tient en trente-deux tuiles — et pèse **seize mégaoctets**, parce qu'une tuile

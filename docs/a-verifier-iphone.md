@@ -66,6 +66,11 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
    Dans « Mon compte › Apparence », choisir un autre logo : iOS l'annonce, l'icône change sur l'écran d'accueil, et
    l'ouverture suivante prend ses couleurs.
 3. « Mon compte › Apparence » : les huit fonds apparaissent en vignettes sur l'endroit affiché.
+4. « Satellite », en France : les photos sont nettes, avec le nom des rues, et suivent le doigt sans à-coup. À la
+   frontière (Bâle, Kehl), la photo laisse la place à une carte sombre, sans bord blanc.
+5. « Nature », en forêt : courbes de niveau avec leur altitude, sentiers en pointillé, nom des bois. Pendant une
+   sortie, la carte qui tourne reste fluide sur ces deux fonds.
+6. Après une sortie sur « Satellite », « Partager » : l'image « Carte » montre la photo, et « © IGN » en bas.
 
 ## Hors de l'app
 
@@ -101,6 +106,7 @@ Ces points ne se vérifient que sur le téléphone : l'aperçu n'a ni GPS, ni ba
 
 - « boulangerie », « gare », l'hôpital d'à côté : le plus proche d'abord. Apple Plans n'y répond
   que sur l'iPhone, l'aperçu ne l'a jamais essayé
+- « Chamonix », « Aix », « Castres » : la ville d'abord, pas un hameau du même nom
 - le calque **Pistes cyclables** chez toi : trait épais sur les vraies pistes, fin au bord des rues
   à bande peinte, du bon côté
 

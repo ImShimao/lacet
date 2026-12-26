@@ -219,9 +219,9 @@ async function openLink(url) {
 /** Les données et services dont l'app se sert, avec leur licence quand elle l'exige. */
 const SOURCES = [
   ['Rues et chemins', '© contributeurs OpenStreetMap (ODbL)'],
-  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles, © Mapbox'],
+  ['Fonds de carte', '© OpenFreeMap, © OpenMapTiles ; en France, photos aériennes et Plan IGN © IGN (Licence Ouverte)'],
   ['Altitudes', 'IGN RGE ALTI en France ; Mapzen / Copernicus EU-DEM (AWS Terrain Tiles) ailleurs et hors ligne'],
-  ['Recherche de lieux', 'Photon (Komoot), Nominatim et Mapbox ; en France, Base Adresse Nationale et répertoire Sirene (Insee)'],
+  ['Recherche de lieux', 'Photon (Komoot) et Nominatim ; en France, Base Adresse Nationale et répertoire Sirene (Insee)'],
   ['Vent', 'MET Norway (CC BY 4.0)'],
 ]
 

@@ -47,9 +47,7 @@ git archive HEAD frontend | tar -x -C <copie>
 (cd <copie>/frontend && npm ci)
 ```
 
-puis les mêmes commandes, dans `<copie>/frontend`. La copie n'a pas le `.env` du dépôt :
-sans la clé Mapbox qu'il porte, l'app n'aurait pas les fonds satellite. Un fichier de
-configuration Vite dont `envDir` vise le `frontend/` du dépôt suffit à la lui donner.
+puis les mêmes commandes, dans `<copie>/frontend`.
 
 L'APK est dans `android/app/build/outputs/apk/debug/`. Le dossier `android/` n'est
 pas versionné : tout ce qui distingue Lacet tient dans `frontend/android-overlay/`.

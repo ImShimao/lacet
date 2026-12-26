@@ -8,6 +8,7 @@ import { CYCLE_LAYERS, addCycleLayer, refreshCycleLinks, setEngineCycles, loadOp
 import { rememberCamera } from './camera'
 import { DEM } from './mapPaint'
 import { OFFLINE_PROTOCOL, loadOffline, offlineRequest } from './offlineMaps'
+import { PHOTO_PROTOCOL, loadPhoto } from './photoTiles'
 import { isNative } from './platform'
 import { alongLine, bearingOf, cumulativeGain, donePart, drawPlan, drawnPart, easeBearing, labelSide, profilePath, slopeAt } from './routeDraw'
 import { haversine, km } from './format'
@@ -25,6 +26,7 @@ import { DIRECTIONS } from './FiltersSheet.jsx'
 // Les cartes gardées hors ligne : `offlineRequest` détourne
 // vers ce protocole ce qui est sur l'appareil. Voir `offlineMaps.js`.
 maplibregl.addProtocol(OFFLINE_PROTOCOL, loadOffline)
+maplibregl.addProtocol(PHOTO_PROTOCOL, loadPhoto)
 
 // La carte en course, comme un GPS de voiture : inclinée, assez proche pour
 // lire le prochain carrefour, et le coureur placé bas dans la partie visible
@@ -1054,9 +1056,8 @@ export default function MapView({
   }, [navigate])
 
   // --- points d'eau -------------------------------------------------
-  // Des repères HTML plutôt qu'une couche de symboles : deux des fonds (Relief,
-  // Satellite) n'ont pas de jeu de glyphes, et un symbole n'y s'afficherait pas.
-  // Ils sont peu nombreux — une poignée le long d'une boucle.
+  // Des repères HTML plutôt qu'une couche de symboles : ils sont peu nombreux — une
+  // poignée le long d'une boucle.
   const stopMarkers = useRef([])
   useEffect(() => {
     const m = map.current
@@ -1764,8 +1765,6 @@ function addLayers(m) {
   // au mauvais moment, le vent de face à la fin, et un guidage qui annonce des
   // virages à gauche là où il faut tourner à droite.
   //
-  // Une couche de symboles sans texte : les fonds Relief et Satellite, écrits
-  // à la main, n'ont pas de champ `glyphs`, mais seul `text-field` en a besoin.
   // Les flèches qui se chevaucheraient s'effacent : aux jointures de deux
   // tronçons, chacun en posait une, collées l'une à l'autre.
   if (!m.hasImage('route-arrow')) {
