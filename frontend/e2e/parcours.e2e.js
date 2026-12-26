@@ -54,16 +54,31 @@ test("les fonds de carte tiennent sur l'écran, sans défilement latéral", asyn
   await page.getByRole('button', { name: 'Mon compte', exact: true }).first().click()
   await page.getByRole('button', { name: /^Apparence/ }).click()
 
-  // Six fonds toujours là, deux de plus quand une clé Mapbox est posée — la
-  // CI n'en a pas : ce qui compte, c'est que tous tiennent dans la largeur.
-  await expect(page.locator('.mapsheet__tile').first()).toBeVisible()
-  expect(await page.locator('.mapsheet__tile').count()).toBeGreaterThanOrEqual(6)
+  await expect(page.locator('.mapsheet__tile')).toHaveCount(8)
   for (const tile of await page.locator('.mapsheet__tile').all()) {
     await tile.scrollIntoViewIfNeeded()
     await expect(tile).toBeInViewport({ ratio: 0.95 })
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test("la phrase d'un fond de carte ne passe pas sous les vignettes, même sur trois lignes", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lacet.v1', JSON.stringify({ language: 'de', mapStyle: 'plan' })))
+  await page.goto('/')
+  await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
+  await page.getByRole('button', { name: 'Basiskarte und Ebenen' }).click()
+  const { lines, gap } = await page.locator('.mapsheet__desc').evaluate((phrase) => {
+    const text = document.createRange()
+    text.selectNodeContents(phrase)
+    const { height, bottom } = text.getBoundingClientRect()
+    return {
+      lines: Math.round(height / parseFloat(getComputedStyle(phrase).lineHeight)),
+      gap: document.querySelector('.mapsheet__grid').getBoundingClientRect().top - bottom,
+    }
+  })
+  expect(lines).toBe(3)
+  expect(gap).toBeGreaterThanOrEqual(0)
 })
 
 /** La fiche d'un favori sans relief : tout juste plus haute que sa feuille sur un grand iPhone. */

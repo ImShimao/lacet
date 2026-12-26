@@ -161,6 +161,8 @@
   background: rgba(10, 9, 16, 0.62);
 }
 .mapsheet__desc {
+  /* Sans `flex`, la feuille pleine l'écrasait à deux lignes : la troisième passait sous les vignettes. */
+  flex: none;
   margin: -2px 2px 2px;
   min-height: 2.8em;
   font-size: var(--t15);
@@ -226,7 +228,7 @@
   opacity: 1;
   transform: none;
 }
-/* Sur deux lignes au besoin : « Mapbox satellite » ne tient pas sous une vignette. */
+/* Sur deux lignes au besoin : un nom traduit peut dépasser sa vignette. */
 .mapsheet__name {
   max-width: 100%;
   text-align: center;
