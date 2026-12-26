@@ -139,9 +139,10 @@
   --r-28: 28px;
   --r: var(--r-14);
   /* Deux ombres : ce qui flotte sur la carte, et le panneau qui monte du bas.
-     Aucune en sombre : le noir sur le noir ne détachait rien. */
+     Aucune en sombre : le noir sur le noir ne détachait rien. La seconde entre dans
+     une liste d'ombres, que `none` annulerait en entier (`09-sheet.css`). */
   --lift: none;
-  --lift-up: none;
+  --lift-up: 0 0 transparent;
   /* Le choix allumé d'un segment. */
   --pick: #35404b;
   --side: 400px;

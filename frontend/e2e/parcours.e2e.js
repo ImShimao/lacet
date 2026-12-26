@@ -144,6 +144,38 @@ test('le doigt sur le relief efface la fiche, et la carte se voit derrière', as
   expect(await pinY()).toBe(home)
 })
 
+test('tirée vers le haut, la petite fiche ne laisse pas voir la carte sous elle', async ({ page, context }) => {
+  // Filmé sur un iPhone le 26 décembre 2026 : la fiche suivait le doigt, et une bande
+  // de carte paraissait entre elle et le bas de l'écran.
+  await openLoop(page)
+  await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+  // Du rouge à la place de la carte : sans réseau, son fond a la couleur de la fiche.
+  await page.addStyleTag({ content: '.stage { background: red } .map { visibility: hidden }' })
+  const title = await page.locator('.loop__title').boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const touch = (type, up) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: title.x + 30, y: title.y + 10 - up }] })
+  await touch('touchStart', 0)
+  for (const up of [30, 90, 200]) await touch('touchMove', up)
+
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((name) => { document.documentElement.dataset.theme = name }, theme)
+    const strip = await page.screenshot({ clip: { x: 0, y: 824, width: 390, height: 20 } })
+    const seen = await page.evaluate(async (png) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${png}`
+      await image.decode()
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, image.width, image.height)
+      return [...new Set(Array.from({ length: data.length / 4 }, (_, i) => `rgb(${data.slice(i * 4, i * 4 + 3).join(', ')})`))]
+    }, strip.toString('base64'))
+    expect(seen).toEqual([await page.locator('.side').evaluate((el) => getComputedStyle(el).backgroundColor)])
+  }
+  // Toujours sous le doigt : lâchée, la fiche serait revenue en place toute seule.
+  await expect(page.locator('.shell')).toHaveAttribute('data-dragging')
+})
+
 test("la langue se change, et tout l'écran suit sans recharger", async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.launch')).toBeHidden({ timeout: LAUNCH_MS })
