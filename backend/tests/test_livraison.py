@@ -15,10 +15,16 @@ import zipfile
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-SCRIPT = RACINE / "scripts" / "altstore_source.py"
-spec = importlib.util.spec_from_file_location("altstore_source", SCRIPT)
-altstore_source = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(altstore_source)
+
+
+def _module(chemin: Path):
+    spec = importlib.util.spec_from_file_location(chemin.stem, chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+altstore_source = _module(RACINE / "scripts" / "altstore_source.py")
 
 # Les commandes d'`ios.yml` qui mettent une version sous les yeux des testeurs.
 PUBLIER = re.compile(r"gh release (?:create|upload|edit)|git push|-exportArchive")
@@ -43,6 +49,19 @@ def test_l_ipa_publique_n_est_pas_signee_et_testflight_passe_en_dernier():
     assert "CODE_SIGNING_ALLOWED=NO" in compilation
     # Un refus d'Apple ne retient pas la version de SideStore.
     assert "-exportArchive" in [etape for etape in _etapes() if PUBLIER.search(etape)][-1]
+
+
+def test_apple_sait_pourquoi_l_app_lit_ses_reglages_et_la_date_de_ses_fichiers(tmp_path, monkeypatch):
+    # Une lecture non déclarée, et Apple refuse l'envoi. Le module de fichiers de
+    # Capacitor, qui date chaque fichier, laisse l'app le déclarer pour lui.
+    customize = _module(RACINE / "frontend" / "ios-overlay" / "customize.py")
+    monkeypatch.setattr(customize, "APP", tmp_path)
+    customize.privacy_manifest()
+    declarees = plistlib.loads((tmp_path / "PrivacyInfo.xcprivacy").read_bytes())["NSPrivacyAccessedAPITypes"]
+    assert {api["NSPrivacyAccessedAPIType"]: api["NSPrivacyAccessedAPITypeReasons"] for api in declarees} == {
+        "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
+        "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+    }
 
 
 def _ipa(chemin: Path, version: str, build: str) -> None:

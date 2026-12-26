@@ -20,7 +20,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 
 | | Problème | Où | Correction |
 |---|---|---|---|
-| 🔴 | Compte Apple Developer pris le 26 décembre 2026, en attente chez Apple : rien ne part encore à TestFlight | `ios.yml`, « Envoi à TestFlight » | Dès qu'il est actif, les cinq étapes de [TestFlight depuis GitHub](#testflight-depuis-github) |
+| 🔴 | Compte Apple Developer actif depuis le 26 décembre 2026 (deux identifiants enregistrés) : rien n'est encore parti à TestFlight | `ios.yml`, « Envoi à TestFlight » | Les étapes de [TestFlight depuis GitHub](#testflight-depuis-github) |
 | ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
 | ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
 | 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; les [notes de relecture](fiche-appstore.md#notes-pour-le-relecteur) le disent pas à pas |
