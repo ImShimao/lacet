@@ -624,13 +624,13 @@ TEXTES: dict[str, tuple[str, str, str, str, str, str]] = {
         "<b>2,99 €</b>por mês, ou 19,99 € por ano",
         "<b>€ 2,99</b>per maand, of € 19,99 per jaar",
     ),
-    "Tarifs prévus à la sortie, avec 7 jours d'essai sur l'année.": (
-        "Planned launch prices, with a 7-day trial on the yearly plan.",
-        "Geplante Preise zum Start, mit 7 Tagen Probezeit beim Jahresabo.",
-        "Precios previstos para el lanzamiento, con 7 días de prueba en el plan anual.",
-        "Prezzi previsti al lancio, con 7 giorni di prova sul piano annuale.",
-        "Preços previstos para o lançamento, com 7 dias de teste no plano anual.",
-        "Geplande prijzen bij de lancering, met 7 dagen proberen bij het jaarabonnement.",
+    "Tarifs prévus à la sortie, avec 7 jours d'essai sur l'année. Photos « Satellite » : en France seulement.": (
+        "Planned launch prices, with a 7-day trial on the yearly plan. “Satellite” photos: in France only.",
+        "Geplante Preise zum Start, mit 7 Tagen Probezeit beim Jahresabo. „Satellit“-Fotos: nur in Frankreich.",
+        "Precios previstos para el lanzamiento, con 7 días de prueba en el plan anual. Fotos «Satélite»: solo en Francia.",
+        "Prezzi previsti al lancio, con 7 giorni di prova sul piano annuale. Foto «Satellite»: solo in Francia.",
+        "Preços previstos para o lançamento, com 7 dias de teste no plano anual. Fotos «Satélite»: só em França.",
+        "Geplande prijzen bij de lancering, met 7 dagen proberen bij het jaarabonnement. ‘Satelliet’-foto's: alleen in Frankrijk.",
     ),
     # --- l'accueil : les questions et la fin ---
     "Les questions qu'on se pose": (

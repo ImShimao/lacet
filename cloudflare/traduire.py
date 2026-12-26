@@ -51,7 +51,7 @@ IMAGES = {"sortie": ("course", 1170), "accueil": ("accueil", 960), "boucles": ("
 
 # Ce qui se lit pareil dans toutes les langues : noms propres, unités, balises.
 COMMUNS = re.compile(
-    r"Lacet[.+]?|GPX|SMS|8 × 1 min|km|[ABC]|[\d\s%€.,©·]+|Cloudflare|GitHub|Overpass|IGN|AWS Terrain Tiles|OpenFreeMap|Mapbox|MET Norway"
+    r"Lacet[.+]?|GPX|SMS|8 × 1 min|km|[ABC]|[\d\s%€.,©·]+|Cloudflare|GitHub|Overpass|IGN|AWS Terrain Tiles|OpenFreeMap|MET Norway"
     r"|Photon|Nominatim(?: \(OpenStreetMap\))?|Annuaire des entreprises|contact\.lacetapp@gmail\.com|website|summary_large_image"
 )
 
