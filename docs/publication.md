@@ -224,6 +224,10 @@ qu'une page ne peut ni prévoir ni cacher : d'où « J'ai l'app ».
 Le jour de l'App Store, un lien universel la remplace (compte payant, fichier
 `apple-app-site-association`) : l'app s'ouvre si on l'a, sinon sa page de l'App Store.
 
+**Le même soir, avec la 1.1.88** : « Confidentialité » ne cite plus Mapbox, que l'app n'appelle
+plus, et nomme Mapterhorn et les services publics d'où viennent les photos de « Satellite ». La
+version d'avant est `ffe5eb6a-fc6a-4e27-ba24-a47d3f878846` ; la remettre citerait Mapbox à tort.
+
 `lacet-data`, lui, reste public : c'est le secours des rues.
 
 L'adresse d'assistance à déclarer dans App Store Connect est
