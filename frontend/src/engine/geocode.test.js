@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DICTIONARIES, setLang } from '../i18n'
+import { inLaunchZone } from '../zone'
 import {
   CATEGORIES,
   asCoordinates,
@@ -1242,5 +1243,39 @@ describe('une réponse perdue', () => {
     const now = Date.now()
     vi.spyOn(Date, 'now').mockReturnValue(now + 6_000)
     expect((await search('guebwiller', { near: GUEBWILLER, fetchImpl: revenu }))[0].short).toBe('Guebwiller')
+  })
+})
+
+/**
+ * Le nom d'une île mène à ses villes. Relevé le 28 décembre 2026 depuis l'Alsace :
+ * « guadeloupe » rendait six rues et un lieu-dit de Gironde, « guyane » un camping.
+ */
+describe('une île ou un territoire tapé par son nom', () => {
+  const rue = feature('Rue de la Guadeloupe', [7.31, 47.82], { osm_key: 'highway', osm_value: 'residential', type: 'street', city: 'Wittenheim' })
+  const annuaire = (features) => async () => ({ ok: true, json: async () => ({ features, results: [] }) })
+  const chercher = (tapé, features = [rue]) => search(tapé, { near: GUEBWILLER, fetchImpl: annuaire(features) })
+
+  it.each([
+    ['guadeloupe', 'Pointe-à-Pitre'],
+    ['Martinique', 'Fort-de-France'],
+    ['Guyane', 'Cayenne'],
+    ['guyane française', 'Cayenne'],
+    ['la réunion', 'Saint-Denis'],
+    ['Île de la Réunion', 'Saint-Denis'],
+    ['mayotte', 'Mamoudzou'],
+    ['corse', 'Ajaccio'],
+  ])('« %s » propose %s en premier', async (tapé, ville) => {
+    const [first] = await chercher(tapé)
+    expect(first).toMatchObject({ short: ville, kind: 'Ville' })
+    expect(first.distance_m).toBeGreaterThan(400_000)
+    expect(inLaunchZone(first.lat, first.lon)).toBe(true)
+  })
+
+  it('garde les rues de ce nom derrière', async () => {
+    expect((await chercher('guadeloupe')).map((p) => p.short)).toContain('Rue de la Guadeloupe')
+  })
+
+  it('laisse tranquille qui cherche une rue', async () => {
+    expect((await chercher('rue de la guadeloupe'))[0].short).toBe('Rue de la Guadeloupe')
   })
 })

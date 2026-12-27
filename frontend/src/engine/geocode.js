@@ -495,6 +495,8 @@ export async function search(
     results = [...wider].sort((a, b) => town(a) - town(b)).map((place) => ({ ...place, approx: true }))
   }
 
+  results = [...townsOf(text, near), ...results].slice(0, limit)
+
   // Sans Photon, la liste n'est qu'un pis-aller : on ne la garde pas.
   if (photonAnswered) cache.set(key, results)
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value)
@@ -836,6 +838,28 @@ async function nearby(wanted, near, { limit, signal, fetchImpl, timeoutMs, apple
     .filter((p) => p.distance_m <= NEARBY_KM * 1000 * 1.2)
     .sort((a, b) => a.distance_m - b.distance_m)
     .slice(0, limit)
+}
+
+// « Guadeloupe » rendait des rues de ce nom et un lieu-dit de Gironde : trop loin pour
+// passer devant, l'île n'était pas dans la liste. Et son centre ne vaut rien pour partir
+// courir (celui de la Guyane est en forêt) : on propose ses villes.
+const TERRITORIES = {
+  guadeloupe: [['Pointe-à-Pitre', 16.2412, -61.5331], ['Basse-Terre', 15.9958, -61.7292]],
+  martinique: [['Fort-de-France', 14.6037, -61.0692]],
+  guyane: [['Cayenne', 4.9378, -52.3303], ['Kourou', 5.1597, -52.6503], ['Saint-Laurent-du-Maroni', 5.5036, -54.0317]],
+  reunion: [['Saint-Denis', -20.8789, 55.4481], ['Saint-Pierre', -21.3417, 55.4778]],
+  mayotte: [['Mamoudzou', -12.7806, 45.2278]],
+  corse: [['Ajaccio', 41.9192, 8.7386], ['Bastia', 42.7003, 9.4506]],
+}
+const TERRITORY_LABELS = { guadeloupe: 'Guadeloupe', martinique: 'Martinique', guyane: 'Guyane', reunion: 'La Réunion', mayotte: 'Mayotte', corse: 'Corse' }
+
+/** Les villes d'une île ou d'un territoire, si c'est exactement ce qu'on a tapé. */
+function townsOf(text, near) {
+  const name = meaningful(words(text)).filter((w) => w !== 'ile' && w !== 'francaise').join(' ')
+  return (Object.hasOwn(TERRITORIES, name) ? TERRITORIES[name] : []).map(([short, lat, lon]) => {
+    const place = { short, label: TERRITORY_LABELS[name], kind: 'Ville', lat, lon, street: null, group: `${fold(short)}|lieu`, area: false }
+    return { ...place, distance_m: near ? metres(near, place) : null }
+  })
 }
 
 const merge = (lists, near, query, limit) =>
