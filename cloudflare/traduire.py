@@ -17,7 +17,6 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
-from urllib.parse import quote
 from zlib import crc32
 
 from textes import LANGUES, TEXTES
@@ -44,7 +43,6 @@ FERME = (
     "addEventListener('click',e=>{if(!d.contains(e.target))d.open=false});"
     "d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){e.preventDefault();d.open=false;d.firstElementChild.focus()}})}</script>"
 )
-OBJET = "Préviens-moi de la sortie de Lacet"
 
 # Nom sur le site → nom de la capture, et sa largeur.
 IMAGES = {"sortie": ("course", 1170), "accueil": ("accueil", 960), "boucles": ("boucles", 960), "detail": ("detail", 960)}
@@ -108,8 +106,6 @@ def traduire(html: str, langue: str, page: str, servis: set[str]) -> str:
         return TEXTES[m[0]][rang]
 
     corps = vide.sub(mot, corps)
-    servis.add(OBJET)
-    corps = corps.replace(quote(OBJET), quote(TEXTES[OBJET][rang]))
     html = corps + reste
 
     html = html.replace('<html lang="fr">', f'<html lang="{langue}">').replace("fr_FR", REGIONS[langue])

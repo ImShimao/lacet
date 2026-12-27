@@ -198,9 +198,16 @@ de la page en 1200 × 630, sans bouton ni menu. L'accueil s'ouvre dans la langue
 (`worker.js`). Après un changement : `(cd cloudflare && npx wrangler@4 deploy)`,
 qui refait d'abord la page des liens (`frontend/boucle.html`, `src/loopPage.js`),
 puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
-« Introuvable ». Le jour où l'app sort, remplacer « Bientôt sur l'App Store » par
-le lien. La version
-web et l'ancienne adresse de la page ont été supprimées le 14 décembre 2026.
+« Introuvable ». La version web et l'ancienne adresse de la page ont été supprimées le
+14 décembre 2026.
+
+**La bêta s'essaie depuis le site** : « Essayer la bêta » (en-tête, Lacet+, fin de page)
+mène au lien public de TestFlight, celui du groupe « Beta Public » d'App Store Connect.
+Le site dit « iOS 16 », que demande TestFlight ; l'app, elle, marche dès iOS 15. Une
+version d'essai s'arrête 90 jours après son envoi : sans nouvelle version dans le groupe
+d'ici là, le bouton mène à une bêta fermée. Le jour où l'app sort, mettre le lien de
+l'App Store à la place, revenir à « iOS 15 », et retirer « gratuit pendant la bêta », la
+question « C'est quoi, la bêta ? » et la carte TestFlight de « Confidentialité ».
 
 **En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
 météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
