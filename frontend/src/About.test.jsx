@@ -1,15 +1,17 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
-import { Sources } from './About.jsx'
+import { afterEach, expect, it, vi } from 'vitest'
+import { Privacy, Sources } from './About.jsx'
 import { setLang } from './i18n'
 import { PHOTO_SERVICES } from './photoServices'
+import * as plus from './plus'
 
 /** La page « Sources » : chaque pays prête ses photos à la condition d'y être nommé, avec sa licence. */
 
 afterEach(() => {
   cleanup()
   setLang('fr')
+  vi.restoreAllMocks()
 })
 
 it('cite chaque service de photos avec sa licence, une seule fois', () => {
@@ -31,4 +33,14 @@ it('ne garde rien en français dans une autre langue', () => {
   render(<Sources />)
   expect(document.body.textContent).toMatch(/Luftbilder/)
   expect(document.body.textContent).not.toMatch(/en France|relief et|aériennes|ailleurs|lieux|frontières/)
+})
+
+it('dit ce qu’Apple montre des testeurs, et seulement à eux', () => {
+  const channel = vi.spyOn(plus, 'usePlus').mockReturnValue({ channel: 'beta' })
+  render(<Privacy />)
+  expect(screen.getByText(/ni ton nom ni ton e-mail/)).toBeTruthy()
+  cleanup()
+  channel.mockReturnValue({ channel: 'store' })
+  render(<Privacy />)
+  expect(screen.queryByText(/TestFlight/)).toBeNull()
 })

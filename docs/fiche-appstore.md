@@ -84,7 +84,7 @@ La note A, B, C, le guidage à la voix et le SMS à un proche restent gratuits.
 Abonnement mensuel ou annuel ; le prix s'affiche dans l'app avant l'achat. Le paiement est débité sur ton compte Apple. L'abonnement se renouvelle automatiquement, sauf résiliation au moins 24 heures avant la fin de la période, dans les réglages de ton compte Apple.
 
 OÙ ÇA MARCHE
-France, Monaco, Andorre, Belgique, Luxembourg, Pays-Bas, Allemagne, Suisse, Liechtenstein, Autriche, Italie, Espagne et Portugal.
+France (outre-mer compris), Monaco, Andorre, Belgique, Luxembourg, Pays-Bas, Allemagne, Suisse, Liechtenstein, Autriche, Italie, Espagne et Portugal.
 L'app parle français, anglais, allemand, espagnol, italien, portugais et néerlandais.
 
 L'utilisation prolongée du GPS en arrière-plan peut réduire l'autonomie de la batterie.
@@ -174,7 +174,7 @@ The A, B, C grade, voice guidance and the text message to a contact stay free.
 Monthly or yearly subscription; the price is shown in the app before you buy. Payment is charged to your Apple Account. The subscription renews automatically unless cancelled at least 24 hours before the end of the period, in your Apple Account settings.
 
 WHERE IT WORKS
-France, Monaco, Andorra, Belgium, Luxembourg, the Netherlands, Germany, Switzerland, Liechtenstein, Austria, Italy, Spain and Portugal.
+France (including its overseas departments), Monaco, Andorra, Belgium, Luxembourg, the Netherlands, Germany, Switzerland, Liechtenstein, Austria, Italy, Spain and Portugal.
 The app speaks English, French, German, Spanish, Italian, Portuguese and Dutch.
 
 Continued use of GPS running in the background can decrease battery life.

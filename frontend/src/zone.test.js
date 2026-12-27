@@ -38,6 +38,16 @@ describe('la zone de lancement', () => {
     ['Ponta Delgada', 37.742, -25.676],
     ['Monaco', 43.738, 7.425],
     ['Andorre', 42.507, 1.522],
+    ['Pointe-à-Pitre', 16.241, -61.533],
+    ['Grand-Bourg de Marie-Galante', 15.883, -61.315],
+    ['Fort-de-France', 14.603, -61.068],
+    ['Cayenne', 4.937, -52.326],
+    ['Saint-Laurent-du-Maroni', 5.503, -54.029],
+    ['Saint-Georges de l’Oyapock', 3.891, -51.805],
+    ['Maripasoula', 3.644, -54.033],
+    ['Saint-Denis de La Réunion', -20.88, 55.448],
+    ['Saint-Pierre de La Réunion', -21.34, 55.478],
+    ['Mamoudzou', -12.78, 45.228],
   ])('%s y est', (_, lat, lon) => {
     expect(inLaunchZone(lat, lon)).toBe(true)
   })
@@ -57,6 +67,11 @@ describe('la zone de lancement', () => {
     ['Tunis', 36.806, 10.181],
     ['Tanger', 35.759, -5.834],
     ['Alger', 36.754, 3.059],
+    ['Paramaribo', 5.852, -55.203],
+    ['Roseau, à la Dominique', 15.301, -61.388],
+    ['Castries, à Sainte-Lucie', 14.01, -60.99],
+    ['Port-Louis, à Maurice', -20.162, 57.503],
+    ['Moroni, aux Comores', -11.702, 43.255],
   ])('%s n’y est pas', (_, lat, lon) => {
     expect(inLaunchZone(lat, lon)).toBe(false)
   })

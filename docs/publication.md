@@ -4,8 +4,8 @@
 
 Plan établi le 11 décembre 2026, à partir du code, de la CI, de `limites.md` et
 des notes du dépôt. Objectif : une app qu'Apple accepte du premier coup, qui
-marche partout dans **la zone de lancement** (la France et ses voisins, jusqu'au
-Portugal ; le reste du monde « bientôt »), sans serveur à nous, avec un abonnement
+marche partout dans **la zone de lancement** (la France, outre-mer compris, et ses
+voisins, jusqu'au Portugal ; le reste du monde « bientôt »), sans serveur à nous, avec un abonnement
 **Lacet+**, une bêta gratuite et complète, et une récompense pour ceux qui l'ont
 testée.
 
@@ -20,7 +20,7 @@ Légende : 🔴 bloque la publication · 🟠 risque de refus ou de mauvaise not
 
 | | Problème | Où | Correction |
 |---|---|---|---|
-| 🔴 | Compte Apple Developer actif depuis le 26 décembre 2026 (deux identifiants enregistrés) : rien n'est encore parti à TestFlight | `ios.yml`, « Envoi à TestFlight » | Les étapes de [TestFlight depuis GitHub](#testflight-depuis-github) |
+| 🔴 | Compte Apple Developer actif depuis le 26 décembre 2026 ; la 1.1.89 est sur TestFlight, acceptée pour les tests externes le 27. Reste l'App Store | `ios.yml`, « Envoi à TestFlight » | Les étapes de [TestFlight depuis GitHub](#testflight-depuis-github) |
 | ✅ | ~~L'app parle d'AltStore dans « Pendant la sortie »~~ (fait le 11 décembre) (contrôle de signature de l'extension) | `Account.jsx` l. 1350 | Retirer le contrôle et toute mention d'AltStore/SideStore : citer un autre magasin d'apps est un motif de refus |
 | ✅ | ~~Pas de `PrivacyInfo.xcprivacy`~~ (fait le 11 décembre) (manifeste de confidentialité exigé depuis 2024 ; `UserDefaults` est lu dans l'`AppDelegate`) | `customize.py` | Le poser par `customize.py`, raison `CA92.1` |
 | 🟠 | Le relecteur d'Apple est en **Californie**, hors de la zone : s'il ne peut rien essayer, refus pour « app qui ne marche pas » (2.1) | § 2 | Hors zone, un bouton « Essayer à Annecy » qui pose le départ là-bas, le mode démonstration (§ 4), et la marche à suivre dans les notes de relecture. **Fait le 12 décembre** : partie d'Annecy, la sortie est simulée (`simulatePosition`, la position parcourt la boucle à 12 m/s, bandeau « Sortie simulée ») ; les [notes de relecture](fiche-appstore.md#notes-pour-le-relecteur) le disent pas à pas |
@@ -61,6 +61,10 @@ France, Belgique, Luxembourg, Pays-Bas, Suisse, Liechtenstein, Allemagne,
 Autriche, Italie, Espagne, Portugal, Monaco, Andorre. Des **pays entiers**,
 pour une règle simple à dire (« Lacet couvre ces pays ») et pour qu'un voyage
 à Munich ou à Séville ne tombe pas dans un trou.
+
+Depuis le 27 décembre 2026, la Guadeloupe, la Martinique, la Guyane, La Réunion et
+Mayotte aussi (61 Mo d'archives ; 8,27 Go en tout sur les 10 gratuits). Saint-Martin
+et Saint-Barthélemy n'y sont pas.
 
 Toute la zone est prête dans `lacet-data` depuis le 12 décembre 2026 :
 **4,9 Go**, la moitié de ce que R2 offre gratuitement (10 Go).

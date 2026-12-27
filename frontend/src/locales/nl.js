@@ -1925,6 +1925,8 @@ export default {
   "La version complète, sur le site": "De volledige versie, op de site",
   "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Voor de kaart en het weer: het gebied rond het vertrekpunt. Voor een straatnaam: je vertrekpunt, een aangetikt punt of je positie als je op SOS tikt. Voor een zoekopdracht: je tekst en je positie.",
   "S'abonner ou offrir un café": "Abonneren of trakteren op koffie",
+  "La bêta avec TestFlight": "De bèta met TestFlight",
+  "Apple montre à Lacet le modèle de ton iPhone, combien de fois l'app s'ouvre et ses pannes, mais ni ton nom ni ton e-mail, sauf si tu les donnes dans un avis.": "Apple laat Lacet zien welk iPhone-model je hebt, hoe vaak de app wordt geopend en wanneer hij vastloopt, maar niet je naam of e-mail, tenzij je die in je feedback zet.",
   "Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.": "Apple int: Lacet ziet je bankpas nooit. Elke keer dat je de app opent, controleert RevenueCat of je een abonnement hebt, met een anonieme code, zonder je naam.",
   "Boucle d’un ami": "Rondje van een vriend",
   "Il manque un bout": "Er ontbreekt een stuk",

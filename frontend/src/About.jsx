@@ -121,7 +121,8 @@ export function Terms() {
 /** La même chose que `cloudflare/public/confidentialite.html` : à changer ensemble. */
 export function Privacy() {
   // Installée hors de l'App Store, l'app ne demande rien à RevenueCat (`startPlus`).
-  const sells = canBuy(usePlus().channel)
+  const { channel } = usePlus()
+  const sells = canBuy(channel)
   return (
     <section className="prefs" aria-label={t('Confidentialité')}>
       <div className="about__pillars">
@@ -139,6 +140,11 @@ export function Privacy() {
         {sells && (
           <Point icon="heart" title={t('S\'abonner ou offrir un café')}>
             {t('Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.')}
+          </Point>
+        )}
+        {channel === 'beta' && (
+          <Point icon="flag" title={t('La bêta avec TestFlight')}>
+            {t('Apple montre à Lacet le modèle de ton iPhone, combien de fois l\'app s\'ouvre et ses pannes, mais ni ton nom ni ton e-mail, sauf si tu les donnes dans un avis.')}
           </Point>
         )}
         <Point icon="share" title={t('Seulement si tu le décides')}>

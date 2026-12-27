@@ -1925,6 +1925,8 @@ export default {
   "La version complète, sur le site": "La versión completa, en la web",
   "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "Para el mapa y el tiempo: la zona alrededor de la salida. Para el nombre de una calle: tu salida, un punto que tocas o tu posición si tocas SOS. Para una búsqueda: tu texto y tu posición.",
   "S'abonner ou offrir un café": "Suscribirte o invitar a un café",
+  "La bêta avec TestFlight": "La beta con TestFlight",
+  "Apple montre à Lacet le modèle de ton iPhone, combien de fois l'app s'ouvre et ses pannes, mais ni ton nom ni ton e-mail, sauf si tu les donnes dans un avis.": "Apple muestra a Lacet el modelo de tu iPhone, cuántas veces se abre la app y sus fallos, pero no tu nombre ni tu correo, salvo que los pongas en un comentario.",
   "Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.": "Cobra Apple: Lacet nunca ve tu tarjeta bancaria. Cada vez que abres la app, RevenueCat comprueba si tienes una suscripción, con un identificador anónimo, sin tu nombre.",
   "Boucle d’un ami": "Circuito de un amigo",
   "Il manque un bout": "Falta un trozo",

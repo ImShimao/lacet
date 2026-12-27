@@ -1927,6 +1927,8 @@ export default {
   "La version complète, sur le site": "The full version, on the website",
   "Pour la carte et la météo : la zone autour du départ. Pour le nom d'une rue : ton départ, un point touché, ou ta position si tu touches SOS. Pour une recherche : ton texte et ta position.": "For the map and the weather: the area around your start. For a street name: your start, a point you tap, or your position if you tap SOS. For a search: your text and your position.",
   "S'abonner ou offrir un café": "Subscribing or buying a coffee",
+  "La bêta avec TestFlight": "The beta with TestFlight",
+  "Apple montre à Lacet le modèle de ton iPhone, combien de fois l'app s'ouvre et ses pannes, mais ni ton nom ni ton e-mail, sauf si tu les donnes dans un avis.": "Apple shows Lacet your iPhone model, how often the app opens and its crashes, but not your name or email, unless you give them in your feedback.",
   "Apple encaisse : Lacet ne voit jamais ta carte bancaire. À chaque ouverture, RevenueCat vérifie si tu as un abonnement, avec un identifiant anonyme, sans ton nom.": "Apple takes the payment: Lacet never sees your bank card. Each time the app opens, RevenueCat checks whether you have a subscription, with an anonymous ID, without your name.",
   "Boucle d’un ami": "A friend’s loop",
   "Il manque un bout": "A piece is missing",
