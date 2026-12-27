@@ -203,11 +203,15 @@ puis une minute d'attente, car un fichier tout neuf peut d'abord répondre
 
 **La bêta s'essaie depuis le site** : « Essayer la bêta » (en-tête, Lacet+, fin de page)
 mène au lien public de TestFlight, celui du groupe « Beta Public » d'App Store Connect.
+Sur ordinateur, où ce lien ne sert à rien, il ouvre un panneau avec le code à viser depuis
+l'iPhone (`PANNEAU` dans `cloudflare/traduire.py`, le dessin dans `images/beta.svg`). Pas
+de formulaire : Apple fait l'inscription, et le site ne garde ni nom ni e-mail.
 Le site dit « iOS 16 », que demande TestFlight ; l'app, elle, marche dès iOS 15. Une
 version d'essai s'arrête 90 jours après son envoi : sans nouvelle version dans le groupe
 d'ici là, le bouton mène à une bêta fermée. Le jour où l'app sort, mettre le lien de
-l'App Store à la place, revenir à « iOS 15 », et retirer « gratuit pendant la bêta », la
-question « C'est quoi, la bêta ? » et la carte TestFlight de « Confidentialité ».
+l'App Store à la place et redessiner le code, revenir à « iOS 15 », et retirer « gratuit
+pendant la bêta », la question « C'est quoi, la bêta ? » et la carte TestFlight de
+« Confidentialité ».
 
 **En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
 météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
@@ -259,8 +263,9 @@ l'éditeur (`Legal`, dans `About.jsx`) : la loi l'exige d'un vendeur.
     généreux, et le testeur reste abonné ensuite s'il le veut ;
   - *Lacet+ à vie* : un droit « à vie » accordé à la main dans RevenueCat,
     testeur par testeur (il faut qu'il ait d'abord ouvert l'app publiée).
-  Pour envoyer les codes, garder la liste des testeurs (TestFlight donne leurs
-  adresses e-mail).
+  TestFlight ne donne pas l'adresse de ceux qui viennent par le lien public : leur
+  envoyer un code est impossible. Piste, à décider avant la sortie : l'app retient
+  qu'elle a servi pendant la bêta (`channel` vaut `beta`), et le leur propose elle-même.
 
 ---
 

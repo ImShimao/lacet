@@ -44,6 +44,25 @@ FERME = (
     "d.addEventListener('keydown',e=>{if(e.key==='Escape'&&d.open){e.preventDefault();d.open=false;d.firstElementChild.focus()}})}</script>"
 )
 
+# Sur ordinateur, « Essayer la bêta » ouvre ce panneau : le lien d'Apple ne sert que sur un
+# iPhone, et sa page n'aide pas à l'y emmener. Ailleurs, ou sans script, le lien s'ouvre.
+# `images/beta.svg` est ce même lien, dessiné : à refaire avec lui.
+BETA = "https://testflight.apple.com/join/nGkmMB8a"
+PANNEAU = {
+    "fr": ("La suite sur ton iPhone", "Vise ce code avec l'appareil photo.", "Fermer"),
+    "en": ("Continue on your iPhone", "Point the camera at this code.", "Close"),
+    "de": ("Weiter auf deinem iPhone", "Richte die Kamera auf diesen Code.", "Schließen"),
+    "es": ("Sigue en tu iPhone", "Apunta a este código con la cámara.", "Cerrar"),
+    "it": ("Continua sul tuo iPhone", "Inquadra il codice con la fotocamera.", "Chiudi"),
+    "pt": ("Continua no teu iPhone", "Aponta a câmara para este código.", "Fechar"),
+    "nl": ("Verder op je iPhone", "Richt de camera op deze code.", "Sluiten"),
+}
+OUVRE = (
+    "<script>{const b=document.getElementById('beta');"
+    "if(b.showPopover&&matchMedia('(hover:hover) and (pointer:fine)').matches)addEventListener('click',e=>{"
+    f"if(e.target.closest('.btn[href=\"{BETA}\"]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){{e.preventDefault();b.togglePopover(true)}}}})}}</script>"
+)
+
 # Nom sur le site → nom de la capture, et sa largeur.
 IMAGES = {"sortie": ("course", 1170), "accueil": ("accueil", 960), "boucles": ("boucles", 960), "detail": ("detail", 960)}
 
@@ -61,7 +80,7 @@ def adresse(langue: str, page: str) -> str:
 
 
 def commun(html: str, langue: str, page: str) -> str:
-    """Le choix de langue et les liens pour les moteurs, les mêmes sur toutes les pages."""
+    """Le choix de langue, le panneau de la bêta et les liens pour les moteurs, les mêmes sur toutes les pages."""
     liens = "".join(
         f'<a href="{adresse(l, page)}" lang="{l}" hreflang="{l}"{" aria-current=\"true\"" if l == langue else ""}>{nom}</a>'
         for l, nom in NOMS.items()
@@ -72,6 +91,14 @@ def commun(html: str, langue: str, page: str) -> str:
         f"<b>{langue.upper()}</b><span>{NOMS[langue]}</span></summary><div>{liens}</div>{FERME}</details>"
     )
     html = re.sub(r'(?:<details class="langs">.*?</details>)?</nav>', lambda _: bloc + "</nav>", html, count=1, flags=re.S)
+    titre, consigne, fermer = PANNEAU[langue]
+    panneau = (
+        '<div id="beta" class="beta" popover role="dialog" aria-labelledby="t-beta">'
+        f'<button autofocus popovertarget="beta" popovertargetaction="hide" aria-label="{fermer}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>'
+        '<img src="/images/beta.svg" width="231" height="231" loading="lazy" alt="">'
+        f'<h2 id="t-beta">{titre}</h2><p>{consigne}</p><a href="{BETA}">{BETA.removeprefix("https://")}</a></div>{OUVRE}\n'
+    )
+    html = re.sub(r'(?:<div id="beta".*?</script>\n)?</body>', lambda _: panneau + "</body>", html, count=1, flags=re.S)
     html = re.sub(r'<link rel="alternate"[^>]*>\n', "", html)
     if page != "404.html":
         # `x-default` : la page des langues que le site ne parle pas, comme `worker.js`.
@@ -122,7 +149,7 @@ def dater(html: str) -> str:
     pendant un jour (`_headers`) : le tracé bleu autour d'une photo encore verte, le 25
     décembre 2026.
     """
-    photo = r"((?:/[a-z]{2})?/images/[\w-]+\.(?:webp|jpg))(?:\?v=\w+)?"
+    photo = r"((?:/[a-z]{2})?/images/[\w-]+\.(?:webp|jpg|svg))(?:\?v=\w+)?"
     return re.sub(photo, lambda m: f"{m[1]}?v={crc32((PUBLIC / m[1][1:]).read_bytes()):08x}", html)
 
 
@@ -154,8 +181,8 @@ def main() -> None:
     for page in PAGES:
         francais = commun((PUBLIC / page).read_text(encoding="utf-8"), "fr", page)
         sorties[PUBLIC / page] = francais
-        # Le choix de langue est remis après : il n'est pas à traduire.
-        nu = re.sub(r'<details class="langs">.*?</details>', "", francais, flags=re.S)
+        # Le choix de langue et le panneau sont remis après : ils ne sont pas à traduire.
+        nu = re.sub(r'<details class="langs">.*?</details>|<div id="beta".*?</script>\n', "", francais, flags=re.S)
         for langue in LANGUES:
             sorties[PUBLIC / langue / page] = commun(traduire(nu, langue, page, servis), langue, page)
     if perdus := set(TEXTES) - servis:

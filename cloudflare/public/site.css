@@ -57,6 +57,18 @@ section { padding: 130px var(--side) 0; }
 .langs > div { position: absolute; top: calc(100% + 10px); right: 0; display: grid; gap: 2px; min-width: 168px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
 .langs > div a { min-height: 40px; }
 
+/* « Essayer la bêta », sur ordinateur : le lien, à viser avec l'iPhone. Noir sur blanc,
+   avec de la marge autour, sinon l'appareil photo ne lit pas le code. */
+.beta { width: min(340px, calc(100vw - 40px)); max-height: 100%; margin: auto; padding: 34px 28px 28px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 30px 90px rgb(0 0 0 / 0.35); }
+.beta::backdrop { background: rgb(0 0 0 / 0.45); }
+.beta img { margin: 0 auto 16px; }
+.beta h2 { font-size: 24px; letter-spacing: -0.03em; }
+.beta p { margin-top: 6px; color: #4a4a4a; }
+.beta a { display: inline-block; margin-top: 16px; color: var(--ink); font-size: 14px; }
+.beta button { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #4a4a4a; cursor: pointer; }
+.beta button:hover { background: #ededed; }
+.beta button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
 /* L'ouverture : tout est dans l'axe, et la vraie boucle fait le tour de l'iPhone. */
 .hero { padding: 108px var(--side) 0; background: var(--paper); color: var(--ink); text-align: center; overflow: hidden; }
 .fast, .way { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -497,8 +509,10 @@ footer > a { justify-self: end; color: inherit; text-decoration: none; }
   .top .go { display: none; }
   .scale li { grid-template-columns: 1fr; text-align: center; }
 }
-/* Avant iOS 17, pas de `popover` : le menu resterait ouvert sur la page. On défile à la place. */
+/* Avant iOS 17, pas de `popover` : le menu et le panneau de la bêta resteraient ouverts sur
+   la page. On défile à la place, et « Essayer la bêta » ouvre son lien. */
 @supports not selector(:popover-open) {
+  .beta { display: none; }
   @media (max-width: 599px) { .top nav, .burger { display: none; } }
 }
 /* Un dernier bloc seul sur sa rangée se met au milieu, pas à gauche. */
