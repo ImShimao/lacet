@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
  * repliée) : si l'un revient, il casse ici avant le téléphone.
  */
 
-// Le lancement dure 1,5 s, mais la première page d'un Vite à froid, sur la CI,
+// Le lancement dure 3 s, mais la première page d'un Vite à froid, sur la CI,
 // arrive bien plus tard : 4 s y ont déjà manqué.
 const LAUNCH_MS = 15_000
 
@@ -206,6 +206,30 @@ test('le doigt qui monte depuis les vignettes ouvre aussi la fiche', async ({ pa
   const touch = (type, up) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: card.x + 40, y: card.y + 30 - up }] })
   await touch('touchStart', 0)
   for (const up of [10, 30, 60, 100, 150]) await touch('touchMove', up)
+  await touch('touchEnd')
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
+})
+
+test('sur la petite fiche, le relief suit le doigt de côté, et le doigt qui monte ouvre la fiche', async ({ page, context }) => {
+  // Un testeur cherchait ce geste ici : il n'existait que dans la fiche complète.
+  await openLoop(page)
+  await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+  await page.waitForTimeout(600)
+  const strip = await page.locator('.ministrip').boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const touch = (type, dx, up) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: strip.x + 80 + dx, y: strip.y + 20 - up }] })
+  await touch('touchStart', 0, 0)
+  // Le pouce dérive vers le haut en route : la fiche ne doit pas s'ouvrir sous lui.
+  for (const [dx, up] of [[15, 2], [60, 10], [120, 60], [40, 110]]) await touch('touchMove', dx, up)
+  await expect(page.locator('.ministrip p')).toContainText('km')
+  await expect(page.locator('.shell')).not.toHaveAttribute('data-dragging')
+  await touch('touchEnd')
+  await expect(page.locator('.ministrip p')).toHaveCount(0)
+  await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
+
+  await touch('touchStart', 0, 0)
+  for (const up of [10, 30, 60, 100, 150]) await touch('touchMove', 0, up)
   await touch('touchEnd')
   await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'full')
 })

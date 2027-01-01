@@ -2811,6 +2811,8 @@ button.num__unit::after {
 .afterrun .btn {
   min-height: 52px;
   background: var(--surface-3);
+  color: var(--text);
+  text-decoration: none;
 }
 .afterrun__two {
   display: grid;

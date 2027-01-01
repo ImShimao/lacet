@@ -44,7 +44,9 @@ export function heldWishes(route, p) {
     const km = route.distance_m / 1000
     const [low, high] = p.climb_m != null ? climbBand(p.climb_m, km, p.climb_most) : reliefBand(p.elevation).map((perKm) => perKm * km)
     const over = route.ascent_m > high
-    const ok = !over && route.ascent_m >= low
+    // Arrondi au mètre, comme l'écart affiché : 119,7 m pour 120 demandés disait
+    // « 0 m de moins ».
+    const ok = Math.round(over ? route.ascent_m - high : Math.max(0, low - route.ascent_m)) === 0
     // Une montée précise se compare à son chiffre ; un mot, à sa limite.
     const aim = p.climb_m ?? (over ? high : low)
     const n = Math.round(Math.abs(route.ascent_m - aim))

@@ -65,7 +65,7 @@ describe('logos au choix', () => {
     expect(stage()).toContain('launch--wait')
     act(() => vi.advanceTimersByTime(50))
     expect(stage()).toContain('launch--in')
-    act(() => vi.advanceTimersByTime(950))
+    act(() => vi.advanceTimersByTime(2450))
     expect(stage()).toContain('launch--in')
     act(() => vi.advanceTimersByTime(200))
     expect(stage()).toContain('launch--out')

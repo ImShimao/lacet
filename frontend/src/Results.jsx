@@ -242,7 +242,7 @@ export default function Results({
           {duration}
           {effort ? <Figure value={capitalize(t(EFFORTS[effort.level]))} label={t('pour toi')} /> : climb}
         </div>
-        <MiniProfile route={selected} sport={sport} />
+        <MiniProfile route={selected} onScrub={onScrub} sport={sport} />
         <SafetyRow route={selected} sport={sport} onOpen={onOpenDetail} />
         {message}
         {go}

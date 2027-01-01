@@ -29,13 +29,67 @@ function Drawing({ model, children }) {
   )
 }
 
-export function MiniProfile({ route, sport = 'run' }) {
+// Au-delà, on sait dans quel sens va le doigt.
+const SLIDE_PX = 8
+
+/**
+ * Le relief en petit. Le doigt qui glisse de côté le parcourt, comme dans la fiche :
+ * un testeur cherchait ce geste ici, et ne l'a pas trouvé plus bas. Celui qui monte
+ * reste à la fiche, qui s'ouvre (`useSheetDrag`) : le sens se décide une fois par geste.
+ */
+export function MiniProfile({ route, onScrub, sport = 'run' }) {
+  const [cursor, setCursor] = useState(null)
+  const finger = useRef(null)
   const model = useMemo(() => build(route, sport), [route, sport])
   if (!model) return null
+
+  const move = (e) => {
+    const f = finger.current
+    if (!f) return
+    if (!f.along) {
+      const [dx, dy] = [Math.abs(e.clientX - f.x), Math.abs(e.clientY - f.y)]
+      if (Math.max(dx, dy) < SLIDE_PX) return
+      if (dy >= dx) {
+        finger.current = null
+        return
+      }
+      f.along = true
+    }
+    // La fiche suit le même doigt : sans ça, elle s'ouvrait sous un pouce qui dérive.
+    e.stopPropagation()
+    const rect = e.currentTarget.getBoundingClientRect()
+    const dist = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * model.total
+    setCursor(dist)
+    onScrub?.(coordAt(model, dist))
+  }
+  const clear = () => {
+    if (finger.current?.along) {
+      setCursor(null)
+      onScrub?.(null)
+    }
+    finger.current = null
+  }
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="strip__svg strip__svg--mini" aria-hidden="true">
-      <Drawing model={model} />
-    </svg>
+    <div
+      className={`ministrip ${cursor === null ? '' : 'ministrip--live'}`}
+      onPointerDown={(e) => {
+        finger.current = { x: e.clientX, y: e.clientY, along: false }
+      }}
+      onPointerMove={move}
+      onPointerUp={clear}
+      onPointerCancel={clear}
+      aria-hidden="true"
+    >
+      {cursor !== null && <p>{describe(model, cursor)}</p>}
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="strip__svg strip__svg--mini">
+        <Drawing model={model}>
+          {cursor !== null && (
+            <line x1={model.x(cursor)} x2={model.x(cursor)} y1="0" y2={H} className="strip__cursor" vectorEffect="non-scaling-stroke" />
+          )}
+        </Drawing>
+      </svg>
+    </div>
   )
 }
 

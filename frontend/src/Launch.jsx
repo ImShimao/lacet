@@ -11,9 +11,9 @@ import { useEffect, useState } from 'react'
 import { getLogo, Mark } from './Logo.jsx'
 
 import { t } from './i18n'
-// Le fil se dessine en 0,8 s et l'on part. Il restait 3,3 s : c'était long pour qui
-// a déjà ses chaussures aux pieds.
-const SHOWN_MS = 1100
+// Le fil se dessine en 1,5 s, puis le logo fini reste une seconde. Ramené à 1,1 s en
+// tout le 23 décembre 2026, il partait avant qu'on l'ait vu ; à 3,3 s, il durait trop.
+const SHOWN_MS = 2600
 const FADE_MS = 300
 
 export default function Launch() {

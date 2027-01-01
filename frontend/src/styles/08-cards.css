@@ -304,10 +304,36 @@
 .figure--main small {
   font-size: 0.38em;
 }
-.panel--results > .strip__svg--mini {
+.ministrip {
+  position: relative;
   flex: none;
-  width: calc(100% + 40px);
   margin-inline: -20px;
+  /* Le doigt y va de côté (le relief) ou vers le haut (la fiche) : rien ne défile. */
+  touch-action: none;
+}
+/* Ce qu'il y a sous le doigt, au-dessus de lui pour qu'il ne le cache pas. Les chiffres
+   de la boucle lui laissent la place : la bulle les coupait à mi-hauteur. */
+.figures:has(+ .ministrip--live) {
+  opacity: 0;
+}
+.ministrip > p {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 7px 14px;
+  transform: translateX(-50%);
+  border-radius: var(--r-18);
+  background: var(--surface-3);
+  box-shadow: var(--lift);
+  font-size: var(--t15);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .saferow {
   display: flex;

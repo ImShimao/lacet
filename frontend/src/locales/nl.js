@@ -1932,4 +1932,13 @@ export default {
   "Il manque un bout": "Er ontbreekt een stuk",
   "départ et arrivée cachés : demande à ton ami un lien complet": "start en finish verborgen: vraag je vriend om een volledige link",
   "Ouverture du parcours": "Route wordt geopend",
+  "Ce parcours t'a plu ?": "Vond je de route leuk?",
+  "Pas terrible": "Niet geweldig",
+  "Tant mieux !": "Mooi zo!",
+  "Dis-moi ce qui n'allait pas": "Vertel me wat er niet goed was",
+  "Tu relis l'e-mail avant de l'envoyer. Ta position n'y est pas.": "Je leest de e-mail na voor je hem verstuurt. Je locatie staat er niet in.",
+  "Lacet : un parcours pas terrible": "Lacet: een route die tegenviel",
+  "Ce qui n'allait pas :": "Wat er niet goed was:",
+  "Où, si tu veux le dire :": "Waar, als je dat wilt zeggen:",
+  "Note {grade}": "Cijfer {grade}",
 }

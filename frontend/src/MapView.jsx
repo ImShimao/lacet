@@ -1099,7 +1099,7 @@ export default function MapView({
     // carte revient où elle était. Elle pouvait être restée sur une consigne, loin du
     // point ; et le relief remonté en haut de l'écran recouvrait la boucle.
     const last = scrub.current
-    const live = Boolean(document.querySelector('.strip--live'))
+    const live = Boolean(document.querySelector('.strip--live, .ministrip--live'))
     if (live === last.live) return
     last.live = live
     if (!live) {

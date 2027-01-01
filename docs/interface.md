@@ -49,7 +49,9 @@ passages à surveiller numérotés dans la liste et sur la carte (`stretches.js`
 `SafetyPanel.jsx`), l'effort face à tes sorties (`EffortBars.jsx`), le relief,
 le retour prévu, et « Comparer » tout en bas. Le doigt posé sur le relief, la fiche
 s'efface : la boucle entière reparaît, avec le point touché, et la carte revient
-où elle était une fois le doigt levé (`RouteStrip.jsx`, `MapView.jsx`).
+où elle était une fois le doigt levé (`RouteStrip.jsx`, `MapView.jsx`). Le petit
+relief du premier écran suit aussi le doigt qui glisse de côté ; celui qui monte
+ouvre la fiche.
 Faire défiler la fiche la monte sous l'encoche, et son en-tête
 reprend le bouton « Retour » qu'elle couvre sur la carte ; revenue en haut, elle
 rend la carte. Une fiche qui tiendrait entière une fois montée reste en bas. On
@@ -360,7 +362,7 @@ qui vient de se passer — « 5 itinéraires proposés, le premier : Boucle nord
 10 km, note A » — parce que le reste de l'interface change en silence.
 
 **La première ouverture** tient en deux pages (`Welcome.jsx`), après une
-animation d'une seconde (`Launch.jsx`) : ce que fait Lacet, puis toi — course ou
+animation de trois secondes, jouée à chaque lancement et qu'un toucher passe (`Launch.jsx`) : ce que fait Lacet, puis toi — course ou
 vélo, si tu cours souvent, et d'où tu pars. La langue et les unités sont devinées
 d'après l'iPhone et se corrigent en haut de la première page ; le reste est dans
 Mon compte. La carte du fond est dessinée : elle s'affiche sans réseau.

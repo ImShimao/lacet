@@ -1932,4 +1932,13 @@ export default {
   "Il manque un bout": "Ne manca un pezzo",
   "départ et arrivée cachés : demande à ton ami un lien complet": "partenza e arrivo nascosti: chiedi al tuo amico un link completo",
   "Ouverture du parcours": "Apertura del percorso",
+  "Ce parcours t'a plu ?": "Ti è piaciuto il percorso?",
+  "Pas terrible": "Così così",
+  "Tant mieux !": "Ottimo!",
+  "Dis-moi ce qui n'allait pas": "Dimmi cosa non andava",
+  "Tu relis l'e-mail avant de l'envoyer. Ta position n'y est pas.": "Rileggi l'e-mail prima di inviarla. La tua posizione non c'è.",
+  "Lacet : un parcours pas terrible": "Lacet: un percorso così così",
+  "Ce qui n'allait pas :": "Cosa non andava:",
+  "Où, si tu veux le dire :": "Dove, se vuoi dirlo:",
+  "Note {grade}": "Voto {grade}",
 }

@@ -23,6 +23,13 @@ describe('ce que tient la boucle', () => {
     expect(dit(boucle(), { surface: 'trail', elevation: 'hilly' })[1]).toEqual(['relief', 'Côtes', false, '40 m de moins'])
   })
 
+  it('ne reproche pas « 0 m de moins » à une boucle qui tient à un demi-mètre près', () => {
+    // Vu par un testeur le 31 décembre 2026 : « Côtes ≠ 0 m de moins ».
+    expect(dit(boucle({ ascent_m: 119.7 }), { elevation: 'hilly' })[1]).toEqual(['relief', 'Côtes', true, null])
+    expect(dit(boucle({ ascent_m: 100.3 }), { elevation: 'flat' })[1]).toEqual(['relief', 'Plat', true, null])
+    expect(dit(boucle({ ascent_m: 119 }), { elevation: 'hilly' })[1]).toEqual(['relief', 'Côtes', false, '1 m de moins'])
+  })
+
   it('compare une montée précise à sa fourchette', () => {
     expect(dit(boucle({ ascent_m: 160 }), { climb_m: 150 })[1]).toEqual(['relief', '150 m de montée', true, null])
     expect(dit(boucle({ ascent_m: 80 }), { climb_m: 150 })[1]).toEqual(['relief', '150 m de montée', false, '70 m de moins'])

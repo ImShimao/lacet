@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * L'ouverture : une seconde environ, un toucher la passe, et sa phrase ne
+ * L'ouverture : le temps de voir le logo se dessiner, un toucher la passe, et sa phrase ne
  * promet pas la sécurité — l'app l'estime, elle ne peut pas la promettre.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -14,13 +14,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('laisse la place en moins de deux secondes', () => {
+it('laisse voir le logo fini, puis la place en trois secondes', () => {
   const { container } = render(<Launch />)
   // Par étapes : chaque minuterie part une fois la précédente rendue.
   act(() => vi.advanceTimersByTime(50))
-  act(() => vi.advanceTimersByTime(900))
+  act(() => vi.advanceTimersByTime(2400))
   expect(container.querySelector('.launch--in')).toBeTruthy()
-  act(() => vi.advanceTimersByTime(300))
+  act(() => vi.advanceTimersByTime(200))
   act(() => vi.advanceTimersByTime(400))
   expect(container.querySelector('.launch')).toBeNull()
 })

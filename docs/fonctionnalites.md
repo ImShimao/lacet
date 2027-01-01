@@ -69,7 +69,8 @@ par parcours. Une sortie en montagne, sans antenne, fonctionne.
 des mois plus tard : ta trace colorée par allure sur la carte, le kilomètre le plus
 rapide marqué dessus, la distance, le temps, l'allure, une barre par kilomètre, l'effort face à
 tes sorties d'avant, le relief, tes derniers passages sur le même chemin, un
-ressenti à noter, et le reste rangé en bas (parcours prévu, phrases de la voix,
+ressenti à noter, à l'arrivée « Ce parcours t'a plu ? » (un « non » prépare un
+e-mail, sans ta position), et le reste rangé en bas (parcours prévu, phrases de la voix,
 mesure). La sortie se partage en image, à l'arrivée comme plus tard depuis
 « Mes parcours » : ta trace sur la carte, sans ses 200 premiers et derniers mètres
 pour ne pas montrer ta porte, la même image sans carte, ta photo en fond avec ta trace

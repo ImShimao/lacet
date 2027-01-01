@@ -1934,4 +1934,13 @@ export default {
   "Il manque un bout": "A piece is missing",
   "départ et arrivée cachés : demande à ton ami un lien complet": "start and finish hidden: ask your friend for a full link",
   "Ouverture du parcours": "Opening the route",
+  "Ce parcours t'a plu ?": "Did you like this route?",
+  "Pas terrible": "Not great",
+  "Tant mieux !": "Great!",
+  "Dis-moi ce qui n'allait pas": "Tell me what was wrong",
+  "Tu relis l'e-mail avant de l'envoyer. Ta position n'y est pas.": "You review the email before sending it. Your location is not in it.",
+  "Lacet : un parcours pas terrible": "Lacet: a route that wasn't great",
+  "Ce qui n'allait pas :": "What was wrong:",
+  "Où, si tu veux le dire :": "Where, if you want to say:",
+  "Note {grade}": "Grade {grade}",
 }

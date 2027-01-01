@@ -203,6 +203,17 @@ describe('la même page, à l’arrivée', () => {
     expect(onAnnotate.mock.calls).toEqual([[{ feeling: 4 }], [{ feeling: null }]])
   })
 
+  it('demande si le parcours a plu, à l’arrivée seulement, et jamais d’une sortie libre', () => {
+    finir(courte())
+    expect(screen.getByText('Ce parcours t\'a plu ?')).toBeTruthy()
+    cleanup()
+    finir(courte({ free: true }))
+    expect(screen.queryByText('Ce parcours t\'a plu ?')).toBeNull()
+    cleanup()
+    rendre(courte())
+    expect(screen.queryByText('Ce parcours t\'a plu ?')).toBeNull()
+  })
+
   it('se termine d’un bouton, et garde le parcours ou le retourne', () => {
     const [onClose, onKeep, onReverse] = [vi.fn(), vi.fn(), vi.fn()]
     finir(courte(), { onClose, onKeep, onReverse })

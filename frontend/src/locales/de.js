@@ -1932,4 +1932,13 @@ export default {
   "Il manque un bout": "Ein Stück fehlt",
   "départ et arrivée cachés : demande à ton ami un lien complet": "Start und Ziel verborgen: Bitte um einen vollständigen Link",
   "Ouverture du parcours": "Strecke wird geöffnet",
+  "Ce parcours t'a plu ?": "Hat dir die Strecke gefallen?",
+  "Pas terrible": "Nicht so toll",
+  "Tant mieux !": "Freut mich!",
+  "Dis-moi ce qui n'allait pas": "Sag mir, was nicht gepasst hat",
+  "Tu relis l'e-mail avant de l'envoyer. Ta position n'y est pas.": "Du liest die E-Mail vor dem Senden. Dein Standort steht nicht darin.",
+  "Lacet : un parcours pas terrible": "Lacet: eine nicht so tolle Strecke",
+  "Ce qui n'allait pas :": "Was nicht gepasst hat:",
+  "Où, si tu veux le dire :": "Wo, wenn du es sagen möchtest:",
+  "Note {grade}": "Note {grade}",
 }

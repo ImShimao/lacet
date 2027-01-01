@@ -8,6 +8,7 @@ import { TERMS_URL, sitePage } from './Paywall.jsx'
 import { Go } from './AccountParts.jsx'
 import { canBuy, usePlus } from './plus'
 import { PHOTO_SERVICES } from './photoServices'
+import SupportLink, { CONTACT } from './SupportLink.jsx'
 
 /**
  * « À propos » : la version, puis les pages légales qu'Apple et le RGPD
@@ -33,7 +34,7 @@ export default function About({ version = null, diagnostic = null, onPage = () =
       <div>
         <div className="about__tiles">
           {store && <button onClick={rate}><Icon name="star" size={26} /><b>{t('Noter')}</b></button>}
-          <Contact onNote={setNote} />
+          <SupportLink onNote={setNote}><Icon name="message" size={26} /><b>{t('M\'écrire')}</b></SupportLink>
           {onReplayTour && <button onClick={onReplayTour}><Icon name="bulb" size={26} /><b>{t('Astuces')}</b></button>}
         </div>
         <p className="about__note" role="status">{note}</p>
@@ -195,26 +196,6 @@ function Row({ icon, label, onClick }) {
       <Icon name="chevronRight" size={17} className="menu__chev" />
     </button>
   )
-}
-
-// L'adresse d'assistance, la même que dans App Store Connect et la page de confidentialité.
-const CONTACT = 'contact.lacetapp@gmail.com'
-
-/**
- * Écrire à l'assistance : un vrai lien e-mail, que le système confie à la
- * messagerie par défaut (Mail, Gmail…). Sans aucune messagerie installée, le
- * toucher ne faisait rien : l'adresse se copie alors, et la page le dit.
- */
-function Contact({ onNote }) {
-  const copy = () => navigator.clipboard.writeText(CONTACT).then(() => onNote(`${CONTACT} · ${t('Adresse copiée.')}`), () => onNote(CONTACT))
-  const write = async (event) => {
-    // Un navigateur ne dit pas si une messagerie s'est ouverte : on copie toujours.
-    if (!isNative()) return copy()
-    event.preventDefault()
-    const { completed } = await openLink(event.currentTarget.href).catch(() => ({ completed: false }))
-    if (!completed) await copy()
-  }
-  return <a href={`mailto:${CONTACT}`} onClick={write}><Icon name="message" size={26} /><b>{t('M\'écrire')}</b></a>
 }
 
 /** Dans l'app, le lien s'ouvre par le lanceur natif : la WebView ne quitte pas l'app sur un simple lien. */
