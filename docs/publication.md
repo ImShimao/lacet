@@ -218,6 +218,11 @@ pendant la bêta », la question « C'est quoi, la bêta ? » et la carte TestFl
 « Confidentialité ». La dernière mise en ligne avec « Me prévenir de la sortie » est
 `328bd6a1-9c35-4ee2-aba4-93359778b50b`.
 
+**Le bas de chaque page mène aux comptes Instagram (`lacet_app`) et TikTok (`@lacet.app`)** :
+de simples liens, rien n'est chargé chez eux, et « aucun cookie » reste donc vrai. Le lien
+TikTok se passe de `?lang=fr`, qui imposerait le français aux six autres langues. La
+dernière mise en ligne sans eux est `903b4197-7b42-4a50-b7b9-54e1b8e6d8a9`.
+
 **En ligne depuis le 25 décembre 2026** : la page d'une boucle reçue (`/boucle.html`), la
 météo heure par heure (`hours`, dans `/wind`), la page « Confidentialité » à jour et
 l'accueil refait (tracé bleu comme dans l'app, photos de l'app d'aujourd'hui, cartes
