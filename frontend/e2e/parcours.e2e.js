@@ -212,6 +212,8 @@ test('le doigt qui monte depuis les vignettes ouvre aussi la fiche', async ({ pa
 
 test('sur la petite fiche, le relief suit le doigt de côté, et le doigt qui monte ouvre la fiche', async ({ page, context }) => {
   // Un testeur cherchait ce geste ici : il n'existait que dans la fiche complète.
+  // Deux gestes de suite : sans carte graphique, GitHub y passait ses trente secondes.
+  test.slow()
   await openLoop(page)
   await page.getByRole('button', { name: 'Revenir aux boucles' }).click()
   await expect(page.locator('.shell')).toHaveAttribute('data-sheet', 'peek')
