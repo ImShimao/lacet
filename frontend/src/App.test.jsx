@@ -17,6 +17,7 @@ vi.mock('./native', () => ({
     return () => {}
   },
   tickHaptic: () => {},
+  appVersion: async () => null,
   pulseHaptic: () => {},
   stopSpeechNative: () => {},
   onOpenedUrl: (handlers) => Object.assign(phone, handlers),
