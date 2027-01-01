@@ -1,0 +1,72 @@
+{
+  "name": "Lacet",
+  "identifier": "fr.lacet.source",
+  "subtitle": "Les compilations de Lacet",
+  "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=07ec8e58",
+  "tintColor": "2563EB",
+  "apps": [
+    {
+      "name": "Lacet",
+      "bundleIdentifier": "fr.lacet.app",
+      "developerName": "Shimao",
+      "subtitle": "Des boucles de course depuis ta porte",
+      "localizedDescription": "Des boucles de course et de vélo depuis ta porte, qui évitent les routes rapides sans trottoir. Jusqu'à vingt propositions notées A, B ou C, guidage vocal tour par tour, écran de verrouillage, recalcul si tu t'en écartes, et tout qui se calcule sur le téléphone — sans compte ni serveur.",
+      "iconURL": "https://raw.githubusercontent.com/ImShimao/lacet/altstore/icon-192.png?v=07ec8e58",
+      "tintColor": "2563EB",
+      "screenshotURLs": [],
+      "permissions": [
+        {
+          "type": "background-audio",
+          "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+        },
+        {
+          "type": "camera",
+          "usageDescription": "Lacet opens the camera only when you take a photo, for your profile or to share a run."
+        },
+        {
+          "type": "location",
+          "usageDescription": "During a run, Lacet keeps following your location with the screen locked, for the distance and the voice guidance."
+        },
+        {
+          "type": "motion",
+          "usageDescription": "Lacet measures the elevation of your runs with the phone’s barometer, much more accurate than GPS altitude."
+        }
+      ],
+      "version": "1.1.92",
+      "buildVersion": "252",
+      "versionDate": "2027-01-01T21:58:03.891189+00:00",
+      "versionDescription": "• Le relief suit le doigt dès la petite fiche, le logo prend le temps de se dessiner au lancement, l'arrivée demande si le parcours a plu, et « 0 m de moins » ne s'affiche plus\n• Chercher « Guadeloupe », « La Réunion » ou « Corse » propose leurs villes, et plus des rues de ce nom\n• Lacet trouve des boucles en Guadeloupe, en Martinique, en Guyane, à La Réunion et à Mayotte, et « Confidentialité » dit ce qu'Apple montre des testeurs",
+      "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.92/Lacet.ipa",
+      "size": 5309903,
+      "versions": [
+        {
+          "version": "1.1.92",
+          "buildVersion": "252",
+          "date": "2027-01-01T21:58:03.891189+00:00",
+          "localizedDescription": "• Le relief suit le doigt dès la petite fiche, le logo prend le temps de se dessiner au lancement, l'arrivée demande si le parcours a plu, et « 0 m de moins » ne s'affiche plus\n• Chercher « Guadeloupe », « La Réunion » ou « Corse » propose leurs villes, et plus des rues de ce nom\n• Lacet trouve des boucles en Guadeloupe, en Martinique, en Guyane, à La Réunion et à Mayotte, et « Confidentialité » dit ce qu'Apple montre des testeurs",
+          "downloadURL": "https://github.com/ImShimao/lacet/releases/download/v1.1.92/Lacet.ipa",
+          "size": 5309903,
+          "permissions": [
+            {
+              "type": "background-audio",
+              "usageDescription": "Le guidage vocal continue pendant la sortie, écran éteint."
+            },
+            {
+              "type": "camera",
+              "usageDescription": "Lacet opens the camera only when you take a photo, for your profile or to share a run."
+            },
+            {
+              "type": "location",
+              "usageDescription": "During a run, Lacet keeps following your location with the screen locked, for the distance and the voice guidance."
+            },
+            {
+              "type": "motion",
+              "usageDescription": "Lacet measures the elevation of your runs with the phone’s barometer, much more accurate than GPS altitude."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "news": []
+}
